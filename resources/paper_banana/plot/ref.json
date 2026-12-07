@@ -1,0 +1,20 @@
+[
+  {
+    "id": "plot_ablation_bar_01",
+    "category": "ablation_comparison",
+    "description": "Grouped bar chart comparing backbone accuracy across pruning ratios with Okabe-Ito palette, hatched baseline bars, clean value labels above bars, and uncluttered top legend.",
+    "image_rel_path": ""
+  },
+  {
+    "id": "plot_pareto_frontier_02",
+    "category": "accuracy_vs_flops",
+    "description": "Pareto frontier scatter-line curve plotting Top-1 Accuracy (%) against GFLOPs/latency on logarithmic or clean linear scale with marker shapes encoding model families and starred optimal Frontier points.",
+    "image_rel_path": ""
+  },
+  {
+    "id": "plot_training_convergence_03",
+    "category": "convergence_curve",
+    "description": "Multi-epoch loss & validation accuracy curve with +/- 1 std shaded error bands, dashed baseline references, and crisp inline direct annotations.",
+    "image_rel_path": ""
+  }
+]

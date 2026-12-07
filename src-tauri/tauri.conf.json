@@ -34,6 +34,10 @@
     "externalBin": [
       "binaries/paper-scraper"
     ],
+    "resources": [
+      "../templates/**/*",
+      "../resources/**/*"
+    ],
     "copyright": "© 2026 Sanjay. All rights reserved.",
     "publisher": "Infinity Web Technology",
     "shortDescription": "Infinity Researcher — An AI-powered research workspace, created by Sanjay.",

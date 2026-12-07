@@ -1,0 +1,32 @@
+% Self-contained lightweight natbib compatibility package for ICLR/CVPR templates
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{natbib}[2025/01/01 Lightweight Natbib Compatibility]
+
+\DeclareOption{round}{}
+\DeclareOption{square}{}
+\DeclareOption{numbers}{}
+\DeclareOption{sort}{}
+\DeclareOption{compress}{}
+\ProcessOptions\relax
+
+\providecommand{\citep}[2][]{%
+  \ifx&#1&%
+    \cite{#2}%
+  \else
+    \cite[#1]{#2}%
+  \fi
+}
+\providecommand{\citet}[2][]{%
+  \ifx&#1&%
+    \cite{#2}%
+  \else
+    \cite[#1]{#2}%
+  \fi
+}
+\providecommand{\citealp}[1]{\cite{#1}}
+\providecommand{\citeauthor}[1]{\cite{#1}}
+\providecommand{\citeyear}[1]{\cite{#1}}
+\providecommand{\bibfont}{\small}
+\providecommand{\bibsep}{0pt}
+
+\endinput

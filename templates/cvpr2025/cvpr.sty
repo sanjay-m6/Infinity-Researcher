@@ -1,0 +1,43 @@
+% Self-contained CVPR 2025 style file for double-blind & camera-ready compilation
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{cvpr}[2025/01/01 CVPR 2025 Conference Style]
+
+\newif\ifcvprfinal\cvprfinalfalse
+\newif\ifcvprrebuttal\cvprrebuttalfalse
+\newif\ifcvprpagenumbers\cvprpagenumberstrue
+
+\DeclareOption{final}{\cvprfinaltrue\cvprrebuttalfalse}
+\DeclareOption{review}{\cvprfinalfalse\cvprpagenumberstrue}
+\DeclareOption{rebuttal}{\cvprfinalfalse\cvprrebuttaltrue}
+\DeclareOption{pagenumbers}{\cvprpagenumberstrue}
+\ProcessOptions\relax
+
+\RequirePackage{times}
+\RequirePackage{epsfig}
+\RequirePackage{natbib}
+\RequirePackage[margin=0.8in,top=1.0in,bottom=1.0in]{geometry}
+
+\setlength{\columnsep}{0.3125in}
+\renewcommand{\baselinestretch}{1.0}
+
+\def\cvprPaperID{****}
+\def\confName{CVPR}
+\def\confYear{2025}
+
+\ifcvprfinal
+  \pagestyle{empty}
+\else
+  \RequirePackage{lineno}
+  \linenumbers
+  \pagestyle{plain}
+\fi
+
+\renewenvironment{abstract}{%
+  \centerline{\large\bf Abstract}%
+  \vspace*{6pt}%
+  \begin{quote}\small
+}{%
+  \end{quote}\vspace*{6pt}
+}
+
+\endinput

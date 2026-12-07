@@ -1,0 +1,40 @@
+% Self-contained ICLR 2025 conference style package
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{iclr2025_conference}[2025/01/01 ICLR 2025 Conference Style]
+
+\RequirePackage{fancyhdr}
+\RequirePackage{natbib}
+
+\newif\ificlrfinal\iclrfinalfalse
+\def\iclrfinalcopy{\iclrfinaltrue}
+
+\setlength{\paperheight}{11in}
+\setlength{\paperwidth}{8.5in}
+\oddsidemargin 0.5in
+\evensidemargin 0.5in
+\marginparwidth 0.07 true in
+\topmargin -0.625in
+\textheight 9.0 true in
+\textwidth 5.5 true in
+\footskip 0.35in
+\parskip 5.5pt
+\parindent 0pt
+
+\pagestyle{fancy}
+\fancyhead{}
+\lhead{Under review as a conference paper at ICLR 2025}
+
+\ificlrfinal
+  \lhead{Published as a conference paper at ICLR 2025}
+\fi
+
+\renewenvironment{abstract}{%
+  \vskip 0.075in%
+  \centerline{\large\sc Abstract}%
+  \vspace{0.5ex}%
+  \begin{quote}
+}{%
+  \end{quote}\vskip 1ex%
+}
+
+\endinput

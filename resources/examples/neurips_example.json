@@ -1,0 +1,9 @@
+{
+  "name": "Spectral Speculative Decoding for Long-Context Reasoning",
+  "description": "NeurIPS 2025 systems/efficiency benchmark example studying tree-structured draft verification.",
+  "template_id": "neurips2025",
+  "research_cutoff": "2025-05",
+  "idea_markdown": "# SpecTree: Entropy-Calibrated Speculative Tree Decoding\n\n## Problem\nStandard autoregressive decoding bottlenecks long-context reasoning models on memory bandwidth, while static speculative draft depths waste compute under high-entropy reasoning transitions.\n\n## Proposed Method\nWe calibrate dynamic draft lookahead depth $k_t = \\text{clip}(\\lfloor k_{\\max} \\exp(-\\alpha H(p_{\\text{draft}})) \\rfloor, 2, 12)$ using normalized token entropy with verification batch verification over radix KV prefixes.\n\n## Contributions\n- Entropy-calibrated dynamic draft horizon achieving lossless sampling equivalence.\n- 2.45x wall-clock speedup on 32K reasoning benchmarks across Llama-3-70B and Qwen-2.5-32B.",
+  "experimental_log_markdown": "# Experimental Log — SpecTree\n\n## Hardware\n- Single node 4x NVIDIA H100 80GB SXM5, FP16 target + quantized 1.5B draft.\n\n## Speedup & Acceptance Rate (MATH-500 / HumanEval / GSM8K)\n| Method | Acceptance Length (tau) | Tokens/sec | Speedup |\n|---|---:|---:|---:|\n| Standard Autoregressive | 1.00 | 38.4 | 1.00x |\n| Static Speculative (k=5) | 3.12 | 76.2 | 1.98x |\n| Medusa-Tree | 3.45 | 81.0 | 2.11x |\n| **SpecTree (Ours)** | **4.08** | **94.1** | **2.45x** |",
+  "figures": []
+}

@@ -1,0 +1,27 @@
+% Lightweight self-contained ICML 2025 style compatibility package
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{icml2025}[2025/01/01 ICML 2025 Conference Style]
+
+\DeclareOption{accepted}{}
+\DeclareOption{nohyperref}{}
+\ProcessOptions\relax
+
+\RequirePackage{natbib}
+\RequirePackage[margin=0.75in,top=1.0in,bottom=1.0in]{geometry}
+
+\newcommand{\icmltitle}[1]{\begin{center}\Large\bfseries #1\end{center}\vskip 0.15in}
+\newenvironment{icmlauthorlist}{\begin{center}\normalsize}{\end{center}}
+\newcommand{\icmlauthor}[2]{#1\textsuperscript{#2} }
+\newcommand{\icmlaffiliation}[2]{\par\small\textsuperscript{#1}#2}
+\newcommand{\icmlcorrespondingauthor}[2]{}
+\newcommand{\printAffiliationsAndNotice}[1]{}
+
+\renewenvironment{abstract}{%
+  \centerline{\large\bf Abstract}%
+  \vspace{0.4ex}%
+  \begin{quote}\small
+}{%
+  \end{quote}\vspace{0.5ex}%
+}
+
+\endinput

@@ -1,0 +1,34 @@
+% Self-contained lightweight fancyhdr compatibility package for ICLR 2025 template
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{fancyhdr}[2025/01/01 Lightweight Fancyhdr Compatibility]
+
+\def\@lheadtext{}
+\def\@cheadtext{}
+\def\@rheadtext{}
+\def\@lfoottext{}
+\def\@cfoottext{\thepage}
+\def\@rfoottext{}
+
+\providecommand{\fancyhead}[2][]{%
+  \def\@lheadtext{}%
+  \def\@cheadtext{}%
+  \def\@rheadtext{}%
+}
+\providecommand{\fancyfoot}[2][]{}
+\providecommand{\lhead}[1]{\def\@lheadtext{#1}}
+\providecommand{\chead}[1]{\def\@cheadtext{#1}}
+\providecommand{\rhead}[1]{\def\@rheadtext{#1}}
+\providecommand{\lfoot}[1]{\def\@lfoottext{#1}}
+\providecommand{\cfoot}[1]{\def\@cfoottext{#1}}
+\providecommand{\rfoot}[1]{\def\@rfoottext{#1}}
+\providecommand{\headrulewidth}{0.4pt}
+\providecommand{\footrulewidth}{0pt}
+
+\def\ps@fancy{%
+  \def\@oddhead{\small\hbox to \textwidth{\@lheadtext\hfil\@cheadtext\hfil\@rheadtext}}%
+  \let\@evenhead\@oddhead%
+  \def\@oddfoot{\hbox to \textwidth{\@lfoottext\hfil\@cfoottext\hfil\@rfoottext}}%
+  \let\@evenfoot\@oddfoot%
+}
+
+\endinput

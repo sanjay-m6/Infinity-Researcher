@@ -41,6 +41,7 @@ import { LockScreenView } from "../../features/auth";
 import { ProjectsView } from "../../features/projects/ProjectsView";
 import { TasksWorkspaceView } from "../../features/tasks/TasksWorkspaceView";
 import { AiDiagnosticsView } from "../../features/ai-hub/AiDiagnosticsView";
+import { PaperOrchestraView } from "../../features/paper-orchestra";
 
 export const AppShell: React.FC = () => {
   const {
@@ -66,6 +67,9 @@ export const AppShell: React.FC = () => {
     activeSection === "research_assistant" ||
     activeSection === "ai_models";
   const [hasVisitedAiHub, setHasVisitedAiHub] = useState(isAiHubActive);
+  const [hasVisitedPaperOrchestra, setHasVisitedPaperOrchestra] = useState(
+    activeSection === "paper_orchestra"
+  );
 
   useEffect(() => {
     if (activeSection === "discover") {
@@ -73,6 +77,9 @@ export const AppShell: React.FC = () => {
     }
     if (isAiHubActive) {
       setHasVisitedAiHub(true);
+    }
+    if (activeSection === "paper_orchestra") {
+      setHasVisitedPaperOrchestra(true);
     }
   }, [activeSection, isAiHubActive]);
 
@@ -94,6 +101,7 @@ export const AppShell: React.FC = () => {
       case "research_assistant":
       case "ai_models":
       case "ai_hub":
+      case "paper_orchestra":
         return null;
       case "downloads":
       case "history":
@@ -160,6 +168,7 @@ export const AppShell: React.FC = () => {
               activeSection === "review_matrix" ||
               activeSection === "paper_comparison" ||
               activeSection === "literature_workspace" ||
+              activeSection === "paper_orchestra" ||
               isAiHubActive
                 ? "overflow-hidden p-0 flex flex-col h-full w-full"
                 : "overflow-y-auto px-6 py-6 sm:px-8 sm:py-8"
@@ -176,6 +185,17 @@ export const AppShell: React.FC = () => {
               </div>
             )}
 
+            {/* PaperOrchestra Synthesis View is persistently kept mounted so background pipeline logs & active run state survive navigation */}
+            {hasVisitedPaperOrchestra && (
+              <div
+                className={`flex-1 h-full w-full flex flex-col min-h-0 ${
+                  activeSection === "paper_orchestra" ? "" : "hidden"
+                }`}
+              >
+                <PaperOrchestraView />
+              </div>
+            )}
+
             {/* AI Workspace & Research Knowledge View is persistently kept mounted so switching tabs never resets reading assistant, chat, or models */}
             {hasVisitedAiHub && (
               <div
@@ -187,7 +207,9 @@ export const AppShell: React.FC = () => {
               </div>
             )}
 
-            {activeSection !== "discover" && !isAiHubActive && (
+            {activeSection !== "discover" &&
+              activeSection !== "paper_orchestra" &&
+              !isAiHubActive && (
               <PageTransition
                 routeKey={activeSection}
                 optOut={

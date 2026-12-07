@@ -3128,6 +3128,7 @@ export async function getAiEngineStatus(): Promise<LocalAiStatus> {
 
 export * from "./auth";
 export * from "./types";
+export * from "./paperOrchestra";
 
 export async function getAppPlatform(): Promise<AppPlatformInfo> {
   if (!isTauriEnvironment()) {

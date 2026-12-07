@@ -10,6 +10,7 @@ export type NavSection =
   | "paper_comparison"
   | "review_matrix"
   | "ieee"
+  | "paper_orchestra"
   // AI Tools
   | "ai_tools"
   | "ai_writing_detector"

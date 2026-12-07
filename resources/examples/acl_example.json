@@ -1,0 +1,9 @@
+{
+  "name": "ClaimGround: Evidence-Linked Hallucination Auditing in RAG",
+  "description": "ACL 2025 NLP evaluation example with citation precision/recall tables.",
+  "template_id": "acl2025",
+  "research_cutoff": "2025-02",
+  "idea_markdown": "# ClaimGround: Decompositional Entailment Graphs for Verifiable Retrieval-Augmented Generation\n\n## Problem\nStandard sentence-level NLI checkers miss multi-hop synthesis errors and partial span attributions in scientific QA.\n\n## Proposed Method\nClaimGround parses generated responses into atomic claims coupled via discourse dependency edges, scoring bi-encoder span alignment plus NLI entailment contradiction margins.\n\n## Contributions\n- Discourse-aware atomic decomposition graph.\n- State-of-the-art span attribution F1 (+4.8 points on AggreFact-Science).",
+  "experimental_log_markdown": "# Experimental Log — ClaimGround\n\n## Benchmark: AggreFact-Science & PubMedQA Attribution\n| Verifier | Precision (%) | Recall (%) | Attribution F1 |\n|---|---:|---:|---:|\n| Sentence-NLI | 74.2 | 79.1 | 76.6 |\n| FActScore-Base | 81.4 | 80.6 | 81.0 |\n| MiniCheck | 83.1 | 82.9 | 83.0 |\n| **ClaimGround (Ours)** | **87.6** | **88.0** | **87.8** |",
+  "figures": []
+}

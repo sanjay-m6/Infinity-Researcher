@@ -1,0 +1,14 @@
+[
+  {
+    "id": "diag_dual_stream_encoder_01",
+    "category": "architecture_overview",
+    "description": "Left-to-right dual-stream Vision Transformer architecture diagram featuring frozen patch tokenizer (snowflake icon), trainable lightweight spatio-temporal token selector (flame icon), and sparse cross-attention fusion stage on white background.",
+    "image_rel_path": ""
+  },
+  {
+    "id": "diag_router_gating_02",
+    "category": "module_zoom_in",
+    "description": "Detailed internal operator zoom-in box showing query-key similarity scoring, soft Gumbel top-k differentiable routing mask, residual bypass, and LayerNorm output projection.",
+    "image_rel_path": ""
+  }
+]

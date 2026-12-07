@@ -1,12 +1,16 @@
 pub mod academic_sources;
+pub mod agents;
 pub mod ai_engine;
+pub mod autoraters;
 pub mod commands;
 pub mod config;
 pub mod database;
 pub mod domain;
 pub mod errors;
 pub mod logging;
+pub mod pipeline;
 pub mod platform;
+pub mod prompts;
 pub mod repositories;
 pub mod scrapers;
 pub mod services;
@@ -28,6 +32,8 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_fs::init())
         .setup(|app| {
             let app_data_dir = app
                 .path()
@@ -289,6 +295,26 @@ pub fn run() {
             ai_engine::start_in_app_ai_engine,
             ai_engine::stop_in_app_ai_engine,
             ai_engine::get_ai_engine_status,
+            check_paper_orchestra_health,
+            install_builtin_tex_engine,
+            get_paper_orchestra_settings,
+            save_paper_orchestra_settings,
+            load_cvpr_example,
+            list_available_examples,
+            load_example_by_id,
+            list_available_templates,
+            run_upstream_research,
+            start_paper_pipeline,
+            cancel_paper_pipeline,
+            start_batch_paper_pipeline,
+            get_pipeline_run_artifacts,
+            read_pipeline_binary_file,
+            export_latex_zip,
+            save_pipeline_pdf_to_path,
+            run_autorater_agent_review,
+            run_autorater_citation_f1,
+            run_autorater_lit_review,
+            run_autorater_sxs,
         ])
         .run(tauri::generate_context!())
         .expect("Failed to initialize and run Tauri desktop application");

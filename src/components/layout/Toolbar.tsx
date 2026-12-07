@@ -68,6 +68,11 @@ export const Toolbar: React.FC = () => {
       categorySection: "ieee",
       title: "IEEE Open Access (Mode A)",
     },
+    paper_orchestra: {
+      category: "Research",
+      categorySection: "paper_orchestra",
+      title: "Paper Synthesis (Infinity Research)",
+    },
 
     // AI Tools
     ai_tools: {

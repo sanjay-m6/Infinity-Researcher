@@ -120,6 +120,13 @@ export const Sidebar: React.FC = () => {
             label: "IEEE Open Access",
             icon: ShieldCheck,
           },
+          {
+            id: "paper_orchestra",
+            label: "Paper Synthesis",
+            icon: PenTool,
+            badge: "Multi-Agent",
+            badgeColor: "bg-indigo-600 text-white",
+          },
         ],
       },
       {

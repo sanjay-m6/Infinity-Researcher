@@ -16,16 +16,10 @@ import {
   SourceProvider,
   ActivityEvent,
 } from "../types/domain";
-import {
-  INITIAL_DEMO_PAPERS,
-  INITIAL_DEMO_COLLECTIONS,
-  INITIAL_DEMO_SOURCES,
-} from "../data/demo-data";
 import { getAppHealth, isTauriEnvironment, getErrorMessage } from "../lib/tauri-bridge";
 import {
   getDatabaseInfo,
   listPapers as listPapersApi,
-  createPaper as createPaperApi,
   toggleSavePaper as toggleSavePaperApi,
   deletePaper as deletePaperApi,
   listCollections as listCollectionsApi,
@@ -315,7 +309,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({
   const [papers, setPapers] = useState<Paper[]>(initialPapers);
   const [collections, setCollections] = useState<Collection[]>(initialCollections);
   const [jobs, setJobs] = useState<DownloadJob[]>(initialJobs);
-  const [sources] = useState<SourceProvider[]>(INITIAL_DEMO_SOURCES);
+  const [sources] = useState<SourceProvider[]>([]);
   const [activity, setActivity] = useState<ActivityEvent[]>(initialActivity);
   const [savedSearches, setSavedSearches] = useState<SavedSearch[]>([]);
 
@@ -524,62 +518,10 @@ export const AppProvider: React.FC<AppProviderProps> = ({
     void refreshDatabase();
   }, [refreshHealth, refreshDatabase]);
 
-  // Seed sample data into SQLite
+  // Sample data seeding disabled (production build has no demo data)
   const seedSampleData = useCallback(async () => {
-    if (!isTauriEnvironment()) {
-      setPapers(INITIAL_DEMO_PAPERS);
-      setCollections(INITIAL_DEMO_COLLECTIONS);
-      showToast("Seeded sample papers into memory.", "success");
-      return;
-    }
-
-    try {
-      setIsDbLoading(true);
-      // Create sample collections in SQLite
-      for (const col of INITIAL_DEMO_COLLECTIONS) {
-        try {
-          await createCollectionApi({
-            name: col.name,
-            description: col.description,
-            color_hex: col.colorHex,
-          });
-        } catch {
-          // Ignore duplicate collection error
-        }
-      }
-
-      // Create sample papers in SQLite
-      for (const paper of INITIAL_DEMO_PAPERS) {
-        try {
-          await createPaperApi({
-            title: paper.title,
-            canonical_doi: paper.doi,
-            abstract_text: paper.abstract,
-            publication_date: paper.publicationDate,
-            publication_year: paper.year,
-            venue: paper.venue,
-            is_open_access: paper.accessStatus === "open_access",
-            primary_landing_url: paper.landingUrl,
-            pdf_url: paper.pdfUrl,
-            is_saved: paper.isSaved,
-            authors: paper.authors,
-            tags: paper.tags,
-            source_id: paper.sourceId,
-          });
-        } catch {
-          // Ignore duplicate paper error
-        }
-      }
-
-      await refreshDatabase();
-      showToast("Seeded research library in SQLite database.", "success");
-    } catch (err: unknown) {
-      const msg = getErrorMessage(err, "Failed to seed sample papers.");
-      showToast(msg, "error");
-    } finally {
-      setIsDbLoading(false);
-    }
-  }, [refreshDatabase, showToast]);
+    showToast("Demo data has been removed from this build.", "info");
+  }, [showToast]);
 
   // Purge all mock, test, and persistent data completely
   const clearAllData = useCallback(async () => {

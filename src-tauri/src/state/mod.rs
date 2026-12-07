@@ -3,6 +3,7 @@ use std::time::Instant;
 use tokio::sync::RwLock;
 
 use crate::academic_sources::AcademicSearchService;
+use crate::commands::PaperOrchestraManager;
 use crate::config::AppConfig;
 use crate::database::Database;
 use crate::errors::AppError;
@@ -19,12 +20,14 @@ pub struct AppState {
     pub download_manager: Arc<DownloadManager>,
     pub ai_provider_service: Arc<crate::services::AiProviderService>,
     pub auth_service: Option<Arc<crate::services::AuthService>>,
+    pub paper_orchestra: Arc<PaperOrchestraManager>,
 }
 
 impl Default for AppState {
     fn default() -> Self {
         let config = AppConfig::default();
         let storage_dir = config.default_library_dir.clone();
+        let runs_dir = crate::platform::default_app_data_dir().join("paper_orchestra_runs");
         let download_manager = Arc::new(DownloadManager::new(None, storage_dir));
 
         Self {
@@ -36,6 +39,7 @@ impl Default for AppState {
             download_manager,
             ai_provider_service: Arc::new(crate::services::AiProviderService::new()),
             auth_service: None,
+            paper_orchestra: Arc::new(PaperOrchestraManager::new(runs_dir)),
         }
     }
 }
@@ -43,6 +47,7 @@ impl Default for AppState {
 impl AppState {
     pub fn new(config: AppConfig, database: Option<Arc<Database>>) -> Self {
         let storage_dir = config.default_library_dir.clone();
+        let runs_dir = crate::platform::default_app_data_dir().join("paper_orchestra_runs");
         let download_manager = Arc::new(DownloadManager::new(database.clone(), storage_dir));
         let _ = download_manager.recover_interrupted_jobs();
         let auth_service = database
@@ -58,6 +63,7 @@ impl AppState {
             download_manager,
             ai_provider_service: Arc::new(crate::services::AiProviderService::new()),
             auth_service,
+            paper_orchestra: Arc::new(PaperOrchestraManager::new(runs_dir)),
         }
     }
 

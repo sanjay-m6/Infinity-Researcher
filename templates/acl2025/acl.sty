@@ -1,0 +1,22 @@
+% Lightweight self-contained ACL ARR style compatibility package
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{acl}[2025/01/01 ACL 2025 Conference Style]
+
+\DeclareOption{review}{}
+\DeclareOption{final}{}
+\DeclareOption{preprint}{}
+\ProcessOptions\relax
+
+\RequirePackage{natbib}
+\RequirePackage[a4paper,margin=2.5cm]{geometry}
+\twocolumn
+
+\renewenvironment{abstract}{%
+  \centerline{\large\bf Abstract}%
+  \vspace{0.5ex}%
+  \begin{quote}\small
+}{%
+  \end{quote}\vspace{1ex}%
+}
+
+\endinput

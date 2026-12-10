@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useApp } from "../../context/AppContext";
 import { PageTransition } from "../animation";
@@ -13,8 +13,15 @@ import { SupportDonationModal } from "../ui/SupportDonationModal";
 import { OnboardingWizard } from "../../features/onboarding/OnboardingWizard";
 import { FeedbackCenterModal } from "../../features/feedback/FeedbackCenterModal";
 import { PaperDetailDrawer } from "../../features/paper-details/PaperDetailDrawer";
-import { EmbeddedPdfViewer } from "../pdf-viewer/EmbeddedPdfViewer";
+import { DesktopLifecycleHost } from "./DesktopLifecycleHost";
+import { ErrorBoundary } from "../ui/ErrorBoundary";
 import { GlobalAiChatDrawer } from "../chat/GlobalAiChatDrawer";
+
+const EmbeddedPdfViewer = React.lazy(() =>
+  import("../pdf-viewer/EmbeddedPdfViewer").then((mod) => ({
+    default: mod.EmbeddedPdfViewer,
+  }))
+);
 
 // Feature screens
 import { DashboardView } from "../../features/dashboard/DashboardView";
@@ -184,7 +191,9 @@ export const AppShell: React.FC = () => {
                   activeSection === "discover" ? "" : "hidden"
                 }`}
               >
-                <DiscoverView />
+                <ErrorBoundary resetKey="discover" sectionName="Discover">
+                  <DiscoverView />
+                </ErrorBoundary>
               </div>
             )}
 
@@ -195,7 +204,9 @@ export const AppShell: React.FC = () => {
                   activeSection === "paper_orchestra" ? "" : "hidden"
                 }`}
               >
-                <PaperOrchestraView />
+                <ErrorBoundary resetKey="paper_orchestra" sectionName="Paper Synthesis">
+                  <PaperOrchestraView />
+                </ErrorBoundary>
               </div>
             )}
 
@@ -206,7 +217,9 @@ export const AppShell: React.FC = () => {
                   activeSection === "publish_guide" ? "" : "hidden"
                 }`}
               >
-                <PublishGuideView />
+                <ErrorBoundary resetKey="publish_guide" sectionName="Publish Guide">
+                  <PublishGuideView />
+                </ErrorBoundary>
               </div>
             )}
 
@@ -217,7 +230,9 @@ export const AppShell: React.FC = () => {
                   isAiHubActive ? "" : "hidden"
                 }`}
               >
-                <AiHubView />
+                <ErrorBoundary resetKey="ai_hub" sectionName="AI Workspace">
+                  <AiHubView />
+                </ErrorBoundary>
               </div>
             )}
 
@@ -240,7 +255,12 @@ export const AppShell: React.FC = () => {
                     : "max-w-7xl mx-auto w-full"
                 }
               >
-                {renderActiveScreen()}
+                <ErrorBoundary
+                  resetKey={activeSection}
+                  sectionName={activeSection.replace(/_/g, " ")}
+                >
+                  {renderActiveScreen()}
+                </ErrorBoundary>
               </PageTransition>
             )}
           </main>
@@ -261,12 +281,20 @@ export const AppShell: React.FC = () => {
         createPortal(
           <div className="fixed inset-0 z-[100] bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-150">
             <div className="w-full h-full max-w-6xl max-h-[96vh] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden flex flex-col border border-slate-200 dark:border-slate-800">
-              <EmbeddedPdfViewer
-                paperId={readingPaper.id}
-                paperTitle={readingPaper.title}
-                sourceUrl={readingPaper.sourceUrl}
-                onClose={() => setReadingPaper(null)}
-              />
+              <Suspense
+                fallback={
+                  <div className="flex-1 flex items-center justify-center text-xs text-slate-500 dark:text-slate-400">
+                    Loading PDF reader...
+                  </div>
+                }
+              >
+                <EmbeddedPdfViewer
+                  paperId={readingPaper.id}
+                  paperTitle={readingPaper.title}
+                  sourceUrl={readingPaper.sourceUrl}
+                  onClose={() => setReadingPaper(null)}
+                />
+              </Suspense>
             </div>
           </div>,
           document.body
@@ -300,6 +328,9 @@ export const AppShell: React.FC = () => {
         onClose={() => setIsFeedbackCenterOpen(false)}
         initialCategory={feedbackCategory}
       />
+
+      {/* Desktop Close Alert & System Tray Event Host */}
+      <DesktopLifecycleHost />
 
       {/* Lock Screen Overlay */}
       {isLocked && <LockScreenView />}

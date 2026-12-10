@@ -52,7 +52,10 @@ impl SearchJobGuard {
     }
 
     pub fn record_source_failed(&self, source_id: &str, _error: &str) {
-        let mut lock = self.failed_sources.lock().unwrap();
+        let mut lock = self
+            .failed_sources
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         if !lock.iter().any(|s| s == source_id) {
             lock.push(source_id.to_string());
         }
@@ -63,14 +66,22 @@ impl SearchJobGuard {
     }
 
     pub fn failed_sources_count(&self) -> usize {
-        self.failed_sources.lock().unwrap().len()
+        self.failed_sources
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .len()
     }
 
     /// Explicitly mark the search job as completed and determine the exact terminal state.
     pub fn finalize_completed(&self, total_unique: usize) {
         if !self.is_finalized.swap(true, Ordering::SeqCst) {
             let duration_ms = self.start_time.elapsed().as_millis() as u64;
-            let failed = { self.failed_sources.lock().unwrap().clone() };
+            let failed = {
+                self.failed_sources
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .clone()
+            };
 
             if self.is_cancelled() {
                 info!(

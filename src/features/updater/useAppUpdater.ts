@@ -1,12 +1,20 @@
 /**
- * Infinity Researcher â€” In-App Updater Service Hook
- * Integrates with official Tauri v2 @tauri-apps/plugin-updater & @tauri-apps/plugin-process.
+ * Infinity Researcher — In-App Updater Service Hook
+ * Integrates Tauri v2 @tauri-apps/plugin-updater & @tauri-apps/plugin-process with a
+ * SHA-256 verified Rust GitHub Release fallback so 404 asset mismatches or unsigned drafts recover cleanly.
  */
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { check, Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
-import { getErrorMessage } from "../../lib/desktop-api";
+import {
+  getErrorMessage,
+  checkAppUpdateFallback,
+  downloadAndLaunchUpdateInstaller,
+  openExternalUrl,
+  type FallbackReleaseAssetInfo,
+  type UpdateDownloadProgressPayload,
+} from "../../lib/desktop-api";
 
 export type UpdateStatus =
   | "idle"
@@ -16,6 +24,8 @@ export type UpdateStatus =
   | "downloading"
   | "downloaded"
   | "error";
+
+export type UpdateErrorPhase = "check" | "download" | null;
 
 export interface UpdateProgress {
   downloaded: number;
@@ -28,7 +38,13 @@ export interface UpdateDetails {
   body?: string;
   date?: string;
   downloadUrl?: string;
+  installerName?: string;
+  sha256sumsUrl?: string | null;
   isExternalDownload?: boolean;
+  isNativeSigned?: boolean;
+  downloadedPath?: string;
+  sha256Verified?: boolean;
+  installerLaunched?: boolean;
 }
 
 export interface UseAppUpdaterReturn {
@@ -36,6 +52,7 @@ export interface UseAppUpdaterReturn {
   updateInfo: UpdateDetails | null;
   progress: UpdateProgress | null;
   errorMessage: string | null;
+  errorPhase: UpdateErrorPhase;
   lastChecked: string | null;
   autoCheckEnabled: boolean;
   isTauri: boolean;
@@ -52,7 +69,11 @@ const STORAGE_AUTO_CHECK = "infinity_updater_auto_check";
 
 function isNewerVersion(remoteVer: string, currentVer: string): boolean {
   const parseParts = (v: string) =>
-    v.replace(/^v/, "").split("-")[0].split(".").map((n) => parseInt(n, 10) || 0);
+    v
+      .replace(/^v/, "")
+      .split("-")[0]
+      .split(".")
+      .map((n) => parseInt(n, 10) || 0);
   const r = parseParts(remoteVer);
   const c = parseParts(currentVer);
   for (let i = 0; i < Math.max(r.length, c.length); i++) {
@@ -64,11 +85,28 @@ function isNewerVersion(remoteVer: string, currentVer: string): boolean {
   return false;
 }
 
+function wasVersionRecentlyDismissed(version: string, force: boolean): boolean {
+  if (force || typeof window === "undefined") return false;
+  const raw = localStorage.getItem(STORAGE_DISMISSED_VER);
+  if (!raw) return false;
+  try {
+    const parsed = JSON.parse(raw) as { version?: string; timestamp?: number };
+    if (parsed.version === version && typeof parsed.timestamp === "number") {
+      const ONE_DAY = 24 * 60 * 60 * 1000;
+      return Date.now() - parsed.timestamp < ONE_DAY;
+    }
+  } catch {
+    // ignore malformed storage
+  }
+  return false;
+}
+
 export function useAppUpdater(currentVersion = "0.2.0"): UseAppUpdaterReturn {
   const [status, setStatus] = useState<UpdateStatus>("idle");
   const [updateInfo, setUpdateInfo] = useState<UpdateDetails | null>(null);
   const [progress, setProgress] = useState<UpdateProgress | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorPhase, setErrorPhase] = useState<UpdateErrorPhase>(null);
   const [lastChecked, setLastChecked] = useState<string | null>(() => {
     return typeof window !== "undefined"
       ? localStorage.getItem(STORAGE_LAST_CHECKED)
@@ -82,6 +120,7 @@ export function useAppUpdater(currentVersion = "0.2.0"): UseAppUpdaterReturn {
   });
 
   const updateRef = useRef<Update | null>(null);
+  const fallbackRef = useRef<FallbackReleaseAssetInfo | null>(null);
   const isCheckingRef = useRef<boolean>(false);
   const statusRef = useRef<UpdateStatus>(status);
   statusRef.current = status;
@@ -89,7 +128,9 @@ export function useAppUpdater(currentVersion = "0.2.0"): UseAppUpdaterReturn {
 
   const isTauri =
     typeof window !== "undefined" &&
-    Boolean((window as unknown as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__);
+    Boolean(
+      (window as unknown as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__
+    );
 
   const setAutoCheckEnabled = (enabled: boolean) => {
     setAutoCheckState(enabled);
@@ -108,16 +149,18 @@ export function useAppUpdater(currentVersion = "0.2.0"): UseAppUpdaterReturn {
     }
     setStatus("idle");
     setUpdateInfo(null);
+    setErrorMessage(null);
+    setErrorPhase(null);
   };
 
   const checkForUpdates = useCallback(
     async (force = false) => {
-      // Guard against concurrent executions
       if (isCheckingRef.current || statusRef.current === "downloading") return;
 
       isCheckingRef.current = true;
       setStatus("checking");
       setErrorMessage(null);
+      setErrorPhase(null);
 
       const nowStr = new Date().toLocaleString();
       setLastChecked(nowStr);
@@ -127,159 +170,99 @@ export function useAppUpdater(currentVersion = "0.2.0"): UseAppUpdaterReturn {
 
       try {
         if (!isTauri) {
-          // In browser preview / test environment, mark up-to-date safely
           setStatus("up-to-date");
           return;
         }
 
-        // Step 1: Try native Tauri updater plugin with explicit headers and timeout
-        try {
-          const update = await check({
+        // Run native updater check and canonical GitHub Releases metadata lookup together
+        // so even if a published release has missing Minisign signatures or spaced asset URLs,
+        // downloadAndInstall can transparently fall back to the verified live release asset.
+        const [nativeResult, fallbackResult] = await Promise.allSettled([
+          check({
             headers: {
               "User-Agent": "Infinity-Researcher-Desktop",
               Accept: "application/json",
             },
             timeout: 15000,
+          }),
+          checkAppUpdateFallback(),
+        ]);
+
+        const nativeUpdate =
+          nativeResult.status === "fulfilled" ? nativeResult.value : null;
+        const fallbackInfo =
+          fallbackResult.status === "fulfilled" ? fallbackResult.value : null;
+
+        fallbackRef.current = fallbackInfo;
+
+        if (nativeUpdate && nativeUpdate.available) {
+          if (wasVersionRecentlyDismissed(nativeUpdate.version, force)) {
+            setStatus("idle");
+            return;
+          }
+
+          updateRef.current = nativeUpdate;
+          setUpdateInfo({
+            version: nativeUpdate.version,
+            body: nativeUpdate.body || fallbackInfo?.notes || undefined,
+            date: nativeUpdate.date || fallbackInfo?.published_at || undefined,
+            downloadUrl: fallbackInfo?.installer_url,
+            installerName: fallbackInfo?.installer_name,
+            sha256sumsUrl: fallbackInfo?.sha256sums_url,
+            isNativeSigned: fallbackInfo ? fallbackInfo.has_minisign_signature : true,
           });
-
-          if (update && update.available) {
-            // Check if previously dismissed
-            if (!force && typeof window !== "undefined") {
-              const raw = localStorage.getItem(STORAGE_DISMISSED_VER);
-              if (raw) {
-                try {
-                  const parsed = JSON.parse(raw);
-                  if (parsed.version === update.version) {
-                    const ONE_DAY = 24 * 60 * 60 * 1000;
-                    if (Date.now() - parsed.timestamp < ONE_DAY) {
-                      setStatus("idle");
-                      return;
-                    }
-                  }
-                } catch {
-                  // Ignore parse errors
-                }
-              }
-            }
-
-            updateRef.current = update;
-            setUpdateInfo({
-              version: update.version,
-              body: update.body,
-              date: update.date,
-            });
-            setStatus("available");
-            return;
-          } else if (update && !update.available) {
-            updateRef.current = null;
-            setUpdateInfo(null);
-            setStatus("up-to-date");
-            return;
-          }
-        } catch (tauriErr) {
-          console.warn("Tauri native updater check failed, trying fallback:", tauriErr);
-          // Fall through to resilient fallback!
+          setStatus("available");
+          return;
         }
 
-        // Step 2: Fallback Web Fetch â€” checks raw GitHub latest.json or GitHub Releases API
-        try {
-          let releaseData: {
-            tag_name?: string;
-            name?: string;
-            body?: string;
-            published_at?: string;
-            html_url?: string;
-            assets?: Array<{ name: string; browser_download_url: string }>;
-          } | null = null;
-
-          // Try raw GitHub latest.json first (fast, direct, no redirects)
-          try {
-            const rawManifestRes = await fetch(
-              "https://raw.githubusercontent.com/sanjay-m6/Infinity-Researcher/main/latest.json",
-              {
-                headers: { Accept: "application/json" },
-                cache: "no-store",
-              }
-            );
-            if (rawManifestRes.ok) {
-              const manifest = await rawManifestRes.json();
-              if (manifest && manifest.version) {
-                releaseData = {
-                  tag_name: manifest.version,
-                  body: manifest.notes,
-                  published_at: manifest.pub_date,
-                  html_url: "https://github.com/sanjay-m6/Infinity-Researcher/releases/latest",
-                };
-              }
-            }
-          } catch {
-            // Fall through to GitHub Releases API
+        if (fallbackInfo && isNewerVersion(fallbackInfo.version, currentVersion)) {
+          if (wasVersionRecentlyDismissed(fallbackInfo.version, force)) {
+            setStatus("idle");
+            return;
           }
 
-          // Try GitHub Releases API if raw manifest was unavailable
-          if (!releaseData) {
-            const apiRes = await fetch(
-              "https://api.github.com/repos/sanjay-m6/Infinity-Researcher/releases/latest",
-              {
-                headers: {
-                  Accept: "application/vnd.github.v3+json",
-                  "User-Agent": "Infinity-Researcher",
-                },
-                cache: "no-store",
-              }
-            );
-            if (apiRes.ok) {
-              releaseData = await apiRes.json();
-            }
-          }
-
-          if (releaseData && releaseData.tag_name) {
-            const remoteVersion = releaseData.tag_name.replace(/^v/, "");
-            const currentVer = (currentVersion || "0.2.0").replace(/^v/, "");
-
-            if (isNewerVersion(remoteVersion, currentVer)) {
-              // Find platform-specific installer
-              let directUrl =
-                releaseData.html_url ||
-                "https://github.com/sanjay-m6/Infinity-Researcher/releases/latest";
-              if (Array.isArray(releaseData.assets)) {
-                const setupAsset = releaseData.assets.find(
-                  (a) =>
-                    a.name.toLowerCase().endsWith("-setup.exe") ||
-                    a.name.toLowerCase().endsWith(".exe") ||
-                    a.name.toLowerCase().endsWith(".msi") ||
-                    a.name.toLowerCase().endsWith(".dmg") ||
-                    a.name.toLowerCase().endsWith(".appimage")
-                );
-                if (setupAsset) {
-                  directUrl = setupAsset.browser_download_url;
-                }
-              }
-
-              updateRef.current = null;
-              setUpdateInfo({
-                version: releaseData.tag_name.replace(/^v/, ""),
-                body: releaseData.body,
-                date: releaseData.published_at,
-                downloadUrl: directUrl,
-                isExternalDownload: true,
-              });
-              setStatus("available");
-              return;
-            } else {
-              updateRef.current = null;
-              setUpdateInfo(null);
-              setStatus("up-to-date");
-              return;
-            }
-          }
-        } catch (fallbackErr) {
-          console.warn("Fallback update check failed:", fallbackErr);
+          updateRef.current = null;
+          setUpdateInfo({
+            version: fallbackInfo.version,
+            body: fallbackInfo.notes ?? undefined,
+            date: fallbackInfo.published_at ?? undefined,
+            downloadUrl: fallbackInfo.installer_url,
+            installerName: fallbackInfo.installer_name,
+            sha256sumsUrl: fallbackInfo.sha256sums_url,
+            isNativeSigned: false,
+            isExternalDownload: !fallbackInfo.installer_name,
+          });
+          setStatus("available");
+          return;
         }
 
-        // Only set error if both native updater and fallback checks could not reach the server
+        // Both native check and fallback resolved cleanly with no newer release
+        if (
+          (nativeUpdate && !nativeUpdate.available) ||
+          fallbackResult.status === "fulfilled"
+        ) {
+          updateRef.current = null;
+          setUpdateInfo(null);
+          setStatus("up-to-date");
+          return;
+        }
+
+        const reason =
+          fallbackResult.status === "rejected"
+            ? getErrorMessage(fallbackResult.reason, "")
+            : nativeResult.status === "rejected"
+              ? getErrorMessage(nativeResult.reason, "")
+              : "";
+        setErrorPhase("check");
         setErrorMessage(
-          "Could not reach update server. Check your network or download directly from GitHub."
+          reason ||
+            "Could not reach the release server. Verify internet access or open GitHub Releases."
+        );
+        setStatus("error");
+      } catch (err: unknown) {
+        setErrorPhase("check");
+        setErrorMessage(
+          getErrorMessage(err, "Unable to contact release repository.")
         );
         setStatus("error");
       } finally {
@@ -290,64 +273,135 @@ export function useAppUpdater(currentVersion = "0.2.0"): UseAppUpdaterReturn {
   );
 
   const downloadAndInstall = useCallback(async () => {
-    if (updateInfo?.isExternalDownload && updateInfo.downloadUrl) {
-      if (typeof window !== "undefined") {
-        window.open(updateInfo.downloadUrl, "_blank", "noopener,noreferrer");
-      }
-      return;
-    }
+    const canTryNative =
+      Boolean(updateRef.current) && updateInfo?.isNativeSigned !== false;
+    const fallbackUrl =
+      updateInfo?.downloadUrl || fallbackRef.current?.installer_url;
+    const fallbackName =
+      updateInfo?.installerName || fallbackRef.current?.installer_name || "";
+    const sumsUrl =
+      updateInfo?.sha256sumsUrl ?? fallbackRef.current?.sha256sums_url ?? null;
 
-    if (!updateRef.current) {
-      setErrorMessage("No update payload available to install.");
+    if (!canTryNative && !fallbackUrl) {
+      setErrorPhase("download");
+      setErrorMessage("No verified update package is available for this platform.");
       setStatus("error");
       return;
     }
 
     setStatus("downloading");
     setErrorMessage(null);
+    setErrorPhase(null);
     setProgress({ downloaded: 0, total: 0, percentage: 0 });
 
-    try {
-      let totalBytes = 0;
-      let downloadedBytes = 0;
+    // 1. Try native Minisign automatic update + relaunch when signature is present
+    if (canTryNative && updateRef.current) {
+      try {
+        let totalBytes = 0;
+        let downloadedBytes = 0;
 
-      await updateRef.current.downloadAndInstall((event) => {
-        if (event.event === "Started") {
-          totalBytes = event.data.contentLength || 0;
-          setProgress({
-            downloaded: 0,
-            total: totalBytes,
-            percentage: 0,
-          });
-        } else if (event.event === "Progress") {
-          downloadedBytes += event.data.chunkLength;
-          const percentage =
-            totalBytes > 0
-              ? Math.min(100, Math.round((downloadedBytes / totalBytes) * 100))
-              : 0;
-          setProgress({
-            downloaded: downloadedBytes,
-            total: totalBytes,
-            percentage,
-          });
-        } else if (event.event === "Finished") {
-          setProgress({
-            downloaded: totalBytes,
-            total: totalBytes,
-            percentage: 100,
-          });
+        await updateRef.current.downloadAndInstall((event) => {
+          if (event.event === "Started") {
+            totalBytes = event.data.contentLength || 0;
+            setProgress({ downloaded: 0, total: totalBytes, percentage: 0 });
+          } else if (event.event === "Progress") {
+            downloadedBytes += event.data.chunkLength;
+            const percentage =
+              totalBytes > 0
+                ? Math.min(100, Math.round((downloadedBytes / totalBytes) * 100))
+                : 0;
+            setProgress({
+              downloaded: downloadedBytes,
+              total: totalBytes,
+              percentage,
+            });
+          } else if (event.event === "Finished") {
+            setProgress({
+              downloaded: totalBytes,
+              total: totalBytes,
+              percentage: 100,
+            });
+          }
+        });
+
+        setStatus("downloaded");
+        return;
+      } catch (nativeErr) {
+        console.warn(
+          "Native signed updater failed; attempting Rust release asset fallback:",
+          nativeErr
+        );
+        if (!fallbackUrl) {
+          setErrorPhase("download");
+          setErrorMessage(
+            getErrorMessage(nativeErr, "Failed to download signed update package.")
+          );
+          setStatus("error");
+          return;
         }
-      });
-
-      setStatus("downloaded");
-    } catch (err: unknown) {
-      const msg = getErrorMessage(err, "Failed to download and apply update.");
-      setErrorMessage(msg);
-      setStatus("error");
+      }
     }
-  }, []);
+
+    // 2. Fallback: stream canonical GitHub Release installer in Rust + verify SHA-256 + launch
+    if (fallbackUrl && fallbackName) {
+      let unlisten: (() => void) | undefined;
+      try {
+        if (isTauri) {
+          const { listen } = await import("@tauri-apps/api/event");
+          unlisten = await listen<UpdateDownloadProgressPayload>(
+            "app-updater:progress",
+            (event) => {
+              setProgress({
+                downloaded: event.payload.downloaded,
+                total: event.payload.total,
+                percentage: event.payload.percentage,
+              });
+            }
+          );
+        }
+
+        const result = await downloadAndLaunchUpdateInstaller(
+          fallbackUrl,
+          fallbackName,
+          sumsUrl
+        );
+        setUpdateInfo((prev) =>
+          prev
+            ? {
+                ...prev,
+                isNativeSigned: false,
+                downloadedPath: result.file_path,
+                sha256Verified: result.sha256_verified,
+                installerLaunched: result.launched,
+              }
+            : prev
+        );
+        setStatus("downloaded");
+        return;
+      } catch (err: unknown) {
+        setErrorPhase("download");
+        setErrorMessage(
+          getErrorMessage(err, "Failed to download official release installer.")
+        );
+        setStatus("error");
+        return;
+      } finally {
+        unlisten?.();
+      }
+    }
+
+    // 3. Last resort: open canonical release page externally via Tauri opener
+    if (fallbackUrl) {
+      await openExternalUrl(fallbackUrl);
+      setStatus("available");
+    }
+  }, [isTauri, updateInfo]);
 
   const restartToApply = useCallback(async () => {
+    if (updateInfo?.downloadedPath && !updateInfo.isNativeSigned) {
+      // Fallback installer was saved cleanly and launched externally
+      return;
+    }
     try {
       await relaunch();
     } catch (err: unknown) {
@@ -355,10 +409,11 @@ export function useAppUpdater(currentVersion = "0.2.0"): UseAppUpdaterReturn {
         err,
         "Unable to automatically restart. Please restart the app manually."
       );
+      setErrorPhase("download");
       setErrorMessage(msg);
       setStatus("error");
     }
-  }, []);
+  }, [updateInfo]);
 
   // Run auto-check once on mount if enabled
   useEffect(() => {
@@ -376,6 +431,7 @@ export function useAppUpdater(currentVersion = "0.2.0"): UseAppUpdaterReturn {
     updateInfo,
     progress,
     errorMessage,
+    errorPhase,
     lastChecked,
     autoCheckEnabled,
     isTauri,

@@ -2028,3 +2028,51 @@ export interface LiteratureDraftSectionResult {
   is_grounded: boolean;
   warning?: string | null;
 }
+
+export type WindowCloseBehavior = "ask" | "minimize_to_tray" | "exit";
+
+export interface ActiveBackgroundTasksSummary {
+  total_active: number;
+  active_downloads: number;
+  active_pipelines: number;
+  active_crawls: number;
+  local_ai_running: boolean;
+  descriptions: string[];
+}
+
+export interface CloseRequestedPayload {
+  preferred_behavior: WindowCloseBehavior;
+  active_tasks: ActiveBackgroundTasksSummary;
+}
+
+export interface SystemBehaviorSettings {
+  close_behavior: WindowCloseBehavior;
+  autostart_enabled: boolean;
+  autostart_supported: boolean;
+  start_minimized_to_tray: boolean;
+  tray_available: boolean;
+}
+
+export interface FallbackReleaseAssetInfo {
+  version: string;
+  notes?: string | null;
+  published_at?: string | null;
+  release_url: string;
+  installer_url: string;
+  installer_name: string;
+  sha256sums_url?: string | null;
+  has_minisign_signature: boolean;
+}
+
+export interface UpdateDownloadProgressPayload {
+  downloaded: number;
+  total: number;
+  percentage: number;
+}
+
+export interface DownloadedInstallerResult {
+  file_path: string;
+  sha256: string;
+  sha256_verified: boolean;
+  launched: boolean;
+}

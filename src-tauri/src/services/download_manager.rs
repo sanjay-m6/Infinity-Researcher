@@ -92,6 +92,22 @@ impl DownloadManager {
         &self.storage_dir
     }
 
+    /// Cancels all active/queued downloads during graceful shutdown.
+    pub async fn cancel_all(&self) {
+        let senders: Vec<(String, watch::Sender<bool>)> = {
+            let guard = self.cancel_senders.read().await;
+            guard.iter().map(|(k, v)| (k.clone(), v.clone())).collect()
+        };
+        for (_, tx) in senders {
+            let _ = tx.send(true);
+        }
+    }
+
+    /// Returns count of currently active/in-flight download tasks.
+    pub async fn active_download_count(&self) -> usize {
+        self.cancel_senders.read().await.len()
+    }
+
     /// Recovers any downloads that were in-flight when the app previously shut down.
     pub fn recover_interrupted_jobs(&self) -> Result<usize, AppError> {
         let db = self

@@ -22,6 +22,7 @@ pub mod settings;
 pub mod sources;
 pub mod tags;
 pub mod tex;
+pub mod updater;
 pub mod website_search;
 pub mod window;
 
@@ -49,5 +50,6 @@ pub use settings::*;
 pub use sources::*;
 pub use tags::*;
 pub use tex::*;
+pub use updater::*;
 pub use website_search::*;
 pub use window::*;

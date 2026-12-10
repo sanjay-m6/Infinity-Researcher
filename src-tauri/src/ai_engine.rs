@@ -412,7 +412,8 @@ pub async fn start_in_app_ai_engine(
     // Check if port is already active and responding
     if let Ok(resp) = client.get(format!("{}/v1/models", endpoint)).send().await {
         if resp.status().is_success() {
-            *state.active_model.lock().unwrap() = Some(chosen_model.clone());
+            *state.active_model.lock().unwrap_or_else(|e| e.into_inner()) =
+                Some(chosen_model.clone());
             return Ok(LocalAiStatus {
                 is_running: true,
                 port,
@@ -428,7 +429,11 @@ pub async fn start_in_app_ai_engine(
         if let Some(child) = guard.as_mut() {
             match child.try_wait() {
                 Ok(None) => {
-                    let current_model = state.active_model.lock().unwrap().clone();
+                    let current_model = state
+                        .active_model
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .clone();
                     return Ok(LocalAiStatus {
                         is_running: true,
                         port,
@@ -517,7 +522,7 @@ pub async fn start_in_app_ai_engine(
     {
         let mut guard = state.server_process.lock().map_err(|e| e.to_string())?;
         *guard = Some(child);
-        *state.active_model.lock().unwrap() = Some(chosen_model.clone());
+        *state.active_model.lock().unwrap_or_else(|e| e.into_inner()) = Some(chosen_model.clone());
     }
 
     // Health verification loop (wait up to 12 seconds for model weights to load into memory)
@@ -564,7 +569,7 @@ pub fn stop_in_app_ai_engine(state: State<'_, LocalAiState>) -> Result<(), Strin
     if let Some(mut child) = guard.take() {
         let _ = child.kill();
     }
-    *state.active_model.lock().unwrap() = None;
+    *state.active_model.lock().unwrap_or_else(|e| e.into_inner()) = None;
     Ok(())
 }
 
@@ -600,7 +605,11 @@ pub async fn get_ai_engine_status(state: State<'_, LocalAiState>) -> Result<Loca
     };
 
     let active_model = if is_running || is_listening {
-        state.active_model.lock().unwrap().clone()
+        state
+            .active_model
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
     } else {
         None
     };

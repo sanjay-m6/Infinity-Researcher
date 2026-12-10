@@ -126,15 +126,32 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
 
         if (isMounted) {
           if (dbSettings) {
-            setSettings((prev) => ({
-              ...prev,
-              ...dbSettings,
-            }));
-          } else if (dbPref && dbPref !== settings.mode) {
-            setSettings((prev) => ({
-              ...prev,
-              mode: dbPref,
-            }));
+            setSettings((prev) => {
+              const merged = { ...prev, ...dbSettings };
+              try {
+                if (typeof window !== "undefined" && window.localStorage) {
+                  window.localStorage.setItem(
+                    "rps_appearance_settings",
+                    JSON.stringify(merged)
+                  );
+                  window.localStorage.setItem("rps_theme", merged.mode);
+                }
+              } catch {
+                // ignore storage write failures
+              }
+              return merged;
+            });
+          } else if (dbPref) {
+            try {
+              if (typeof window !== "undefined" && window.localStorage) {
+                window.localStorage.setItem("rps_theme", dbPref);
+              }
+            } catch {
+              // ignore storage write failures
+            }
+            setSettings((prev) =>
+              prev.mode === dbPref ? prev : { ...prev, mode: dbPref }
+            );
           }
         }
       } catch {

@@ -47,7 +47,10 @@ fn reading_details(work: &serde_json::Value, doi: &str) -> IeeeReadingDetails {
 }
 
 #[tauri::command]
-pub async fn get_ieee_reading_details(doi: String) -> Result<IeeeReadingDetails, CommandError> {
+pub async fn get_ieee_reading_details(
+    state: State<'_, AppState>,
+    doi: String,
+) -> Result<IeeeReadingDetails, CommandError> {
     use crate::scrapers::engine::CrawlEngine;
     let doi = doi.trim().to_lowercase();
     if !doi.starts_with("10.1109/")
@@ -61,7 +64,8 @@ pub async fn get_ieee_reading_details(doi: String) -> Result<IeeeReadingDetails,
             false,
         ));
     }
-    let response = reqwest::Client::new()
+    let response = state
+        .http_client
         .get("https://api.openalex.org/works")
         .query(&[
             ("filter", format!("doi:{doi}")),

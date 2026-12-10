@@ -9,6 +9,8 @@ import { validateVersions } from "../../scripts/version-check.mjs";
 import { extractReleaseNotes } from "../../scripts/release-notes.mjs";
 // @ts-expect-error script module without d.ts
 import { verifyReleaseDirectory } from "../../scripts/verify-release-artifacts.mjs";
+// @ts-expect-error script module without d.ts
+import { buildTauriUpdaterManifest, toGitHubReleaseAssetName } from "../../scripts/generate-update-manifest.mjs";
 import fs from "fs";
 import path from "path";
 import os from "os";
@@ -222,5 +224,32 @@ describe("useAppUpdater Hook (Browser / Unit Test Environment)", () => {
 
     expect(result.current.status).toBe("idle");
     expect(result.current.updateInfo).toBeNull();
+  });
+});
+
+describe("Updater Manifest Asset URL Normalization", () => {
+  it("normalizes spaces to dots matching GitHub Releases asset names", () => {
+    expect(
+      toGitHubReleaseAssetName("Infinity Researcher_0.2.0_x64-setup.exe")
+    ).toBe("Infinity.Researcher_0.2.0_x64-setup.exe");
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "inf-manifest-test-"));
+    try {
+      fs.writeFileSync(
+        path.join(tmpDir, "Infinity Researcher_0.2.0_x64-setup.exe"),
+        "dummy"
+      );
+      const manifest = buildTauriUpdaterManifest({
+        artifactsDir: tmpDir,
+        version: "0.2.0",
+        tag: "v0.2.0",
+      });
+      expect(manifest.platforms["windows-x86_64"].url).toBe(
+        "https://github.com/sanjay-m6/Infinity-Researcher/releases/download/v0.2.0/Infinity.Researcher_0.2.0_x64-setup.exe"
+      );
+      expect(manifest.platforms["windows-x86_64"].url).not.toContain("%20");
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

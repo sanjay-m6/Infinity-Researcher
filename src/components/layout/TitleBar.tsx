@@ -7,6 +7,7 @@ import {
   closeWindow,
   isWindowMaximized,
   startDraggingWindow,
+  openExternalUrl,
 } from "../../lib/desktop-api";
 import applicationIcon from "../../assets/application.png";
 import { Minus, Square, Copy, X, ShieldCheck, Sun, Moon } from "lucide-react";
@@ -22,6 +23,9 @@ export const TitleBar: React.FC = () => {
     if (!isTauri) return;
 
     let isMounted = true;
+    let resizeTimeout: ReturnType<typeof setTimeout> | undefined;
+    let unlistenResize: (() => void) | undefined;
+
     const checkMaximized = async () => {
       try {
         const max = await isWindowMaximized();
@@ -31,11 +35,32 @@ export const TitleBar: React.FC = () => {
       }
     };
 
-    checkMaximized();
-    const interval = setInterval(checkMaximized, 1500);
+    void checkMaximized();
+
+    void import("@tauri-apps/api/window")
+      .then(({ getCurrentWindow }) =>
+        getCurrentWindow().onResized(() => {
+          clearTimeout(resizeTimeout);
+          resizeTimeout = setTimeout(() => {
+            void checkMaximized();
+          }, 120);
+        })
+      )
+      .then((unlisten) => {
+        if (isMounted) {
+          unlistenResize = unlisten;
+        } else {
+          unlisten();
+        }
+      })
+      .catch(() => {
+        // Fallback silently in preview environments
+      });
+
     return () => {
       isMounted = false;
-      clearInterval(interval);
+      clearTimeout(resizeTimeout);
+      unlistenResize?.();
     };
   }, [isTauri]);
 
@@ -164,11 +189,7 @@ export const TitleBar: React.FC = () => {
         <button
           type="button"
           onClick={() =>
-            window.open(
-              "https://github.com/sanjay-m6/Infinity-Researcher",
-              "_blank",
-              "noopener,noreferrer"
-            )
+            void openExternalUrl("https://github.com/sanjay-m6/Infinity-Researcher")
           }
           className="p-1.5 rounded hover:bg-slate-200/70 dark:hover:bg-slate-800 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors cursor-pointer mr-1"
           title="Open GitHub Repository (sanjay-m6/Infinity-Researcher)"

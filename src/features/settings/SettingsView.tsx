@@ -9,7 +9,14 @@ import { ThemeSettingsControl } from "../../components/theme/ThemeSettingsContro
 import {
   getProviderConfigStatus,
   setProviderApiKey,
+  getSystemBehaviorSettings,
+  setCloseBehavior,
+  setAutostartEnabled,
+  setStartMinimizedToTray,
+  hideWindowToTray,
   ProviderConfigStatus,
+  type SystemBehaviorSettings,
+  type WindowCloseBehavior,
 } from "../../lib/desktop-api";
 import {
   Database,
@@ -33,6 +40,8 @@ import {
   ChevronRight,
   Sliders,
   Check,
+  MonitorDown,
+  Power,
 } from "lucide-react";
 import applicationIcon from "../../assets/application.png";
 import { UpdateSettingsCard } from "../updater/UpdateSettingsCard";
@@ -161,6 +170,91 @@ export const SettingsView: React.FC = () => {
   const [openAlexKeyInput, setOpenAlexKeyInput] = useState("");
   const [isSavingS2Key, setIsSavingS2Key] = useState(false);
   const [isSavingOAKey, setIsSavingOAKey] = useState(false);
+  const [systemBehavior, setSystemBehavior] = useState<SystemBehaviorSettings>({
+    close_behavior: "ask",
+    autostart_enabled: false,
+    autostart_supported: true,
+    start_minimized_to_tray: false,
+    tray_available: false,
+  });
+  const [isSavingSystemBehavior, setIsSavingSystemBehavior] = useState(false);
+
+  const loadSystemBehavior = useCallback(async () => {
+    try {
+      const settings = await getSystemBehaviorSettings();
+      setSystemBehavior(settings);
+    } catch {
+      // Safe defaults in preview mode
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadSystemBehavior();
+    if (!isTauri) return;
+
+    let mounted = true;
+    let unlistenChanged: (() => void) | undefined;
+    void import("@tauri-apps/api/event")
+      .then(({ listen }) =>
+        listen("app:system-settings-changed", () => {
+          if (mounted) void loadSystemBehavior();
+        })
+      )
+      .then((fn) => {
+        if (mounted) unlistenChanged = fn;
+        else fn();
+      })
+      .catch(() => {});
+
+    return () => {
+      mounted = false;
+      unlistenChanged?.();
+    };
+  }, [isTauri, loadSystemBehavior]);
+
+  const handleCloseBehaviorChange = async (behavior: WindowCloseBehavior) => {
+    setIsSavingSystemBehavior(true);
+    try {
+      const saved = await setCloseBehavior(behavior);
+      setSystemBehavior((prev) => ({ ...prev, close_behavior: saved }));
+      showToast("Close alert behavior updated.", "success");
+    } catch {
+      showToast("Failed to save close behavior setting.", "error");
+    } finally {
+      setIsSavingSystemBehavior(false);
+    }
+  };
+
+  const handleAutostartToggle = async (enabled: boolean) => {
+    setIsSavingSystemBehavior(true);
+    try {
+      const actual = await setAutostartEnabled(enabled);
+      setSystemBehavior((prev) => ({ ...prev, autostart_enabled: actual }));
+      showToast(
+        actual
+          ? "Infinity Researcher will launch automatically on startup."
+          : "Launch at system startup disabled.",
+        "success"
+      );
+    } catch {
+      showToast("Unable to update system startup registration.", "error");
+    } finally {
+      setIsSavingSystemBehavior(false);
+    }
+  };
+
+  const handleStartMinimizedToggle = async (enabled: boolean) => {
+    setIsSavingSystemBehavior(true);
+    try {
+      const saved = await setStartMinimizedToTray(enabled);
+      setSystemBehavior((prev) => ({ ...prev, start_minimized_to_tray: saved }));
+      showToast("Startup tray preference updated.", "success");
+    } catch {
+      showToast("Failed to save startup tray preference.", "error");
+    } finally {
+      setIsSavingSystemBehavior(false);
+    }
+  };
 
   const loadProviderConfig = useCallback(async () => {
     if (!isTauri) return;
@@ -930,6 +1024,129 @@ export const SettingsView: React.FC = () => {
                       <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 mt-1 block truncate">
                         {backendHealth?.platform || "Windows 64-bit"}
                       </span>
+                    </div>
+                  </div>
+                </section>
+              )}
+
+              {/* Section 5B: System Tray, Close Alert & Startup */}
+              {isSectionVisible("system", "System Tray, Close Alert & Auto-Start", [
+                "tray",
+                "close",
+                "alert",
+                "confirm",
+                "startup",
+                "autostart",
+                "boot",
+                "minimize",
+                "quit",
+              ]) && (
+                <section
+                  aria-label="System Tray and Startup Settings"
+                  className="p-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-4"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                        <MonitorDown className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                        System Tray, Close Alert & Auto-Start
+                      </h2>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        Control close confirmation prompts, background tray hiding, and OS login startup.
+                      </p>
+                    </div>
+
+                    {isTauri && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void hideWindowToTray()}
+                        className="text-xs shrink-0 cursor-pointer"
+                      >
+                        <MonitorDown className="w-3.5 h-3.5 mr-1.5" />
+                        Hide to Tray
+                      </Button>
+                    )}
+                  </div>
+
+                  <div className="space-y-3 pt-1">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800">
+                      <div>
+                        <label
+                          htmlFor="close-behavior-select"
+                          className="text-xs font-semibold text-slate-800 dark:text-slate-200 block"
+                        >
+                          When Closing Window
+                        </label>
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                          Choose whether closing prompts an alert, hides to tray, or exits immediately.
+                        </span>
+                      </div>
+                      <select
+                        id="close-behavior-select"
+                        value={systemBehavior.close_behavior}
+                        disabled={isSavingSystemBehavior}
+                        onChange={(e) =>
+                          void handleCloseBehaviorChange(
+                            e.target.value as WindowCloseBehavior
+                          )
+                        }
+                        className="px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+                      >
+                        <option value="ask">Ask before closing (Close Alert)</option>
+                        <option value="minimize_to_tray">Minimize to system tray</option>
+                        <option value="exit">Quit application immediately</option>
+                      </select>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800">
+                      <div className="flex items-start gap-2.5">
+                        <Power className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                        <div>
+                          <label
+                            htmlFor="autostart-toggle"
+                            className="text-xs font-semibold text-slate-800 dark:text-slate-200 block cursor-pointer"
+                          >
+                            Launch at System Startup (Auto-Start)
+                          </label>
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                            Automatically start Infinity Researcher when you sign in to your computer.
+                          </span>
+                        </div>
+                      </div>
+                      <input
+                        id="autostart-toggle"
+                        type="checkbox"
+                        disabled={!systemBehavior.autostart_supported || isSavingSystemBehavior}
+                        checked={systemBehavior.autostart_enabled}
+                        onChange={(e) => void handleAutostartToggle(e.target.checked)}
+                        className="w-4 h-4 rounded-sm border-slate-300 dark:border-white/20 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800">
+                      <div className="flex items-start gap-2.5">
+                        <MonitorDown className="w-4 h-4 text-indigo-500 shrink-0 mt-0.5" />
+                        <div>
+                          <label
+                            htmlFor="start-minimized-toggle"
+                            className="text-xs font-semibold text-slate-800 dark:text-slate-200 block cursor-pointer"
+                          >
+                            Start Minimized in System Tray
+                          </label>
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                            When launched automatically at login, start discreetly inside the system tray.
+                          </span>
+                        </div>
+                      </div>
+                      <input
+                        id="start-minimized-toggle"
+                        type="checkbox"
+                        disabled={isSavingSystemBehavior}
+                        checked={systemBehavior.start_minimized_to_tray}
+                        onChange={(e) => void handleStartMinimizedToggle(e.target.checked)}
+                        className="w-4 h-4 rounded-sm border-slate-300 dark:border-white/20 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                      />
                     </div>
                   </div>
                 </section>

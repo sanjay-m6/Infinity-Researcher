@@ -697,6 +697,125 @@ export async function startDraggingWindow(): Promise<void> {
   return invokeCommand<void>("window_start_dragging");
 }
 
+export async function hideWindowToTray(): Promise<void> {
+  if (!isTauriEnvironment()) return;
+  return invokeCommand<void>("window_hide_to_tray");
+}
+
+export async function showWindowFromTray(): Promise<void> {
+  if (!isTauriEnvironment()) return;
+  return invokeCommand<void>("window_show_from_tray");
+}
+
+export async function quitApplication(): Promise<void> {
+  if (!isTauriEnvironment()) return;
+  return invokeCommand<void>("app_quit");
+}
+
+export async function getActiveBackgroundTasks(): Promise<
+  import("./types").ActiveBackgroundTasksSummary
+> {
+  if (!isTauriEnvironment()) {
+    return {
+      total_active: 0,
+      active_downloads: 0,
+      active_pipelines: 0,
+      active_crawls: 0,
+      local_ai_running: false,
+      descriptions: [],
+    };
+  }
+  return invokeCommand<import("./types").ActiveBackgroundTasksSummary>(
+    "get_active_background_tasks"
+  );
+}
+
+export async function getSystemBehaviorSettings(): Promise<
+  import("./types").SystemBehaviorSettings
+> {
+  if (!isTauriEnvironment()) {
+    return {
+      close_behavior: "ask",
+      autostart_enabled: false,
+      autostart_supported: true,
+      start_minimized_to_tray: false,
+      tray_available: false,
+    };
+  }
+  return invokeCommand<import("./types").SystemBehaviorSettings>(
+    "get_system_behavior_settings"
+  );
+}
+
+export async function setCloseBehavior(
+  behavior: import("./types").WindowCloseBehavior
+): Promise<import("./types").WindowCloseBehavior> {
+  if (!isTauriEnvironment()) return behavior;
+  return invokeCommand<import("./types").WindowCloseBehavior>("set_close_behavior", {
+    behavior,
+  });
+}
+
+export async function setAutostartEnabled(enabled: boolean): Promise<boolean> {
+  if (!isTauriEnvironment()) return enabled;
+  return invokeCommand<boolean>("set_autostart_enabled", { enabled });
+}
+
+export async function setStartMinimizedToTray(enabled: boolean): Promise<boolean> {
+  if (!isTauriEnvironment()) return enabled;
+  return invokeCommand<boolean>("set_start_minimized_to_tray", { enabled });
+}
+
+export async function openExternalUrl(rawUrl: string): Promise<void> {
+  if (!rawUrl || !rawUrl.trim()) return;
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl.trim());
+  } catch {
+    return;
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    return;
+  }
+  const normalized = parsed.toString();
+  if (isTauriEnvironment()) {
+    try {
+      const { openUrl } = await import("@tauri-apps/plugin-opener");
+      await openUrl(normalized);
+      return;
+    } catch {
+      // fall through cleanly
+    }
+  }
+  if (typeof window !== "undefined" && typeof window.open === "function") {
+    window.open(normalized, "_blank", "noopener,noreferrer");
+  }
+}
+
+export async function checkAppUpdateFallback(): Promise<
+  import("./types").FallbackReleaseAssetInfo | null
+> {
+  if (!isTauriEnvironment()) return null;
+  return invokeCommand<import("./types").FallbackReleaseAssetInfo | null>(
+    "check_app_update_fallback"
+  );
+}
+
+export async function downloadAndLaunchUpdateInstaller(
+  installerUrl: string,
+  installerName: string,
+  sha256sumsUrl?: string | null
+): Promise<import("./types").DownloadedInstallerResult> {
+  return invokeCommand<import("./types").DownloadedInstallerResult>(
+    "download_and_launch_update_installer",
+    {
+      installerUrl,
+      installerName,
+      sha256sumsUrl: sha256sumsUrl ?? null,
+    }
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Query-Based Academic Website Discovery (No-API)
 // ---------------------------------------------------------------------------
@@ -1770,29 +1889,39 @@ export async function generateAiResponse(
   input: GenerateRequestInput
 ): Promise<GenerateResponseOutput> {
   if (!isTauriEnvironment()) {
-    try {
-      const res = await fetch("http://127.0.0.1:11435/v1/chat/completions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          messages: [{ role: "user", content: `/no_think\n${input.prompt}` }],
-          temperature: 0.7,
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        const text = data.choices?.[0]?.message?.content || "";
-        return {
-          text,
-          citations: [],
-          provider_id: "in_app_local",
-          model_id: "qwen",
-          latency_ms: 120,
-          is_grounded: false,
-        };
+    const isTestRunner =
+      typeof process !== "undefined" &&
+      (process.env?.NODE_ENV === "test" || Boolean(process.env?.VITEST));
+
+    if (!isTestRunner) {
+      try {
+        const res = await fetch("http://127.0.0.1:11435/v1/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal:
+            typeof AbortSignal !== "undefined" && "timeout" in AbortSignal
+              ? AbortSignal.timeout(12000)
+              : undefined,
+          body: JSON.stringify({
+            messages: [{ role: "user", content: `/no_think\n${input.prompt}` }],
+            temperature: 0.7,
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const text = data.choices?.[0]?.message?.content || "";
+          return {
+            text,
+            citations: [],
+            provider_id: "in_app_local",
+            model_id: "qwen",
+            latency_ms: 120,
+            is_grounded: false,
+          };
+        }
+      } catch {
+        // Offline fallback
       }
-    } catch {
-      // Offline fallback
     }
 
     return {

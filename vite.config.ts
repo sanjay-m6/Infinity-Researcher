@@ -41,6 +41,40 @@ export default defineConfig({
       ignored: ["**/src-tauri/**"],
     },
   },
+  build: {
+    chunkSizeWarningLimit: 900,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("node_modules")) {
+            if (id.includes("pdfjs-dist")) return "vendor-pdfjs";
+            if (
+              id.includes("three") ||
+              id.includes("@react-three") ||
+              id.includes("thinking-orbs")
+            ) {
+              return "vendor-three";
+            }
+            if (id.includes("framer-motion") || id.includes("/motion/") || id.includes("gsap")) {
+              return "vendor-motion";
+            }
+            if (id.includes("lucide-react") || id.includes("react-icons")) {
+              return "vendor-icons";
+            }
+            if (id.includes("@tauri-apps")) {
+              return "vendor-tauri";
+            }
+            if (id.includes("react-dom") || id.includes("/react/")) {
+              return "vendor-react";
+            }
+          }
+          if (id.includes("/src/features/publish-guide/")) return "feature-publish-guide";
+          if (id.includes("/src/features/paper-orchestra/")) return "feature-paper-orchestra";
+          if (id.includes("/src/features/discover/")) return "feature-discover";
+        },
+      },
+    },
+  },
   test: {
     globals: true,
     environment: "jsdom",

@@ -1,3 +1,4 @@
+use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use std::time::Instant;
 use tokio::sync::RwLock;
@@ -14,6 +15,10 @@ use crate::services::DownloadManager;
 pub struct AppState {
     pub config: Arc<RwLock<AppConfig>>,
     pub start_time: Instant,
+    pub http_client: reqwest::Client,
+    pub is_quitting: Arc<AtomicBool>,
+    pub window_revealed: Arc<AtomicBool>,
+    pub launched_minimized: Arc<AtomicBool>,
     pub database: Option<Arc<Database>>,
     pub search_service: Arc<AcademicSearchService>,
     pub crawl_engine: Arc<CrawlEngine>,
@@ -26,6 +31,20 @@ pub struct AppState {
     pub publish_guide_poller_cancel: tokio_util::sync::CancellationToken,
 }
 
+fn build_shared_http_client() -> reqwest::Client {
+    reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(25))
+        .connect_timeout(std::time::Duration::from_secs(10))
+        .pool_max_idle_per_host(8)
+        .user_agent(concat!(
+            "Infinity-Researcher/",
+            env!("CARGO_PKG_VERSION"),
+            " (https://github.com/sanjay-m6/Infinity-Researcher)"
+        ))
+        .build()
+        .unwrap_or_default()
+}
+
 impl Default for AppState {
     fn default() -> Self {
         let config = AppConfig::default();
@@ -36,6 +55,10 @@ impl Default for AppState {
         Self {
             config: Arc::new(RwLock::new(config)),
             start_time: Instant::now(),
+            http_client: build_shared_http_client(),
+            is_quitting: Arc::new(AtomicBool::new(false)),
+            window_revealed: Arc::new(AtomicBool::new(false)),
+            launched_minimized: Arc::new(AtomicBool::new(false)),
             database: None,
             search_service: Arc::new(AcademicSearchService::new()),
             crawl_engine: Arc::new(CrawlEngine::new()),
@@ -63,6 +86,10 @@ impl AppState {
         Self {
             config: Arc::new(RwLock::new(config)),
             start_time: Instant::now(),
+            http_client: build_shared_http_client(),
+            is_quitting: Arc::new(AtomicBool::new(false)),
+            window_revealed: Arc::new(AtomicBool::new(false)),
+            launched_minimized: Arc::new(AtomicBool::new(false)),
             database,
             search_service: Arc::new(AcademicSearchService::new()),
             crawl_engine: Arc::new(CrawlEngine::new()),

@@ -1,6 +1,6 @@
 import React from "react";
 import { useAppUpdater } from "./useAppUpdater";
-import { getAppPlatform, type AppPlatformInfo } from "../../lib/desktop-api";
+import { getAppPlatform, openExternalUrl, type AppPlatformInfo } from "../../lib/desktop-api";
 import { Button } from "../../components/ui/Button";
 import { Badge } from "../../components/ui/Badge";
 import {
@@ -27,6 +27,7 @@ export const UpdateSettingsCard: React.FC<UpdateSettingsCardProps> = ({
     updateInfo,
     progress,
     errorMessage,
+    errorPhase,
     lastChecked,
     autoCheckEnabled,
     isTauri,
@@ -129,7 +130,9 @@ export const UpdateSettingsCard: React.FC<UpdateSettingsCardProps> = ({
           <div className="flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
             <div className="text-xs space-y-1">
-              <p className="font-semibold">Update check failed</p>
+              <p className="font-semibold">
+                {errorPhase === "download" ? "Update download failed" : "Update check failed"}
+              </p>
               <p className="text-rose-700 dark:text-rose-300/90 font-mono text-[11px]">
                 {errorMessage || "Unable to contact release repository."}
               </p>
@@ -139,16 +142,24 @@ export const UpdateSettingsCard: React.FC<UpdateSettingsCardProps> = ({
             <Button
               variant="outline"
               size="sm"
-              onClick={() => void checkForUpdates(true)}
+              onClick={() =>
+                void (errorPhase === "download" && updateInfo
+                  ? downloadAndInstall()
+                  : checkForUpdates(true))
+              }
               className="shrink-0 text-rose-600 dark:text-rose-400 border-rose-300 dark:border-rose-800"
             >
               <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
-              Retry Check
+              {errorPhase === "download" ? "Retry Download" : "Retry Check"}
             </Button>
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => window.open("https://github.com/sanjay-m6/Infinity-Researcher/releases", "_blank", "noopener,noreferrer")}
+              onClick={() =>
+                void openExternalUrl(
+                  "https://github.com/sanjay-m6/Infinity-Researcher/releases"
+                )
+              }
               className="text-xs text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/40"
             >
               GitHub Releases
@@ -250,24 +261,31 @@ export const UpdateSettingsCard: React.FC<UpdateSettingsCardProps> = ({
               <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
               <div className="text-xs space-y-1">
                 <p className="font-bold text-emerald-950 dark:text-emerald-200">
-                  Update Ready to Install
+                  {updateInfo?.downloadedPath && updateInfo.isNativeSigned === false
+                    ? updateInfo.installerLaunched
+                      ? "Installer Downloaded & Launched"
+                      : "Installer Downloaded & Verified"
+                    : "Update Ready to Install"}
                 </p>
                 <p className="text-emerald-800 dark:text-emerald-300/90">
-                  The update has been downloaded, verified, and staged. Restart now to
-                  finalize installation.
+                  {updateInfo?.downloadedPath && updateInfo.isNativeSigned === false
+                    ? `Package staged at ${updateInfo.downloadedPath}${updateInfo.sha256Verified ? " (SHA-256 verified)" : ""}. Follow the installer prompt to complete upgrading.`
+                    : "The update has been downloaded, verified, and staged. Restart now to finalize installation."}
                 </p>
               </div>
             </div>
 
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => void restartToApply()}
-              className="bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 shrink-0"
-            >
-              <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
-              Restart to Finish Update
-            </Button>
+            {(!updateInfo?.downloadedPath || updateInfo.isNativeSigned !== false) && (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => void restartToApply()}
+                className="bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 shrink-0"
+              >
+                <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
+                Restart to Finish Update
+              </Button>
+            )}
           </div>
 
           <p className="text-[11px] text-slate-500 dark:text-slate-400 border-t border-emerald-100 dark:border-emerald-800/40 pt-2">
@@ -309,7 +327,7 @@ export const UpdateSettingsCard: React.FC<UpdateSettingsCardProps> = ({
         <span>
           Platform:{" "}
           {isTauri && platform
-            ? `${platform.os.toUpperCase()} (${platform.arch}) Â· ${platform.target_triple || platform.family || platform.arch || "x86_64"}`
+            ? `${platform.os.toUpperCase()} (${platform.arch}) · ${platform.target_triple || platform.family || platform.arch || "x86_64"}`
             : isTauri
               ? "Native Desktop"
               : "Web Preview"}

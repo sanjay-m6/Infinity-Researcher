@@ -60,6 +60,24 @@ impl CrawlEngine {
         }
     }
 
+    /// Returns the number of actively running crawl jobs.
+    pub async fn active_crawl_count(&self) -> usize {
+        self.job_controls.read().await.len()
+    }
+
+    /// Signals cancellation and unpauses all active crawl jobs for shutdown.
+    pub async fn cancel_all_jobs(&self) {
+        let controllers: Vec<Arc<JobController>> = {
+            let guard = self.job_controls.read().await;
+            guard.values().cloned().collect()
+        };
+        for ctrl in controllers {
+            ctrl.is_cancelled.store(true, Ordering::SeqCst);
+            ctrl.is_paused.store(false, Ordering::SeqCst);
+            ctrl.pause_notifier.notify_waiters();
+        }
+    }
+
     /// Maximum response body size for HTML pages (10 MB) to prevent resource exhaustion / DoS
     pub const MAX_RESPONSE_BODY_BYTES: usize = 10 * 1024 * 1024;
 

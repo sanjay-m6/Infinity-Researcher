@@ -4,15 +4,19 @@
   "pub_date": "2026-12-10T03:35:00.000Z",
   "platforms": {
     "windows-x86_64": {
+      "signature": "",
       "url": "https://github.com/sanjay-m6/Infinity-Researcher/releases/download/v0.2.0/Infinity.Researcher_0.2.0_x64-setup.exe"
     },
     "darwin-aarch64": {
+      "signature": "",
       "url": "https://github.com/sanjay-m6/Infinity-Researcher/releases/download/v0.2.0/Infinity.Researcher_0.2.0_aarch64.dmg"
     },
     "darwin-x86_64": {
+      "signature": "",
       "url": "https://github.com/sanjay-m6/Infinity-Researcher/releases/download/v0.2.0/Infinity.Researcher.app.tar.gz"
     },
     "linux-x86_64": {
+      "signature": "",
       "url": "https://github.com/sanjay-m6/Infinity-Researcher/releases/download/v0.2.0/Infinity.Researcher_0.2.0_amd64.AppImage"
     }
   }

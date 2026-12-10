@@ -3,6 +3,8 @@ import { AppProvider, useApp } from "../context/AppContext";
 import { AppShell } from "../components/layout/AppShell";
 import { AuthView } from "../features/auth";
 import { TitleBar } from "../components/layout/TitleBar";
+import { DesktopLifecycleHost } from "../components/layout/DesktopLifecycleHost";
+import { ToastContainer } from "../components/ui/ToastContainer";
 import { ErrorBoundary } from "../components/ui/ErrorBoundary";
 import { ThemeProvider } from "../components/theme/ThemeProvider";
 import { ReducedMotionProvider } from "../components/animation";
@@ -27,6 +29,8 @@ const MainAppContent: React.FC = () => {
         <div className="flex-1 overflow-hidden relative">
           <AuthView />
         </div>
+        <ToastContainer />
+        <DesktopLifecycleHost />
       </div>
     );
   }

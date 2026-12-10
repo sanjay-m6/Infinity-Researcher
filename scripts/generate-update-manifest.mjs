@@ -20,6 +20,12 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+export function toGitHubReleaseAssetName(fileName) {
+  return String(fileName || '')
+    .trim()
+    .replace(/\s+/g, '.');
+}
+
 export function buildTauriUpdaterManifest(options) {
   const {
     artifactsDir,
@@ -48,7 +54,7 @@ export function buildTauriUpdaterManifest(options) {
 
     const sigPath = path.join(artifactsDir, file);
     const signature = fs.readFileSync(sigPath, 'utf8').trim();
-    const url = `${baseUrl}/${encodeURIComponent(baseAsset)}`;
+    const url = `${baseUrl}/${encodeURIComponent(toGitHubReleaseAssetName(baseAsset))}`;
 
     const lower = baseAsset.toLowerCase();
 
@@ -82,7 +88,7 @@ export function buildTauriUpdaterManifest(options) {
   if (Object.keys(platforms).length === 0) {
     for (const file of files) {
       const lower = file.toLowerCase();
-      const url = `${baseUrl}/${encodeURIComponent(file)}`;
+      const url = `${baseUrl}/${encodeURIComponent(toGitHubReleaseAssetName(file))}`;
       if (lower.endsWith('.exe') || lower.endsWith('.msi')) {
         if (!platforms['windows-x86_64']) {
           platforms['windows-x86_64'] = { signature: '', url };

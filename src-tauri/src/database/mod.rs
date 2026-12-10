@@ -26,14 +26,28 @@ pub struct Database {
 impl Database {
     /// Opens or creates the SQLite database at the specified path and runs migrations.
     pub fn open_file(path: &Path) -> Result<Self, AppError> {
+        let existed_before = path.exists();
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent).map_err(|e| {
                 error!(error = %e, path = %parent.display(), "Failed to create database parent directory");
                 AppError::Internal(format!("Failed to create database directory: {}", e))
             })?;
+        }
 
-            // If database file already exists, create timestamped safety backup before running migrations
-            if path.exists() {
+        let mut conn = Connection::open(path).map_err(|e| {
+            error!(error = %e, path = %path.display(), "Failed to open SQLite database file");
+            AppError::Internal(format!("Failed to open database: {}", e))
+        })?;
+
+        Self::configure_pragmas(&mut conn)?;
+
+        let current_version = migrations::get_schema_version(&conn).unwrap_or(0);
+        if existed_before
+            && current_version > 0
+            && current_version < migrations::CURRENT_SCHEMA_VERSION
+        {
+            if let Some(parent) = path.parent() {
+                let _ = conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);");
                 let backup_dir = parent.join("backups");
                 let _ = fs::create_dir_all(&backup_dir);
                 let backup_file = backup_dir.join(format!(
@@ -44,16 +58,11 @@ impl Database {
                     tracing::warn!(error = %e, "Could not create pre-migration database backup");
                 } else {
                     info!(backup = %backup_file.display(), "Created automatic pre-migration database backup");
+                    Self::prune_old_backups(&backup_dir, 5);
                 }
             }
         }
 
-        let mut conn = Connection::open(path).map_err(|e| {
-            error!(error = %e, path = %path.display(), "Failed to open SQLite database file");
-            AppError::Internal(format!("Failed to open database: {}", e))
-        })?;
-
-        Self::configure_pragmas(&mut conn)?;
         migrations::run_migrations(&mut conn).map_err(|e| {
             error!(error = %e, "Failed to execute database migrations");
             AppError::Internal(format!("Database migration failed: {}", e))
@@ -65,6 +74,26 @@ impl Database {
             conn: Arc::new(Mutex::new(conn)),
             db_path: path.to_path_buf(),
         })
+    }
+
+    /// Retains at most `keep_latest` backup files sorted by modified time / filename.
+    fn prune_old_backups(backup_dir: &Path, keep_latest: usize) {
+        let Ok(entries) = fs::read_dir(backup_dir) else {
+            return;
+        };
+        let mut backups: Vec<PathBuf> = entries
+            .filter_map(|e| e.ok())
+            .map(|e| e.path())
+            .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("bak"))
+            .collect();
+        if backups.len() <= keep_latest {
+            return;
+        }
+        backups.sort();
+        let excess = backups.len().saturating_sub(keep_latest);
+        for old in backups.into_iter().take(excess) {
+            let _ = fs::remove_file(old);
+        }
     }
 
     /// Opens an in-memory SQLite database for unit and integration testing.
@@ -88,7 +117,9 @@ impl Database {
         conn.execute_batch(
             "PRAGMA foreign_keys = ON;
              PRAGMA busy_timeout = 5000;
-             PRAGMA synchronous = NORMAL;",
+             PRAGMA synchronous = NORMAL;
+             PRAGMA cache_size = -16384;
+             PRAGMA temp_store = MEMORY;",
         )
         .map_err(|e| AppError::Internal(format!("Failed to set database pragmas: {}", e)))?;
 

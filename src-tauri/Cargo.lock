@@ -2411,6 +2411,7 @@ dependencies = [
  "tracing-subscriber",
  "url",
  "uuid",
+ "winreg",
  "wiremock",
  "zip 4.6.1",
 ]

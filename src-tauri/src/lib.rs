@@ -15,6 +15,7 @@ pub mod repositories;
 pub mod scrapers;
 pub mod services;
 pub mod state;
+pub mod tray;
 
 use std::sync::Arc;
 use tauri::Manager;
@@ -73,7 +74,68 @@ pub fn run() {
             );
             app.manage(state);
             app.manage(crate::ai_engine::LocalAiState::default());
+
+            if let Err(err) = tray::setup_system_tray(app) {
+                tracing::warn!(error = %err, "System tray initialization skipped");
+            }
+
+            let launched_via_autostart =
+                std::env::args().any(|a| a == crate::services::autostart::AUTOSTART_ARG);
+            let mut should_start_minimized = false;
+            if launched_via_autostart {
+                if let Some(app_state) = app.try_state::<AppState>() {
+                    if let Ok(db) = app_state.db() {
+                        if let Ok(Some(val)) = crate::services::SettingsService::get_setting(
+                            db,
+                            crate::commands::window::SETTING_START_MINIMIZED,
+                        ) {
+                            should_start_minimized = val.eq_ignore_ascii_case("true");
+                        }
+                    }
+                    if should_start_minimized {
+                        app_state
+                            .launched_minimized
+                            .store(true, std::sync::atomic::Ordering::SeqCst);
+                        if let Some(main_win) = app.get_webview_window("main") {
+                            let _ = main_win.hide();
+                        }
+                    }
+                }
+            }
+
+            if !should_start_minimized {
+                let failsafe_app = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    tokio::time::sleep(std::time::Duration::from_millis(800)).await;
+                    crate::commands::window::reveal_main_window_once(&failsafe_app);
+                });
+            }
+
             Ok(())
+        })
+        .on_page_load(|webview, payload| {
+            if webview.label() == "main"
+                && matches!(payload.event(), tauri::webview::PageLoadEvent::Finished)
+            {
+                crate::commands::window::reveal_main_window_once(webview.app_handle());
+            }
+        })
+        .on_window_event(|window, event| {
+            if window.label() == "main" {
+                if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                    let app = window.app_handle().clone();
+                    let is_quitting = app
+                        .try_state::<AppState>()
+                        .map(|s| s.is_quitting.load(std::sync::atomic::Ordering::SeqCst))
+                        .unwrap_or(false);
+                    if !is_quitting {
+                        api.prevent_close();
+                        tauri::async_runtime::spawn(async move {
+                            crate::commands::window::handle_window_close_intent(&app).await;
+                        });
+                    }
+                }
+            }
         })
         .invoke_handler(tauri::generate_handler![
             app_health,
@@ -192,6 +254,17 @@ pub fn run() {
             window_close,
             window_is_maximized,
             window_start_dragging,
+            window_hide_to_tray,
+            window_show_from_tray,
+            app_frontend_ready,
+            app_quit,
+            get_active_background_tasks,
+            get_system_behavior_settings,
+            set_close_behavior,
+            set_autostart_enabled,
+            set_start_minimized_to_tray,
+            check_app_update_fallback,
+            download_and_launch_update_installer,
             list_ai_providers,
             get_ai_provider,
             save_ai_provider,
@@ -377,6 +450,22 @@ pub fn run() {
             literature_synthesize_cross_paper_gaps,
             literature_draft_section_with_ai,
         ])
-        .run(tauri::generate_context!())
-        .expect("Failed to initialize and run Tauri desktop application");
+        .build(tauri::generate_context!())
+        .expect("Failed to build Tauri desktop application")
+        .run(|app_handle, event| {
+            if let tauri::RunEvent::Exit = event {
+                if let Some(state) = app_handle.try_state::<AppState>() {
+                    state.publish_guide_poller_cancel.cancel();
+                }
+                if let Some(ai_state) = app_handle.try_state::<crate::ai_engine::LocalAiState>() {
+                    let mut guard = ai_state
+                        .server_process
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner());
+                    if let Some(mut child) = guard.take() {
+                        let _ = child.kill();
+                    }
+                }
+            }
+        });
 }

@@ -193,9 +193,7 @@ pub async fn resolve_paper_pdf(
     paper_id: String,
 ) -> Result<PdfResolutionResult, CommandError> {
     let db = state.db()?;
-    let client = reqwest::Client::new();
-
-    PdfResolverService::resolve_for_paper(db, &client, &paper_id)
+    PdfResolverService::resolve_for_paper(db, &state.http_client, &paper_id)
         .await
         .map_err(Into::into)
 }

@@ -14,6 +14,7 @@ import {
   Heart,
 } from "lucide-react";
 import { GithubIcon } from "../ui/GithubIcon";
+import { openExternalUrl } from "../../lib/desktop-api";
 
 export const BottomBar: React.FC = () => {
   const {
@@ -162,11 +163,7 @@ export const BottomBar: React.FC = () => {
         <button
           type="button"
           onClick={() =>
-            window.open(
-              "https://github.com/sanjay-m6/Infinity-Researcher",
-              "_blank",
-              "noopener,noreferrer"
-            )
+            void openExternalUrl("https://github.com/sanjay-m6/Infinity-Researcher")
           }
           className="flex items-center gap-1 text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer px-1 py-0.5 rounded hover:bg-indigo-50 dark:hover:bg-indigo-950/40"
           title="Contribute to Infinity Researcher on GitHub"
@@ -194,11 +191,7 @@ export const BottomBar: React.FC = () => {
         <button
           type="button"
           onClick={() =>
-            window.open(
-              "https://github.com/sanjay-m6/Infinity-Researcher",
-              "_blank",
-              "noopener,noreferrer"
-            )
+            void openExternalUrl("https://github.com/sanjay-m6/Infinity-Researcher")
           }
           className="flex items-center gap-1 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer px-1 py-0.5 rounded hover:bg-slate-200/60 dark:hover:bg-slate-800"
           title="View GitHub Repository (sanjay-m6/Infinity-Researcher)"

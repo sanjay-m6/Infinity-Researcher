@@ -1165,126 +1165,216 @@ export const AppProvider: React.FC<AppProviderProps> = ({
     [authToken, showToast]
   );
 
-  // Inactivity Auto-Lock Detector
+  // Inactivity Auto-Lock Detector (debounced/throttled to avoid mousemove SQLite/IPC storms)
   useEffect(() => {
     if (!authToken || isLocked) return;
     const timeoutMin = userPreferences?.auto_lock_timeout_minutes ?? 10;
     if (timeoutMin <= 0) return;
 
-    let timeoutId: NodeJS.Timeout;
-    const resetTimer = () => {
+    let timeoutId: ReturnType<typeof setTimeout>;
+    let lastTimerResetAt = 0;
+    let lastServerTouchAt = 0;
+    const timeoutMs = timeoutMin * 60 * 1000;
+
+    const scheduleAutoLock = () => {
       clearTimeout(timeoutId);
-      timeoutId = setTimeout(
-        () => {
-          setIsLocked(true);
-          if (authToken) {
-            void authLock(authToken).catch(() => {});
-          }
-        },
-        timeoutMin * 60 * 1000
-      );
-      void authTouchActivity(authToken);
+      timeoutId = setTimeout(() => {
+        setIsLocked(true);
+        if (authToken) {
+          void authLock(authToken).catch(() => {});
+        }
+      }, timeoutMs);
     };
 
-    const events = ["mousedown", "mousemove", "keydown", "scroll", "touchstart"];
-    events.forEach((ev) => window.addEventListener(ev, resetTimer, { passive: true }));
-    resetTimer();
+    const handleActivity = () => {
+      const now = Date.now();
+      if (now - lastTimerResetAt >= 1000) {
+        lastTimerResetAt = now;
+        scheduleAutoLock();
+      }
+      if (now - lastServerTouchAt >= 30_000) {
+        lastServerTouchAt = now;
+        void authTouchActivity(authToken);
+      }
+    };
+
+    const events = ["mousedown", "mousemove", "keydown", "scroll", "touchstart"] as const;
+    events.forEach((ev) => window.addEventListener(ev, handleActivity, { passive: true }));
+    lastTimerResetAt = Date.now();
+    lastServerTouchAt = lastTimerResetAt;
+    scheduleAutoLock();
+    void authTouchActivity(authToken);
 
     return () => {
       clearTimeout(timeoutId);
-      events.forEach((ev) => window.removeEventListener(ev, resetTimer));
+      events.forEach((ev) => window.removeEventListener(ev, handleActivity));
     };
   }, [authToken, isLocked, userPreferences?.auto_lock_timeout_minutes]);
 
+  const contextValue = useMemo<AppContextType>(
+    () => ({
+      activeSection,
+      setActiveSection,
+      selectedPaperId,
+      setSelectedPaperId,
+      readingPaper,
+      setReadingPaper,
+      selectedCollectionId,
+      setSelectedCollectionId,
+      isSidebarCollapsed,
+      setIsSidebarCollapsed,
+      isCommandPaletteOpen,
+      setIsCommandPaletteOpen,
+      isAboutModalOpen,
+      setIsAboutModalOpen,
+      isDonationModalOpen,
+      setIsDonationModalOpen,
+      isOnboardingOpen,
+      setIsOnboardingOpen,
+      isFeedbackCenterOpen,
+      setIsFeedbackCenterOpen,
+      feedbackCategory,
+      openFeedbackCenter,
+      globalSearchQuery,
+      setGlobalSearchQuery,
+      executeGlobalSearch,
+      theme: outerTheme ? outerTheme.theme : theme,
+      preference: outerTheme ? outerTheme.preference : theme,
+      resolvedTheme: outerTheme ? outerTheme.resolvedTheme : resolvedTheme,
+      isDark: outerTheme ? outerTheme.isDark : isDark,
+      setTheme,
+      toggleTheme,
+      setThemeWithSplash,
+      isThemeInitialized: outerTheme ? outerTheme.isInitialized : isThemeInitialized,
+      papers,
+      collections,
+      jobs,
+      sources,
+      activity,
+      createCollection,
+      renameCollection,
+      deleteCollection,
+      toggleSavePaper,
+      removePaperFromLibrary,
+      addPaperToCollection,
+      removePaperFromCollection,
+      refreshPapers,
+      updatePaperReadingStatus,
+      updatePaperReadingProgress,
+      recordPaperOpened,
+      assignTagToPaper,
+      removeTagFromPaper,
+      updatePaperMetadata,
+      savedSearches,
+      refreshSavedSearches,
+      createSavedSearch,
+      deleteSavedSearch,
+      retryJob,
+      cancelJob,
+      toast,
+      showToast,
+      backendHealth,
+      isTauri,
+      isHealthLoading,
+      refreshHealth,
+      databaseInfo,
+      isDbLoading,
+      refreshDatabase,
+      seedSampleData,
+      clearAllData,
+      user,
+      authToken,
+      isLocked,
+      userPreferences,
+      loginUser,
+      signupUser,
+      logoutUser,
+      lockApplication,
+      unlockApplication,
+      updateUserPreferences,
+      changePassword,
+      uploadedManuscript,
+      setUploadedManuscript,
+      selectedManuscriptScope,
+      setSelectedManuscriptScope,
+    }),
+    [
+      activeSection,
+      selectedPaperId,
+      readingPaper,
+      selectedCollectionId,
+      isSidebarCollapsed,
+      isCommandPaletteOpen,
+      isAboutModalOpen,
+      isDonationModalOpen,
+      isOnboardingOpen,
+      isFeedbackCenterOpen,
+      feedbackCategory,
+      openFeedbackCenter,
+      globalSearchQuery,
+      executeGlobalSearch,
+      outerTheme,
+      theme,
+      resolvedTheme,
+      isDark,
+      setTheme,
+      toggleTheme,
+      setThemeWithSplash,
+      isThemeInitialized,
+      papers,
+      collections,
+      jobs,
+      sources,
+      activity,
+      createCollection,
+      renameCollection,
+      deleteCollection,
+      toggleSavePaper,
+      removePaperFromLibrary,
+      addPaperToCollection,
+      removePaperFromCollection,
+      refreshPapers,
+      updatePaperReadingStatus,
+      updatePaperReadingProgress,
+      recordPaperOpened,
+      assignTagToPaper,
+      removeTagFromPaper,
+      updatePaperMetadata,
+      savedSearches,
+      refreshSavedSearches,
+      createSavedSearch,
+      deleteSavedSearch,
+      retryJob,
+      cancelJob,
+      toast,
+      showToast,
+      backendHealth,
+      isTauri,
+      isHealthLoading,
+      refreshHealth,
+      databaseInfo,
+      isDbLoading,
+      refreshDatabase,
+      seedSampleData,
+      clearAllData,
+      user,
+      authToken,
+      isLocked,
+      userPreferences,
+      loginUser,
+      signupUser,
+      logoutUser,
+      lockApplication,
+      unlockApplication,
+      updateUserPreferences,
+      changePassword,
+      uploadedManuscript,
+      selectedManuscriptScope,
+    ]
+  );
+
   return (
-    <AppContext.Provider
-      value={{
-        activeSection,
-        setActiveSection,
-        selectedPaperId,
-        setSelectedPaperId,
-        readingPaper,
-        setReadingPaper,
-        selectedCollectionId,
-        setSelectedCollectionId,
-        isSidebarCollapsed,
-        setIsSidebarCollapsed,
-        isCommandPaletteOpen,
-        setIsCommandPaletteOpen,
-        isAboutModalOpen,
-        setIsAboutModalOpen,
-        isDonationModalOpen,
-        setIsDonationModalOpen,
-        isOnboardingOpen,
-        setIsOnboardingOpen,
-        isFeedbackCenterOpen,
-        setIsFeedbackCenterOpen,
-        feedbackCategory,
-        openFeedbackCenter,
-        globalSearchQuery,
-        setGlobalSearchQuery,
-        executeGlobalSearch,
-        theme: outerTheme ? outerTheme.theme : theme,
-        preference: outerTheme ? outerTheme.preference : theme,
-        resolvedTheme: outerTheme ? outerTheme.resolvedTheme : resolvedTheme,
-        isDark: outerTheme ? outerTheme.isDark : isDark,
-        setTheme,
-        toggleTheme,
-        setThemeWithSplash,
-        isThemeInitialized: outerTheme ? outerTheme.isInitialized : isThemeInitialized,
-        papers,
-        collections,
-        jobs,
-        sources,
-        activity,
-        createCollection,
-        renameCollection,
-        deleteCollection,
-        toggleSavePaper,
-        removePaperFromLibrary,
-        addPaperToCollection,
-        removePaperFromCollection,
-        refreshPapers,
-        updatePaperReadingStatus,
-        updatePaperReadingProgress,
-        recordPaperOpened,
-        assignTagToPaper,
-        removeTagFromPaper,
-        updatePaperMetadata,
-        savedSearches,
-        refreshSavedSearches,
-        createSavedSearch,
-        deleteSavedSearch,
-        retryJob,
-        cancelJob,
-        toast,
-        showToast,
-        backendHealth,
-        isTauri,
-        isHealthLoading,
-        refreshHealth,
-        databaseInfo,
-        isDbLoading,
-        refreshDatabase,
-        seedSampleData,
-        clearAllData,
-        user,
-        authToken,
-        isLocked,
-        userPreferences,
-        loginUser,
-        signupUser,
-        logoutUser,
-        lockApplication,
-        unlockApplication,
-        updateUserPreferences,
-        changePassword,
-        uploadedManuscript,
-        setUploadedManuscript,
-        selectedManuscriptScope,
-        setSelectedManuscriptScope,
-      }}
-    >
+    <AppContext.Provider value={contextValue}>
       {children}
     </AppContext.Provider>
   );

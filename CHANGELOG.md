@@ -5,6 +5,25 @@ All notable changes to the Infinity Researcher desktop application will be docum
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-10
+
+### Added
+- **Infinity Publish Guide Module**: Added academic publication discovery, venue matching, ISSN & indexing verification (OpenAlex, Crossref, DOAJ, Scopus), publication route & fee classification (Diamond OA, Free/Subscription, Hybrid, Paid OA, APC tracking), versioned guideline monitoring with change detection, source-grounded AI publication assistant (RAG), and a manuscript publication readiness checker (`src/features/publish-guide/`, `src-tauri/src/services/publish_guide/`, `0020_publish_guide.sql`).
+- **PaperOrchestra Multi-Agent Pipeline & Live LaTeX Template Selector**: Integrated multi-agent paper synthesis workflows (upstream research, outline planning, literature synthesis, plotting/diagram sandbox, section writing, content refinement, and Citation F1 / SxS / review quality autoraters) alongside an interactive **LaTeX Template Selector** supporting 7 bundled conference/journal templates (`cvpr2025`, `iclr2025`, `neurips2025`, `icml2025`, `acl2025`, `ieee_trans`, `arxiv_preprint`) with real-time column geometry and margin rules inspection.
+- **Built-In Tectonic LaTeX Compiler & PDF Preview**: Integrated built-in TeX compilation (`tex_compiler.rs`, `tex_engine.rs`, `TexCompilerPane.tsx`) with live PDF canvas rendering preview (`pdf_render.rs`, `PdfCanvasModal.tsx`).
+- **3-Pane Literature Workspace & Extracted PDF Assets**: Added the 3-pane Literature Workspace reading & synthesis pipeline (`literatureWorkspaceStore.ts`, `literature.rs`, `literature_asset_service.rs`, `pdf_assets.py`, `0021_literature_extracted_assets.sql`) with Discover save-before-download gating and PDF asset extraction.
+- **Pre-Flight PDF/DOC/DOCX Manuscript Upload & Concept Extraction**: Added pre-flight document upload and concept/structure extraction (`doc_extractor.rs`, `manuscript_package.rs`, `manuscript_analyzer.py`, `ManuscriptUploadExtractPanel.tsx`, `useManuscriptUpload.ts`) across the AI Tools Hub and all 8 AI tools.
+- **Multi-Model Configurator & API-First AI Tools Suite**: Added per-role multi-model configuration (`modelCatalog.ts`, `AiToolsModelSelector.tsx`) and live scholarly/LLM-backed execution (`citation_verifier.rs`, `similarity_engine.rs`, `useAiToolReadiness.ts`, `AiConfigurationRequiredAlert.tsx`) with clear setup alerts when no API key or local LLM is configured.
+
+### Fixed
+- **White Screen & Tauri v2 Package Alignment**: Fixed missing `@tauri-apps/plugin-dialog` Vite import resolution errors, aligned Tauri v2 NPM and Rust dependency versions, and resolved the React `useRef` startup runtime error.
+- **My Library Sidebar Count & Visibility Mismatch**: Added `0019_mark_downloaded_unmerged_papers_saved.sql` so downloaded and unmerged library items reflected in sidebar counters render reliably inside My Library.
+- **Discover Workflow & Official Download Compliance**: Fixed Discover page bugs and enforced explicit library save before official PDF download or Literature Workspace addition.
+
+### Changed & Removed
+- **Purged Legacy Modules, Pre-Seeded Demo Data & Heuristic Fallbacks**: Removed deprecated IEEE Open Access (`IeeeOpenAccessView.tsx`), licensing (`src/features/licensing/*`), Saved Reports (`SavedReportsView.tsx`), crawl drawer UI, `nightly.yml`, pre-seeded sample papers/DOIs (`sampleData.ts`, demo manuscripts), and local regex rewriting fallbacks so all core modules operate on dynamic, live-verified data.
+- **Dynamic Version Synchronization & HTTP User-Agents**: Synchronized manifests, UI fallback versions, `python-engine/pyproject.toml`, `latest.json`, and Rust HTTP `User-Agent` headers (`CARGO_PKG_VERSION`) for `v0.2.0`.
+
 ## [0.1.2] - 2026-11-07
 
 ### Added

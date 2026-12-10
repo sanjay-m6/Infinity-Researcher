@@ -99,6 +99,6 @@ git push origin v0.1.0
 ## 6. Rollback Guidance
 
 If a critical defect is discovered post-release:
-1. Mark the GitHub release as *Pre-release* or remove the downloadable binary.
+1. Remove the downloadable binary.
 2. Publish an advisory note in [CHANGELOG.md](file:///d:/Paper/CHANGELOG.md).
 3. Prepare a patch release (e.g., `v0.1.1`) applying the targeted hotfix, verify migration compatibility, and publish the update.

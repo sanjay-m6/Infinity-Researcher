@@ -4,6 +4,8 @@ import userEvent from "@testing-library/user-event";
 import React from "react";
 import { AppProvider, useApp } from "../context/AppContext";
 import { DashboardView } from "../features/dashboard/DashboardView";
+import { DashboardTasksModule } from "../features/dashboard/components/DashboardTasksModule";
+import { DashboardAnalyticsCharts } from "../features/dashboard/components/DashboardAnalyticsCharts";
 import { Paper, Collection, DownloadJob, ActivityEvent } from "../types/domain";
 import * as desktopApi from "../lib/desktop-api";
 
@@ -685,6 +687,52 @@ describe("Phase 9 — Dashboard Modernization Suite", () => {
       expect(screen.getByLabelText(/Saved papers: 2/i)).toBeInTheDocument();
       expect(screen.getByLabelText(/Active job queue/i)).toBeInTheDocument();
       expect(screen.getByLabelText(/Configured providers/i)).toBeInTheDocument();
+    });
+  });
+
+  describe("Dynamic Empty States (Zero Pre-Seeded Starter Data)", () => {
+    it("renders DashboardTasksModule empty with zero starter tasks and strips legacy starter IDs", async () => {
+      localStorage.setItem(
+        "infinity_researcher_dashboard_tasks_v1",
+        JSON.stringify([
+          {
+            id: "task_init_1",
+            title: "Formulate primary research hypothesis and project scope",
+            completed: false,
+            priority: "high",
+            phase: "Literature Review",
+            createdAt: "2026-01-01T00:00:00Z",
+          },
+        ])
+      );
+      const user = userEvent.setup();
+      render(<DashboardTasksModule />);
+
+      expect(screen.getByText("0/0")).toBeInTheDocument();
+      expect(
+        screen.queryByText(/Formulate primary research hypothesis/i)
+      ).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: /Add Task/i }));
+      await user.type(
+        screen.getByPlaceholderText(/What research task needs to be completed next/i),
+        "Verify benchmark dataset split"
+      );
+      await user.click(screen.getByRole("button", { name: /^Save$/i }));
+
+      expect(screen.getByText("0/1")).toBeInTheDocument();
+      expect(screen.getByText("Verify benchmark dataset split")).toBeInTheDocument();
+    });
+
+    it("renders DashboardAnalyticsCharts with honest empty state when no papers exist", () => {
+      render(<DashboardAnalyticsCharts papers={[]} />);
+
+      expect(
+        screen.getByText(/No library papers yet\. Discover or import papers to view topic distribution\./i)
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(/Deep Learning & Transformer Models/i)
+      ).not.toBeInTheDocument();
     });
   });
 });

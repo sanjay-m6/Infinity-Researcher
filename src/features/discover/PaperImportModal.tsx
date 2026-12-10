@@ -3,25 +3,20 @@ import { Modal } from "../../components/ui/Modal";
 import { Button } from "../../components/ui/Button";
 import { Badge } from "../../components/ui/Badge";
 import {
-  importIeeePaper,
   importLocalOaPdf,
   updatePaper,
   extractPdfMetadata,
   getErrorMessage,
 } from "../../lib/desktop-api";
 import {
-  IeeeManualImportInput,
   LocalOaPdfImportInput,
   ImportPdfResult,
   ExtractedPdfMetadata,
 } from "../../lib/desktop-api/types";
 import { useApp } from "../../context/AppContext";
 import {
-  ExternalLink,
   Upload,
-  FileText,
   Sparkles,
-  ShieldCheck,
   AlertTriangle,
   Link2,
   HardDrive,
@@ -33,7 +28,7 @@ import {
 export interface PaperImportModalProps {
   isOpen: boolean;
   onClose: () => void;
-  initialMode?: "ieee" | "local" | "edit";
+  initialMode?: "local" | "edit";
   initialPaper?: {
     id?: string;
     paper_id?: string | null;
@@ -47,21 +42,19 @@ export interface PaperImportModalProps {
     local_pdf_path?: string | null;
     license_name?: string | null;
   } | null;
-  initialQuery?: string;
   onSuccess?: (paperId: string) => void;
 }
 
 export const PaperImportModal: React.FC<PaperImportModalProps> = ({
   isOpen,
   onClose,
-  initialMode = "ieee",
+  initialMode = "local",
   initialPaper,
-  initialQuery = "",
   onSuccess,
 }) => {
   const { collections, showToast, refreshDatabase } = useApp();
 
-  const [mode, setMode] = useState<"ieee" | "local" | "edit">(initialMode);
+  const [mode, setMode] = useState<"local" | "edit">(initialMode);
   const [filePath, setFilePath] = useState("");
   const [title, setTitle] = useState("");
   const [authors, setAuthors] = useState("");
@@ -104,10 +97,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
       setPublicationYear(
         initialPaper.publication_year ? String(initialPaper.publication_year) : ""
       );
-      setVenue(
-        initialPaper.venue ||
-          (initialMode === "ieee" ? "IEEE Xplore" : "Academic Journal")
-      );
+      setVenue(initialPaper.venue || "Academic Journal");
       setCanonicalDoi(initialPaper.canonical_doi || "");
       setAbstractText(initialPaper.abstract_text || "");
       setSourcePageUrl(
@@ -123,37 +113,20 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
       setTitle("");
       setAuthors("");
       setPublicationYear(new Date().getFullYear().toString());
-      setVenue(initialMode === "ieee" ? "IEEE Access" : "Open Access Repository");
+      setVenue("Open Access Repository");
       setCanonicalDoi("");
       setAbstractText("");
-      setSourcePageUrl(
-        initialMode === "ieee"
-          ? initialQuery
-            ? `https://ieeexplore.ieee.org/search/searchresult.jsp?queryText=${encodeURIComponent(initialQuery)}`
-            : "https://ieeexplore.ieee.org/search/searchresult.jsp?openAccess=true"
-          : ""
-      );
+      setSourcePageUrl("");
       setFilePath("");
       setLicenseName("CC-BY 4.0");
       setLicenseUrl("https://creativecommons.org/licenses/by/4.0/");
-      setSourceName(
-        initialMode === "ieee" ? "IEEE Xplore (Manual OA Import)" : "Local PDF Import"
-      );
+      setSourceName("Local PDF Import");
       setUserConfirmedOa(false);
       setUserNotes("");
       setTargetCollectionId("");
       setCopyToLibrary(false);
     }
-  }, [isOpen, initialMode, initialPaper, initialQuery]);
-
-  // Handle opening IEEE in browser
-  const handleOpenIeeeBrowser = () => {
-    const query = title || initialQuery || "";
-    const url = query
-      ? `https://ieeexplore.ieee.org/search/searchresult.jsp?queryText=${encodeURIComponent(query)}&openAccess=true`
-      : "https://ieeexplore.ieee.org/search/searchresult.jsp?openAccess=true";
-    window.open(url, "_blank", "noopener,noreferrer");
-  };
+  }, [isOpen, initialMode, initialPaper]);
 
   // Perform metadata extraction using the Rust/PDF pipeline
   const runExtraction = useCallback(
@@ -290,33 +263,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
         });
         resultPaperId = updated.id;
         showToast("Paper metadata successfully updated!", "success");
-      } else if (mode === "ieee") {
-        const payload: IeeeManualImportInput = {
-          file_path: filePath.trim(),
-          title: title.trim(),
-          authors: authorList,
-          publication_year: isNaN(Number(parsedYear)) ? undefined : parsedYear,
-          venue: venue.trim() || undefined,
-          canonical_doi: canonicalDoi.trim() || undefined,
-          abstract_text: abstractText.trim() || undefined,
-          source_page_url: sourcePageUrl.trim() || undefined,
-          license_name: licenseName.trim() || undefined,
-          license_url: licenseUrl.trim() || undefined,
-          user_confirmed_oa: userConfirmedOa,
-          user_notes: userNotes.trim() || undefined,
-          target_collection_id: targetCollectionId || undefined,
-          copy_to_library: copyToLibrary,
-        };
-        const result: ImportPdfResult = await importIeeePaper(payload);
-        resultPaperId = result.paper.id;
-        showToast(
-          result.is_duplicate
-            ? "Duplicate PDF recognized via SHA-256. Reusing existing library record."
-            : copyToLibrary
-              ? "Saved paper and copied PDF to offline library!"
-              : "Successfully linked IEEE paper in place (zero copy)!",
-          result.is_duplicate ? "info" : "success"
-        );
       } else {
         const payload: LocalOaPdfImportInput = {
           file_path: filePath.trim(),
@@ -368,9 +314,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
       title={
         mode === "edit"
           ? "Edit Paper Metadata"
-          : mode === "ieee"
-            ? "Import IEEE Xplore Paper"
-            : "Import Open Access PDF"
+          : "Import Open Access PDF"
       }
       description={
         mode === "edit"
@@ -380,66 +324,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
       maxWidth="3xl"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        {/* Mode Switcher (if not editing an existing paper) */}
-        {initialMode !== "edit" && (
-          <div className="flex items-center gap-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
-            <button
-              type="button"
-              onClick={() => setMode("ieee")}
-              className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                mode === "ieee"
-                  ? "bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
-              }`}
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-              <span>IEEE Xplore Mode</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode("local")}
-              className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                mode === "local"
-                  ? "bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
-              }`}
-            >
-              <FileText className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>Local Open-Access PDF</span>
-            </button>
-          </div>
-        )}
-
-        {/* IEEE Guidance Notice & Browser Handoff */}
-        {mode === "ieee" && (
-          <div className="p-3.5 rounded-xl border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/60 dark:bg-indigo-950/30 space-y-2">
-            <div className="flex items-start justify-between gap-2">
-              <div className="space-y-1">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-900 dark:text-indigo-200">
-                  <ShieldCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                  <span>Compliant IEEE Workflow (No API Key Required)</span>
-                </div>
-                <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                  IEEE Xplore protects search pages with web security challenges. To
-                  respect IEEE terms of service and guarantee reliable access, search in
-                  your browser, download the Open Access PDF, and link or import it below.
-                </p>
-              </div>
-
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                onClick={handleOpenIeeeBrowser}
-                className="shrink-0 text-xs shadow-xs"
-              >
-                <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
-                Open IEEE Xplore
-              </Button>
-            </div>
-          </div>
-        )}
-
         {/* Drag and Drop / File Path Section (not needed in edit mode unless replacing file) */}
         {mode !== "edit" && (
           <div className="space-y-2">
@@ -719,7 +603,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                   type="url"
                   value={sourcePageUrl}
                   onChange={(e) => setSourcePageUrl(e.target.value)}
-                  placeholder="https://ieeexplore.ieee.org/document/..."
+                  placeholder="https://doi.org/..."
                   className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
                 />
               </div>

@@ -5,13 +5,28 @@ import {
   analyzeReadability,
   countWordSyllables,
   detectTextLanguage,
-  READABILITY_DEMO_SAMPLE,
 } from "../features/readability/readabilityEngine";
 import { ReadabilityAnalyzerView } from "../features/readability/ReadabilityAnalyzerView";
-import {
-  generateIntegrityReport,
-  RESEARCH_INTEGRITY_DEMO_MANUSCRIPT,
-} from "../features/integrity/integrityEngine";
+import { generateIntegrityReport } from "../features/integrity/integrityEngine";
+
+const TEST_READABILITY_MANUSCRIPT = `Empirical evaluations conducted across heterogeneous bibliographic repositories corroborate our theoretical hypotheses regarding indexing latency and retrieval discriminability. When lexical normalizers standardize author authority strings before dense tokenization, recall improves consistently across domain subsets. Furthermore, researchers observe lower variance during iterative reranking evaluations. Consequently, multi-stage indexing pipelines preserve precision without introducing excessive computational overhead for scholarly digital libraries.`;
+
+const TEST_INTEGRITY_MANUSCRIPT = `Abstract
+This empirical study investigates neural document retrieval architectures and citation normalization across scholarly corpora [1].
+
+Introduction
+Dense passage retrieval models capture semantic similarity efficiently across technical manuscripts [1] and multi-hop encoders [99]. Standardized evaluation protocols reduce experimental variance across baselines.
+
+Methodology
+We evaluated dual-encoder retrieval over indexed academic abstracts using cosine similarity metrics. The same controlled experimental protocol was executed across every benchmark split without modifying hyperparameters between evaluation phases.
+
+Results
+Retrieval recall improved by 14.2% across validation queries under deterministic seed initialization.
+
+References
+[1] A. Vaswani, N. Shazeer, et al., "Attention Is All You Need," NeurIPS, 2017. doi: 10.48550/arXiv.1706.03762.
+[3] J. Devlin et al., "BERT: Pre-training of Deep Bidirectional Transformers," NAACL, 2019.
+[4] S. Author, "Unverified Study," 2023. doi: 1109/MALFORMED.DOI.`;
 import {
   saveReportToStorage,
   loadSavedReportsFromStorage,
@@ -50,7 +65,7 @@ describe("Phase 7 — Readability Analyzer Engine", () => {
   });
 
   it("computes classical readability indices (Flesch, Kincaid, Fog, Coleman-Liau, SMOG, ARI)", () => {
-    const report = analyzeReadability(READABILITY_DEMO_SAMPLE, "Demo Document");
+    const report = analyzeReadability(TEST_READABILITY_MANUSCRIPT, "Test Document");
 
     expect(report.vocabulary.totalWords).toBeGreaterThan(50);
     expect(report.totalSentences).toBeGreaterThan(3);
@@ -97,7 +112,17 @@ describe("Phase 7 — Readability Analyzer View Component", () => {
     );
 
     expect(screen.getByText(/Readability & Clarity Analyzer/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Analyze/i })).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /Configure API Key or Install Local LLM/i
+    );
+
+    const textarea = screen.getByPlaceholderText(
+      /Paste text or import a research document to analyze readability/i
+    );
+    fireEvent.change(textarea, { target: { value: TEST_READABILITY_MANUSCRIPT } });
+
+    const analyzeBtn = screen.getByRole("button", { name: /^Analyze$/i });
+    fireEvent.click(analyzeBtn);
 
     await waitFor(() => {
       expect(screen.getAllByText(/Flesch Reading Ease/i).length).toBeGreaterThan(0);
@@ -128,7 +153,7 @@ describe("Phase 7 — Readability Analyzer View Component", () => {
 describe("Phase 7 — Research Integrity Engine (7 Dimensions & Ethical Guardrails)", () => {
   it("evaluates all 7 independent dimensions and strictly avoids an unexplained single score", () => {
     const report = generateIntegrityReport(
-      RESEARCH_INTEGRITY_DEMO_MANUSCRIPT,
+      TEST_INTEGRITY_MANUSCRIPT,
       "Neural Retrieval Study",
       "test-manuscript.txt"
     );
@@ -164,21 +189,23 @@ describe("Phase 7 — Research Integrity Engine (7 Dimensions & Ethical Guardrai
     );
   });
 
-  it("detects verbatim benchmark overlap in text similarity dimension", () => {
+  it("detects repeated 10+ word passages internally and prompts Live Similarity Scan", () => {
+    const repeatedSentence =
+      "Standardized evaluation procedures ensure reproducible empirical comparisons across neural retrieval models.";
     const manuscriptWithOverlap = `
-Abstract
+Abstract.
 This study investigates attention mechanisms and bidirectional encoders.
 
-Introduction
-In deep learning, the attention mechanism computes a weighted sum of values based on compatibility between query vectors and key representations.
+Introduction.
+${repeatedSentence}
 
-Methodology
-Our evaluation follows standardized benchmark procedures.
+Methodology.
+${repeatedSentence}
 
-Results
+Results.
 The experiments achieved high accuracy.
 
-References
+References.
 [1] Vaswani et al.
     `;
 
@@ -190,14 +217,12 @@ References
     expect(similarityFindings.length).toBeGreaterThan(0);
     const overlapFinding = similarityFindings.find((f) => f.status === "concern");
     expect(overlapFinding).toBeDefined();
-    expect(overlapFinding?.evidence).toContain(
-      "attention mechanism computes a weighted sum"
-    );
+    expect(overlapFinding?.evidence).toContain("Standardized evaluation procedures");
   });
 
   it("detects citation inconsistencies (unmatched citations and uncited references)", () => {
     const report = generateIntegrityReport(
-      RESEARCH_INTEGRITY_DEMO_MANUSCRIPT,
+      TEST_INTEGRITY_MANUSCRIPT,
       "Citation Check",
       "manuscript.txt"
     );
@@ -206,7 +231,9 @@ References
     // [99] was cited in text but not in bibliography
     const missingRef = citationFindings.find(
       (f) =>
-        f.title.includes("Missing Bibliography Reference") || f.evidence.includes("[99]")
+        f.title.includes("Unmatched In-Text Citation") ||
+        f.title.includes("Missing Bibliography Reference") ||
+        f.evidence.includes("99")
     );
     expect(missingRef).toBeDefined();
     expect(missingRef?.status).toBe("concern");
@@ -220,7 +247,7 @@ References
 
   it("validates reference DOI metadata and flags malformed DOIs", () => {
     const report = generateIntegrityReport(
-      RESEARCH_INTEGRITY_DEMO_MANUSCRIPT,
+      TEST_INTEGRITY_MANUSCRIPT,
       "DOI Check",
       "manuscript.txt"
     );
@@ -264,7 +291,7 @@ describe("Phase 7 — Report Storage and Finding Review Tracking", () => {
 
   it("saves, retrieves, and deletes integrity reports in local storage", () => {
     const report = generateIntegrityReport(
-      RESEARCH_INTEGRITY_DEMO_MANUSCRIPT,
+      TEST_INTEGRITY_MANUSCRIPT,
       "Storage Manuscript",
       "storage-test.txt"
     );
@@ -286,7 +313,7 @@ describe("Phase 7 — Report Storage and Finding Review Tracking", () => {
 
   it("allows marking findings as reviewed with reviewer notes and updates unreviewed count", () => {
     const report = generateIntegrityReport(
-      RESEARCH_INTEGRITY_DEMO_MANUSCRIPT,
+      TEST_INTEGRITY_MANUSCRIPT,
       "Review Tracking",
       "review-test.txt"
     );
@@ -334,6 +361,14 @@ describe("Phase 7 — Research Integrity View Component", () => {
     expect(
       screen.getByText(/Transparent Multi-Dimensional Integrity Protocol/i)
     ).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /Configure API Key or Install Local LLM/i
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Edit Source Text/i }));
+    const textarea = screen.getByPlaceholderText(/Paste complete manuscript text/i);
+    fireEvent.change(textarea, { target: { value: TEST_INTEGRITY_MANUSCRIPT } });
+    fireEvent.click(screen.getByRole("button", { name: /Run Audit/i }));
 
     await waitFor(() => {
       // 7 dimension cards
@@ -355,7 +390,7 @@ describe("Phase 7 — Research Integrity View Component", () => {
 
     // Check action buttons exist
     expect(screen.getByRole("button", { name: /Upload File/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Demo Sample/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Live API & AI Scan/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Run Audit/i })).toBeInTheDocument();
   });
 
@@ -365,6 +400,12 @@ describe("Phase 7 — Research Integrity View Component", () => {
         <ResearchIntegrityView />
       </AppProvider>
     );
+
+    fireEvent.click(screen.getByRole("button", { name: /Edit Source Text/i }));
+    fireEvent.change(screen.getByPlaceholderText(/Paste complete manuscript text/i), {
+      target: { value: TEST_INTEGRITY_MANUSCRIPT },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Run Audit/i }));
 
     await waitFor(() => {
       expect(screen.getByText(/Audited Dimensions/i)).toBeInTheDocument();
@@ -389,6 +430,12 @@ describe("Phase 7 — Research Integrity View Component", () => {
       </AppProvider>
     );
 
+    fireEvent.click(screen.getByRole("button", { name: /Edit Source Text/i }));
+    fireEvent.change(screen.getByPlaceholderText(/Paste complete manuscript text/i), {
+      target: { value: TEST_INTEGRITY_MANUSCRIPT },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Run Audit/i }));
+
     await waitFor(() => {
       expect(
         screen.getAllByRole("button", { name: /Mark as Reviewed/i }).length
@@ -411,6 +458,12 @@ describe("Phase 7 — Research Integrity View Component", () => {
         <ResearchIntegrityView />
       </AppProvider>
     );
+
+    fireEvent.click(screen.getByRole("button", { name: /Edit Source Text/i }));
+    fireEvent.change(screen.getByPlaceholderText(/Paste complete manuscript text/i), {
+      target: { value: TEST_INTEGRITY_MANUSCRIPT },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Run Audit/i }));
 
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /Export Audit/i })).toBeInTheDocument();

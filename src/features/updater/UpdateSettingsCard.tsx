@@ -11,7 +11,6 @@ import {
   Sparkles,
   RefreshCw,
   BellRing,
-  ShieldCheck,
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
@@ -21,7 +20,7 @@ export interface UpdateSettingsCardProps {
 }
 
 export const UpdateSettingsCard: React.FC<UpdateSettingsCardProps> = ({
-  currentVersion = "0.1.2",
+  currentVersion = "0.2.0",
 }) => {
   const {
     status,
@@ -30,14 +29,12 @@ export const UpdateSettingsCard: React.FC<UpdateSettingsCardProps> = ({
     errorMessage,
     lastChecked,
     autoCheckEnabled,
-    channel,
     isTauri,
     checkForUpdates,
     downloadAndInstall,
     restartToApply,
     dismissUpdate,
     setAutoCheckEnabled,
-    setChannel,
   } = useAppUpdater(currentVersion);
 
   const [showNotes, setShowNotes] = React.useState(true);
@@ -78,11 +75,6 @@ export const UpdateSettingsCard: React.FC<UpdateSettingsCardProps> = ({
             <Badge variant="primary" size="sm">
               v{currentVersion}
             </Badge>
-            {channel === "beta" && (
-              <Badge variant="warning" size="sm">
-                Beta Channel
-              </Badge>
-            )}
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Signed automatic delivery powered by Minisign Ed25519 cryptography.
@@ -307,39 +299,6 @@ export const UpdateSettingsCard: React.FC<UpdateSettingsCardProps> = ({
           </label>
         </div>
 
-        {/* Release Channel Selector */}
-        <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-700/60">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-indigo-500" />
-            <span className="font-medium text-slate-700 dark:text-slate-200">
-              Release Channel
-            </span>
-          </div>
-          <div className="flex items-center rounded-lg bg-slate-200 dark:bg-slate-700 p-0.5">
-            <button
-              type="button"
-              onClick={() => setChannel("stable")}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
-                channel === "stable"
-                  ? "bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm"
-                  : "text-slate-600 dark:text-slate-400"
-              }`}
-            >
-              Stable
-            </button>
-            <button
-              type="button"
-              onClick={() => setChannel("beta")}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
-                channel === "beta"
-                  ? "bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 shadow-sm"
-                  : "text-slate-600 dark:text-slate-400"
-              }`}
-            >
-              Beta
-            </button>
-          </div>
-        </div>
       </div>
 
       {/* Footer Info */}
@@ -350,7 +309,7 @@ export const UpdateSettingsCard: React.FC<UpdateSettingsCardProps> = ({
         <span>
           Platform:{" "}
           {isTauri && platform
-            ? `${platform.os.toUpperCase()} (${platform.arch}) · ${platform.target_triple || platform.family || platform.arch || "x86_64"}`
+            ? `${platform.os.toUpperCase()} (${platform.arch}) Â· ${platform.target_triple || platform.family || platform.arch || "x86_64"}`
             : isTauri
               ? "Native Desktop"
               : "Web Preview"}

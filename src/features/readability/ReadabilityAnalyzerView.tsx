@@ -2,33 +2,59 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useApp } from "../../context/AppContext";
 import { BarChart2, Sparkles, Upload, Download, Info } from "lucide-react";
 import { ReadabilityReport } from "./types";
-import { analyzeReadability, READABILITY_DEMO_SAMPLE } from "./readabilityEngine";
+import { analyzeReadability } from "./readabilityEngine";
 import { Button } from "../../components/ui/Button";
 import {
   ingestDocumentContent,
   saveReadabilityReportDb,
   getReadabilityReportByHashDb,
-  extractDocumentText,
+  generateAiResponse,
 } from "../../lib/desktop-api";
+import { isTauriEnvironment } from "../../lib/tauri-bridge";
+import { AiConfigurationRequiredAlert } from "../ai-tools/components/AiConfigurationRequiredAlert";
+import { AiToolsModelSelector } from "../ai-tools/components/AiToolsModelSelector";
+import { ManuscriptUploadExtractPanel } from "../ai-tools/components/ManuscriptUploadExtractPanel";
+import { resolveManuscriptScopeText } from "../ai-tools/manuscriptPackageUtils";
+import { useAiToolReadiness } from "../ai-tools/useAiToolReadiness";
+import { useManuscriptUpload } from "../ai-tools/useManuscriptUpload";
+import {
+  publishGuideGetVenueDetails,
+  publishGuideSearchVenues,
+  type VenueRecord,
+} from "../../lib/desktop-api/publishGuide";
 
 export const ReadabilityAnalyzerView: React.FC = () => {
-  const { papers, showToast } = useApp();
+  const { papers, showToast, uploadedManuscript, selectedManuscriptScope } = useApp();
+  const readiness = useAiToolReadiness();
+  const {
+    openNativeDocumentDialog,
+    handleFileInputOrDrop,
+    isExtracting,
+  } = useManuscriptUpload();
 
-  const [inputText, setInputText] = useState<string>(READABILITY_DEMO_SAMPLE);
-  const [report, setReport] = useState<ReadabilityReport | null>(() => {
-    try {
-      return analyzeReadability(READABILITY_DEMO_SAMPLE, "Demo Document");
-    } catch {
-      return null;
-    }
-  });
+  const [inputText, setInputText] = useState<string>("");
+  const [report, setReport] = useState<ReadabilityReport | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [activeTab, setActiveTab] = useState<"sentences" | "paragraphs" | "vocabulary">(
     "sentences"
   );
-  const [fileName, setFileName] = useState<string>("sample-document.txt");
+  const [fileName, setFileName] = useState<string>("");
+  const [venues, setVenues] = useState<VenueRecord[]>([]);
+  const [selectedVenueId, setSelectedVenueId] = useState<string>("");
+  const [selectedProviderId, setSelectedProviderId] = useState<string>("in_app_local");
+  const [selectedModelId, setSelectedModelId] = useState<string>(
+    "qwen2.5-7b-instruct-q4_k_m.gguf"
+  );
+  const [isGeneratingAdvice, setIsGeneratingAdvice] = useState(false);
+  const [aiClarityAdvice, setAiClarityAdvice] = useState<string>("");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    publishGuideSearchVenues({ limit: 30 })
+      .then((list) => setVenues(list || []))
+      .catch(() => setVenues([]));
+  }, []);
 
   const runAnalysis = useCallback(
     async (text: string, title = "Manuscript") => {
@@ -111,63 +137,95 @@ export const ReadabilityAnalyzerView: React.FC = () => {
     [fileName]
   );
 
-  useEffect(() => {
-    runAnalysis(READABILITY_DEMO_SAMPLE, "Demo Document");
-  }, [runAnalysis]);
-
   const handleManualRun = () => {
     if (!inputText.trim()) {
       showToast("Please enter or import text to analyze.", "warning");
       return;
     }
-    runAnalysis(inputText, fileName);
+    runAnalysis(inputText, fileName || "Manuscript");
     showToast("Readability analysis updated.", "success");
+  };
+
+  const handleGenerateVenueClarityAdvice = async () => {
+    if (!readiness.hasAnyAiEngine) {
+      showToast(
+        "No API key configured and no Local LLM installed or running. Configure an API key or install a Local LLM to generate AI clarity advice.",
+        "error"
+      );
+      return;
+    }
+    if (!inputText.trim() || !report) {
+      showToast("Analyze a manuscript first before generating AI clarity advice.", "warning");
+      return;
+    }
+    setIsGeneratingAdvice(true);
+    try {
+      let venueNote = "General peer-reviewed academic venue";
+      if (selectedVenueId) {
+        const details = await publishGuideGetVenueDetails(selectedVenueId).catch(() => null);
+        if (details) {
+          const r = details.current_guideline?.parsed_rules;
+          venueNote = `${details.venue.name} (citation: ${r?.citation_style || "standard"}, word limit: ${r?.word_limit ?? "flexible"}, notes: ${(r?.formatting_notes || []).slice(0, 2).join("; ")})`;
+        }
+      }
+      const prompt = `Review these measured readability telemetry values for a manuscript targeting ${venueNote}:
+- Flesch Reading Ease: ${report.metrics.fleschReadingEase}
+- Flesch-Kincaid Grade: ${report.metrics.fleschKincaidGrade}
+- Gunning Fog Index: ${report.metrics.gunningFogIndex}
+- Avg Sentence Length: ${report.avgSentenceLength} words
+- Long Sentences (>35 words): ${report.longSentencesCount}
+- Passive Voice Ratio: ${report.vocabulary.passiveVoiceRatio}%
+
+Excerpt:
+${inputText.slice(0, 2500)}
+
+Provide 3-5 concise, venue-calibrated editing suggestions without altering any technical facts or numbers.`;
+
+      const resp = await generateAiResponse({
+        prompt,
+        provider_override: selectedProviderId,
+        model_override: selectedModelId,
+        rag_scope: "none",
+      });
+      setAiClarityAdvice(resp.text);
+      showToast("Generated venue-calibrated clarity advice.", "success");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      showToast(`AI clarity advice failed: ${msg}`, "error");
+    } finally {
+      setIsGeneratingAdvice(false);
+    }
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    setFileName(file.name);
-    const isBinary = /\.(pdf|docx)$/i.test(file.name);
-
-    if (isBinary) {
-      try {
-        setIsProcessing(true);
-        const filePath = (file as unknown as { path?: string }).path || file.name;
-        const res = await extractDocumentText(filePath);
-        if (res && res.text && res.text.trim()) {
-          setInputText(res.text);
-          runAnalysis(res.text, file.name);
-          showToast(`Extracted and analyzed "${file.name}"`, "info");
-        } else {
-          showToast(`No readable text extracted from "${file.name}".`, "warning");
-        }
-      } catch (err) {
-        console.warn("Backend document extraction failed:", err);
-        showToast(`Failed to extract text from binary document "${file.name}".`, "error");
-      } finally {
-        setIsProcessing(false);
-        e.target.value = "";
-      }
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const content = event.target?.result as string;
-      if (content) {
-        setInputText(content);
-        runAnalysis(content, file.name);
-        showToast(`Loaded "${file.name}"`, "info");
-      }
-    };
-    reader.onerror = () => {
-      showToast("Failed to read file.", "error");
-    };
-    reader.readAsText(file);
+    await handleFileInputOrDrop(file, {
+      defaultScope: "body",
+      onExtracted: (pkg, resolvedText) => {
+        setFileName(pkg.file_name);
+        setInputText(resolvedText);
+        runAnalysis(resolvedText, pkg.title || pkg.file_name);
+      },
+    });
     e.target.value = "";
   };
+
+  useEffect(() => {
+    if (!inputText && uploadedManuscript) {
+      const resolved = resolveManuscriptScopeText(
+        uploadedManuscript,
+        selectedManuscriptScope === "full" ? "body" : selectedManuscriptScope || "body"
+      );
+      if (resolved.trim()) {
+        setFileName(uploadedManuscript.file_name);
+        setInputText(resolved);
+        runAnalysis(resolved, uploadedManuscript.title || uploadedManuscript.file_name);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleExport = (format: "md" | "json") => {
     if (!report) return;
@@ -248,18 +306,32 @@ ${report.actionableClarityRecommendations.map((r, i) => `${i + 1}. ${r}`).join("
               type="file"
               ref={fileInputRef}
               onChange={handleFileUpload}
-              accept=".txt,.md,.tex,.bib,.docx,.pdf"
+              accept=".txt,.md,.tex,.bib,.pdf,.doc,.docx,.rtf"
               className="hidden"
             />
 
             <Button
               variant="outline"
               size="sm"
-              onClick={() => fileInputRef.current?.click()}
+              disabled={isExtracting}
+              onClick={() => {
+                if (isTauriEnvironment()) {
+                  void openNativeDocumentDialog({
+                    defaultScope: "body",
+                    onExtracted: (pkg, resolvedText) => {
+                      setFileName(pkg.file_name);
+                      setInputText(resolvedText);
+                      runAnalysis(resolvedText, pkg.title || pkg.file_name);
+                    },
+                  });
+                } else {
+                  fileInputRef.current?.click();
+                }
+              }}
               className="text-xs h-9 gap-1.5"
             >
               <Upload className="w-3.5 h-3.5" />
-              <span>Import File</span>
+              <span>{isExtracting ? "Extracting..." : "Import File"}</span>
             </Button>
 
             <Button
@@ -311,6 +383,27 @@ ${report.actionableClarityRecommendations.map((r, i) => `${i + 1}. ${r}`).join("
           </div>
         )}
       </div>
+
+      {/* Mandatory Alert when no API Key or Local LLM is configured */}
+      <AiConfigurationRequiredAlert
+        readiness={readiness}
+        contextLabel="AI venue-calibrated clarity recommendations"
+        compact
+      />
+
+      {/* Pre-Flight PDF / DOC / DOCX Upload & Extracted Section Selector */}
+      <ManuscriptUploadExtractPanel
+        variant="compact"
+        defaultScope="body"
+        readiness={readiness}
+        selectedProviderId={selectedProviderId}
+        selectedModelId={selectedModelId}
+        onApplyText={(text, pkg) => {
+          setFileName(pkg.file_name);
+          setInputText(text);
+          runAnalysis(text, pkg.title || pkg.file_name);
+        }}
+      />
 
       {/* 2. Top KPI Metric Cards */}
       {report && (
@@ -438,20 +531,9 @@ ${report.actionableClarityRecommendations.map((r, i) => `${i + 1}. ${r}`).join("
               <button
                 type="button"
                 onClick={() => {
-                  setInputText(READABILITY_DEMO_SAMPLE);
-                  setFileName("sample-document.txt");
-                  runAnalysis(READABILITY_DEMO_SAMPLE, "Demo Document");
-                  showToast("Loaded sample document", "info");
-                }}
-                className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
-              >
-                Sample
-              </button>
-              <button
-                type="button"
-                onClick={() => {
                   setInputText("");
                   setReport(null);
+                  setAiClarityAdvice("");
                   setFileName("empty.txt");
                 }}
                 className="text-[11px] font-semibold text-slate-400 hover:text-rose-500 cursor-pointer"
@@ -698,6 +780,60 @@ ${report.actionableClarityRecommendations.map((r, i) => `${i + 1}. ${r}`).join("
                   </p>
                 )}
               </div>
+            </div>
+          )}
+
+          {/* Venue-Calibrated AI Clarity Coaching */}
+          {report && (
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">
+                  AI Venue-Calibrated Clarity Coaching
+                </span>
+                {venues.length > 0 && (
+                  <select
+                    aria-label="Target Venue"
+                    value={selectedVenueId}
+                    onChange={(e) => setSelectedVenueId(e.target.value)}
+                    className="text-xs px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200"
+                  >
+                    <option value="">General Academic Venue</option>
+                    {venues.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+              <AiToolsModelSelector
+                readiness={readiness}
+                providerId={selectedProviderId}
+                modelId={selectedModelId}
+                disabled={isGeneratingAdvice}
+                onChange={(pid, mid) => {
+                  setSelectedProviderId(pid);
+                  setSelectedModelId(mid);
+                }}
+                label="Clarity Coach Model"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                isLoading={isGeneratingAdvice}
+                disabled={isGeneratingAdvice || !readiness.hasAnyAiEngine}
+                onClick={handleGenerateVenueClarityAdvice}
+                className="text-xs gap-1.5"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Generate Venue-Calibrated Clarity Advice</span>
+              </Button>
+              {aiClarityAdvice && (
+                <div className="p-3 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 text-xs text-slate-800 dark:text-slate-200 whitespace-pre-wrap leading-relaxed">
+                  {aiClarityAdvice}
+                </div>
+              )}
             </div>
           )}
         </div>

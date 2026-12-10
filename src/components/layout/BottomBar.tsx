@@ -5,7 +5,6 @@ import {
   BookOpen,
   RefreshCw,
   CheckCircle2,
-  ShieldCheck,
   Lock,
   Sun,
   Moon,
@@ -92,18 +91,6 @@ export const BottomBar: React.FC = () => {
               <span>Crawler Idle</span>
             </>
           )}
-        </div>
-
-        <span className="text-slate-300 dark:text-slate-700 hidden md:inline">|</span>
-
-        {/* IEEE Compliance Tag */}
-        <div
-          className="hidden md:flex items-center gap-1 cursor-pointer text-slate-600 dark:text-slate-400 hover:text-sky-600 dark:hover:text-sky-300 transition-colors"
-          onClick={() => setActiveSection("ieee")}
-          title="Terms-Compliant Mode A IEEE Discovery & Provenance Workflow"
-        >
-          <ShieldCheck className="w-3 h-3 text-sky-600 dark:text-sky-400" />
-          <span className="text-[10px]">IEEE Mode A</span>
         </div>
       </div>
 
@@ -238,9 +225,9 @@ export const BottomBar: React.FC = () => {
         <span
           className="font-mono text-[10px] text-slate-400 dark:text-slate-500 cursor-pointer hover:text-slate-700 dark:hover:text-slate-300 transition-colors"
           onClick={() => setIsAboutModalOpen(true)}
-          title="Infinity Researcher v0.1.0 — Infinity Web Technology"
+          title="Infinity Researcher v0.2.0 — Infinity Web Technology"
         >
-          v{backendHealth?.app_version || "0.1.0"}
+          v{backendHealth?.app_version || "0.2.0"}
         </span>
       </div>
     </footer>

@@ -22,6 +22,7 @@ import {
   saveReaderState,
   fetchRemotePdfPreview,
   getErrorMessage,
+  openExternalSafeUrl,
   indexPaperPageTexts,
   PageTextItem,
 } from "../../lib/desktop-api";
@@ -79,6 +80,14 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
   const [viewerState, setViewerState] = useState<PdfViewerState>("IDLE");
   const [statusMessage, setStatusMessage] = useState<string>("Initializing...");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const articleUrl = sourceUrl || (canonicalDoi ? `https://doi.org/${canonicalDoi}` : remotePdfUrl);
+  const openArticle = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    void openExternalSafeUrl(event.currentTarget.href).catch((err) => {
+      setErrorMessage(getErrorMessage(err, "Could not open the publisher page."));
+    });
+  };
 
   const isLoadingState =
     viewerState === "IDLE" ||
@@ -152,7 +161,7 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
   // -------------------------------------------------------------------------
   const persistReaderPosition = useCallback(
     (page: number, scale: number, rot: number) => {
-      if (!paperId || remotePdfUrl) return;
+      if (!paperId || (remotePdfUrl && !localFilePath)) return;
       if (saveReaderStateTimeoutRef.current) {
         clearTimeout(saveReaderStateTimeoutRef.current);
       }
@@ -171,7 +180,7 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
         }
       }, 500);
     },
-    [paperId, remotePdfUrl]
+    [paperId, remotePdfUrl, localFilePath]
   );
 
   // -------------------------------------------------------------------------
@@ -372,7 +381,7 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
   );
 
   // -------------------------------------------------------------------------
-  // 3. Lifecycle: Load Document with Explicit 12-State Finite State Machine & 10s Timeout
+  // 3. Lifecycle: Load Document with Explicit 12-State Finite State Machine
   // -------------------------------------------------------------------------
   const loadPdf = useCallback(async () => {
     if (abortControllerRef.current) {
@@ -395,7 +404,7 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
       let initialPage = 1;
       let initialZoom = 1.0;
       let initialRotation = 0;
-      if (paperId && !remotePdfUrl) {
+      if (paperId && (!remotePdfUrl || localFilePath)) {
         try {
           const state = await getReaderState(paperId);
           if (state) {
@@ -414,48 +423,32 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
       setViewerState("CHECKING_ACCESS");
       setStatusMessage("Verifying access permissions and publisher endpoints...");
 
-      // Stage 3: FETCHING_DOCUMENT (with 10-second timeout race)
+      // Stage 3: FETCHING_DOCUMENT
       setViewerState("FETCHING_DOCUMENT");
       setStatusMessage(
-        remotePdfUrl
+        remotePdfUrl && !localFilePath
           ? "Streaming PDF document from scholarly repository..."
           : "Loading document from local storage..."
       );
 
-      const STREAM_TIMEOUT_MS = 25000;
-      let timeoutId: ReturnType<typeof setTimeout> | null = null;
-
-      const timeoutPromise = new Promise<never>((_, reject) => {
-        timeoutId = setTimeout(() => {
-          reject(
-            new Error(
-              "STREAM_TIMEOUT: Request took longer than 25 seconds. The academic publisher may require interactive authentication, bot verification, or an institutional network."
-            )
-          );
-        }, STREAM_TIMEOUT_MS);
-      });
-
-      const fetchPromise = (async (): Promise<ArrayBuffer> => {
-        if (remotePdfUrl) {
-          return await fetchRemotePdfPreview(remotePdfUrl, canonicalDoi, paperTitle);
-        } else if (paperId) {
-          return await readPaperPdf(paperId);
-        } else if (localFilePath) {
-          return await readPaperPdf(localFilePath);
-        } else {
-          throw new Error("No PDF source or document identifier provided.");
-        }
-      })();
-
       let rawBuffer: ArrayBuffer;
-      try {
-        rawBuffer = await Promise.race([fetchPromise, timeoutPromise]);
-      } finally {
-        if (timeoutId) clearTimeout(timeoutId);
+      if (localFilePath) {
+        try {
+          rawBuffer = await readPaperPdf(localFilePath);
+        } catch (error) {
+          if (!remotePdfUrl || abortController.signal.aborted) throw error;
+          setStatusMessage("Local copy unavailable. Looking for an online copy...");
+          rawBuffer = await fetchRemotePdfPreview(remotePdfUrl, canonicalDoi, paperTitle);
+        }
+      } else if (remotePdfUrl) {
+        rawBuffer = await fetchRemotePdfPreview(remotePdfUrl, canonicalDoi, paperTitle);
+      } else if (paperId) {
+        rawBuffer = await readPaperPdf(paperId);
+      } else {
+        throw new Error("No PDF source or library paper identifier provided.");
       }
 
       if (abortController.signal.aborted) {
-        setViewerState("CANCELLED");
         return;
       }
 
@@ -501,7 +494,6 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
       if (abortController.signal.aborted) {
         doc.cleanup();
         loadingTask.destroy();
-        setViewerState("CANCELLED");
         return;
       }
 
@@ -524,11 +516,9 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
       setViewerState("READY");
       setStatusMessage("Document ready.");
 
-      // Background extract and index all pages for grounded AI assistant
-      void extractAndIndexFullText(doc, paperId);
+
     } catch (err: unknown) {
       if (abortController.signal.aborted) {
-        setViewerState("CANCELLED");
         return;
       }
 
@@ -543,6 +533,7 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
       if (
         lower.includes("ieee_access_restricted") ||
         lower.includes("403") ||
+        lower.includes("401") ||
         lower.includes("forbidden") ||
         lower.includes("security challenge") ||
         lower.includes("paywall") ||
@@ -551,7 +542,7 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
       ) {
         setViewerState("ACCESS_RESTRICTED");
         setErrorMessage(
-          "Access Restricted: This academic publisher protects full text documents with subscription paywalls, security challenges, or session tokens. Automated in-app streaming is restricted."
+          "Open the publisher page to read with your subscription or institutional login. You can also import a PDF you have access to."
         );
       } else if (
         lower.includes("html_redirect") ||
@@ -562,15 +553,6 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
         setViewerState("INVALID_DOCUMENT");
         setErrorMessage(
           "Invalid Document: The remote server returned an interactive web page or non-PDF binary rather than raw PDF document bytes."
-        );
-      } else if (
-        lower.includes("stream_timeout") ||
-        lower.includes("timeout") ||
-        lower.includes("network_error")
-      ) {
-        setViewerState("RETRYABLE_ERROR");
-        setErrorMessage(
-          "Retrieval Timed Out: Remote streaming exceeded the 10-second limit. The publisher network may be throttling or experiencing high latency."
         );
       } else {
         setViewerState("RETRYABLE_ERROR");
@@ -1077,6 +1059,23 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
           title={statusMessage}
           aria-busy="true"
         >
+          {remotePdfUrl && (
+            <div className="shrink-0 space-y-2 p-3 text-sm">
+              <p role="status">{statusMessage}</p>
+              {articleUrl && (
+                <a href={articleUrl} onClick={openArticle} target="_blank" rel="noopener noreferrer" className="underline">
+                  Read on publisher site or sign in through your institution
+                </a>
+              )}
+              {abstractText && (
+                <details>
+                  <summary className="cursor-pointer">Read abstract while loading</summary>
+                  <p className="mt-2 max-h-40 overflow-auto">{abstractText}</p>
+                </details>
+              )}
+              {errorMessage && <p role="alert">{errorMessage}</p>}
+            </div>
+          )}
           <PdfDocumentSkeleton />
         </div>
       ) : viewerState === "ACCESS_RESTRICTED" ? (
@@ -1099,9 +1098,10 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-2 pt-2 max-w-lg">
-            {(sourceUrl || remotePdfUrl) && (
+            {articleUrl && (
               <a
-                href={sourceUrl || remotePdfUrl!}
+                href={articleUrl}
+                onClick={openArticle}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-all shadow-sm cursor-pointer"
@@ -1180,9 +1180,10 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-2 pt-2 max-w-lg">
-            {(sourceUrl || remotePdfUrl) && (
+            {articleUrl && (
               <a
-                href={sourceUrl || remotePdfUrl!}
+                href={articleUrl}
+                onClick={openArticle}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-all shadow-sm cursor-pointer"
@@ -1271,9 +1272,10 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
               <span>Retry Streaming</span>
             </Button>
 
-            {(sourceUrl || remotePdfUrl) && (
+            {articleUrl && (
               <a
-                href={sourceUrl || remotePdfUrl!}
+                href={articleUrl}
+                onClick={openArticle}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 transition-colors shadow-2xs"

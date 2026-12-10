@@ -1,10 +1,13 @@
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Activity,
   CheckCircle2,
+  ChevronDown,
+  Cpu,
   Download,
   FolderOpen,
   KeyRound,
+  LayoutTemplate,
   Mail,
   RefreshCw,
   Sparkles,
@@ -12,6 +15,8 @@ import {
 } from "lucide-react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { isTauriEnvironment } from "../../../lib/tauri-bridge";
+import { listAiProviders } from "../../../lib/desktop-api";
+import type { AiProvider } from "../../../lib/desktop-api/types";
 import { Button } from "../../../components/ui/Button";
 import { Badge } from "../../../components/ui/Badge";
 import { Modal } from "../../../components/ui/Modal";
@@ -24,28 +29,23 @@ import type {
   TexInstallProgress,
   WebSearchProvider,
 } from "../../../types/pipeline";
-
-const MODEL_PRESETS = [
-  "gemini-3.1-pro-preview",
-  "gemini-2.5-pro",
-  "gemini-2.5-flash",
-  "gpt-4o",
-  "o3-mini",
-  "o1",
-];
-
-const IMAGE_MODEL_PRESETS = [
-  "gemini-3-pro-image-preview",
-  "gemini-2.5-flash-image",
-  "gpt-image-1",
-  "dall-e-3",
-];
+import {
+  getModelsForProviderRole,
+  inferProviderIdForModel,
+  normalizeOrchestratorProviders,
+  PAPER_ORCHESTRA_ROLE_LABELS,
+  type OrchestratorModelRole,
+} from "../modelCatalog";
 
 export interface OrchestratorConfigState {
   writerModel: string;
   reflectionModel: string;
   plottingModel: string;
   imageModel: string;
+  writerProviderId: string;
+  reflectionProviderId: string;
+  plottingProviderId: string;
+  imageProviderId: string;
   templateDirOrId: string;
   researchCutoff: string;
   usePlotting: boolean;
@@ -73,6 +73,7 @@ interface OrchestratorSidebarProps {
   onRefreshHealth: () => void;
   onInstallBuiltinTex: () => void;
   onSaveSettings: (req: SaveOrchestratorSettingsRequest) => Promise<void>;
+  onOpenTemplateSelector?: () => void;
 }
 
 export const OrchestratorSidebar: React.FC<OrchestratorSidebarProps> = ({
@@ -93,9 +94,108 @@ export const OrchestratorSidebar: React.FC<OrchestratorSidebarProps> = ({
   onRefreshHealth,
   onInstallBuiltinTex,
   onSaveSettings,
+  onOpenTemplateSelector,
 }) => {
   const [isKeysOpen, setIsKeysOpen] = useState(false);
   const [isSmtpOpen, setIsSmtpOpen] = useState(false);
+  const [providers, setProviders] = useState<AiProvider[]>(() =>
+    normalizeOrchestratorProviders([])
+  );
+  const [customRoleInput, setCustomRoleInput] = useState<
+    Record<OrchestratorModelRole, boolean>
+  >({
+    writer: false,
+    reflection: false,
+    plotting: false,
+    image: false,
+  });
+
+  useEffect(() => {
+    let active = true;
+    listAiProviders()
+      .then((list) => {
+        if (!active) return;
+        setProviders(normalizeOrchestratorProviders(list));
+      })
+      .catch(() => {
+        // Keep normalized DEFAULT_AI_PROVIDERS fallback
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const enabledProvidersCount = useMemo(
+    () => providers.filter((p) => p.is_enabled).length || providers.length,
+    [providers]
+  );
+
+  const ROLE_KEYS: Record<
+    OrchestratorModelRole,
+    {
+      modelKey: "writerModel" | "reflectionModel" | "plottingModel" | "imageModel";
+      providerKey:
+        | "writerProviderId"
+        | "reflectionProviderId"
+        | "plottingProviderId"
+        | "imageProviderId";
+    }
+  > = {
+    writer: { modelKey: "writerModel", providerKey: "writerProviderId" },
+    reflection: { modelKey: "reflectionModel", providerKey: "reflectionProviderId" },
+    plotting: { modelKey: "plottingModel", providerKey: "plottingProviderId" },
+    image: { modelKey: "imageModel", providerKey: "imageProviderId" },
+  };
+
+  const handleRoleProviderChange = (
+    role: OrchestratorModelRole,
+    newProviderId: string
+  ) => {
+    const { modelKey, providerKey } = ROLE_KEYS[role];
+    const targetProvider = providers.find((p) => p.id === newProviderId);
+    const availableModels = getModelsForProviderRole(targetProvider, role);
+    const nextModel = availableModels[0] || targetProvider?.default_model || config[modelKey];
+    setCustomRoleInput((prev) => ({ ...prev, [role]: false }));
+    onChange({
+      ...config,
+      [providerKey]: newProviderId,
+      [modelKey]: nextModel,
+    });
+  };
+
+  const handleApplyProviderToAllRoles = (newProviderId: string) => {
+    const targetProvider = providers.find((p) => p.id === newProviderId);
+    if (!targetProvider) return;
+    const textModel =
+      getModelsForProviderRole(targetProvider, "writer")[0] ||
+      targetProvider.default_model ||
+      config.writerModel;
+    const imgModels = getModelsForProviderRole(targetProvider, "image");
+    setCustomRoleInput({
+      writer: false,
+      reflection: false,
+      plotting: false,
+      image: false,
+    });
+    onChange({
+      ...config,
+      writerProviderId: newProviderId,
+      reflectionProviderId: newProviderId,
+      plottingProviderId: newProviderId,
+      writerModel: textModel,
+      reflectionModel: textModel,
+      plottingModel: textModel,
+      ...(imgModels.length > 0 &&
+      (newProviderId === "gemini_api" ||
+        newProviderId === "gemini" ||
+        newProviderId === "openai")
+        ? {
+            imageProviderId: newProviderId,
+            imageModel: imgModels[0],
+          }
+        : {}),
+    });
+  };
 
   // Keys modal local draft (never pre-populates existing plain secrets)
   const [geminiKey, setGeminiKey] = useState("");
@@ -315,74 +415,182 @@ export const OrchestratorSidebar: React.FC<OrchestratorSidebarProps> = ({
         </div>
       </div>
 
-      {/* Model Selectors */}
+      {/* Multi-Model Configurator */}
       <div className="flex flex-col gap-2.5 text-xs">
-        <label className="flex flex-col gap-1">
-          <span className="font-medium text-muted-foreground">Writer Model</span>
-          <input
-            list="po-model-presets"
-            value={config.writerModel}
-            disabled={isRunning}
-            onChange={(e) => update("writerModel", e.target.value)}
-            className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-ring"
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="font-medium text-muted-foreground">Reflection / Review Model</span>
-          <input
-            list="po-model-presets"
-            value={config.reflectionModel}
-            disabled={isRunning}
-            onChange={(e) => update("reflectionModel", e.target.value)}
-            className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-ring"
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="font-medium text-muted-foreground">Plotting Model</span>
-          <input
-            list="po-model-presets"
-            value={config.plottingModel}
-            disabled={isRunning}
-            onChange={(e) => update("plottingModel", e.target.value)}
-            className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-ring"
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="font-medium text-muted-foreground">Diagram Image Model</span>
-          <input
-            list="po-image-presets"
-            value={config.imageModel}
-            disabled={isRunning}
-            onChange={(e) => update("imageModel", e.target.value)}
-            className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-ring"
-          />
-        </label>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 font-medium text-foreground">
+            <Cpu className="w-3.5 h-3.5 text-primary" />
+            <span>Multi-Model Configurator</span>
+          </div>
+          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border">
+            {enabledProvidersCount} active
+          </span>
+        </div>
 
-        <datalist id="po-model-presets">
-          {MODEL_PRESETS.map((m) => (
-            <option key={m} value={m} />
-          ))}
-        </datalist>
-        <datalist id="po-image-presets">
-          {IMAGE_MODEL_PRESETS.map((m) => (
-            <option key={m} value={m} />
-          ))}
-        </datalist>
+        {/* Apply provider preset across text/reasoning roles */}
+        <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-2 py-1">
+          <span className="text-[10px] font-medium text-muted-foreground shrink-0">
+            Quick Sync
+          </span>
+          <div className="relative flex-1 min-w-0">
+            <select
+              aria-label="Apply Provider to All Roles"
+              value=""
+              disabled={isRunning}
+              onChange={(e) => {
+                if (e.target.value) {
+                  handleApplyProviderToAllRoles(e.target.value);
+                }
+              }}
+              className="w-full appearance-none rounded border border-border bg-background pl-2 pr-6 py-1 text-[11px] font-medium text-foreground cursor-pointer focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50"
+            >
+              <option value="">Sync provider across roles...</option>
+              {providers.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.is_local ? "Local" : "Cloud"}: {p.display_name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none w-3 h-3 text-muted-foreground absolute right-1.5 top-1/2 -translate-y-1/2" />
+          </div>
+        </div>
+
+        {(["writer", "reflection", "plotting", "image"] as OrchestratorModelRole[]).map(
+          (role) => {
+            const { modelKey, providerKey } = ROLE_KEYS[role];
+            const currentModel = config[modelKey];
+            const storedProviderId = config[providerKey];
+            const activeProviderId = providers.some((p) => p.id === storedProviderId)
+              ? storedProviderId
+              : inferProviderIdForModel(currentModel, providers);
+            const activeProvider = providers.find((p) => p.id === activeProviderId);
+            const modelOptions = getModelsForProviderRole(activeProvider, role);
+            const isCustomValue = !modelOptions.includes(currentModel);
+            const showCustomInput = customRoleInput[role];
+            const roleLabel = PAPER_ORCHESTRA_ROLE_LABELS[role];
+
+            return (
+              <div
+                key={role}
+                className="rounded-lg border border-border bg-background/70 p-2 space-y-1.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-muted-foreground text-[11px]">
+                    {roleLabel}
+                  </span>
+                  <span
+                    className={`px-1.5 py-0.2 rounded text-[9px] font-semibold border ${
+                      activeProvider?.is_local
+                        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border-emerald-500/30"
+                        : "bg-blue-500/10 text-blue-600 dark:text-blue-300 border-blue-500/30"
+                    }`}
+                  >
+                    {activeProvider?.is_local ? "Local" : "Cloud"}
+                  </span>
+                </div>
+
+                {/* Provider selector */}
+                <div className="relative">
+                  <select
+                    aria-label={`${roleLabel} Provider`}
+                    value={activeProviderId}
+                    disabled={isRunning}
+                    onChange={(e) => handleRoleProviderChange(role, e.target.value)}
+                    className="w-full appearance-none rounded-md border border-border bg-background pl-2.5 pr-7 py-1.5 text-[11px] font-medium text-foreground cursor-pointer focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50"
+                  >
+                    {providers.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.display_name} ({p.is_local ? "Local" : "Cloud"})
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="pointer-events-none w-3.5 h-3.5 text-muted-foreground absolute right-2 top-1/2 -translate-y-1/2" />
+                </div>
+
+                {/* Model selector / Custom model ID editor */}
+                {!showCustomInput ? (
+                  <div className="relative">
+                    <select
+                      aria-label={roleLabel}
+                      value={currentModel}
+                      disabled={isRunning}
+                      onChange={(e) => {
+                        if (e.target.value === "__custom__") {
+                          setCustomRoleInput((prev) => ({ ...prev, [role]: true }));
+                          return;
+                        }
+                        update(modelKey, e.target.value);
+                      }}
+                      className="w-full appearance-none rounded-md border border-border bg-background pl-2.5 pr-7 py-1.5 text-xs font-mono text-foreground cursor-pointer focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50"
+                    >
+                      {modelOptions.map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
+                      {isCustomValue && currentModel && (
+                        <option value={currentModel}>{currentModel} (Custom)</option>
+                      )}
+                      <option value="__custom__">Enter custom model ID...</option>
+                    </select>
+                    <ChevronDown className="pointer-events-none w-3.5 h-3.5 text-muted-foreground absolute right-2 top-1/2 -translate-y-1/2" />
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1">
+                    <input
+                      type="text"
+                      aria-label={`${roleLabel} Custom ID`}
+                      value={currentModel}
+                      disabled={isRunning}
+                      placeholder="Enter custom model identifier..."
+                      onChange={(e) => update(modelKey, e.target.value)}
+                      className="flex-1 min-w-0 rounded-md border border-border bg-background px-2 py-1 text-xs font-mono focus:outline-none focus:ring-1 focus:ring-ring"
+                    />
+                    <button
+                      type="button"
+                      disabled={isRunning}
+                      onClick={() =>
+                        setCustomRoleInput((prev) => ({ ...prev, [role]: false }))
+                      }
+                      className="px-2 py-1 rounded-md border border-border bg-muted text-[10px] font-medium hover:bg-muted/80 cursor-pointer shrink-0"
+                    >
+                      Presets
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          }
+        )}
       </div>
 
       {/* Venue Template & Cutoff */}
       <div className="flex flex-col gap-2.5 text-xs border-t border-border pt-3">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <span className="font-medium text-muted-foreground">LaTeX Template</span>
-          <button
-            type="button"
-            disabled={isRunning}
-            onClick={handleBrowseCustomTemplate}
-            className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline cursor-pointer disabled:opacity-50"
-          >
-            <FolderOpen className="w-3 h-3" />
-            Custom Folder
-          </button>
+          <div className="flex items-center gap-2.5">
+            {onOpenTemplateSelector && (
+              <button
+                type="button"
+                disabled={isRunning}
+                onClick={onOpenTemplateSelector}
+                title="Explore and inspect LaTeX venue templates"
+                className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline cursor-pointer disabled:opacity-50"
+              >
+                <LayoutTemplate className="w-3 h-3" />
+                Explore
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={isRunning}
+              onClick={handleBrowseCustomTemplate}
+              className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline cursor-pointer disabled:opacity-50"
+            >
+              <FolderOpen className="w-3 h-3" />
+              Custom Folder
+            </button>
+          </div>
         </div>
         <select
           aria-label="LaTeX Template"

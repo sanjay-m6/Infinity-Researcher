@@ -15,24 +15,48 @@ import {
   WritingClaim,
   ResearchNote,
   ExtractedAssetItem,
+  ExplanationAudienceLevel,
+  PaperComprehensiveExplanation,
   SourceEvidenceItem,
   SimilarityMatchFinding,
   SimilarityReviewStatus,
 } from "./types";
-import {
-  SAMPLE_LITERATURE_PAPERS,
-  SAMPLE_SURVEY_ROWS,
-  SAMPLE_RESEARCH_GAPS,
-  SAMPLE_WRITING_SECTIONS,
-  SAMPLE_RESEARCH_NOTES,
-  SAMPLE_EXTRACTED_ASSETS,
-  SAMPLE_SIMILARITY_MATCHES,
-} from "./sampleData";
 import { AppContext } from "../../context/AppContext";
+import {
+  getLiteratureWorkspacePapers,
+  saveLiteratureWorkspacePapers,
+  subscribeLiteratureWorkspacePapers,
+} from "./literatureWorkspaceStore";
 import type { Paper } from "../../types/domain";
-import { generateAiResponse, getPaperRagChunks } from "../../lib/desktop-api";
+import {
+  generateAiResponse,
+  getPaperRagChunks,
+  literatureDraftSectionWithAi,
+  literatureExplainAsset,
+  literatureExplainPaperComprehensive,
+  literatureExtractPaperAssets,
+  literatureGetPaperExplanation,
+  literatureIngestPdfFile,
+  literatureListPaperAssets,
+  literatureReadAssetImage,
+  literatureSynthesizeCrossPaperGaps,
+  type DbPaper,
+  type LiteratureExtractedAsset,
+  type LiteraturePaperExplanation,
+} from "../../lib/desktop-api";
+import { isTauriEnvironment } from "../../lib/tauri-bridge";
 
-export type Panel3TabId = "evidence" | "details" | "similarity" | "citations";
+export type Panel3TabId =
+  | "evidence"
+  | "ai_explain"
+  | "details"
+  | "similarity"
+  | "citations";
+
+export interface WorkspaceNotice {
+  type: "error" | "info" | "success";
+  text: string;
+}
 
 interface ProjectWorkspaceContextType {
   // Project Scope
@@ -58,12 +82,25 @@ interface ProjectWorkspaceContextType {
   selectPaper: (id: string | null) => void;
   importLibraryPapers: () => void;
   appPapersCount: number;
+  ingestLocalPdfPaths: (paths: string[]) => Promise<void>;
+  isUploadingPdfs: boolean;
 
-  // Quick AI Review Engine
+  // Quick AI Review & Plain-Language Explanation Engine
   reviewingPaperId: string | null;
   isAiReviewingAll: boolean;
   reviewPaperWithAi: (paperId: string) => Promise<void>;
   reviewAllPapersWithAi: () => Promise<void>;
+  audienceLevel: ExplanationAudienceLevel;
+  setAudienceLevel: (level: ExplanationAudienceLevel) => void;
+  activeExplanation: PaperComprehensiveExplanation | null;
+  isExplainingPaper: boolean;
+  explainPaperWithAi: (
+    paperId: string,
+    levelOverride?: ExplanationAudienceLevel,
+    forceRegenerate?: boolean
+  ) => Promise<void>;
+  workspaceNotice: WorkspaceNotice | null;
+  clearWorkspaceNotice: () => void;
 
   // Panel 2: Tabs & Editing
   activeTab: WorkspaceTabId;
@@ -83,6 +120,8 @@ interface ProjectWorkspaceContextType {
   researchGaps: ResearchGapItem[];
   selectedGapId: string | null;
   selectGap: (id: string | null) => void;
+  isSynthesizingGaps: boolean;
+  synthesizeGapsWithAi: () => Promise<void>;
 
   // Tab 4: Writing Workspace
   sections: WritingSection[];
@@ -91,16 +130,26 @@ interface ProjectWorkspaceContextType {
   selectedClaim: WritingClaim | null;
   selectClaim: (claim: WritingClaim | null) => void;
   updateSectionContent: (sectionId: string, newContent: string) => void;
+  isDraftingSection: boolean;
+  draftSectionWithAi: (sectionTitle: string) => Promise<void>;
 
   // Tab 5: Research Notes
   notes: ResearchNote[];
   addNote: (note: Omit<ResearchNote, "id" | "createdAt">) => void;
   deleteNote: (id: string) => void;
+  extractKeyNotesForPaper: (paperId: string) => Promise<void>;
 
   // Tab 6: Figures & Tables
   assets: ExtractedAssetItem[];
   selectedAssetId: string | null;
   selectAsset: (id: string | null) => void;
+  assetImageUrls: Record<string, string>;
+  isExtractingAssets: boolean;
+  explainingAssetId: string | null;
+  isExplainingAllAssets: boolean;
+  extractAssetsForPaper: (paperId: string, force?: boolean) => Promise<void>;
+  explainAssetWithAi: (assetId: string) => Promise<void>;
+  explainAllAssetsForPaper: (paperId: string) => Promise<void>;
 
   // Panel 3: Details & Evidence Bus
   panel3Tab: Panel3TabId;
@@ -163,36 +212,25 @@ export const ProjectWorkspaceProvider: React.FC<{ children: React.ReactNode }> =
   }, []);
 
   // Project Meta
-  const [projectId] = useState<string>("proj_ids_cloud_2026");
+  const [projectId] = useState<string>("proj_workspace_default");
   const [projectTitle, setProjectTitle] = useState<string>(
-    "AI-Based Intrusion Detection Systems for Cloud Computing"
+    "Literature Research Workspace"
   );
 
-  // Panel 1 Collection
-  const [papers, setPapers] = useState<LiteraturePaper[]>(() => {
-    const saved = localStorage.getItem("lit_workspace_papers");
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
-      } catch {}
-    }
-    if (appPapers.length > 0) {
-      return appPapers.map(convertPaper);
-    }
-    return SAMPLE_LITERATURE_PAPERS;
-  });
+  // Panel 1 Collection — only contains papers explicitly added by the user
+  const [papers, setPapers] = useState<LiteraturePaper[]>(() =>
+    getLiteratureWorkspacePapers()
+  );
 
-  // Automatically import app papers if workspace paper list is empty and user has library papers
+  // Sync if Discover or another view updates Literature Workspace papers externally
   useEffect(() => {
-    if (papers.length === 0 && appPapers.length > 0) {
-      const converted = appPapers.map(convertPaper);
-      setPapers(converted);
-      try {
-        localStorage.setItem("lit_workspace_papers", JSON.stringify(converted));
-      } catch {}
-    }
-  }, [appPapers, convertPaper, papers.length]);
+    return subscribeLiteratureWorkspacePapers((nextPapers) => {
+      setPapers((prev) => {
+        if (JSON.stringify(prev) === JSON.stringify(nextPapers)) return prev;
+        return nextPapers;
+      });
+    });
+  }, []);
 
   const [selectedPaperId, setSelectedPaperId] = useState<string | null>(() => {
     return papers[0]?.id || null;
@@ -210,81 +248,60 @@ export const ProjectWorkspaceProvider: React.FC<{ children: React.ReactNode }> =
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) return parsed;
-      } catch {}
+      } catch { }
     }
-    return SAMPLE_SURVEY_ROWS;
+    return [];
   });
   const [selectedMatrixCell, setSelectedMatrixCell] = useState<{
     paperId: string;
     columnKey: string;
-  } | null>(() => {
-    if (papers.length === 0) return null;
-    return { paperId: papers[0]?.id || "paper_ids_cloud_01", columnKey: "objective" };
-  });
+  } | null>(null);
 
   // Tab 2 Comparison
-  const [comparedPaperIds, setComparedPaperIds] = useState<string[]>([
-    "paper_ids_cloud_01",
-    "paper_ids_cloud_02",
-    "paper_ids_cloud_03",
-  ]);
+  const [comparedPaperIds, setComparedPaperIds] = useState<string[]>([]);
 
   // Tab 3 Gaps
-  const [researchGaps] = useState<ResearchGapItem[]>(SAMPLE_RESEARCH_GAPS);
-  const [selectedGapId, setSelectedGapId] = useState<string | null>(
-    SAMPLE_RESEARCH_GAPS[0].id
-  );
+  const [researchGaps, setResearchGaps] = useState<ResearchGapItem[]>([]);
+  const [selectedGapId, setSelectedGapId] = useState<string | null>(null);
+  const [isSynthesizingGaps, setIsSynthesizingGaps] = useState<boolean>(false);
 
   // Tab 4 Writing
   const [sections, setSections] = useState<WritingSection[]>(() => {
     const saved = localStorage.getItem("lit_workspace_sections");
-    return saved ? JSON.parse(saved) : SAMPLE_WRITING_SECTIONS;
+    return saved ? JSON.parse(saved) : [];
   });
-  const [activeSectionId, setActiveSectionId] = useState<string>(
-    SAMPLE_WRITING_SECTIONS[0].id
-  );
-  const [selectedClaim, setSelectedClaim] = useState<WritingClaim | null>(
-    SAMPLE_WRITING_SECTIONS[0].claims[0] || null
-  );
+  const [activeSectionId, setActiveSectionId] = useState<string>("");
+  const [selectedClaim, setSelectedClaim] = useState<WritingClaim | null>(null);
+  const [isDraftingSection, setIsDraftingSection] = useState<boolean>(false);
 
   // Tab 5 Notes
-  const [notes, setNotes] = useState<ResearchNote[]>(SAMPLE_RESEARCH_NOTES);
+  const [notes, setNotes] = useState<ResearchNote[]>([]);
 
   // Tab 6 Assets
-  const [assets] = useState<ExtractedAssetItem[]>(SAMPLE_EXTRACTED_ASSETS);
-  const [selectedAssetId, setSelectedAssetId] = useState<string | null>(
-    SAMPLE_EXTRACTED_ASSETS[0].id
+  const [assets, setAssets] = useState<ExtractedAssetItem[]>([]);
+  const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
+  const [assetImageUrls, setAssetImageUrls] = useState<Record<string, string>>({});
+  const [isExtractingAssets, setIsExtractingAssets] = useState<boolean>(false);
+  const [explainingAssetId, setExplainingAssetId] = useState<string | null>(null);
+  const [isExplainingAllAssets, setIsExplainingAllAssets] = useState<boolean>(false);
+  const [isUploadingPdfs, setIsUploadingPdfs] = useState<boolean>(false);
+
+  // Panel 3 Details & AI Explanation
+  const [audienceLevel, setAudienceLevel] =
+    useState<ExplanationAudienceLevel>("beginner");
+  const [activeExplanation, setActiveExplanation] =
+    useState<PaperComprehensiveExplanation | null>(null);
+  const [isExplainingPaper, setIsExplainingPaper] = useState<boolean>(false);
+  const [workspaceNotice, setWorkspaceNotice] = useState<WorkspaceNotice | null>(
+    null
   );
+  const clearWorkspaceNotice = useCallback(() => setWorkspaceNotice(null), []);
 
   // Panel 3 Details & Evidence Inspector
   const [panel3Tab, setPanel3Tab] = useState<Panel3TabId>("evidence");
-  const [activeEvidence, setActiveEvidence] = useState<SourceEvidenceItem | null>(() => {
-    const savedPapers = localStorage.getItem("lit_workspace_papers");
-    let currentPapers = SAMPLE_LITERATURE_PAPERS;
-    if (savedPapers) {
-      try {
-        const parsed = JSON.parse(savedPapers);
-        if (Array.isArray(parsed)) currentPapers = parsed;
-      } catch {}
-    }
-    if (!currentPapers || currentPapers.length === 0) return null;
-
-    const savedMatrix = localStorage.getItem("lit_workspace_matrix");
-    let rows = SAMPLE_SURVEY_ROWS;
-    if (savedMatrix) {
-      try {
-        const parsed = JSON.parse(savedMatrix);
-        if (Array.isArray(parsed)) rows = parsed;
-      } catch {}
-    }
-    const targetRow = rows.find((r) => r.paperId === currentPapers[0]?.id) || rows[0];
-    if (targetRow && currentPapers.some((p) => p.id === targetRow.paperId)) {
-      return targetRow.evidence["objective"] || null;
-    }
-    return null;
-  });
+  const [activeEvidence, setActiveEvidence] = useState<SourceEvidenceItem | null>(null);
   const [similarityMatches, setSimilarityMatches] = useState<SimilarityMatchFinding[]>(
-    SAMPLE_SIMILARITY_MATCHES
+    []
   );
 
   // Resizable Layout
@@ -301,7 +318,7 @@ export const ProjectWorkspaceProvider: React.FC<{ children: React.ReactNode }> =
 
   // Save changes
   useEffect(() => {
-    localStorage.setItem("lit_workspace_papers", JSON.stringify(papers));
+    saveLiteratureWorkspacePapers(papers);
   }, [papers]);
 
   useEffect(() => {
@@ -320,10 +337,7 @@ export const ProjectWorkspaceProvider: React.FC<{ children: React.ReactNode }> =
     localStorage.setItem("lit_workspace_p3_width", panel3Width.toString());
   }, [panel3Width]);
 
-  const selectedPaper = useMemo(
-    () => papers.find((p) => p.id === selectedPaperId) || null,
-    [papers, selectedPaperId]
-  );
+  // Selected paper memo is declared earlier above auto-loader
 
   // Actions
   const addPaper = useCallback((paper: LiteraturePaper) => {
@@ -418,7 +432,7 @@ export const ProjectWorkspaceProvider: React.FC<{ children: React.ReactNode }> =
               section_heading: c.section_heading,
             }));
           }
-        } catch {}
+        } catch { }
 
         if (chunks.length === 0) {
           chunks = [
@@ -642,7 +656,7 @@ ${contextText}`;
           const next = [newRow, ...filtered];
           try {
             localStorage.setItem("lit_workspace_matrix", JSON.stringify(next));
-          } catch {}
+          } catch { }
           return next;
         });
 
@@ -655,6 +669,584 @@ ${contextText}`;
       }
     },
     [papers, updatePaperStatus]
+  );
+
+  const convertBackendPaper = useCallback(
+    (p: DbPaper): LiteraturePaper => {
+      const authors = Array.isArray(p.authors)
+        ? p.authors.map((a) => (typeof a === "string" ? a : a.full_name))
+        : ["Unknown Author"];
+      return {
+        id: p.id,
+        title: p.title || "Untitled Paper",
+        authors: authors.length > 0 ? authors : ["Unknown Author"],
+        publicationYear:
+          p.publication_year || new Date().getFullYear(),
+        abstract: p.abstract_text || "",
+        venue: p.venue || p.source_name || "Local PDF Upload",
+        doi: p.canonical_doi || null,
+        sourceUrl: p.primary_landing_url || p.pdf_url || "",
+        localPdfPath: p.local_pdf_path || undefined,
+        hasFullText: Boolean(p.has_file || p.local_pdf_path || p.pdf_url),
+        isOpenAccess: Boolean(p.is_open_access),
+        extractionStatus: "extracted",
+        tags: Array.isArray(p.tags) ? p.tags : ["Local PDF"],
+        documentHash: p.content_hash || `hash_${p.id}`,
+      };
+    },
+    []
+  );
+
+  const mapBackendAsset = useCallback(
+    (a: LiteratureExtractedAsset, paperTitle: string): ExtractedAssetItem => ({
+      id: a.id,
+      paperId: a.paper_id,
+      paperTitle,
+      assetType: a.asset_type,
+      label: a.label,
+      title: a.title,
+      caption: a.caption,
+      pageNumber: a.page_number,
+      imagePath: a.image_path,
+      contentSnippet: a.snippet_text ?? undefined,
+      surroundingContext: a.surrounding_context ?? null,
+      tableData: a.table_data ?? undefined,
+      aiExplanation: a.ai_explanation ?? null,
+      aiTakeaways: Array.isArray(a.ai_takeaways) ? a.ai_takeaways : [],
+      aiModel: a.ai_model ?? null,
+      extractionMethod: a.extraction_method,
+      attributionNotice: `Extracted from "${paperTitle}" (Page ${a.page_number}) via ${a.extraction_method}`,
+    }),
+    []
+  );
+
+  const mapBackendExplanation = useCallback(
+    (exp: LiteraturePaperExplanation): PaperComprehensiveExplanation => ({
+      paperId: exp.paper_id,
+      audienceLevel:
+        exp.audience_level === "expert"
+          ? "expert"
+          : exp.audience_level === "researcher"
+            ? "researcher"
+            : "beginner",
+      simpleSummary: exp.simple_summary,
+      problemStatement: exp.problem_statement,
+      methodologyExplained: exp.methodology_explained,
+      findingsExplained: exp.findings_explained,
+      limitationsExplained: exp.limitations_explained,
+      realWorldTakeaway: exp.real_world_takeaway,
+      modelId: exp.model_id ?? null,
+      updatedAt: exp.updated_at,
+      warning: exp.warning ?? null,
+    }),
+    []
+  );
+
+  const preloadAssetImages = useCallback(
+    async (items: ExtractedAssetItem[]) => {
+      if (!isTauriEnvironment()) return;
+      const toLoad = items.filter((a) => a.imagePath && !assetImageUrls[a.id]);
+      for (const item of toLoad.slice(0, 12)) {
+        try {
+          const dataUrl = await literatureReadAssetImage(item.id);
+          if (dataUrl) {
+            setAssetImageUrls((prev) => ({ ...prev, [item.id]: dataUrl }));
+          }
+        } catch {
+          // Leave unloaded if image file cannot be read
+        }
+      }
+    },
+    [assetImageUrls]
+  );
+
+  const selectedPaper = useMemo(
+    () => papers.find((p) => p.id === selectedPaperId) || null,
+    [papers, selectedPaperId]
+  );
+
+  // Auto-load persisted assets and cached AI explanations when selected paper or audience level changes
+  useEffect(() => {
+    if (!selectedPaperId || !isTauriEnvironment()) {
+      return;
+    }
+    let cancelled = false;
+    const currentPaperTitle = selectedPaper?.title || "Selected Paper";
+
+    (async () => {
+      try {
+        const backendAssets = await literatureListPaperAssets(selectedPaperId);
+        if (cancelled) return;
+        const mapped = backendAssets.map((a) =>
+          mapBackendAsset(a, currentPaperTitle)
+        );
+        if (mapped.length > 0) {
+          setAssets((prev) => [
+            ...prev.filter((a) => a.paperId !== selectedPaperId),
+            ...mapped,
+          ]);
+          void preloadAssetImages(mapped);
+        }
+      } catch {
+        // Ignore if paper is not in SQLite yet
+      }
+
+      try {
+        const cachedExp = await literatureGetPaperExplanation(
+          selectedPaperId,
+          audienceLevel
+        );
+        if (!cancelled) {
+          setActiveExplanation(cachedExp ? mapBackendExplanation(cachedExp) : null);
+        }
+      } catch {
+        if (!cancelled) setActiveExplanation(null);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    audienceLevel,
+    mapBackendAsset,
+    mapBackendExplanation,
+    preloadAssetImages,
+    selectedPaper?.title,
+    selectedPaperId,
+  ]);
+
+  const ingestLocalPdfPaths = useCallback(
+    async (paths: string[]) => {
+      if (!paths || paths.length === 0) return;
+      setIsUploadingPdfs(true);
+      setWorkspaceNotice(null);
+      try {
+        for (const filePath of paths) {
+          const result = await literatureIngestPdfFile(filePath);
+          const mappedPaper = convertBackendPaper(result.paper);
+          if (result.extraction.is_encrypted) {
+            mappedPaper.extractionStatus = "failed";
+            mappedPaper.extractionWarning =
+              result.extraction.warnings[0] || "PDF is encrypted.";
+          } else if (result.extraction.ocr_required) {
+            mappedPaper.extractionStatus = "ocr_required";
+            mappedPaper.extractionWarning =
+              result.extraction.warnings[0] ||
+              "PDF appears scanned; OCR required.";
+          } else {
+            mappedPaper.extractionStatus = "extracted";
+          }
+
+          setPapers((prev) => {
+            const withoutDup = prev.filter(
+              (p) =>
+                p.id !== mappedPaper.id &&
+                p.documentHash !== mappedPaper.documentHash
+            );
+            return [mappedPaper, ...withoutDup];
+          });
+
+          const mappedAssets = result.extraction.assets.map((a) =>
+            mapBackendAsset(a, mappedPaper.title)
+          );
+          setAssets((prev) => [
+            ...prev.filter((a) => a.paperId !== mappedPaper.id),
+            ...mappedAssets,
+          ]);
+          void preloadAssetImages(mappedAssets);
+
+          setSelectedPaperId(mappedPaper.id);
+          if (mappedAssets.length > 0) {
+            setSelectedAssetId(mappedAssets[0].id);
+          }
+
+          setWorkspaceNotice({
+            type: result.extraction.ocr_required ? "info" : "success",
+            text: result.already_existed
+              ? `Loaded existing PDF "${mappedPaper.title}" (${mappedAssets.length} extracted figures/tables/equations).`
+              : `Extracted "${mappedPaper.title}": ${result.extraction.page_count} pages, ${result.extraction.figure_count} figures, ${result.extraction.table_count} tables, ${result.extraction.equation_count} equations.`,
+          });
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        setWorkspaceNotice({
+          type: "error",
+          text: `PDF import failed: ${msg}`,
+        });
+      } finally {
+        setIsUploadingPdfs(false);
+      }
+    },
+    [convertBackendPaper, mapBackendAsset, preloadAssetImages]
+  );
+
+  const extractAssetsForPaper = useCallback(
+    async (paperId: string, force = false) => {
+      const targetPaper = papers.find((p) => p.id === paperId);
+      if (!targetPaper) return;
+      setIsExtractingAssets(true);
+      setWorkspaceNotice(null);
+      updatePaperStatus(paperId, "extracting");
+      try {
+        const report = await literatureExtractPaperAssets(paperId, force);
+        const mapped = report.assets.map((a) =>
+          mapBackendAsset(a, targetPaper.title)
+        );
+        setAssets((prev) => [
+          ...prev.filter((a) => a.paperId !== paperId),
+          ...mapped,
+        ]);
+        void preloadAssetImages(mapped);
+
+        if (report.is_encrypted) {
+          updatePaperStatus(
+            paperId,
+            "failed",
+            report.warnings[0] || "PDF is encrypted."
+          );
+        } else if (report.ocr_required) {
+          updatePaperStatus(
+            paperId,
+            "ocr_required",
+            report.warnings[0] || "Scanned PDF needs OCR."
+          );
+        } else {
+          updatePaperStatus(paperId, "extracted");
+        }
+
+        setWorkspaceNotice({
+          type: report.warnings.length > 0 ? "info" : "success",
+          text: `Extracted ${report.figure_count} figures, ${report.table_count} tables, and ${report.equation_count} equations (${report.indexed_chunks} RAG chunks indexed).`,
+        });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        updatePaperStatus(paperId, "failed", msg);
+        setWorkspaceNotice({
+          type: "error",
+          text: msg,
+        });
+      } finally {
+        setIsExtractingAssets(false);
+      }
+    },
+    [mapBackendAsset, papers, preloadAssetImages, updatePaperStatus]
+  );
+
+  const explainPaperWithAi = useCallback(
+    async (
+      paperId: string,
+      levelOverride?: ExplanationAudienceLevel,
+      forceRegenerate = false
+    ) => {
+      const targetPaper = papers.find((p) => p.id === paperId);
+      if (!targetPaper) return;
+      const effectiveLevel = levelOverride || audienceLevel;
+      if (levelOverride && levelOverride !== audienceLevel) {
+        setAudienceLevel(levelOverride);
+      }
+
+      setIsExplainingPaper(true);
+      setWorkspaceNotice(null);
+      try {
+        if (!isTauriEnvironment()) {
+          await reviewPaperWithAi(paperId);
+          setActiveExplanation({
+            paperId,
+            audienceLevel: effectiveLevel,
+            simpleSummary:
+              targetPaper.abstract ||
+              `Browser preview overview for "${targetPaper.title}".`,
+            problemStatement:
+              "Connect to Tauri desktop runtime with your local or cloud AI provider for full page-grounded analysis.",
+            methodologyExplained: "Requires full PDF chunk extraction in desktop mode.",
+            findingsExplained: "Requires full PDF chunk extraction in desktop mode.",
+            limitationsExplained: "Requires full PDF chunk extraction in desktop mode.",
+            realWorldTakeaway: "Run inside Infinity Researcher desktop app for grounded insights.",
+            modelId: "browser-preview",
+            updatedAt: new Date().toISOString(),
+            warning: "Preview mode: run in Tauri desktop app for real PDF RAG analysis.",
+          });
+          setPanel3Tab("ai_explain");
+          return;
+        }
+
+        const exp = await literatureExplainPaperComprehensive(
+          paperId,
+          effectiveLevel,
+          forceRegenerate
+        );
+        const mappedExp = mapBackendExplanation(exp);
+        setActiveExplanation(mappedExp);
+        setPanel3Tab("ai_explain");
+
+        if (exp.matrix_row) {
+          const authorDisplay = targetPaper.authors[0]
+            ? `${targetPaper.authors[0].split(" ").pop() || targetPaper.authors[0]} et al.`
+            : "Authors";
+          const mr = exp.matrix_row;
+          const row: LiteratureSurveyRow = {
+            paperId: targetPaper.id,
+            paperTitle: targetPaper.title,
+            authors: `${authorDisplay} (${targetPaper.publicationYear})`,
+            year: targetPaper.publicationYear,
+            objective: mr.objective,
+            methodology: mr.methodology,
+            dataset: mr.dataset_or_scope,
+            results: mr.metrics,
+            limitations: mr.limitations,
+            futureWork: mappedExp.realWorldTakeaway,
+            evidence: {
+              objective: {
+                id: `ev_${targetPaper.id}_obj`,
+                paperId: targetPaper.id,
+                paperTitle: targetPaper.title,
+                pageNumber: mr.objective_page || 1,
+                verbatimExcerpt: mr.verbatim_evidence || mr.objective,
+                contextSection: "Introduction",
+                confidenceScore: 0.94,
+                supportRating: "direct",
+                extractionMethod: "ai_inference",
+                verifiedByResearcher: true,
+              },
+              methodology: {
+                id: `ev_${targetPaper.id}_meth`,
+                paperId: targetPaper.id,
+                paperTitle: targetPaper.title,
+                pageNumber: mr.methodology_page || 2,
+                verbatimExcerpt: mr.methodology,
+                contextSection: "Methodology",
+                confidenceScore: 0.92,
+                supportRating: "direct",
+                extractionMethod: "ai_inference",
+                verifiedByResearcher: true,
+              },
+              dataset: {
+                id: `ev_${targetPaper.id}_data`,
+                paperId: targetPaper.id,
+                paperTitle: targetPaper.title,
+                pageNumber: mr.dataset_page || 3,
+                verbatimExcerpt: mr.dataset_or_scope,
+                contextSection: "Evaluation",
+                confidenceScore: 0.9,
+                supportRating: "direct",
+                extractionMethod: "ai_inference",
+                verifiedByResearcher: true,
+              },
+              results: {
+                id: `ev_${targetPaper.id}_res`,
+                paperId: targetPaper.id,
+                paperTitle: targetPaper.title,
+                pageNumber: mr.metrics_page || 4,
+                verbatimExcerpt: mr.metrics,
+                contextSection: "Results",
+                confidenceScore: 0.92,
+                supportRating: "direct",
+                extractionMethod: "ai_inference",
+                verifiedByResearcher: true,
+              },
+              limitations: {
+                id: `ev_${targetPaper.id}_lim`,
+                paperId: targetPaper.id,
+                paperTitle: targetPaper.title,
+                pageNumber: mr.limitations_page || 5,
+                verbatimExcerpt: mr.limitations,
+                contextSection: "Limitations",
+                confidenceScore: 0.88,
+                supportRating: "related",
+                extractionMethod: "ai_inference",
+                verifiedByResearcher: true,
+              },
+            },
+          };
+          setSurveyRows((prev) => [
+            row,
+            ...prev.filter((r) => r.paperId !== targetPaper.id),
+          ]);
+        }
+
+        if (Array.isArray(exp.notes) && exp.notes.length > 0) {
+          setNotes((prev) => {
+            const existingKeys = new Set(
+              prev.map((n) => `${n.paperId || ""}::${n.content.slice(0, 60)}`)
+            );
+            const newNotes: ResearchNote[] = exp.notes
+              .filter(
+                (n) =>
+                  !existingKeys.has(
+                    `${targetPaper.id}::${(n.quote || n.explanation).slice(0, 60)}`
+                  )
+              )
+              .map((n, idx) => ({
+                id: `note_ai_${targetPaper.id}_${Date.now()}_${idx}`,
+                paperId: targetPaper.id,
+                paperTitle: targetPaper.title,
+                pageNumber: n.page_number,
+                category: n.note_type.toLowerCase().includes("method")
+                  ? "methodology"
+                  : n.note_type.toLowerCase().includes("result")
+                    ? "empirical_finding"
+                    : "quotation",
+                title: `${n.note_type}: ${targetPaper.title.slice(0, 42)}`,
+                content: `${n.quote}\n\nAI Explanation: ${n.explanation}`,
+                createdAt: new Date().toISOString(),
+              }));
+            return [...newNotes, ...prev];
+          });
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        setWorkspaceNotice({
+          type: "error",
+          text: msg,
+        });
+      } finally {
+        setIsExplainingPaper(false);
+      }
+    },
+    [audienceLevel, mapBackendExplanation, papers, reviewPaperWithAi]
+  );
+
+  const explainAssetWithAi = useCallback(
+    async (assetId: string) => {
+      const targetAsset = assets.find((a) => a.id === assetId);
+      if (!targetAsset) return;
+      setExplainingAssetId(assetId);
+      setSelectedAssetId(assetId);
+      setWorkspaceNotice(null);
+      try {
+        const updated = await literatureExplainAsset(assetId, audienceLevel);
+        const mapped = mapBackendAsset(updated, targetAsset.paperTitle);
+        setAssets((prev) =>
+          prev.map((a) => (a.id === assetId ? mapped : a))
+        );
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        setWorkspaceNotice({
+          type: "error",
+          text: `Failed to explain ${targetAsset.title}: ${msg}`,
+        });
+      } finally {
+        setExplainingAssetId(null);
+      }
+    },
+    [assets, audienceLevel, mapBackendAsset]
+  );
+
+  const explainAllAssetsForPaper = useCallback(
+    async (paperId: string) => {
+      const paperAssets = assets.filter((a) => a.paperId === paperId);
+      if (paperAssets.length === 0) return;
+      setIsExplainingAllAssets(true);
+      try {
+        for (const item of paperAssets) {
+          await explainAssetWithAi(item.id);
+        }
+      } finally {
+        setIsExplainingAllAssets(false);
+      }
+    },
+    [assets, explainAssetWithAi]
+  );
+
+  const synthesizeGapsWithAi = useCallback(async () => {
+    if (papers.length === 0) return;
+    setIsSynthesizingGaps(true);
+    setWorkspaceNotice(null);
+    try {
+      const res = await literatureSynthesizeCrossPaperGaps(
+        projectTitle,
+        papers.map((p) => p.id)
+      );
+      const mappedGaps: ResearchGapItem[] = res.gaps.map((g) => ({
+        id: g.id,
+        title: g.gap_title,
+        description: g.rationale,
+        category: "missing_evaluations",
+        supportingPaperIds: papers
+          .filter((p) => g.supporting_papers.some((t) => p.title.includes(t) || t.includes(p.title)))
+          .map((p) => p.id),
+        evidencePassages: g.page_citations.map((cit, idx) => ({
+          paperId: papers[idx % papers.length]?.id || "",
+          paperTitle: g.supporting_papers[idx] || papers[0]?.title || "Collection Paper",
+          page: 1,
+          passage: cit,
+        })),
+        suggestedResearchQuestion: g.rationale,
+        potentialConfidence: "strong_candidate",
+        caveatNotice: g.frequency_label,
+      }));
+      setResearchGaps(mappedGaps);
+      if (mappedGaps[0]) {
+        setSelectedGapId(mappedGaps[0].id);
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setWorkspaceNotice({
+        type: "error",
+        text: `Gap synthesis failed: ${msg}`,
+      });
+    } finally {
+      setIsSynthesizingGaps(false);
+    }
+  }, [papers, projectTitle]);
+
+  const extractKeyNotesForPaper = useCallback(
+    async (paperId: string) => {
+      await explainPaperWithAi(paperId, audienceLevel, false);
+    },
+    [audienceLevel, explainPaperWithAi]
+  );
+
+  const draftSectionWithAi = useCallback(
+    async (sectionTitle: string) => {
+      if (papers.length === 0) return;
+      setIsDraftingSection(true);
+      setWorkspaceNotice(null);
+      try {
+        const notesBlob = notes
+          .slice(0, 8)
+          .map((n) => `- ${n.title}: ${n.content}`)
+          .join("\n");
+        const res = await literatureDraftSectionWithAi(
+          projectTitle,
+          sectionTitle,
+          papers.map((p) => p.id),
+          notesBlob
+        );
+        const newSection: WritingSection = {
+          id: `sec_${Date.now()}`,
+          title: res.section_name || sectionTitle,
+          content: res.draft_markdown,
+          claims: res.cited_paper_ids.map((pid, idx) => {
+            const cited = papers.find((p) => p.id === pid);
+            return {
+              id: `claim_ai_${Date.now()}_${idx}`,
+              text: cited
+                ? `Grounded evidence from "${cited.title}" (${cited.publicationYear})`
+                : `Cited workspace paper ${pid}`,
+              linkedPaperId: pid,
+              linkedPaperTitle: cited?.title,
+              linkedPage: 1,
+              evidenceSnippet: cited?.abstract?.slice(0, 240) || cited?.title,
+              supportRating: "direct",
+              isAiGenerated: true,
+            };
+          }),
+        };
+        setSections((prev) => [...prev, newSection]);
+        setActiveSectionId(newSection.id);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        setWorkspaceNotice({
+          type: "error",
+          text: `AI drafting failed: ${msg}`,
+        });
+      } finally {
+        setIsDraftingSection(false);
+      }
+    },
+    [notes, papers, projectTitle]
   );
 
   const reviewAllPapersWithAi = useCallback(async () => {
@@ -673,15 +1265,13 @@ ${contextText}`;
     if (!appPapers || appPapers.length === 0) return;
     const existingIds = new Set(papers.map((p) => p.id));
     const newLitPapers = appPapers
-      .filter((p) => !existingIds.has(p.id))
+      .filter((p) => Boolean(p.localPdfPath) && !existingIds.has(p.id))
       .map(convertPaper);
 
     if (newLitPapers.length > 0) {
       setPapers((prev) => {
         const next = [...prev, ...newLitPapers];
-        try {
-          localStorage.setItem("lit_workspace_papers", JSON.stringify(next));
-        } catch {}
+        saveLiteratureWorkspacePapers(next);
         return next;
       });
       if (!selectedPaperId && newLitPapers[0]) {
@@ -703,22 +1293,22 @@ ${contextText}`;
               ...r.evidence,
               [columnKey]: currentEvidence
                 ? {
-                    ...currentEvidence,
-                    verbatimExcerpt: newValue,
-                    verifiedByResearcher: true,
-                    extractionMethod: "manual_entry",
-                  }
+                  ...currentEvidence,
+                  verbatimExcerpt: newValue,
+                  verifiedByResearcher: true,
+                  extractionMethod: "manual_entry",
+                }
                 : {
-                    id: `ev_custom_${Date.now()}`,
-                    paperId,
-                    paperTitle: r.paperTitle,
-                    pageNumber: 1,
-                    verbatimExcerpt: newValue,
-                    confidenceScore: 1.0,
-                    supportRating: "direct",
-                    extractionMethod: "manual_entry",
-                    verifiedByResearcher: true,
-                  },
+                  id: `ev_custom_${Date.now()}`,
+                  paperId,
+                  paperTitle: r.paperTitle,
+                  pageNumber: 1,
+                  verbatimExcerpt: newValue,
+                  confidenceScore: 1.0,
+                  supportRating: "direct",
+                  extractionMethod: "manual_entry",
+                  verifiedByResearcher: true,
+                },
             },
           };
         })
@@ -819,11 +1409,20 @@ ${contextText}`;
       updatePaperStatus,
       selectPaper,
       importLibraryPapers,
-      appPapersCount: appPapers.length,
+      appPapersCount: appPapers.filter((p) => Boolean(p.localPdfPath)).length,
+      ingestLocalPdfPaths,
+      isUploadingPdfs,
       reviewingPaperId,
       isAiReviewingAll,
       reviewPaperWithAi,
       reviewAllPapersWithAi,
+      audienceLevel,
+      setAudienceLevel,
+      activeExplanation,
+      isExplainingPaper,
+      explainPaperWithAi,
+      workspaceNotice,
+      clearWorkspaceNotice,
       activeTab,
       setActiveTab,
       surveyRows,
@@ -835,18 +1434,30 @@ ${contextText}`;
       researchGaps,
       selectedGapId,
       selectGap,
+      isSynthesizingGaps,
+      synthesizeGapsWithAi,
       sections,
       activeSectionId,
       setActiveSectionId,
       selectedClaim,
       selectClaim,
       updateSectionContent,
+      isDraftingSection,
+      draftSectionWithAi,
       notes,
       addNote,
       deleteNote,
+      extractKeyNotesForPaper,
       assets,
       selectedAssetId,
       selectAsset,
+      assetImageUrls,
+      isExtractingAssets,
+      explainingAssetId,
+      isExplainingAllAssets,
+      extractAssetsForPaper,
+      explainAssetWithAi,
+      explainAllAssetsForPaper,
       panel3Tab,
       setPanel3Tab,
       activeEvidence,
@@ -877,10 +1488,18 @@ ${contextText}`;
       selectPaper,
       importLibraryPapers,
       appPapers.length,
+      ingestLocalPdfPaths,
+      isUploadingPdfs,
       reviewingPaperId,
       isAiReviewingAll,
       reviewPaperWithAi,
       reviewAllPapersWithAi,
+      audienceLevel,
+      activeExplanation,
+      isExplainingPaper,
+      explainPaperWithAi,
+      workspaceNotice,
+      clearWorkspaceNotice,
       activeTab,
       surveyRows,
       selectedMatrixCell,
@@ -891,17 +1510,29 @@ ${contextText}`;
       researchGaps,
       selectedGapId,
       selectGap,
+      isSynthesizingGaps,
+      synthesizeGapsWithAi,
       sections,
       activeSectionId,
       selectedClaim,
       selectClaim,
       updateSectionContent,
+      isDraftingSection,
+      draftSectionWithAi,
       notes,
       addNote,
       deleteNote,
+      extractKeyNotesForPaper,
       assets,
       selectedAssetId,
       selectAsset,
+      assetImageUrls,
+      isExtractingAssets,
+      explainingAssetId,
+      isExplainingAllAssets,
+      extractAssetsForPaper,
+      explainAssetWithAi,
+      explainAllAssetsForPaper,
       panel3Tab,
       activeEvidence,
       similarityMatches,

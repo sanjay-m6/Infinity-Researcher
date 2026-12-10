@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "paper-scraper-engine"
-version = "0.1.2"
+version = "0.2.0"
 description = "High-coverage academic research paper discovery and scraping engine"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -16,6 +16,8 @@ dependencies = [
     "soupsieve>=2.5",
     "pydantic>=2.7.0",
     "rapidfuzz>=3.9.0",
+    "python-docx>=1.1.0",
+    "pymupdf>=1.24.0",
 ]
 
 [project.optional-dependencies]

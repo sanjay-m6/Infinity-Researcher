@@ -4,8 +4,11 @@ import userEvent from "@testing-library/user-event";
 import { AppProvider } from "../context/AppContext";
 import { DiscoverView } from "../features/discover/DiscoverView";
 import { discoverSessionStore } from "../features/discover/discoverSessionStore";
+import { getLiteratureWorkspacePapers } from "../features/literature-workspace/literatureWorkspaceStore";
+import * as tauriBridge from "../lib/tauri-bridge";
 import * as desktopApi from "../lib/desktop-api";
 import { DiscoveredSearchResult } from "../lib/desktop-api";
+import { Paper } from "../types/domain";
 
 describe("Phase 11: Discover Papers Modernization Test Suite", () => {
   beforeEach(() => {
@@ -537,9 +540,12 @@ describe("Phase 11: Discover Papers Modernization Test Suite", () => {
       ).toBeInTheDocument();
 
       // Live region polite announcement
-      expect(screen.getByRole("status")).toHaveTextContent(
-        /Found 1 results for "climate change"/i
-      );
+      const statusRegions = screen.getAllByRole("status");
+      expect(
+        statusRegions.some((el) =>
+          /Found 1 results for "climate change"/i.test(el.textContent || "")
+        )
+      ).toBe(true);
 
       // Result card has role="article", tabIndex=0, accessible label, and Enter key selection
       const card = screen.getByRole("article", {
@@ -556,6 +562,206 @@ describe("Phase 11: Discover Papers Modernization Test Suite", () => {
       expect(discoverSessionStore.getState().selectedPaperId).toBe(
         "websearch_paper_acc_1"
       );
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // 8. Explicit Add to Literature Workspace & Offline PDF Gate
+  // ---------------------------------------------------------------------------
+  describe("Explicit Add to Literature Workspace & Offline PDF Gate", () => {
+    it("disables Add to Literature Workspace when offline PDF download is unavailable", () => {
+      discoverSessionStore.setState({
+        discoveredResults: [
+          {
+            id: "restricted_only_1",
+            title: "Restricted Publisher Manuscript Without PDF",
+            authors: ["A. Author"],
+            publication_year: 2025,
+            landing_url: "https://publisher.example.com/paper/1",
+            pdf_url: null,
+            source_id: "crossref",
+            source_name: "Crossref",
+            content_type: "journal_article",
+            is_open_access: false,
+            subject_tags: ["Systems"],
+            relevance_score: 0.9,
+          } as DiscoveredSearchResult,
+        ],
+        selectedPaperId: "websearch_restricted_only_1",
+      });
+
+      render(
+        <AppProvider>
+          <DiscoverView />
+        </AppProvider>
+      );
+
+      const addBtn = screen.getByRole("button", {
+        name: /Add to Literature Workspace/i,
+      });
+      expect(addBtn).toBeDisabled();
+      expect(getLiteratureWorkspacePapers()).toHaveLength(0);
+    });
+
+    it("adds paper to Literature Workspace only when clicked on an offline-saved PDF", async () => {
+      const user = userEvent.setup();
+      const offlinePaper: Paper = {
+        id: "lib_offline_1",
+        title: "Offline Verified Neural Retrieval",
+        authors: ["Dr. Elena Vance"],
+        abstract: "Complete local PDF available.",
+        publicationDate: "2025-05-01",
+        year: 2025,
+        venue: "NeurIPS",
+        doi: "10.48550/arXiv.2505.00001",
+        sourceId: "arxiv",
+        sourceName: "arXiv",
+        landingUrl: "https://arxiv.org/abs/2505.00001",
+        pdfUrl: "https://arxiv.org/pdf/2505.00001.pdf",
+        accessStatus: "open_access",
+        documentStatus: "available",
+        tags: ["IR"],
+        collectionIds: [],
+        citationCount: 12,
+        addedAt: "2026-01-01T00:00:00Z",
+        isSaved: true,
+        localPdfPath: "D:/papers/offline_neural.pdf",
+      };
+
+      discoverSessionStore.setState({
+        discoveredResults: [
+          {
+            id: "offline_disc_1",
+            title: "Offline Verified Neural Retrieval",
+            authors: ["Dr. Elena Vance"],
+            publication_year: 2025,
+            landing_url: "https://arxiv.org/abs/2505.00001",
+            pdf_url: "https://arxiv.org/pdf/2505.00001.pdf",
+            source_id: "arxiv",
+            source_name: "arXiv",
+            content_type: "preprint",
+            is_open_access: true,
+            subject_tags: ["IR"],
+            relevance_score: 0.98,
+          } as DiscoveredSearchResult,
+        ],
+        selectedPaperId: "websearch_offline_disc_1",
+      });
+
+      render(
+        <AppProvider initialPapers={[offlinePaper]}>
+          <DiscoverView />
+        </AppProvider>
+      );
+
+      // Must NOT auto-add before clicking
+      expect(getLiteratureWorkspacePapers()).toHaveLength(0);
+
+      const addBtn = screen.getByRole("button", {
+        name: /Add to Literature Workspace/i,
+      });
+      expect(addBtn).toBeEnabled();
+      await user.click(addBtn);
+
+      const stored = getLiteratureWorkspacePapers();
+      expect(stored).toHaveLength(1);
+      expect(stored[0].id).toBe("lib_offline_1");
+      expect(stored[0].localPdfPath).toBe("D:/papers/offline_neural.pdf");
+      expect(
+        screen.getByRole("button", { name: /In Literature Workspace/i })
+      ).toBeInTheDocument();
+    });
+
+    it("enqueues offline PDF download instead of pre-adding when PDF is downloadable but not yet saved offline", async () => {
+      const user = userEvent.setup();
+      vi.spyOn(tauriBridge, "isTauriEnvironment").mockReturnValue(true);
+      const importSpy = vi
+        .spyOn(desktopApi, "importDiscoveredSearchResult")
+        .mockResolvedValue({
+          id: "db_dl_1",
+          title: "Downloadable Preprint Paper",
+          authors: [],
+          clean_title_key: "downloadablepreprintpaper",
+          language: "en",
+          citation_count: 0,
+          reference_count: 0,
+          is_open_access: true,
+          has_file: false,
+          metadata_confidence: "verified",
+          is_saved: true,
+          reading_status: "unread",
+          reading_progress: 0,
+          created_at: "2026-01-01T00:00:00Z",
+          updated_at: "2026-01-01T00:00:00Z",
+          open_access_status: "verified_open_access",
+          access_evidence_type: "explicit_source_label",
+          retrieval_method: "website_search",
+          authors_list: [],
+          collection_ids: [],
+          tags: [],
+          source_names: ["arXiv"],
+        } as unknown as desktopApi.DbPaper);
+      const enqueueSpy = vi
+        .spyOn(desktopApi, "enqueuePdfDownload")
+        .mockResolvedValue({
+          id: "job_1",
+          paper_id: "db_dl_1",
+          paper_title: "Downloadable Preprint Paper",
+          source_id: "arxiv",
+          url: "https://arxiv.org/pdf/2505.99999.pdf",
+          bytes_downloaded: 0,
+          total_bytes: 0,
+          status: "queued",
+          progress_percent: 0,
+          stage_message: "Queued",
+          retry_count: 0,
+          created_at: "2026-01-01T00:00:00Z",
+          updated_at: "2026-01-01T00:00:00Z",
+        });
+
+      discoverSessionStore.setState({
+        discoveredResults: [
+          {
+            id: "dl_only_1",
+            title: "Downloadable Preprint Paper",
+            authors: ["S. Patel"],
+            publication_year: 2025,
+            landing_url: "https://arxiv.org/abs/2505.99999",
+            pdf_url: "https://arxiv.org/pdf/2505.99999.pdf",
+            source_id: "arxiv",
+            source_name: "arXiv",
+            content_type: "preprint",
+            is_open_access: true,
+            subject_tags: ["ML"],
+            relevance_score: 0.95,
+          } as DiscoveredSearchResult,
+        ],
+        selectedPaperId: "websearch_dl_only_1",
+      });
+
+      render(
+        <AppProvider>
+          <DiscoverView />
+        </AppProvider>
+      );
+
+      const addBtn = screen.getByRole("button", {
+        name: /Add to Literature Workspace/i,
+      });
+      expect(addBtn).toBeEnabled();
+      await user.click(addBtn);
+
+      await waitFor(() => {
+        expect(importSpy).toHaveBeenCalledTimes(1);
+        expect(enqueueSpy).toHaveBeenCalledWith(
+          expect.objectContaining({
+            paper_id: "db_dl_1",
+            url: "https://arxiv.org/pdf/2505.99999.pdf",
+          })
+        );
+      });
+      // Still not added to workspace until offline PDF finishes downloading
+      expect(getLiteratureWorkspacePapers()).toHaveLength(0);
     });
   });
 });

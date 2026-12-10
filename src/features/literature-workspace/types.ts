@@ -121,13 +121,37 @@ export interface ExtractedAssetItem {
   paperId: string;
   paperTitle: string;
   assetType: "figure" | "table" | "equation";
+  label?: string | null;
   title: string;
   caption: string;
   pageNumber: number;
+  imagePath?: string | null;
+  imageDataUrl?: string | null;
   contentSnippet?: string;
+  surroundingContext?: string | null;
   tableData?: string[][];
+  aiExplanation?: string | null;
+  aiTakeaways?: string[];
+  aiModel?: string | null;
+  extractionMethod?: string;
   sourceUrl?: string;
   attributionNotice: string;
+}
+
+export type ExplanationAudienceLevel = "beginner" | "researcher" | "expert";
+
+export interface PaperComprehensiveExplanation {
+  paperId: string;
+  audienceLevel: ExplanationAudienceLevel;
+  simpleSummary: string;
+  problemStatement: string;
+  methodologyExplained: string;
+  findingsExplained: string;
+  limitationsExplained: string;
+  realWorldTakeaway: string;
+  modelId?: string | null;
+  updatedAt: string;
+  warning?: string | null;
 }
 
 export type SimilarityReviewCategory =

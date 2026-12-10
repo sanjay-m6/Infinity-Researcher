@@ -9,8 +9,8 @@ export type NavSection =
   | "research_assistant"
   | "paper_comparison"
   | "review_matrix"
-  | "ieee"
   | "paper_orchestra"
+  | "publish_guide"
   // AI Tools
   | "ai_tools"
   | "ai_writing_detector"
@@ -25,7 +25,6 @@ export type NavSection =
   | "projects"
   | "tasks"
   | "collections"
-  | "saved_reports"
   | "history"
   | "downloads"
   | "activity"

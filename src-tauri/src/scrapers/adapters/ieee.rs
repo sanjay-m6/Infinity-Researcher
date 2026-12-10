@@ -24,6 +24,17 @@ impl IeeeAdapter {
         Self
     }
 
+    fn exact_doi(query: &str) -> Option<String> {
+        let query = query.trim().to_lowercase();
+        let doi = query
+            .strip_prefix("https://doi.org/")
+            .or_else(|| query.strip_prefix("doi:"))
+            .unwrap_or(&query)
+            .trim();
+        (doi.starts_with("10.1109/") && doi.len() > 8 && !doi.contains(char::is_whitespace))
+            .then(|| doi.to_string())
+    }
+
     pub fn url_encode(input: &str) -> String {
         let mut encoded = String::with_capacity(input.len() * 2);
         for byte in input.bytes() {
@@ -150,20 +161,22 @@ impl SourceAdapter for IeeeAdapter {
 
         let limit = query.limit_per_source.unwrap_or(25).min(50);
 
-        // Strategy 1: Attempt official IEEE Xplore REST search API
-        let ieee_url = "https://ieeexplore.ieee.org/rest/search";
-        let mut payload = serde_json::json!({
-            "queryText": query.query.trim(),
-            "rowsPerPage": limit
-        });
+        let exact_doi = Self::exact_doi(&query.query);
+        if exact_doi.is_none() {
+            // Strategy 1: Attempt official IEEE Xplore REST search API
+            let ieee_url = "https://ieeexplore.ieee.org/rest/search";
+            let mut payload = serde_json::json!({
+                "queryText": query.query.trim(),
+                "rowsPerPage": limit
+            });
 
-        if let Some(true) = query.open_access_only {
-            payload["openAccess"] = serde_json::Value::Bool(true);
-        }
+            if let Some(true) = query.open_access_only {
+                payload["openAccess"] = serde_json::Value::Bool(true);
+            }
 
-        info!(query = %query.query, "Querying official IEEE Xplore REST search API");
+            info!(query = %query.query, "Querying official IEEE Xplore REST search API");
 
-        let ieee_resp = client
+            let ieee_resp = client
             .post(ieee_url)
             .header(
                 "User-Agent",
@@ -183,139 +196,147 @@ impl SourceAdapter for IeeeAdapter {
             .send()
             .await;
 
-        if let Ok(resp) = ieee_resp {
-            if resp.status().is_success() {
-                if let Ok(body) = CrawlEngine::read_response_body_bounded(resp).await {
-                    if let Ok(val) = serde_json::from_str::<serde_json::Value>(&body) {
-                        let empty_vec = Vec::new();
-                        let records = val["records"].as_array().unwrap_or(&empty_vec);
-                        if !records.is_empty() {
-                            let mut results = Vec::new();
-                            for rec in records {
-                                if cancel.load(Ordering::Relaxed) {
-                                    return Err("Search was cancelled by user.".to_string());
-                                }
+            if let Ok(resp) = ieee_resp {
+                if resp.status().is_success() {
+                    if let Ok(body) = CrawlEngine::read_response_body_bounded(resp).await {
+                        if let Ok(val) = serde_json::from_str::<serde_json::Value>(&body) {
+                            let empty_vec = Vec::new();
+                            let records = val["records"].as_array().unwrap_or(&empty_vec);
+                            if !records.is_empty() {
+                                let mut results = Vec::new();
+                                for rec in records {
+                                    if cancel.load(Ordering::Relaxed) {
+                                        return Err("Search was cancelled by user.".to_string());
+                                    }
 
-                                let raw_title = rec["articleTitle"].as_str().unwrap_or("").trim();
-                                let title = Self::strip_html_tags(raw_title);
-                                if title.is_empty() {
-                                    continue;
-                                }
+                                    let raw_title =
+                                        rec["articleTitle"].as_str().unwrap_or("").trim();
+                                    let title = Self::strip_html_tags(raw_title);
+                                    if title.is_empty() {
+                                        continue;
+                                    }
 
-                                let mut authors = Vec::new();
-                                if let Some(author_list) = rec["authors"].as_array() {
-                                    for a in author_list {
-                                        if let Some(name) = a["preferredName"]
-                                            .as_str()
-                                            .or(a["normalizedName"].as_str())
-                                        {
-                                            let cleaned = name.trim().to_string();
-                                            if !cleaned.is_empty() {
-                                                authors.push(cleaned);
+                                    let mut authors = Vec::new();
+                                    if let Some(author_list) = rec["authors"].as_array() {
+                                        for a in author_list {
+                                            if let Some(name) = a["preferredName"]
+                                                .as_str()
+                                                .or(a["normalizedName"].as_str())
+                                            {
+                                                let cleaned = name.trim().to_string();
+                                                if !cleaned.is_empty() {
+                                                    authors.push(cleaned);
+                                                }
                                             }
                                         }
                                     }
-                                }
 
-                                let pub_year = rec["publicationYear"]
-                                    .as_str()
-                                    .and_then(|y| y.parse::<i32>().ok())
-                                    .or_else(|| rec["publicationYear"].as_i64().map(|y| y as i32));
-
-                                let venue = rec["publicationTitle"]
-                                    .as_str()
-                                    .map(|v| Self::strip_html_tags(v))
-                                    .filter(|v| !v.is_empty());
-
-                                let doi = rec["doi"]
-                                    .as_str()
-                                    .map(|d| d.trim().to_string())
-                                    .filter(|d| !d.is_empty());
-
-                                let doc_link = rec["documentLink"].as_str().unwrap_or("");
-                                let landing_url = if doc_link.starts_with("http") {
-                                    doc_link.to_string()
-                                } else if !doc_link.is_empty() {
-                                    format!("https://ieeexplore.ieee.org{}", doc_link)
-                                } else if let Some(ref d) = doi {
-                                    format!("https://doi.org/{}", d)
-                                } else {
-                                    format!("https://ieeexplore.ieee.org/search/searchresult.jsp?queryText={}", Self::url_encode(&title))
-                                };
-
-                                let is_oa = rec["accessType"]["type"].as_str()
-                                    == Some("open-access")
-                                    || rec["isOpenAccess"].as_bool().unwrap_or(false);
-
-                                if let Some(true) = query.open_access_only {
-                                    if !is_oa {
-                                        continue;
-                                    }
-                                }
-
-                                let pdf_url = if is_oa {
-                                    rec["pdfLink"].as_str().map(|pl| {
-                                        if pl.starts_with("http") {
-                                            pl.to_string()
-                                        } else {
-                                            format!("https://ieeexplore.ieee.org{}", pl)
-                                        }
-                                    })
-                                } else {
-                                    None
-                                };
-
-                                let abstract_text = rec["abstract"]
-                                    .as_str()
-                                    .map(|a| Self::strip_html_tags(a))
-                                    .filter(|a| !a.is_empty());
-
-                                let article_id = rec["articleNumber"]
-                                    .as_str()
-                                    .map(|n| n.to_string())
-                                    .or_else(|| {
-                                        rec["articleNumber"].as_i64().map(|n| n.to_string())
-                                    })
-                                    .unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
-
-                                results.push(DiscoveredSearchResult {
-                                    id: format!("ieee-{}", article_id),
-                                    title,
-                                    authors,
-                                    publication_date: pub_year.map(|y| format!("{}-01-01", y)),
-                                    publication_year: pub_year,
-                                    venue: venue.or(Some("IEEE Xplore".to_string())),
-                                    canonical_doi: doi,
-                                    abstract_text,
-                                    landing_url: landing_url.clone(),
-                                    pdf_url,
-                                    source_id: "ieee_xplore".to_string(),
-                                    source_name: "IEEE Xplore".to_string(),
-                                    content_type: rec["contentType"]
+                                    let pub_year = rec["publicationYear"]
                                         .as_str()
-                                        .unwrap_or("journal_article")
-                                        .to_string(),
-                                    is_open_access: is_oa,
-                                    license_name: if is_oa {
-                                        Some("IEEE Open Access".to_string())
+                                        .and_then(|y| y.parse::<i32>().ok())
+                                        .or_else(|| {
+                                            rec["publicationYear"].as_i64().map(|y| y as i32)
+                                        });
+
+                                    let venue = rec["publicationTitle"]
+                                        .as_str()
+                                        .map(|v| Self::strip_html_tags(v))
+                                        .filter(|v| !v.is_empty());
+
+                                    let doi = rec["doi"]
+                                        .as_str()
+                                        .map(|d| d.trim().to_string())
+                                        .filter(|d| !d.is_empty());
+
+                                    let doc_link = rec["documentLink"].as_str().unwrap_or("");
+                                    let landing_url = if doc_link.starts_with("http") {
+                                        doc_link.to_string()
+                                    } else if !doc_link.is_empty() {
+                                        format!("https://ieeexplore.ieee.org{}", doc_link)
+                                    } else if let Some(ref d) = doi {
+                                        format!("https://doi.org/{}", d)
+                                    } else {
+                                        format!("https://ieeexplore.ieee.org/search/searchresult.jsp?queryText={}", Self::url_encode(&title))
+                                    };
+
+                                    let is_oa = rec["accessType"]["type"].as_str()
+                                        == Some("open-access")
+                                        || rec["isOpenAccess"].as_bool().unwrap_or(false);
+
+                                    if let Some(true) = query.open_access_only {
+                                        if !is_oa {
+                                            continue;
+                                        }
+                                    }
+
+                                    let pdf_url = if is_oa {
+                                        rec["pdfLink"]
+                                            .as_str()
+                                            .map(str::trim)
+                                            .filter(|pl| !pl.is_empty())
+                                            .map(|pl| {
+                                                if pl.starts_with("http") {
+                                                    pl.to_string()
+                                                } else {
+                                                    format!("https://ieeexplore.ieee.org{}", pl)
+                                                }
+                                            })
                                     } else {
                                         None
-                                    },
-                                    peer_reviewed: Some(true),
-                                    subject_tags: vec!["IEEE".to_string()],
-                                    language: Some("en".to_string()),
-                                    relevance_score: 1.0,
-                                    provenance_urls: vec![landing_url],
-                                    metadata_confidence: Some(0.95),
-                                });
-                            }
+                                    };
 
-                            if !results.is_empty() {
-                                info!(
-                                    count = results.len(),
-                                    "Successfully discovered IEEE papers via IEEE REST search"
-                                );
-                                return Ok(results);
+                                    let abstract_text = rec["abstract"]
+                                        .as_str()
+                                        .map(|a| Self::strip_html_tags(a))
+                                        .filter(|a| !a.is_empty());
+
+                                    let article_id = rec["articleNumber"]
+                                        .as_str()
+                                        .map(|n| n.to_string())
+                                        .or_else(|| {
+                                            rec["articleNumber"].as_i64().map(|n| n.to_string())
+                                        })
+                                        .unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
+
+                                    results.push(DiscoveredSearchResult {
+                                        id: format!("ieee-{}", article_id),
+                                        title,
+                                        authors,
+                                        publication_date: pub_year.map(|y| format!("{}-01-01", y)),
+                                        publication_year: pub_year,
+                                        venue: venue.or(Some("IEEE Xplore".to_string())),
+                                        canonical_doi: doi,
+                                        abstract_text,
+                                        landing_url: landing_url.clone(),
+                                        pdf_url,
+                                        source_id: "ieee_xplore".to_string(),
+                                        source_name: "IEEE Xplore".to_string(),
+                                        content_type: rec["contentType"]
+                                            .as_str()
+                                            .unwrap_or("journal_article")
+                                            .to_string(),
+                                        is_open_access: is_oa,
+                                        license_name: if is_oa {
+                                            Some("IEEE Open Access".to_string())
+                                        } else {
+                                            None
+                                        },
+                                        peer_reviewed: Some(true),
+                                        subject_tags: vec!["IEEE".to_string()],
+                                        language: Some("en".to_string()),
+                                        relevance_score: 1.0,
+                                        provenance_urls: vec![landing_url],
+                                        metadata_confidence: Some(0.95),
+                                    });
+                                }
+
+                                if !results.is_empty() {
+                                    info!(
+                                        count = results.len(),
+                                        "Successfully discovered IEEE papers via IEEE REST search"
+                                    );
+                                    return Ok(results);
+                                }
                             }
                         }
                     }
@@ -323,14 +344,24 @@ impl SourceAdapter for IeeeAdapter {
             }
         }
 
+        if cancel.load(Ordering::Relaxed) {
+            return Err("Search was cancelled by user.".into());
+        }
         // Strategy 2 (Robust Fallback): Query Crossref for IEEE publications (Prefix 10.1109)
         info!(query = %query.query, "Querying Crossref index for IEEE publications (prefix 10.1109)");
 
-        let crossref_url = format!(
-            "https://api.crossref.org/works?query={}&filter=prefix:10.1109&rows={}",
-            Self::url_encode(&query.query),
-            limit
-        );
+        let crossref_url = if let Some(doi) = &exact_doi {
+            format!(
+                "https://api.crossref.org/works?filter=doi:{}&rows=1",
+                Self::url_encode(doi)
+            )
+        } else {
+            format!(
+                "https://api.crossref.org/works?query={}&filter=prefix:10.1109&rows={}",
+                Self::url_encode(&query.query),
+                limit
+            )
+        };
 
         let validated_crossref = UrlGuard::validate_url(&crossref_url)
             .map_err(|e| format!("Anti-SSRF blocked Crossref IEEE URL: {e}"))?;
@@ -412,6 +443,12 @@ impl SourceAdapter for IeeeAdapter {
 
             let doi = item["DOI"].as_str().map(|d| d.trim().to_string());
 
+            if exact_doi.as_ref().is_some_and(|expected| {
+                !doi.as_ref()
+                    .is_some_and(|actual| actual.eq_ignore_ascii_case(expected))
+            }) {
+                continue;
+            }
             let landing_url = item["URL"]
                 .as_str()
                 .map(|u| u.to_string())

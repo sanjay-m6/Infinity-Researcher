@@ -25,7 +25,6 @@ import { CollectionsView } from "../../features/collections/CollectionsView";
 import { SourcesView } from "../../features/sources/SourcesView";
 import { ActivityView } from "../../features/activity/ActivityView";
 import { SettingsView } from "../../features/settings/SettingsView";
-import { IeeeOpenAccessView } from "../../features/ieee/IeeeOpenAccessView";
 import { AiHubView } from "../../features/ai-hub/AiHubView";
 import { ReviewMatrixView } from "../../features/review-matrix/ReviewMatrixView";
 import { AiToolsHubView } from "../../features/ai-tools/AiToolsHubView";
@@ -34,7 +33,6 @@ import { AcademicWritingWorkspaceView } from "../../features/writing-workspace";
 import { CitationCheckerWorkspaceView } from "../../features/citation-checker";
 import { ReadabilityAnalyzerView } from "../../features/readability";
 import { ResearchIntegrityView } from "../../features/integrity";
-import { SavedReportsView } from "../../features/reports/SavedReportsView";
 import { PrivacySecurityView } from "../../features/privacy/PrivacySecurityView";
 import { LiteratureWorkspaceView } from "../../features/literature-workspace/LiteratureWorkspaceView";
 import { LockScreenView } from "../../features/auth";
@@ -42,6 +40,7 @@ import { ProjectsView } from "../../features/projects/ProjectsView";
 import { TasksWorkspaceView } from "../../features/tasks/TasksWorkspaceView";
 import { AiDiagnosticsView } from "../../features/ai-hub/AiDiagnosticsView";
 import { PaperOrchestraView } from "../../features/paper-orchestra";
+import { PublishGuideView } from "../../features/publish-guide";
 
 export const AppShell: React.FC = () => {
   const {
@@ -70,6 +69,9 @@ export const AppShell: React.FC = () => {
   const [hasVisitedPaperOrchestra, setHasVisitedPaperOrchestra] = useState(
     activeSection === "paper_orchestra"
   );
+  const [hasVisitedPublishGuide, setHasVisitedPublishGuide] = useState(
+    activeSection === "publish_guide"
+  );
 
   useEffect(() => {
     if (activeSection === "discover") {
@@ -81,6 +83,9 @@ export const AppShell: React.FC = () => {
     if (activeSection === "paper_orchestra") {
       setHasVisitedPaperOrchestra(true);
     }
+    if (activeSection === "publish_guide") {
+      setHasVisitedPublishGuide(true);
+    }
   }, [activeSection, isAiHubActive]);
 
   const renderActiveScreen = () => {
@@ -91,8 +96,6 @@ export const AppShell: React.FC = () => {
         return <DiscoverView />;
       case "literature_workspace":
         return <LiteratureWorkspaceView />;
-      case "ieee":
-        return <IeeeOpenAccessView />;
       case "library":
         return <LibraryView />;
       case "paper_comparison":
@@ -102,6 +105,7 @@ export const AppShell: React.FC = () => {
       case "ai_models":
       case "ai_hub":
       case "paper_orchestra":
+      case "publish_guide":
         return null;
       case "downloads":
       case "history":
@@ -112,8 +116,6 @@ export const AppShell: React.FC = () => {
         return <TasksWorkspaceView />;
       case "collections":
         return <CollectionsView />;
-      case "saved_reports":
-        return <SavedReportsView />;
       case "sources":
         return <SourcesView />;
       case "activity":
@@ -169,6 +171,7 @@ export const AppShell: React.FC = () => {
               activeSection === "paper_comparison" ||
               activeSection === "literature_workspace" ||
               activeSection === "paper_orchestra" ||
+              activeSection === "publish_guide" ||
               isAiHubActive
                 ? "overflow-hidden p-0 flex flex-col h-full w-full"
                 : "overflow-y-auto px-6 py-6 sm:px-8 sm:py-8"
@@ -196,6 +199,17 @@ export const AppShell: React.FC = () => {
               </div>
             )}
 
+            {/* Infinity Publish Guide View is persistently kept mounted so background alerts & workspace context survive navigation */}
+            {hasVisitedPublishGuide && (
+              <div
+                className={`flex-1 h-full w-full flex flex-col min-h-0 ${
+                  activeSection === "publish_guide" ? "" : "hidden"
+                }`}
+              >
+                <PublishGuideView />
+              </div>
+            )}
+
             {/* AI Workspace & Research Knowledge View is persistently kept mounted so switching tabs never resets reading assistant, chat, or models */}
             {hasVisitedAiHub && (
               <div
@@ -209,6 +223,7 @@ export const AppShell: React.FC = () => {
 
             {activeSection !== "discover" &&
               activeSection !== "paper_orchestra" &&
+              activeSection !== "publish_guide" &&
               !isAiHubActive && (
               <PageTransition
                 routeKey={activeSection}

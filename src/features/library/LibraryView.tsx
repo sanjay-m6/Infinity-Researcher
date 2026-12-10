@@ -109,7 +109,7 @@ export const LibraryView: React.FC = () => {
   const [selectedCollectionFilter, setSelectedCollectionFilter] = useState<string>("all");
   const [selectedSourceFilter, setSelectedSourceFilter] = useState<string>("all");
   const [selectedOaFilter, setSelectedOaFilter] = useState<
-    "all" | "oa_only" | "ieee_only"
+    "all" | "oa_only"
   >("all");
   const [selectedReadingStatusFilter, setSelectedReadingStatusFilter] =
     useState<string>("all");
@@ -228,12 +228,6 @@ export const LibraryView: React.FC = () => {
           p.accessStatus === "open_access" ||
           p.openAccessStatus === "user_confirmed_open_access" ||
           p.openAccessStatus === "verified_open_access"
-      );
-    } else if (selectedOaFilter === "ieee_only") {
-      result = result.filter(
-        (p) =>
-          p.retrievalMethod === "ieee_manual_download_import" ||
-          p.sourceName?.toLowerCase().includes("ieee")
       );
     }
 
@@ -679,13 +673,12 @@ export const LibraryView: React.FC = () => {
               <select
                 value={selectedOaFilter}
                 onChange={(e) =>
-                  setSelectedOaFilter(e.target.value as "all" | "oa_only" | "ieee_only")
+                  setSelectedOaFilter(e.target.value as "all" | "oa_only")
                 }
                 className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-hidden"
               >
                 <option value="all">All Access</option>
                 <option value="oa_only">Open Access Only</option>
-                <option value="ieee_only">IEEE OA Imports</option>
               </select>
 
               {/* Sort Filter */}
@@ -919,11 +912,7 @@ export const LibraryView: React.FC = () => {
 
                           <div className="w-36 text-center hidden sm:flex items-center justify-center gap-1.5">
                             <SourceBadge sourceName={paper.sourceName} size="sm" />
-                            {paper.retrievalMethod === "ieee_manual_download_import" ? (
-                              <Badge variant="info" size="sm">
-                                IEEE OA
-                              </Badge>
-                            ) : paper.accessStatus === "open_access" ? (
+                            {paper.accessStatus === "open_access" ? (
                               <Badge variant="success" size="sm">
                                 OA
                               </Badge>

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from "react";
+import React, { useState, useMemo, useRef, useEffect } from "react";
 import {
   Compass,
   Library,
@@ -10,10 +10,14 @@ import {
   Trash2,
   ExternalLink,
   Shield,
+  Sparkles,
 } from "lucide-react";
+import { open } from "@tauri-apps/plugin-dialog";
 import { useProjectWorkspace } from "../ProjectWorkspaceContext";
 import { LiteraturePaper, ExtractionStatus } from "../types";
 import { Button } from "../../../components/ui/Button";
+import { startWebsiteSearchStream } from "../../../lib/desktop-api";
+import { isTauriEnvironment } from "../../../lib/tauri-bridge";
 
 export const Panel1Collection: React.FC = () => {
   const {
@@ -31,15 +35,31 @@ export const Panel1Collection: React.FC = () => {
     surveyRows,
     reviewingPaperId,
     reviewPaperWithAi,
+    explainPaperWithAi,
+    isExplainingPaper,
+    ingestLocalPdfPaths,
+    isUploadingPdfs,
     importLibraryPapers,
     appPapersCount,
+    workspaceNotice,
+    clearWorkspaceNotice,
   } = useProjectWorkspace();
 
   const [activeMode, setActiveMode] = useState<"collection" | "discovery">("collection");
   const [onlineQuery, setOnlineQuery] = useState("");
   const [isSearchingOnline, setIsSearchingOnline] = useState(false);
   const [onlineResults, setOnlineResults] = useState<LiteraturePaper[]>([]);
+  const [discoveryError, setDiscoveryError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const streamCancelRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (streamCancelRef.current) {
+        streamCancelRef.current();
+      }
+    };
+  }, []);
 
   // Extract all unique tags
   const allTags = useMemo(() => {
@@ -63,76 +83,122 @@ export const Panel1Collection: React.FC = () => {
     });
   }, [papers, searchFilter, selectedTag]);
 
-  // Simulated online discovery search
-  const handleRunOnlineDiscovery = () => {
-    if (!onlineQuery.trim()) return;
+  // Real multi-source live discovery via AcademicSearchService stream
+  const handleRunOnlineDiscovery = async () => {
+    const q = onlineQuery.trim();
+    if (!q) return;
+    if (streamCancelRef.current) {
+      streamCancelRef.current();
+      streamCancelRef.current = null;
+    }
     setIsSearchingOnline(true);
-    setTimeout(() => {
-      const mockDiscovered: LiteraturePaper[] = [
+    setDiscoveryError(null);
+    setOnlineResults([]);
+
+    try {
+      const seenKeys = new Set<string>();
+      const unlisten = await startWebsiteSearchStream(
         {
-          id: `disc_${Date.now()}_1`,
-          title: `Adaptive eBPF Telemetry for Threat Hunting in Multi-Tenant Kubernetes: ${onlineQuery}`,
-          authors: ["E. Larsson", "G. Kowalski", "Y. Zhao"],
-          publicationYear: 2024,
-          abstract:
-            "Explores dynamic syscall probe throttling to eliminate line-rate performance overheads while retaining container isolation boundary signals.",
-          venue: "ACM EuroSys 2024",
-          doi: "10.1145/3627703.3629580",
-          sourceUrl: "https://dl.acm.org/doi/10.1145/3627703.3629580",
-          hasFullText: true,
-          isOpenAccess: true,
-          extractionStatus: "imported",
-          tags: ["eBPF", "Kubernetes", "Telemetry"],
-          documentHash: `hash_disc_${Date.now()}`,
+          query: q,
+          sources: ["arxiv", "openalex", "crossref", "semantic_scholar", "pubmed"],
+          limit_per_source: 8,
         },
-        {
-          id: `disc_${Date.now()}_2`,
-          title: `Robust Attention Probes for Adversarial Evasion Resistance in 100 Gbps Cloud Gateways`,
-          authors: ["M. Al-Hassan", "K. Berg"],
-          publicationYear: 2024,
-          abstract:
-            "Quantized sparse self-attention models tailored for line-rate enterprise packet inspection under projected gradient descent payload attacks.",
-          venue: "IEEE S&P (Oakland)",
-          doi: "10.1109/SP.2024.1019283",
-          sourceUrl: "https://ieeexplore.ieee.org/document/1019283",
-          hasFullText: false,
-          isOpenAccess: false,
-          extractionStatus: "imported",
-          tags: ["Adversarial Robustness", "Hardware Acceleration"],
-          documentHash: `hash_disc2_${Date.now()}`,
-        },
-      ];
-      setOnlineResults(mockDiscovered);
+        (event) => {
+          if (event.type === "paper_found") {
+            const p = event.paper;
+            const dedupKey = (p.canonical_doi || p.title).toLowerCase();
+            if (seenKeys.has(dedupKey)) return;
+            seenKeys.add(dedupKey);
+            const litPaper: LiteraturePaper = {
+              id: p.id,
+              title: p.title,
+              authors: p.authors.length > 0 ? p.authors : ["Unknown Author"],
+              publicationYear: p.publication_year || new Date().getFullYear(),
+              abstract: p.abstract_text || "No abstract returned by source.",
+              venue: p.venue || p.source_name,
+              doi: p.canonical_doi || null,
+              sourceUrl: p.landing_url || p.pdf_url || "",
+              hasFullText: Boolean(p.pdf_url),
+              isOpenAccess: Boolean(p.is_open_access),
+              extractionStatus: "imported",
+              tags: p.subject_tags?.length ? p.subject_tags.slice(0, 3) : [p.source_name],
+              documentHash: `disc_${p.source_id}_${p.id}`,
+            };
+            setOnlineResults((prev) => [...prev, litPaper]);
+          } else if (event.type === "search_completed" || event.type === "search_failed") {
+            if (event.type === "search_failed") {
+              setDiscoveryError(event.error || "Discovery search failed.");
+            }
+            setIsSearchingOnline(false);
+          }
+        }
+      );
+      streamCancelRef.current = unlisten;
+    } catch (err) {
+      setDiscoveryError(
+        err instanceof Error ? err.message : "Failed to start discovery search."
+      );
       setIsSearchingOnline(false);
-    }, 600);
+    }
   };
 
-  // Upload handling
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Real PDF upload via Tauri native dialog -> Rust/PyMuPDF extraction pipeline
+  const handleUploadPdfClick = async () => {
+    if (isTauriEnvironment()) {
+      try {
+        const picked = await open({
+          multiple: true,
+          title: "Select Research Paper PDFs to Extract",
+          filters: [{ name: "PDF Documents", extensions: ["pdf"] }],
+        });
+        if (!picked) return;
+        const paths = Array.isArray(picked) ? picked : [picked];
+        const validPaths = paths.filter(
+          (p): p is string => typeof p === "string" && p.trim().length > 0
+        );
+        if (validPaths.length > 0) {
+          await ingestLocalPdfPaths(validPaths);
+        }
+      } catch (err) {
+        updatePaperStatus(
+          selectedPaperId || "",
+          "failed",
+          err instanceof Error ? err.message : String(err)
+        );
+      }
+      return;
+    }
+
+    fileInputRef.current?.click();
+  };
+
+  // Non-desktop fallback when rendered inside browser preview / unit tests
+  const handleBrowserFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
     Array.from(files).forEach((file, idx) => {
+      const fileWithPath = file as File & { path?: string };
+      if (fileWithPath.path && isTauriEnvironment()) {
+        void ingestLocalPdfPaths([fileWithPath.path]);
+        return;
+      }
       const newPaper: LiteraturePaper = {
         id: `paper_upload_${Date.now()}_${idx}`,
         title: file.name.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " "),
-        authors: ["Uploaded Researcher Document"],
+        authors: ["Local Preview Document"],
         publicationYear: new Date().getFullYear(),
         abstract:
-          "Document uploaded to workspace. Text and structural metadata extracted.",
-        hasFullText: true,
+          "Selected in browser preview. Run in the Tauri desktop runtime to extract real PDF figures, tables, and page text.",
+        hasFullText: false,
         isOpenAccess: true,
-        extractionStatus: "extracting",
+        extractionStatus: "partially_extracted",
+        extractionWarning:
+          "Browser preview cannot access local file paths; use Tauri desktop app for real PDF extraction.",
         tags: ["Uploaded"],
         documentHash: `hash_${file.name}_${file.size}_${Date.now()}`,
       };
-
       addPaper(newPaper);
-
-      // Simulate extraction pipeline
-      setTimeout(() => {
-        updatePaperStatus(newPaper.id, "extracted");
-      }, 900);
     });
 
     e.target.value = "";
@@ -203,11 +269,10 @@ export const Panel1Collection: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveMode("collection")}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-                activeMode === "collection"
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${activeMode === "collection"
                   ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs"
                   : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
-              }`}
+                }`}
             >
               <Library className="w-3.5 h-3.5" />
               <span>Project ({papers.length})</span>
@@ -215,11 +280,10 @@ export const Panel1Collection: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveMode("discovery")}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-                activeMode === "discovery"
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${activeMode === "discovery"
                   ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs"
                   : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
-              }`}
+                }`}
             >
               <Compass className="w-3.5 h-3.5" />
               <span>Discover</span>
@@ -243,19 +307,24 @@ export const Panel1Collection: React.FC = () => {
               ref={fileInputRef}
               type="file"
               multiple
-              accept=".pdf,.docx,.tex,.txt,.md"
-              onChange={handleFileUpload}
+              accept=".pdf"
+              onChange={handleBrowserFileUpload}
               className="hidden"
             />
             <Button
               variant="outline"
               size="sm"
-              onClick={() => fileInputRef.current?.click()}
-              title="Import PDF, DOCX, LaTeX, TXT"
+              disabled={isUploadingPdfs}
+              onClick={handleUploadPdfClick}
+              title="Upload PDF & extract full text, figures, tables, and equations"
               className="h-7 text-xs px-2"
             >
-              <Upload className="w-3 h-3 mr-1 text-slate-500" />
-              Import
+              {isUploadingPdfs ? (
+                <RefreshCw className="w-3 h-3 mr-1 animate-spin text-slate-500" />
+              ) : (
+                <Upload className="w-3 h-3 mr-1 text-slate-500" />
+              )}
+              {isUploadingPdfs ? "Extracting..." : "Upload PDF"}
             </Button>
           </div>
         </div>
@@ -301,17 +370,35 @@ export const Panel1Collection: React.FC = () => {
           </div>
         )}
 
+        {/* Workspace Extraction / AI Notice Banner */}
+        {workspaceNotice && (
+          <div
+            className={`px-2.5 py-1.5 rounded-lg text-[11px] flex items-start justify-between gap-2 border ${workspaceNotice.type === "error"
+                ? "bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300"
+                : "bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+              }`}
+          >
+            <span className="leading-snug">{workspaceNotice.text}</span>
+            <button
+              type="button"
+              onClick={clearWorkspaceNotice}
+              className="text-[10px] underline shrink-0 opacity-75 hover:opacity-100"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
         {/* Tag Filters (Collection Mode) */}
         {activeMode === "collection" && allTags.length > 0 && (
           <div className="flex items-center gap-1 overflow-x-auto pb-0.5 text-xs no-scrollbar">
             <button
               type="button"
               onClick={() => setSelectedTag(null)}
-              className={`px-2 py-0.5 rounded-md text-xs font-medium shrink-0 cursor-pointer transition-colors ${
-                selectedTag === null
+              className={`px-2 py-0.5 rounded-md text-xs font-medium shrink-0 cursor-pointer transition-colors ${selectedTag === null
                   ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
                   : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700"
-              }`}
+                }`}
             >
               All ({papers.length})
             </button>
@@ -320,11 +407,10 @@ export const Panel1Collection: React.FC = () => {
                 key={t}
                 type="button"
                 onClick={() => setSelectedTag(selectedTag === t ? null : t)}
-                className={`px-2 py-0.5 rounded-md text-xs font-medium shrink-0 cursor-pointer transition-colors ${
-                  selectedTag === t
+                className={`px-2 py-0.5 rounded-md text-xs font-medium shrink-0 cursor-pointer transition-colors ${selectedTag === t
                     ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
                     : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700"
-                }`}
+                  }`}
               >
                 {t}
               </button>
@@ -359,11 +445,10 @@ export const Panel1Collection: React.FC = () => {
                 <div
                   key={paper.id}
                   onClick={() => selectPaper(paper.id)}
-                  className={`p-3 rounded-lg transition-colors cursor-pointer space-y-1.5 border ${
-                    isSelected
+                  className={`p-3 rounded-lg transition-colors cursor-pointer space-y-1.5 border ${isSelected
                       ? "bg-slate-100/90 dark:bg-slate-800/80 border-slate-300 dark:border-slate-700 shadow-xs"
                       : "hover:bg-slate-50 dark:hover:bg-slate-800/40 border-transparent text-slate-700 dark:text-slate-300"
-                  }`}
+                    }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <h4 className="text-xs font-semibold text-slate-900 dark:text-slate-100 line-clamp-2 leading-snug">
@@ -399,16 +484,30 @@ export const Panel1Collection: React.FC = () => {
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
+                          selectPaper(paper.id);
+                          void explainPaperWithAi(paper.id);
+                        }}
+                        disabled={isExplainingPaper}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-blue-50 hover:bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:hover:bg-blue-900/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800 transition-colors"
+                        title="Explain everything in this PDF using AI (Simple Terms / Researcher / Technical)"
+                      >
+                        <Sparkles className="w-2.5 h-2.5" />
+                        AI Explain
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
                           reviewPaperWithAi(paper.id);
                         }}
                         disabled={reviewingPaperId === paper.id}
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium transition-colors ${
-                          reviewingPaperId === paper.id
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium transition-colors ${reviewingPaperId === paper.id
                             ? "bg-slate-100 text-slate-400 dark:bg-slate-800 cursor-not-allowed"
                             : surveyRows.some((r) => r.paperId === paper.id)
                               ? "bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
                               : "bg-slate-900 hover:bg-slate-800 text-white dark:bg-slate-100 dark:hover:bg-slate-200 dark:text-slate-900 shadow-2xs"
-                        }`}
+                          }`}
                         title={
                           surveyRows.some((r) => r.paperId === paper.id)
                             ? "Re-run AI literature review for this paper"
@@ -461,8 +560,13 @@ export const Panel1Collection: React.FC = () => {
           <div className="space-y-2 p-1">
             <div className="flex items-center justify-between text-xs text-slate-500 px-1">
               <span>Discovered papers ({onlineResults.length})</span>
-              <span>Open access</span>
+              <span>Live multi-source search</span>
             </div>
+            {discoveryError && (
+              <div className="p-2 rounded-md border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-[11px] text-rose-700 dark:text-rose-300">
+                {discoveryError}
+              </div>
+            )}
             {onlineResults.length === 0 ? (
               <div className="p-6 text-center text-xs text-slate-400 space-y-2">
                 <Compass className="w-6 h-6 mx-auto opacity-30 text-slate-400" />

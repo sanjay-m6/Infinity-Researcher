@@ -78,23 +78,6 @@ export interface ExtractedPdfMetadata {
   error?: string | null;
 }
 
-export interface IeeeManualImportInput {
-  file_path: string;
-  title: string;
-  authors: string[];
-  publication_year?: number | null;
-  venue?: string | null;
-  canonical_doi?: string | null;
-  abstract_text?: string | null;
-  source_page_url?: string | null;
-  license_name?: string | null;
-  license_url?: string | null;
-  user_confirmed_oa: boolean;
-  user_notes?: string | null;
-  target_collection_id?: string | null;
-  copy_to_library?: boolean;
-}
-
 export interface LocalOaPdfImportInput {
   file_path: string;
   title: string;
@@ -111,14 +94,6 @@ export interface LocalOaPdfImportInput {
   user_notes?: string | null;
   target_collection_id?: string | null;
   copy_to_library?: boolean;
-}
-
-export interface OpenAccessStats {
-  total_oa_papers: number;
-  ieee_imported_papers: number;
-  permitted_downloads: number;
-  pending_verification_count: number;
-  missing_or_corrupt_count: number;
 }
 
 export interface ImportPdfResult {
@@ -1907,4 +1882,149 @@ export interface AppPlatformInfo {
   target_triple: string;
   app_data_dir: string;
   library_dir: string;
+}
+
+
+export interface TexEngineInfo {
+  available: boolean;
+  active_engine: string | null;
+  tectonic_installed: boolean;
+  tectonic_version: string | null;
+  system_pdflatex: boolean;
+  system_xelatex: boolean;
+  system_lualatex: boolean;
+}
+
+export interface TexCompileRequest {
+  doc_id: string;
+  tex_content: string;
+  bib_content?: string | null;
+  fast_mode: boolean;
+}
+
+export interface TexDiagnostic {
+  severity: "error" | "warning";
+  line: number | null;
+  message: string;
+}
+
+export interface TexCompileResult {
+  success: boolean;
+  engine_used: string;
+  pdf_path: string | null;
+  pdf_base64: string | null;
+  duration_ms: number;
+  diagnostics: TexDiagnostic[];
+  raw_log: string;
+  error_summary: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// Literature Workspace PDF Asset Extraction & AI Explanation Types
+// ---------------------------------------------------------------------------
+
+export interface LiteratureExtractedAsset {
+  id: string;
+  paper_id: string;
+  asset_type: "figure" | "table" | "equation";
+  label?: string | null;
+  title: string;
+  caption: string;
+  page_number: number;
+  image_path?: string | null;
+  table_data?: string[][] | null;
+  snippet_text?: string | null;
+  surrounding_context?: string | null;
+  ai_explanation?: string | null;
+  ai_takeaways: string[];
+  ai_model?: string | null;
+  extraction_method: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface LiteratureMatrixRow {
+  objective: string;
+  objective_page?: number | null;
+  methodology: string;
+  methodology_page?: number | null;
+  dataset_or_scope: string;
+  dataset_page?: number | null;
+  metrics: string;
+  metrics_page?: number | null;
+  limitations: string;
+  limitations_page?: number | null;
+  verbatim_evidence: string;
+  evidence_page?: number | null;
+}
+
+export interface LiteratureExtractedNote {
+  id: string;
+  paper_id: string;
+  quote: string;
+  note_type: string;
+  explanation: string;
+  page_number: number;
+}
+
+export interface LiteraturePaperExplanation {
+  paper_id: string;
+  audience_level: "beginner" | "researcher" | "expert" | string;
+  simple_summary: string;
+  problem_statement: string;
+  methodology_explained: string;
+  findings_explained: string;
+  limitations_explained: string;
+  real_world_takeaway: string;
+  matrix_row?: LiteratureMatrixRow | null;
+  notes: LiteratureExtractedNote[];
+  model_id?: string | null;
+  updated_at: string;
+  warning?: string | null;
+}
+
+export interface LiteratureAssetExtractionReport {
+  paper_id: string;
+  page_count: number;
+  is_encrypted: boolean;
+  ocr_required: boolean;
+  extraction_method: string;
+  indexed_chunks: number;
+  figure_count: number;
+  table_count: number;
+  equation_count: number;
+  assets: LiteratureExtractedAsset[];
+  warnings: string[];
+}
+
+export interface LiteratureIngestPdfResult {
+  paper: DbPaper;
+  extraction: LiteratureAssetExtractionReport;
+  already_existed: boolean;
+}
+
+export interface LiteratureResearchGap {
+  id: string;
+  gap_title: string;
+  rationale: string;
+  frequency_label: string;
+  supporting_papers: string[];
+  page_citations: string[];
+}
+
+export interface LiteratureGapSynthesisResult {
+  topic: string;
+  gaps: LiteratureResearchGap[];
+  model_id: string;
+  is_grounded: boolean;
+  warning?: string | null;
+}
+
+export interface LiteratureDraftSectionResult {
+  section_name: string;
+  draft_markdown: string;
+  cited_paper_ids: string[];
+  model_id: string;
+  is_grounded: boolean;
+  warning?: string | null;
 }

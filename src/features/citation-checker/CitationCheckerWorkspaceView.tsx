@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import React, { useState, useMemo, useRef, useCallback, useEffect } from "react";
 import { useApp } from "../../context/AppContext";
 import {
   CheckCircle2,
@@ -10,13 +10,16 @@ import {
 } from "lucide-react";
 import { CitationAuditReport, ParsedReference } from "./types";
 import { performCitationAudit } from "./consistencyEngine";
-import { CITATION_CHECKER_DEMO_MANUSCRIPT } from "./styleFormatters";
 import {
   saveCitationAuditDb,
   ingestDocumentContent,
-  extractDocumentText,
   isTauriEnvironment,
+  verifyCitationsLive,
+  type CitationVerifyResult,
 } from "../../lib/desktop-api";
+import { ManuscriptUploadExtractPanel } from "../ai-tools/components/ManuscriptUploadExtractPanel";
+import { resolveManuscriptScopeText } from "../ai-tools/manuscriptPackageUtils";
+import { useManuscriptUpload } from "../ai-tools/useManuscriptUpload";
 import { CitationSummaryCards } from "./components/CitationSummaryCards";
 import { ClaimSupportNotice } from "./components/ClaimSupportNotice";
 import { ReferenceInspectorDrawer } from "./components/ReferenceInspectorDrawer";
@@ -24,9 +27,14 @@ import { CitationAuditReportModal } from "./components/CitationAuditReportModal"
 import { Button } from "../../components/ui/Button";
 
 export const CitationCheckerWorkspaceView: React.FC = () => {
-  const { papers, showToast } = useApp();
+  const { papers, showToast, uploadedManuscript, selectedManuscriptScope } = useApp();
+  const {
+    openNativeDocumentDialog,
+    handleFileInputOrDrop,
+    isExtracting,
+  } = useManuscriptUpload();
 
-  const [inputText, setInputText] = useState<string>(CITATION_CHECKER_DEMO_MANUSCRIPT);
+  const [inputText, setInputText] = useState<string>("");
   const [report, setReport] = useState<CitationAuditReport | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [activeFilter, setActiveFilter] = useState<string>("all");
@@ -34,9 +42,54 @@ export const CitationCheckerWorkspaceView: React.FC = () => {
     null
   );
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
-  const [fileName, setFileName] = useState<string>("manuscript-sample.txt");
+  const [fileName, setFileName] = useState<string>("");
+  const [isVerifyingLive, setIsVerifyingLive] = useState(false);
+  const [liveResults, setLiveResults] = useState<CitationVerifyResult[]>([]);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleLiveVerifyCitations = async () => {
+    if (!report || report.references.length === 0) {
+      showToast("Run Citation Audit first to extract references.", "warning");
+      return;
+    }
+    setIsVerifyingLive(true);
+    try {
+      const payload = report.references.map((r) => ({
+        ref_id: r.id,
+        key: r.key,
+        doi: r.doi,
+        title: r.title,
+        authors: r.authors,
+        year: r.year ?? null,
+      }));
+      const verified = await verifyCitationsLive(payload);
+      setLiveResults(verified);
+
+      const retractedCount = verified.filter((v) => v.is_retracted).length;
+      const riskCount = verified.filter(
+        (v) => v.status === "not_found_hallucination_risk" || v.status === "mismatched_metadata"
+      ).length;
+      if (retractedCount > 0) {
+        showToast(
+          `Retraction alert: ${retractedCount} reference(s) flagged as retracted in Crossref/OpenAlex!`,
+          "error"
+        );
+      } else if (riskCount > 0) {
+        showToast(
+          `Live verification flagged ${riskCount} unverified or mismatched reference(s).`,
+          "warning"
+        );
+      } else {
+        showToast("Live Crossref & OpenAlex verification completed.", "success");
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      showToast(`Live verification error: ${msg}`, "error");
+    } finally {
+      setIsVerifyingLive(false);
+    }
+  };
 
   const runAudit = useCallback(
     (text: string, title = "Manuscript") => {
@@ -81,11 +134,6 @@ export const CitationCheckerWorkspaceView: React.FC = () => {
     [fileName]
   );
 
-  // Automatically perform initial audit on mount
-  useEffect(() => {
-    runAudit(CITATION_CHECKER_DEMO_MANUSCRIPT, "Demo Manuscript");
-  }, [runAudit]);
-
   const handleManualRun = () => {
     if (!inputText.trim()) {
       showToast(
@@ -98,52 +146,36 @@ export const CitationCheckerWorkspaceView: React.FC = () => {
     showToast("Citation audit completed.", "success");
   };
 
-  // Handle File Import (TXT, MD, TEX, BIB, PDF, DOCX)
+  // Handle File Import (PDF, DOC, DOCX, TXT, MD, TEX, BIB, RTF)
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    setFileName(file.name);
-    const isBinary = /\.(pdf|docx)$/i.test(file.name);
-
-    if (isBinary) {
-      try {
-        setIsProcessing(true);
-        const filePath = (file as unknown as { path?: string }).path || file.name;
-        const res = await extractDocumentText(filePath);
-        if (res && res.text && res.text.trim()) {
-          setInputText(res.text);
-          runAudit(res.text, file.name);
-          showToast(`Extracted and analyzed "${file.name}"`, "info");
-        } else {
-          showToast(`No readable text extracted from "${file.name}".`, "warning");
-        }
-      } catch (err) {
-        console.warn("Backend document extraction failed:", err);
-        showToast(`Failed to extract text from binary document "${file.name}".`, "error");
-      } finally {
-        setIsProcessing(false);
-        e.target.value = "";
-      }
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const content = event.target?.result as string;
-      if (content) {
-        setInputText(content);
-        runAudit(content, file.name);
-        showToast(`Loaded and analyzed "${file.name}"`, "info");
-      }
-    };
-    reader.onerror = () => {
-      showToast("Failed to read file.", "error");
-    };
-
-    reader.readAsText(file);
+    await handleFileInputOrDrop(file, {
+      defaultScope: "full",
+      onExtracted: (pkg, resolvedText) => {
+        setFileName(pkg.file_name);
+        setInputText(resolvedText);
+        runAudit(resolvedText, pkg.title || pkg.file_name);
+      },
+    });
     e.target.value = "";
   };
+
+  useEffect(() => {
+    if (!inputText && uploadedManuscript) {
+      const resolved = resolveManuscriptScopeText(
+        uploadedManuscript,
+        selectedManuscriptScope || "full"
+      );
+      if (resolved.trim()) {
+        setFileName(uploadedManuscript.file_name);
+        setInputText(resolved);
+        runAudit(resolved, uploadedManuscript.title || uploadedManuscript.file_name);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Filter issues based on active category tab
   const filteredIssues = useMemo(() => {
@@ -223,18 +255,32 @@ export const CitationCheckerWorkspaceView: React.FC = () => {
               type="file"
               ref={fileInputRef}
               onChange={handleFileUpload}
-              accept=".txt,.md,.tex,.bib,.docx,.pdf"
+              accept=".txt,.md,.tex,.bib,.pdf,.doc,.docx,.rtf"
               className="hidden"
             />
 
             <Button
               variant="outline"
               size="sm"
-              onClick={() => fileInputRef.current?.click()}
+              disabled={isExtracting}
+              onClick={() => {
+                if (isTauriEnvironment()) {
+                  void openNativeDocumentDialog({
+                    defaultScope: "full",
+                    onExtracted: (pkg, resolvedText) => {
+                      setFileName(pkg.file_name);
+                      setInputText(resolvedText);
+                      runAudit(resolvedText, pkg.title || pkg.file_name);
+                    },
+                  });
+                } else {
+                  fileInputRef.current?.click();
+                }
+              }}
               className="text-xs h-9 gap-1.5"
             >
               <Upload className="w-3.5 h-3.5" />
-              <span>Import File</span>
+              <span>{isExtracting ? "Extracting..." : "Import File"}</span>
             </Button>
 
             <Button
@@ -246,6 +292,18 @@ export const CitationCheckerWorkspaceView: React.FC = () => {
             >
               <FileText className="w-3.5 h-3.5" />
               <span>Audit Report</span>
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleLiveVerifyCitations}
+              isLoading={isVerifyingLive}
+              disabled={!report || report.references.length === 0 || isVerifyingLive}
+              className="text-xs h-9 gap-1.5"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Verify Live DOIs &amp; Retractions</span>
             </Button>
 
             <Button
@@ -265,8 +323,89 @@ export const CitationCheckerWorkspaceView: React.FC = () => {
         <ClaimSupportNotice />
       </div>
 
+      {/* Pre-Flight PDF / DOC / DOCX Upload & Extracted Section Selector */}
+      <ManuscriptUploadExtractPanel
+        variant="compact"
+        defaultScope="full"
+        onApplyText={(text, pkg) => {
+          setFileName(pkg.file_name);
+          setInputText(text);
+          runAudit(text, pkg.title || pkg.file_name);
+        }}
+      />
+
       {/* 2. KPI Summary Cards */}
       {report && <CitationSummaryCards summary={report.summary} />}
+
+      {/* Live Crossref / Retraction Watch / OpenAlex Verification Results */}
+      {liveResults.length > 0 && (
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-2.5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+              Live Crossref, OpenAlex &amp; Retraction Watch Status ({liveResults.length} checked)
+            </span>
+            <span className="text-[11px] text-slate-500">
+              Verified {liveResults.filter((r) => r.status === "verified").length} · Retracted{" "}
+              {liveResults.filter((r) => r.is_retracted).length} · Mismatched/Not Found{" "}
+              {
+                liveResults.filter(
+                  (r) =>
+                    r.status === "mismatched_metadata" ||
+                    r.status === "not_found_hallucination_risk"
+                ).length
+              }
+            </span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-64 overflow-y-auto pr-1">
+            {liveResults.map((res) => (
+              <div
+                key={res.ref_id}
+                className={`p-3 rounded-xl border text-xs space-y-1 ${
+                  res.is_retracted
+                    ? "bg-rose-50 dark:bg-rose-950/30 border-rose-300 dark:border-rose-800"
+                    : res.status === "verified"
+                      ? "bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800"
+                      : "bg-amber-50/50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono font-bold text-slate-800 dark:text-slate-100">
+                    [{res.key}] {res.status.replace(/_/g, " ")}
+                  </span>
+                  <span className="text-[10px] font-semibold text-slate-500">
+                    {res.source_name}
+                  </span>
+                </div>
+                {res.resolved_title && (
+                  <p className="font-medium text-slate-700 dark:text-slate-300 line-clamp-1">
+                    {res.resolved_title} {res.resolved_year ? `(${res.resolved_year})` : ""}
+                  </p>
+                )}
+                {res.retraction_notice && (
+                  <p className="text-[11px] font-semibold text-rose-700 dark:text-rose-300">
+                    {res.retraction_notice}
+                  </p>
+                )}
+                {res.discrepancies.length > 0 && (
+                  <p className="text-[11px] text-amber-800 dark:text-amber-300">
+                    {res.discrepancies.join(" ")}
+                  </p>
+                )}
+                {res.source_url && (
+                  <a
+                    href={res.source_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[10px] text-indigo-600 dark:text-indigo-400 hover:underline inline-block"
+                  >
+                    {res.source_url}
+                  </a>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* 3. Main Workspace: Split Text Input and Live Findings Panel */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -288,7 +427,8 @@ export const CitationCheckerWorkspaceView: React.FC = () => {
                   onChange={(e) => {
                     const p = papers.find((paper) => paper.id === e.target.value);
                     if (p) {
-                      const text = `${p.title}\n\nAbstract:\n${p.abstract} [1]. Further observations confirmed by (Vaswani et al., 2017).\n\nREFERENCES\n[1] ${p.authors.join(", ")}, "${p.title}," in ${p.venue}, ${p.year}. doi: ${p.doi || "10.1109/access.2023.1042918"}.`;
+                      const doiLine = p.doi ? ` doi: ${p.doi}.` : "";
+                      const text = `${p.title}\n\nAbstract:\n${p.abstract} [1].\n\nREFERENCES\n[1] ${p.authors.join(", ")}, "${p.title}," in ${p.venue || "Academic Venue"}, ${p.year}.${doiLine}`;
                       setInputText(text);
                       setFileName(`${p.title.slice(0, 20)}.txt`);
                       runAudit(text, p.title);
@@ -309,18 +449,6 @@ export const CitationCheckerWorkspaceView: React.FC = () => {
                 </select>
               )}
 
-              <button
-                type="button"
-                onClick={() => {
-                  setInputText(CITATION_CHECKER_DEMO_MANUSCRIPT);
-                  setFileName("sample-manuscript.txt");
-                  runAudit(CITATION_CHECKER_DEMO_MANUSCRIPT, "Demo Manuscript");
-                  showToast("Loaded sample manuscript with test discrepancies", "info");
-                }}
-                className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
-              >
-                Sample
-              </button>
               <button
                 type="button"
                 onClick={() => {

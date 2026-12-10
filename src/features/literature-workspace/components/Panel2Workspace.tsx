@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo, useState } from "react";
 import {
   TableProperties,
   GitCompare,
@@ -9,6 +9,9 @@ import {
   Sparkles,
   Download,
   ChevronRight,
+  RefreshCw,
+  Maximize2,
+  X,
 } from "lucide-react";
 import { useProjectWorkspace } from "../ProjectWorkspaceContext";
 import { Button } from "../../../components/ui/Button";
@@ -24,21 +27,58 @@ export const Panel2Workspace: React.FC = () => {
     comparedPaperIds,
     toggleComparedPaper,
     papers,
+    selectedPaper,
     researchGaps,
     selectedGapId,
     selectGap,
+    isSynthesizingGaps,
+    synthesizeGapsWithAi,
     sections,
     activeSectionId,
     setActiveSectionId,
     selectedClaim,
     selectClaim,
     updateSectionContent,
+    isDraftingSection,
+    draftSectionWithAi,
     notes,
+    extractKeyNotesForPaper,
+    isExplainingPaper,
     assets,
+    selectedAssetId,
     selectAsset,
+    assetImageUrls,
+    isExtractingAssets,
+    explainingAssetId,
+    isExplainingAllAssets,
+    extractAssetsForPaper,
+    explainAssetWithAi,
+    explainAllAssetsForPaper,
     reviewAllPapersWithAi,
     isAiReviewingAll,
   } = useProjectWorkspace();
+
+  const [assetTypeFilter, setAssetTypeFilter] = useState<"all" | "figure" | "table" | "equation">("all");
+  const [assetScope, setAssetScope] = useState<"selected" | "all">("selected");
+  const [draftSectionTitle, setDraftSectionTitle] = useState<string>("Related Work & Critical Synthesis");
+  const [zoomedAssetId, setZoomedAssetId] = useState<string | null>(null);
+
+  const visibleAssets = useMemo(() => {
+    return assets.filter((a) => {
+      if (assetScope === "selected" && selectedPaper && a.paperId !== selectedPaper.id) {
+        return false;
+      }
+      if (assetTypeFilter !== "all" && a.assetType !== assetTypeFilter) {
+        return false;
+      }
+      return true;
+    });
+  }, [assets, assetScope, assetTypeFilter, selectedPaper]);
+
+  const zoomedAsset = useMemo(
+    () => assets.find((a) => a.id === zoomedAssetId) || null,
+    [assets, zoomedAssetId]
+  );
 
   const activeSection = sections.find((s) => s.id === activeSectionId) || sections[0];
 
@@ -451,7 +491,7 @@ export const Panel2Workspace: React.FC = () => {
         {/* TAB 3: RESEARCH GAPS */}
         {activeTab === "gaps" && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                   Synthesized Potential Research Gaps
@@ -461,10 +501,34 @@ export const Panel2Workspace: React.FC = () => {
                   findings across project literature.
                 </p>
               </div>
-              <Badge variant="outline" size="sm" className="text-slate-500">
-                Advisory gaps (local collection)
-              </Badge>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  disabled={isSynthesizingGaps || papers.length === 0}
+                  onClick={() => synthesizeGapsWithAi()}
+                  className="h-7 text-xs px-2.5"
+                >
+                  {isSynthesizingGaps ? (
+                    <RefreshCw className="w-3 h-3 mr-1.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="w-3 h-3 mr-1.5" />
+                  )}
+                  {isSynthesizingGaps ? "Analyzing Gaps..." : "Analyze Gaps with AI"}
+                </Button>
+              </div>
             </div>
+
+            {researchGaps.length === 0 && (
+              <div className="p-8 text-center rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900/50 space-y-2 text-xs text-slate-500">
+                <Lightbulb className="w-6 h-6 mx-auto opacity-40" />
+                <p>
+                  {papers.length > 0
+                    ? 'Click "Analyze Gaps with AI" to compare all papers in your collection and surface grounded open problems.'
+                    : "Upload or import papers to synthesize cross-paper research gaps."}
+                </p>
+              </div>
+            )}
 
             <div className="space-y-3">
               {researchGaps.map((gap) => (
@@ -532,7 +596,7 @@ export const Panel2Workspace: React.FC = () => {
         {/* TAB 4: RESEARCH PAPER WRITER */}
         {activeTab === "writer" && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                   Evidence-Linked Academic Manuscript Editor
@@ -543,8 +607,31 @@ export const Panel2Workspace: React.FC = () => {
                 </p>
               </div>
 
-              {/* Section Selector */}
-              <div className="flex items-center gap-1 text-xs">
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                <select
+                  value={draftSectionTitle}
+                  onChange={(e) => setDraftSectionTitle(e.target.value)}
+                  className="h-7 px-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200"
+                >
+                  <option value="Related Work & Critical Synthesis">Related Work</option>
+                  <option value="Methodology Comparison">Methodology Comparison</option>
+                  <option value="Identified Research Gaps">Identified Research Gaps</option>
+                  <option value="Introduction & Motivation">Introduction</option>
+                </select>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  disabled={isDraftingSection || papers.length === 0}
+                  onClick={() => draftSectionWithAi(draftSectionTitle)}
+                  className="h-7 text-xs px-2.5"
+                >
+                  {isDraftingSection ? (
+                    <RefreshCw className="w-3 h-3 mr-1.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="w-3 h-3 mr-1.5" />
+                  )}
+                  {isDraftingSection ? "Drafting..." : "Draft Section with AI"}
+                </Button>
                 {sections.map((s) => (
                   <button
                     key={s.id}
@@ -563,59 +650,65 @@ export const Panel2Workspace: React.FC = () => {
             </div>
 
             {/* Manuscript Editor Card */}
-            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-xs">
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
-                <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                  {activeSection.title}
-                </span>
-                <span className="text-[11px] font-mono tabular-nums text-slate-400">
-                  {activeSection.content.split(/\s+/).filter(Boolean).length} words
-                </span>
-              </div>
-
-              <textarea
-                value={activeSection.content}
-                onChange={(e) => updateSectionContent(activeSection.id, e.target.value)}
-                rows={12}
-                className="w-full p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-slate-100 text-xs sm:text-sm leading-relaxed font-sans resize-y focus:outline-hidden focus:border-slate-400"
-                placeholder="Draft academic prose here..."
-              />
-
-              {/* Embedded Claims List */}
-              {activeSection.claims.length > 0 && (
-                <div className="space-y-1.5 pt-2">
-                  <span className="text-[11px] font-medium text-slate-400">
-                    Evidence-linked statements in section:
+            {activeSection ? (
+              <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-xs">
+                <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+                  <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    {activeSection.title}
                   </span>
-                  {activeSection.claims.map((claim) => (
-                    <div
-                      key={claim.id}
-                      onClick={() => selectClaim(claim)}
-                      className={`p-2.5 rounded-lg border text-xs cursor-pointer transition-colors flex items-start justify-between gap-3 ${
-                        selectedClaim?.id === claim.id
-                          ? "bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700"
-                          : "bg-slate-50/60 dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-800 hover:bg-slate-100/50"
-                      }`}
-                    >
-                      <p className="flex-1 text-slate-800 dark:text-slate-200">
-                        "{claim.text}"
-                      </p>
-                      <div className="flex items-center gap-1 text-[10px] text-slate-500 font-medium shrink-0">
-                        <span>Inspect source</span>
-                        <ChevronRight className="w-3 h-3" />
-                      </div>
-                    </div>
-                  ))}
+                  <span className="text-[11px] font-mono tabular-nums text-slate-400">
+                    {activeSection.content.split(/\s+/).filter(Boolean).length} words
+                  </span>
                 </div>
-              )}
-            </div>
+
+                <textarea
+                  value={activeSection.content}
+                  onChange={(e) => updateSectionContent(activeSection.id, e.target.value)}
+                  rows={12}
+                  className="w-full p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-slate-100 text-xs sm:text-sm leading-relaxed font-sans resize-y focus:outline-hidden focus:border-slate-400"
+                  placeholder="Draft academic prose here..."
+                />
+
+                {/* Embedded Claims List */}
+                {activeSection.claims.length > 0 && (
+                  <div className="space-y-1.5 pt-2">
+                    <span className="text-[11px] font-medium text-slate-400">
+                      Evidence-linked statements in section:
+                    </span>
+                    {activeSection.claims.map((claim) => (
+                      <div
+                        key={claim.id}
+                        onClick={() => selectClaim(claim)}
+                        className={`p-2.5 rounded-lg border text-xs cursor-pointer transition-colors flex items-start justify-between gap-3 ${
+                          selectedClaim?.id === claim.id
+                            ? "bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700"
+                            : "bg-slate-50/60 dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-800 hover:bg-slate-100/50"
+                        }`}
+                      >
+                        <p className="flex-1 text-slate-800 dark:text-slate-200">
+                          "{claim.text}"
+                        </p>
+                        <div className="flex items-center gap-1 text-[10px] text-slate-500 font-medium shrink-0">
+                          <span>Inspect source</span>
+                          <ChevronRight className="w-3 h-3" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="p-8 text-center rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/40 text-xs text-slate-500 dark:text-slate-400">
+                No manuscript sections created yet. Import papers from your library to begin drafting evidence-linked sections.
+              </div>
+            )}
           </div>
         )}
 
         {/* TAB 5: RESEARCH NOTES */}
         {activeTab === "notes" && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                   Project Research Notes & Excerpt Quotations
@@ -625,7 +718,29 @@ export const Panel2Workspace: React.FC = () => {
                   to source publications.
                 </p>
               </div>
+              {selectedPaper && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  disabled={isExplainingPaper}
+                  onClick={() => extractKeyNotesForPaper(selectedPaper.id)}
+                  className="h-7 text-xs px-2.5"
+                >
+                  {isExplainingPaper ? (
+                    <RefreshCw className="w-3 h-3 mr-1.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="w-3 h-3 mr-1.5" />
+                  )}
+                  Extract Key Notes with AI
+                </Button>
+              )}
             </div>
+
+            {notes.length === 0 && (
+              <div className="p-8 text-center rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900/50 text-xs text-slate-500">
+                No extracted notes yet. Select a paper and click &quot;Extract Key Notes with AI&quot; or &quot;AI Explain&quot;.
+              </div>
+            )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {notes.map((note) => (
@@ -669,76 +784,293 @@ export const Panel2Workspace: React.FC = () => {
         {/* TAB 6: FIGURES & TABLES */}
         {activeTab === "figures" && (
           <div className="space-y-4">
-            <div>
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                Extracted Figures & Structured Tables Gallery
-              </h2>
-              <p className="text-xs text-slate-500">
-                Visual assets and empirical tables extracted directly from project papers
-                with source attribution.
-              </p>
-            </div>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Extracted Figures & Structured Tables Gallery
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Real figures cropped from PDF pages, tables, equations, and AI plain-language explanations.
+                </p>
+              </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {assets.map((asset) => (
-                <div
-                  key={asset.id}
-                  onClick={() => selectAsset(asset.id)}
-                  className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-xs"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                      {asset.title}
-                    </span>
-                    <Badge
+              <div className="flex flex-wrap items-center gap-1.5">
+                {selectedPaper && (
+                  <>
+                    <Button
                       variant="outline"
                       size="sm"
-                      className="font-mono tabular-nums text-[10px]"
+                      disabled={isExtractingAssets}
+                      onClick={() => extractAssetsForPaper(selectedPaper.id, true)}
+                      className="h-7 text-xs px-2.5"
+                      title="Extract figures, tables, and equations from this PDF"
                     >
-                      p. {asset.pageNumber}
-                    </Badge>
-                  </div>
-
-                  {asset.tableData ? (
-                    <div className="overflow-x-auto rounded-md border border-slate-200 dark:border-slate-800 text-[11px]">
-                      <table className="w-full text-left font-mono tabular-nums">
-                        <tbody>
-                          {asset.tableData.map((row, rIdx) => (
-                            <tr
-                              key={rIdx}
-                              className={
-                                rIdx === 0
-                                  ? "bg-slate-100 dark:bg-slate-800 font-medium"
-                                  : ""
-                              }
-                            >
-                              {row.map((cell, cIdx) => (
-                                <td
-                                  key={cIdx}
-                                  className="p-1.5 border border-slate-200 dark:border-slate-700"
-                                >
-                                  {cell}
-                                </td>
-                              ))}
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  ) : (
-                    <div className="p-4 rounded-lg bg-slate-100 dark:bg-slate-800/60 font-mono text-xs text-slate-700 dark:text-slate-300 text-center">
-                      {asset.contentSnippet}
-                    </div>
-                  )}
-
-                  <p className="text-[11px] text-slate-500 italic">{asset.caption}</p>
-
-                  <div className="pt-1 text-[10px] text-slate-400 border-t border-slate-100 dark:border-slate-800">
-                    {asset.attributionNotice}
-                  </div>
-                </div>
-              ))}
+                      {isExtractingAssets ? (
+                        <RefreshCw className="w-3 h-3 mr-1.5 animate-spin" />
+                      ) : (
+                        <ImageIcon className="w-3 h-3 mr-1.5" />
+                      )}
+                      {isExtractingAssets ? "Extracting PDF..." : "Extract from PDF"}
+                    </Button>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      disabled={isExplainingAllAssets || visibleAssets.length === 0}
+                      onClick={() => explainAllAssetsForPaper(selectedPaper.id)}
+                      className="h-7 text-xs px-2.5"
+                    >
+                      {isExplainingAllAssets ? (
+                        <RefreshCw className="w-3 h-3 mr-1.5 animate-spin" />
+                      ) : (
+                        <Sparkles className="w-3 h-3 mr-1.5" />
+                      )}
+                      {isExplainingAllAssets ? "Explaining..." : "Explain All with AI"}
+                    </Button>
+                  </>
+                )}
+              </div>
             </div>
+
+            {/* Filter & Scope Controls */}
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 text-xs">
+              <div className="flex items-center gap-1">
+                {(["all", "figure", "table", "equation"] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setAssetTypeFilter(t)}
+                    className={`px-2 py-0.5 rounded-md capitalize font-medium transition-colors cursor-pointer ${
+                      assetTypeFilter === t
+                        ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
+                        : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    }`}
+                  >
+                    {t === "all" ? `All (${assets.length})` : `${t}s`}
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setAssetScope("selected")}
+                  className={`px-2 py-0.5 rounded-md font-medium ${
+                    assetScope === "selected"
+                      ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                      : "text-slate-500"
+                  }`}
+                >
+                  Selected Paper
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAssetScope("all")}
+                  className={`px-2 py-0.5 rounded-md font-medium ${
+                    assetScope === "all"
+                      ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                      : "text-slate-500"
+                  }`}
+                >
+                  All Papers
+                </button>
+              </div>
+            </div>
+
+            {visibleAssets.length === 0 ? (
+              <div className="p-8 text-center rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900/50 space-y-2 text-xs text-slate-500">
+                <ImageIcon className="w-7 h-7 mx-auto opacity-35" />
+                <p>
+                  {selectedPaper
+                    ? 'No figures, tables, or equations extracted yet for this paper. Click "Extract from PDF" above or upload a PDF in Panel 1.'
+                    : "Upload or select a paper with a PDF to extract figures, tables, and equations."}
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {visibleAssets.map((asset) => {
+                  const imgSrc = asset.imageDataUrl || assetImageUrls[asset.id];
+                  const isExplainingThis = explainingAssetId === asset.id;
+                  return (
+                    <div
+                      key={asset.id}
+                      onClick={() => selectAsset(asset.id)}
+                      className={`bg-white dark:bg-slate-900 rounded-xl border p-4 space-y-3 shadow-xs transition-colors ${
+                        selectedAssetId === asset.id
+                          ? "border-blue-500 ring-1 ring-blue-500/40"
+                          : "border-slate-200 dark:border-slate-800"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Badge
+                            variant="outline"
+                            size="sm"
+                            className="uppercase text-[9px] font-mono shrink-0"
+                          >
+                            {asset.assetType}
+                          </Badge>
+                          <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                            {asset.title}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <Badge
+                            variant="outline"
+                            size="sm"
+                            className="font-mono tabular-nums text-[10px]"
+                          >
+                            p. {asset.pageNumber}
+                          </Badge>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void explainAssetWithAi(asset.id);
+                            }}
+                            disabled={isExplainingThis}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-blue-50 hover:bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:hover:bg-blue-900/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800 transition-colors"
+                          >
+                            {isExplainingThis ? (
+                              <RefreshCw className="w-2.5 h-2.5 animate-spin" />
+                            ) : (
+                              <Sparkles className="w-2.5 h-2.5" />
+                            )}
+                            {isExplainingThis
+                              ? "Explaining..."
+                              : asset.aiExplanation
+                                ? "Re-Explain"
+                                : "Explain with AI"}
+                          </button>
+                        </div>
+                      </div>
+
+                      {imgSrc && (
+                        <div className="relative group rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+                          <img
+                            src={imgSrc}
+                            alt={asset.caption || asset.title}
+                            className="w-full max-h-64 object-contain mx-auto"
+                          />
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setZoomedAssetId(asset.id);
+                            }}
+                            title="Zoom extracted figure"
+                            className="absolute top-2 right-2 p-1.5 rounded-md bg-slate-900/75 text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                          >
+                            <Maximize2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
+
+                      {asset.tableData && asset.tableData.length > 0 ? (
+                        <div className="overflow-x-auto rounded-md border border-slate-200 dark:border-slate-800 text-[11px]">
+                          <table className="w-full text-left font-mono tabular-nums">
+                            <tbody>
+                              {asset.tableData.slice(0, 12).map((row, rIdx) => (
+                                <tr
+                                  key={rIdx}
+                                  className={
+                                    rIdx === 0
+                                      ? "bg-slate-100 dark:bg-slate-800 font-medium"
+                                      : ""
+                                  }
+                                >
+                                  {row.map((cell, cIdx) => (
+                                    <td
+                                      key={cIdx}
+                                      className="p-1.5 border border-slate-200 dark:border-slate-700"
+                                    >
+                                      {cell}
+                                    </td>
+                                  ))}
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      ) : (
+                        !imgSrc &&
+                        asset.contentSnippet && (
+                          <div className="p-3 rounded-lg bg-slate-100 dark:bg-slate-800/60 font-mono text-xs text-slate-700 dark:text-slate-300 overflow-x-auto">
+                            {asset.contentSnippet}
+                          </div>
+                        )
+                      )}
+
+                      <p className="text-[11px] text-slate-600 dark:text-slate-400 italic leading-relaxed">
+                        {asset.caption}
+                      </p>
+
+                      {asset.aiExplanation && (
+                        <div className="p-3 rounded-lg bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-900/60 space-y-1.5">
+                          <div className="flex items-center justify-between text-[10px] font-semibold text-blue-700 dark:text-blue-300">
+                            <span className="inline-flex items-center gap-1">
+                              <Sparkles className="w-3 h-3" />
+                              AI Plain-Language Explanation
+                            </span>
+                            {asset.aiModel && (
+                              <span className="font-mono font-normal opacity-80">
+                                {asset.aiModel}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-slate-800 dark:text-slate-200 leading-relaxed">
+                            {asset.aiExplanation}
+                          </p>
+                          {asset.aiTakeaways && asset.aiTakeaways.length > 0 && (
+                            <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-slate-700 dark:text-slate-300">
+                              {asset.aiTakeaways.map((tk, i) => (
+                                <li key={i}>{tk}</li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      )}
+
+                      <div className="pt-1 text-[10px] text-slate-400 border-t border-slate-100 dark:border-slate-800">
+                        {asset.attributionNotice}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Full-size Image Lightbox Modal */}
+            {zoomedAsset && (zoomedAsset.imageDataUrl || assetImageUrls[zoomedAsset.id]) && (
+              <div
+                className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6"
+                onClick={() => setZoomedAssetId(null)}
+              >
+                <div
+                  className="bg-white dark:bg-slate-900 rounded-xl max-w-4xl w-full max-h-[90vh] overflow-auto p-4 space-y-3"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      {zoomedAsset.title} (Page {zoomedAsset.pageNumber})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setZoomedAssetId(null)}
+                      className="p-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <img
+                    src={zoomedAsset.imageDataUrl || assetImageUrls[zoomedAsset.id]}
+                    alt={zoomedAsset.caption}
+                    className="w-full object-contain rounded-lg"
+                  />
+                  <p className="text-xs text-slate-600 dark:text-slate-400 italic">
+                    {zoomedAsset.caption}
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

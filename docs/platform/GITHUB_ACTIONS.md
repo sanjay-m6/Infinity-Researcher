@@ -15,7 +15,6 @@ Infinity Researcher uses 6 specialized, modular GitHub Actions workflows located
 ├── build-linux.yml        # Standalone Linux x64 build & packaging workflow (AppImage, Deb, RPM)
 ├── build-macos.yml        # Standalone macOS build & packaging workflow (Apple Silicon & Intel)
 ├── release.yml            # Master automated release orchestrator & updater publisher
-└── nightly.yml            # Scheduled daily pre-release build workflow
 ```
 
 ---
@@ -48,7 +47,7 @@ Infinity Researcher uses 6 specialized, modular GitHub Actions workflows located
 ---
 
 ### `release.yml` — Master Release Orchestrator
-- **Triggers**: Tag pushes matching `v*` (e.g. `v0.1.0`), or manual `workflow_dispatch`.
+- **Triggers**: Stable version tag pushes (e.g. `v0.1.0`), or manual `workflow_dispatch`.
 - **Stages**:
   1. `validate-release-metadata`: Ensures version sync, verifies release prerequisites, extracts release notes from `CHANGELOG.md`.
   2. `build-cross-platform`: Parallel matrix build across:
@@ -69,12 +68,6 @@ Infinity Researcher uses 6 specialized, modular GitHub Actions workflows located
 - **`build-windows.yml`**: On-demand build and packaging for Windows x64.
 - **`build-linux.yml`**: On-demand build producing AppImage, Debian (.deb), and RPM (.rpm) with headless Xvfb verification.
 - **`build-macos.yml`**: On-demand build producing ARM64 and Intel DMG packages with bundle inspection.
-
----
-
-### `nightly.yml` — Automated Nightly Builds
-- **Triggers**: Nightly schedule (`cron: '0 2 * * *'`) or manual dispatch.
-- **Behavior**: Tags with `nightly-YYYYMMDD`, compiles all target architectures, and publishes pre-release builds.
 
 ---
 

@@ -149,18 +149,3 @@ export function formatReferenceInStyle(
       return formatAsBibtex(ref);
   }
 }
-
-// ---------------------------------------------------------------------------
-// TEST SAMPLES WITH INTENTIONAL DISCREPANCIES FOR SYSTEM EVALUATION
-// ---------------------------------------------------------------------------
-
-export const CITATION_CHECKER_DEMO_MANUSCRIPT = `Neural document retrieval models have demonstrated dramatic empirical progress across scholarly benchmarks [1]. In particular, multi-head attention mechanisms [2] allow networks to capture long-range semantic dependencies without recurrent constraints. Previous investigations by (Devlin et al., 2018) established that bidirectional contextual representations provide superior token embeddings. Furthermore, convolutional baselines [3] remain effective for visual embedding extraction. Recent comparative evaluations [4] corroborate these theoretical presuppositions.
-
-REFERENCES
-[1] A. Vaswani, N. Shazeer, N. Parmar, et al., "Attention Is All You Need," in Advances in Neural Information Processing Systems (NeurIPS), 2018. doi: 10.48550/arXiv.1706.03762.
-[2] J. Devlin, M. Chang, K. Lee, and K. Toutanova, "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding," NAACL, 2018. doi: 10.48550/arxiv.1810.04805.
-[3] K. He, X. Zhang, S. Ren, and J. Sun, "Deep Residual Learning for Image Recognition," in IEEE CVPR, 2016. doi: 10.1109/cvpr.2016.90.
-[4] K. He, X. Zhang, S. Ren, and J. Sun, "Deep Residual Learning for Image Recognition," IEEE CVPR, 2016. doi: 10.1109/cvpr.2016.90.
-[5] Y. LeCun, Y. Bengio, and G. Hinton, "Deep Learning," Nature, 2015. doi: 10.1038/nature14539.
-[6] S. Sanjay, "Neural Document Search," 2024. doi: 1109/MALFORMED.DOI.ACCESS.
-[7] P. Kumar, "Algorithmic Precision in Repositories," in IEEE Access. doi: 10.1109/access.2023.1042918.`;

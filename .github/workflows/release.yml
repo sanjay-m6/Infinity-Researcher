@@ -3,7 +3,7 @@ name: Release Packaging & Automated Distribution
 on:
   push:
     tags:
-      - 'v[0-9]+.[0-9]+.[0-9]+*'
+      - 'v[0-9]+.[0-9]+.[0-9]+'
   workflow_dispatch:
     inputs:
       tag_override:
@@ -14,11 +14,6 @@ on:
         description: 'Publish as draft release'
         required: false
         default: true
-        type: boolean
-      prerelease:
-        description: 'Mark as pre-release'
-        required: false
-        default: false
         type: boolean
 
 concurrency:
@@ -53,10 +48,16 @@ jobs:
 
       - name: Resolve Release Tag
         id: resolve-tag
+        env:
+          TAG_OVERRIDE: ${{ inputs.tag_override }}
         run: |
-          TAG="${{ inputs.tag_override }}"
+          TAG="$TAG_OVERRIDE"
           if [ -z "$TAG" ]; then
             TAG="${GITHUB_REF#refs/tags/}"
+          fi
+          if [[ ! "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "Expected a stable tag such as v1.2.3" >&2
+            exit 1
           fi
           echo "tag=$TAG" >> $GITHUB_OUTPUT
           echo "Resolved Tag: $TAG"
@@ -181,7 +182,7 @@ jobs:
           tagName: ${{ needs.validate-release-metadata.outputs.tag }}
           releaseName: "Infinity Researcher ${{ needs.validate-release-metadata.outputs.tag }}"
           releaseDraft: true
-          prerelease: ${{ inputs.prerelease || false }}
+          prerelease: false
           includeUpdaterJson: true
           updaterJsonPreferNsis: true
           args: --target ${{ matrix.target }}
@@ -281,7 +282,7 @@ jobs:
           name: "Infinity Researcher ${{ needs.validate-release-metadata.outputs.tag }}"
           body_path: ./RELEASE_NOTES.md
           draft: ${{ inputs.draft != false }}
-          prerelease: ${{ inputs.prerelease || false }}
+          prerelease: false
           files: |
             dist/*.exe
             dist/*.msi

@@ -21,6 +21,9 @@ pub struct AppState {
     pub ai_provider_service: Arc<crate::services::AiProviderService>,
     pub auth_service: Option<Arc<crate::services::AuthService>>,
     pub paper_orchestra: Arc<PaperOrchestraManager>,
+    pub publish_guide_rate_limiter: crate::academic_sources::rate_limit::RateLimiter,
+    pub publish_guide_robots_cache: crate::scrapers::robots::RobotsCache,
+    pub publish_guide_poller_cancel: tokio_util::sync::CancellationToken,
 }
 
 impl Default for AppState {
@@ -40,6 +43,9 @@ impl Default for AppState {
             ai_provider_service: Arc::new(crate::services::AiProviderService::new()),
             auth_service: None,
             paper_orchestra: Arc::new(PaperOrchestraManager::new(runs_dir)),
+            publish_guide_rate_limiter: crate::academic_sources::rate_limit::RateLimiter::new(),
+            publish_guide_robots_cache: crate::scrapers::robots::RobotsCache::new(),
+            publish_guide_poller_cancel: tokio_util::sync::CancellationToken::new(),
         }
     }
 }
@@ -64,6 +70,9 @@ impl AppState {
             ai_provider_service: Arc::new(crate::services::AiProviderService::new()),
             auth_service,
             paper_orchestra: Arc::new(PaperOrchestraManager::new(runs_dir)),
+            publish_guide_rate_limiter: crate::academic_sources::rate_limit::RateLimiter::new(),
+            publish_guide_robots_cache: crate::scrapers::robots::RobotsCache::new(),
+            publish_guide_poller_cancel: tokio_util::sync::CancellationToken::new(),
         }
     }
 

@@ -79,7 +79,7 @@ const REPOSITORY_NODES: ResearchOrbitNode[] = [
     category: "Repository",
     icon: ShieldCheck,
     description: "Direct engineering & electrical science papers",
-    actionSection: "ieee",
+    actionSection: "discover",
     badge: "Direct",
     colorClass: "text-sky-500 border-sky-500/40 bg-sky-500/10",
   },

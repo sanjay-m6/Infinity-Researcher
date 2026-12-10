@@ -15,40 +15,53 @@ import {
   Check,
   Play,
   Info,
+  ExternalLink,
+  Globe,
 } from "lucide-react";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { LiveOrb } from "../../components/ui/live-orb";
 import {
   generateAiResponse,
-  detectAiSignals,
   ingestDocumentContent,
   startAnalysisJob,
   getAnalysisJobStatus,
   cancelAnalysisJob,
   listPapers,
-  type AiSignalDetectionResult,
+  scanManuscriptSimilarity,
+  analyzeAiTextSignals,
+  type AiTextSignalAnalysisResult,
 } from "../../lib/desktop-api";
+import { isTauriEnvironment } from "../../lib/tauri-bridge";
+import {
+  isAiProviderConfiguredAndReady,
+  useAiToolReadiness,
+} from "./useAiToolReadiness";
+import { AiConfigurationRequiredAlert } from "./components/AiConfigurationRequiredAlert";
+import { AiToolsModelSelector } from "./components/AiToolsModelSelector";
+import { ManuscriptUploadExtractPanel } from "./components/ManuscriptUploadExtractPanel";
+import { resolveManuscriptScopeText } from "./manuscriptPackageUtils";
+
+interface WorkspaceSimilarityMatch {
+  title: string;
+  authors: string;
+  overlap: number;
+  matchCount: number;
+  matchKind?: "verbatim" | "paraphrase_similarity";
+  sourceScope?: "local_library" | "openalex" | "semantic_scholar";
+  doi?: string | null;
+  url?: string | null;
+  matchedExcerpt?: string;
+}
+
+const AI_TOOL_CONFIG_STORAGE_KEY = "ai_tools_provider_config_v1";
 
 interface AiToolWorkspaceViewProps {
   toolId: NavSection;
 }
 
-const SAMPLE_TEXTS: Record<string, string> = {
-  ai_writing_detector: `In recent years, the rapid advancement of artificial intelligence and deep neural networks has revolutionized various domains including computer vision, natural language processing, and automated decision-making. It is important to note that deep learning models require substantial computational resources and large-scale training datasets. Furthermore, the integration of attention mechanisms has further augmented model efficacy across diverse benchmarks. A testament to this progress is the widespread adoption of transformer architectures across scholarly literature.`,
-  plagiarism_checker: `Recent breakthroughs in self-supervised pre-training have demonstrated that masked language models can capture rich semantic representations from massive unannotated corpora. By leveraging bidirectional transformer encoders, these architectures learn contextual embeddings that transfer effectively to downstream natural language tasks such as classification, question answering, and sequence tagging.`,
-  ai_humanizer: `It is widely recognized that transformer-based models represent a significant paradigm shift in automated machine learning. Furthermore, it is crucial to emphasize that self-attention mechanisms enable the network to capture long-range contextual relationships with remarkable efficiency. Delving deeper into the empirical results, one observes that the proposed framework consistently outperforms baseline architectures across all evaluated metrics.`,
-  academic_writing_assistant: `Our experimental setup evaluated the proposed multi-stage retrieval architecture on standard academic benchmarks. We observed a notable 14.2% increase in retrieval precision when incorporating domain-specific candidate reranking, whereas the baseline method struggled with ambiguous technical acronyms. Future investigations will examine cross-domain generalization.`,
-  paraphrasing_tool: `The attention mechanism computes a weighted sum of values based on the compatibility between the query and corresponding keys, allowing the model to attend to information from different representation subspaces at different positions [Vaswani et al., 2017, DOI: 10.48550/arXiv.1706.03762].`,
-  citation_checker: `[1] A. Vaswani, N. Shazeer, N. Parmar, et al., "Attention Is All You Need," in Advances in Neural Information Processing Systems (NeurIPS), 2017. doi: 10.48550/arXiv.1706.03762.
-[2] J. Devlin, M. Chang, K. Lee, and K. Toutanova, "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding," arXiv:1810.04805, 2018.
-[3] T. Brown et al., "Language Models are Few-Shot Learners," NeurIPS, 2020. doi: 10.48550/arXiv.2005.14165.`,
-  readability_analyzer: `Empirical evaluations conducted across multi-source bibliographic repositories corroborate our theoretical presuppositions concerning indexing latency and query discriminability. Specifically, when algorithmic normalizers standardize author authority strings prior to tokenization, retrieval recall improves measurably without deteriorating disambiguation thresholds.`,
-  research_integrity: `The study protocol adhered to established institutional oversight guidelines. Computational scripts, pipeline configurations, and normalized evaluation tables are archived in the repository with assigned persistent identifiers. All authors declare no competing financial or institutional interests.`,
-};
-
 // ---------------------------------------------------------------------------
-// Invariant Token Guarding & Deterministic Academic Polish
+// Invariant Token Guarding
 // ---------------------------------------------------------------------------
 
 function maskInvariantTokens(text: string): {
@@ -103,81 +116,43 @@ function unmaskInvariantTokens(
   return { restoredText, allPreserved };
 }
 
-const DETERMINISTIC_POLISH_RULES: [RegExp, string][] = [
-  [/in recent years,\s*/gi, "Recently, "],
-  [/it is important to note that\s*/gi, "Notably, "],
-  [/it is worth noting that\s*/gi, "Notably, "],
-  [/a testament to this progress is\s*/gi, "This is evidenced by "],
-  [/delve into/gi, "examine"],
-  [/delves into/gi, "examines"],
-  [/delving into/gi, "examining"],
-  [/revolutionized/gi, "transformed"],
-  [/revolutionizing/gi, "transforming"],
-  [/pivotal role/gi, "key function"],
-  [/plays a pivotal role in/gi, "serves to"],
-  [/crucial role/gi, "primary role"],
-  [/game-changing/gi, "substantial"],
-  [/furthermore,\s*/gi, "Moreover, "],
-  [/moreover,\s*/gi, "In addition, "],
-  [/utilize/gi, "use"],
-  [/utilized/gi, "used"],
-  [/utilization/gi, "use"],
-  [/in order to/gi, "to"],
-  [/a large number of/gi, "many"],
-  [/a wide variety of/gi, "various"],
-  [/due to the fact that/gi, "because"],
-  [/for the purpose of/gi, "to"],
-  [/in the event that/gi, "if"],
-  [/at the present time/gi, "currently"],
-  [/take into consideration/gi, "consider"],
-  [/provide an explanation of/gi, "explain"],
-  [/conduct an investigation into/gi, "investigate"],
-  [/serves to demonstrate/gi, "demonstrates"],
-  [/has the capability to/gi, "can"],
-  [/is able to/gi, "can"],
-  [/exhibits a tendency to/gi, "tends to"],
-  [/it can be seen that/gi, "results show"],
-  [/there is no doubt that/gi, "clearly"],
-  [/subsequent to/gi, "after"],
-  [/prior to/gi, "before"],
-  [/with regard to/gi, "regarding"],
-  [/in light of the fact that/gi, "since"],
-  [/gives rise to/gi, "causes"],
-  [/a great deal of/gi, "considerable"],
-];
-
-function applyDeterministicPolish(text: string): string {
-  let polished = text;
-  for (const [pattern, replacement] of DETERMINISTIC_POLISH_RULES) {
-    polished = polished.replace(pattern, replacement);
-  }
-  return polished;
-}
-
-async function callLocalLlamaServer(prompt: string): Promise<string | null> {
-  try {
-    const res = await fetch("http://127.0.0.1:11435/v1/chat/completions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: [{ role: "user", content: `/no_think\n${prompt}` }],
-        temperature: 0.7,
-        top_p: 0.8,
-        presence_penalty: 1.5,
-      }),
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    return data.choices?.[0]?.message?.content || null;
-  } catch {
-    return null;
-  }
-}
-
 export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId }) => {
-  const { setActiveSection, papers, showToast } = useApp();
+  const {
+    setActiveSection,
+    papers,
+    showToast,
+    uploadedManuscript,
+    selectedManuscriptScope,
+  } = useApp();
+  const readiness = useAiToolReadiness();
 
-  const [inputText, setInputText] = useState(SAMPLE_TEXTS[toolId] || "");
+  const [selectedProviderId, setSelectedProviderId] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem(AI_TOOL_CONFIG_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as { providerId?: string };
+        if (parsed.providerId) return parsed.providerId;
+      }
+    } catch {
+      // Ignore invalid stored preferences
+    }
+    return "in_app_local";
+  });
+
+  const [selectedModelId, setSelectedModelId] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem(AI_TOOL_CONFIG_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as { modelId?: string };
+        if (parsed.modelId) return parsed.modelId;
+      }
+    } catch {
+      // Ignore invalid stored preferences
+    }
+    return "";
+  });
+
+  const [inputText, setInputText] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
   const [hasCopied, setHasCopied] = useState(false);
   const [selectedPaperId, setSelectedPaperId] = useState<string>("");
@@ -193,26 +168,21 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
     "clarity" | "academic" | "condense"
   >("clarity");
   const [outputText, setOutputText] = useState<string>("");
-  const [useInstantDeterministic, setUseInstantDeterministic] = useState(false);
 
-  // Phase 9 Background Jobs & Python Engine Signals
+  // Model-Backed AI Signal Detection
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const [jobProgress, setJobProgress] = useState<number>(0);
-  const [pythonAiSignals, setPythonAiSignals] = useState<AiSignalDetectionResult | null>(
-    null
-  );
+  const [pythonAiSignals, setPythonAiSignals] =
+    useState<AiTextSignalAnalysisResult | null>(null);
 
-  // Plagiarism Scan & Corpus State
+  // Hybrid Local + OpenAlex / Semantic Scholar Similarity State
+  const [includeExternalApis, setIncludeExternalApis] = useState<boolean>(true);
   const [isScanningPlagiarism, setIsScanningPlagiarism] = useState<boolean>(false);
   const [plagiarismScanResult, setPlagiarismScanResult] = useState<{
     totalScore: number;
-    matchedPapers: Array<{
-      title: string;
-      authors: string;
-      overlap: number;
-      matchCount: number;
-    }>;
+    matchedPapers: WorkspaceSimilarityMatch[];
     corpusCount: number;
+    corpusSources?: string[];
     scannedAt: string;
   } | null>(null);
 
@@ -223,19 +193,19 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
     {
       id: "data_code",
       label: "Public Code & Data Availability Statement included",
-      checked: true,
+      checked: false,
       category: "Transparency",
     },
     {
       id: "seeds",
       label: "Deterministic random seeds & hardware specs reported",
-      checked: true,
+      checked: false,
       category: "Transparency",
     },
     {
       id: "coi",
       label: "Explicit Conflict of Interest (COI) disclosure provided",
-      checked: true,
+      checked: false,
       category: "Ethics",
     },
     {
@@ -247,22 +217,77 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
     {
       id: "credit",
       label: "CRediT author contribution breakdown specified",
-      checked: true,
+      checked: false,
       category: "Authorship",
     },
     {
       id: "license",
       label: "Open Access or preprint publishing rights confirmed",
-      checked: true,
+      checked: false,
       category: "Publishing",
     },
   ]);
 
-  // Update sample text when toolId changes
+  // Reset or preload from shared uploaded manuscript when toolId changes
   useEffect(() => {
-    setInputText(SAMPLE_TEXTS[toolId] || "");
+    const preloaded = uploadedManuscript
+      ? resolveManuscriptScopeText(
+          uploadedManuscript,
+          selectedManuscriptScope || "full"
+        )
+      : "";
+    setInputText(preloaded);
     setOutputText("");
+    setPythonAiSignals(null);
+    setPlagiarismScanResult(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [toolId]);
+
+  // Synchronize default ready provider when readiness loads
+  useEffect(() => {
+    if (readiness.isLoading || readiness.providers.length === 0) return;
+    const currentProv = readiness.providers.find((p) => p.id === selectedProviderId);
+    const currentReady = currentProv
+      ? isAiProviderConfiguredAndReady(
+          currentProv,
+          readiness.engineStatus,
+          readiness.installedModels
+        )
+      : false;
+
+    if (!currentProv || (!currentReady && readiness.readyProviders.length > 0)) {
+      const preferred = readiness.readyProviders[0] || readiness.providers[0];
+      if (preferred && preferred.id !== selectedProviderId) {
+        setSelectedProviderId(preferred.id);
+        setSelectedModelId(preferred.default_model);
+      } else if (currentProv && !selectedModelId) {
+        setSelectedModelId(currentProv.default_model);
+      }
+    } else if (currentProv && !selectedModelId) {
+      setSelectedModelId(currentProv.default_model);
+    }
+  }, [
+    readiness.isLoading,
+    readiness.providers,
+    readiness.readyProviders,
+    readiness.engineStatus,
+    readiness.installedModels,
+    selectedProviderId,
+    selectedModelId,
+  ]);
+
+  const handleModelSelectionChange = (nextProviderId: string, nextModelId: string) => {
+    setSelectedProviderId(nextProviderId);
+    setSelectedModelId(nextModelId);
+    try {
+      localStorage.setItem(
+        AI_TOOL_CONFIG_STORAGE_KEY,
+        JSON.stringify({ providerId: nextProviderId, modelId: nextModelId })
+      );
+    } catch {
+      // Ignore storage quota issues
+    }
+  };
 
   // Load paper text if selected from dropdown
   const handlePaperSelect = (id: string) => {
@@ -384,74 +409,56 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
     };
   }, [inputText]);
 
-  // AI Detector Heuristics (Sentence Uniformity + Lexical Burstiness)
+  // Pure mathematical sentence cadence telemetry + authoritative model-backed AI score
   const aiDetectorStats = useMemo(() => {
     const raw = inputText.trim();
-    if (!raw) return { aiScore: 0, burstiness: 0, uniformity: 0, sentences: [] };
+    if (!raw) {
+      return {
+        aiScore: null as number | null,
+        burstiness: 0,
+        uniformity: 0,
+        sentences: [] as Array<{
+          text: string;
+          words: number;
+          isSuspect: boolean;
+          reason?: string;
+        }>,
+      };
+    }
 
     const sentences = raw.split(/(?<=[.!?])\s+/).filter((s) => s.trim().length > 0);
     const lengths = sentences.map((s) => (s.match(/\b\w+\b/g) || []).length);
     const meanLen = lengths.reduce((a, b) => a + b, 0) / Math.max(1, lengths.length);
 
-    // Variance & Standard Deviation
     const variance =
       lengths.reduce((acc, l) => acc + Math.pow(l - meanLen, 2), 0) /
       Math.max(1, lengths.length);
     const stdDev = Math.sqrt(variance);
-
-    // Lower standard deviation in sentence length is a key marker of robotic LLM output
-    // Coefficient of variation: cv = stdDev / meanLen
     const cv = meanLen > 0 ? stdDev / meanLen : 0;
     const uniformityScore = Math.max(
       0,
       Math.min(100, Math.round(Math.max(0, 1 - cv) * 100))
     );
-
-    // Cliché machine transition words & phrases
-    const aiCliches = [
-      "in recent years",
-      "it is important to note",
-      "a testament to",
-      "delve into",
-      "furthermore",
-      "moreover",
-      "crucial role",
-      "pivotal",
-      "rapid advancement",
-      "revolutionized",
-      "underscores the importance",
-      "it is worth noting",
-    ];
-    let clicheCount = 0;
-    const lower = raw.toLowerCase();
-    aiCliches.forEach((c) => {
-      if (lower.includes(c)) clicheCount += 1;
-    });
-
-    // Composite AI probability estimation (genuine dynamic derivation without artificial clamping)
     const burstiness = Math.round(stdDev * 10) / 10;
-    let computedProb = Math.round(
-      uniformityScore * 0.55 + Math.min(45, clicheCount * 12)
-    );
-    if (burstiness > 8.0) {
-      computedProb = Math.max(0, computedProb - 25);
-    } else if (burstiness < 2.5 && sentences.length > 2) {
-      computedProb = Math.min(100, computedProb + 15);
-    }
 
-    // Integrate authoritative Python signal detection if available
+    // Never synthesize an AI score locally; require pythonAiSignals from analyzeAiTextSignals
     const finalAiScore = pythonAiSignals
       ? Math.round(pythonAiSignals.overall_signal_score * 100)
-      : Math.max(0, Math.min(100, computedProb));
+      : null;
 
+    const flagged = pythonAiSignals?.flagged_sentences || [];
     const analyzedSentences = sentences.map((s) => {
       const len = (s.match(/\b\w+\b/g) || []).length;
-      const hasCliche = aiCliches.some((c) => s.toLowerCase().includes(c));
-      const isSuspect = hasCliche || (stdDev < 3.0 && Math.abs(len - meanLen) <= 1.5);
+      const norm = s.toLowerCase().trim();
+      const hit = flagged.find((f) => {
+        const ex = f.excerpt.toLowerCase().trim();
+        return ex.length > 10 && (norm.includes(ex) || ex.includes(norm));
+      });
       return {
         text: s,
         words: len,
-        isSuspect,
+        isSuspect: Boolean(hit),
+        reason: hit?.reason,
       };
     });
 
@@ -524,8 +531,9 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
     }
     return {
       totalScore: plagiarismStats.totalScore,
-      matchedPapers: plagiarismStats.matchedPapers,
+      matchedPapers: plagiarismStats.matchedPapers as WorkspaceSimilarityMatch[],
       corpusCount: papers.length,
+      corpusSources: ["local_library"],
       scannedAt: null as string | null,
     };
   }, [plagiarismScanResult, plagiarismStats, papers.length]);
@@ -602,10 +610,28 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
       return;
     }
 
-    if (useInstantDeterministic) {
-      const polished = applyDeterministicPolish(inputText);
-      setOutputText(polished);
-      showToast("Applied Instant Deterministic Polish (0 MB RAM, <2ms)", "success");
+    if (!readiness.hasAnyAiEngine) {
+      showToast(
+        "AI Engine required: Configure an API key or install a Local LLM before running this tool.",
+        "error"
+      );
+      return;
+    }
+
+    const activeProv = readiness.providers.find((p) => p.id === selectedProviderId);
+    const activeReady = activeProv
+      ? isAiProviderConfiguredAndReady(
+          activeProv,
+          readiness.engineStatus,
+          readiness.installedModels
+        )
+      : false;
+    const effectiveProv = activeReady ? activeProv : readiness.readyProviders[0];
+    if (!effectiveProv) {
+      showToast(
+        "Selected AI provider is not ready. Configure an API key or install a Local LLM.",
+        "error"
+      );
       return;
     }
 
@@ -623,24 +649,27 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
               ? `Please elevate the following text to high-impact peer-reviewed journal academic tone. Eliminate informal expressions while strictly preserving all scientific meaning, citations, and __LOCKED_TOKEN_...__ tokens:\n\n${maskedText}`
               : `Please condense the following text concisely for an academic abstract while preserving key empirical contributions, numbers, and __LOCKED_TOKEN_...__ tokens:\n\n${maskedText}`;
       } else if (toolId === "ai_humanizer") {
-        prompt = `Rewrite the following text so that it reads naturally as if written by an experienced human academic researcher. Break up robotic sentence cadence, vary sentence lengths naturally, remove AI clichés like 'delve into' or 'testament to', and strictly preserve all __LOCKED_TOKEN_...__ tokens, equations, numbers, and citations exactly:\n\n${maskedText}`;
+        prompt = `Rewrite the following text so that it reads naturally as if written by an experienced human academic researcher (cadence: ${humanizerStyle}). Vary sentence structure naturally, avoid formulaic transitions, and strictly preserve all __LOCKED_TOKEN_...__ tokens, equations, numbers, and citations verbatim. Return only the revised text:\n\n${maskedText}`;
       } else if (toolId === "paraphrasing_tool") {
-        prompt = `Provide a scholarly paraphrase of the following passage. Strictly preserve all citations, __LOCKED_TOKEN_...__ tokens, numbers, formulas, and DOIs. Paraphrase style: ${paraphraseMode}:\n\n${maskedText}`;
+        prompt = `Provide a scholarly paraphrase of the following passage. Strictly preserve all citations, __LOCKED_TOKEN_...__ tokens, numbers, formulas, and DOIs. Paraphrase style: ${paraphraseMode}. Return only the revised text:\n\n${maskedText}`;
       }
 
-      // 2. Try Local llama-server (In-App Qwen engine on port 11435) first
-      let rawResult: string | null = await callLocalLlamaServer(prompt);
+      const res = await generateAiResponse({
+        prompt,
+        provider_override: effectiveProv.id,
+        model_override:
+          effectiveProv.id === selectedProviderId && selectedModelId
+            ? selectedModelId
+            : effectiveProv.default_model,
+        rag_scope: "none",
+      });
 
-      // 3. If local server is not active, fall back to configured desktop AI provider
-      if (!rawResult) {
-        const res = await generateAiResponse({
-          prompt,
-        });
-        rawResult = res.text;
+      if (!res?.text?.trim()) {
+        throw new Error("The selected AI model returned an empty response.");
       }
 
-      // 4. Unmask and restore invariant tokens
-      const { restoredText, allPreserved } = unmaskInvariantTokens(rawResult, tokenMap);
+      // 2. Unmask and restore invariant tokens
+      const { restoredText, allPreserved } = unmaskInvariantTokens(res.text, tokenMap);
       setOutputText(restoredText);
 
       if (allPreserved) {
@@ -648,11 +677,9 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
       } else {
         showToast("Generated scholarly output (citations preserved)", "info");
       }
-    } catch {
-      // Zero-RAM deterministic rule fallback when completely offline
-      const polished = applyDeterministicPolish(inputText);
-      setOutputText(polished);
-      showToast("Applied local scholarly clarity rules (offline fallback)", "info");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      showToast(`Execution failed: ${msg}`, "error");
     } finally {
       setIsProcessing(false);
     }
@@ -663,6 +690,15 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
       showToast("Please enter or paste text to analyze", "warning");
       return;
     }
+
+    if (!readiness.hasAnyAiEngine) {
+      showToast(
+        "AI Engine required: Configure an API key or install a Local LLM to run model-backed AI detection.",
+        "error"
+      );
+      return;
+    }
+
     setIsProcessing(true);
     setJobProgress(0);
     try {
@@ -684,10 +720,27 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
         }
       }
 
-      const signals = await detectAiSignals(inputText);
+      const activeProv = readiness.providers.find((p) => p.id === selectedProviderId);
+      const effectiveProv =
+        activeProv &&
+        isAiProviderConfiguredAndReady(
+          activeProv,
+          readiness.engineStatus,
+          readiness.installedModels
+        )
+          ? activeProv
+          : readiness.readyProviders[0];
+
+      const signals = await analyzeAiTextSignals(
+        inputText,
+        effectiveProv?.id ?? selectedProviderId,
+        effectiveProv?.id === selectedProviderId && selectedModelId
+          ? selectedModelId
+          : effectiveProv?.default_model ?? selectedModelId
+      );
       setPythonAiSignals(signals);
       setJobProgress(100);
-      showToast("Statistical AI signal scan completed", "success");
+      showToast("Model-backed AI signal analysis completed", "success");
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       showToast(`Signal detection failed: ${msg}`, "error");
@@ -704,6 +757,48 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
     }
     setIsScanningPlagiarism(true);
     try {
+      if (isTauriEnvironment()) {
+        const report = await scanManuscriptSimilarity(
+          inputText,
+          includeExternalApis,
+          2
+        );
+        const mappedMatches: WorkspaceSimilarityMatch[] = report.matches.map((m) => ({
+          title: m.title,
+          authors: m.authors || "Unknown Author",
+          overlap: Math.round(m.similarity_pct),
+          matchCount: Math.round(m.verbatim_overlap_pct),
+          matchKind: m.match_kind,
+          sourceScope: m.source_scope,
+          doi: m.doi,
+          url: m.url,
+          matchedExcerpt: m.matched_excerpt,
+        }));
+        setPlagiarismScanResult({
+          totalScore: Math.round(report.overall_max_similarity_pct),
+          matchedPapers: mappedMatches,
+          corpusCount:
+            report.local_documents_checked + report.external_records_checked,
+          corpusSources: report.corpus_sources_checked,
+          scannedAt: new Date().toLocaleTimeString(),
+        });
+
+        if (report.warnings.length > 0) {
+          showToast(
+            `Scan completed with notice: ${report.warnings[0]}`,
+            report.overall_max_similarity_pct > 20 ? "warning" : "info"
+          );
+        } else {
+          showToast(
+            report.overall_max_similarity_pct > 20
+              ? `Similarity detected: ${Math.round(report.overall_max_similarity_pct)}% max overlap`
+              : `Scan complete across ${report.local_documents_checked + report.external_records_checked} sources`,
+            report.overall_max_similarity_pct > 20 ? "warning" : "success"
+          );
+        }
+        return;
+      }
+
       let dbPapers: Array<{ title: string; abstract: string; authors: string }> = [];
       try {
         const res = await listPapers({ page_size: 100 });
@@ -950,13 +1045,42 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
 
           <button
             type="button"
-            onClick={() => setInputText(SAMPLE_TEXTS[toolId] || "")}
-            className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            disabled={!inputText}
+            onClick={() => {
+              setInputText("");
+              setOutputText("");
+              setPythonAiSignals(null);
+              setPlagiarismScanResult(null);
+            }}
+            className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            Reset Sample
+            Clear Text
           </button>
         </div>
       </div>
+
+      {/* Prominent Configuration Alert when no API Key or Local LLM is ready */}
+      {toolId !== "plagiarism_checker" && toolId !== "citation_checker" && (
+        <AiConfigurationRequiredAlert
+          readiness={readiness}
+          contextLabel={toolMeta.name}
+        />
+      )}
+
+      {/* Pre-Flight PDF / DOC / DOCX Upload & Extracted Section Selector */}
+      <ManuscriptUploadExtractPanel
+        variant="compact"
+        defaultScope="full"
+        readiness={readiness}
+        selectedProviderId={selectedProviderId}
+        selectedModelId={selectedModelId}
+        onApplyText={(text) => {
+          setInputText(text);
+          setOutputText("");
+          setPythonAiSignals(null);
+          setPlagiarismScanResult(null);
+        }}
+      />
 
       {/* Main Two-Column Interactive Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -1089,67 +1213,72 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
                 )}
 
                 <div className="flex items-center gap-2 ml-auto">
-                  <button
-                    type="button"
-                    onClick={() => setUseInstantDeterministic((prev) => !prev)}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium border transition-colors ${
-                      useInstantDeterministic
-                        ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300"
-                        : "bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
-                    }`}
-                    title="Instant zero-RAM rule-based academic polish without LLM invocation"
-                  >
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full ${useInstantDeterministic ? "bg-emerald-500" : "bg-slate-400"}`}
-                    />
-                    Instant Polish (0 MB RAM)
-                  </button>
                   <Button
                     variant="primary"
                     size="sm"
-                    disabled={isProcessing || !inputText.trim()}
+                    disabled={
+                      isProcessing || !inputText.trim() || !readiness.hasAnyAiEngine
+                    }
                     onClick={handleExecuteToolAction}
                   >
                     <Play className="w-3.5 h-3.5 mr-1.5" />
-                    {isProcessing
-                      ? "Processing..."
-                      : useInstantDeterministic
-                        ? "Polish Instantly"
-                        : "Run Tool"}
+                    {isProcessing ? "Processing..." : "Run Tool"}
                   </Button>
+                </div>
+
+                <div className="w-full pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <AiToolsModelSelector
+                    readiness={readiness}
+                    providerId={selectedProviderId}
+                    modelId={selectedModelId}
+                    disabled={isProcessing}
+                    onChange={handleModelSelectionChange}
+                  />
                 </div>
               </div>
             )}
 
             {toolId === "ai_writing_detector" && (
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-                <span className="text-xs text-slate-500">
-                  Runs background statistical signal extraction & sentence cadence
-                  calibration.
-                </span>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    disabled={isProcessing || !inputText.trim()}
-                    onClick={handleRunAiWritingDetector}
-                  >
-                    <Play className="w-3.5 h-3.5 mr-1.5" />
-                    {isProcessing
-                      ? `Scanning (${jobProgress}%)...`
-                      : "Scan Stylometric Signals"}
-                  </Button>
-                  {isProcessing && (
+              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-xs text-slate-500">
+                    Runs model-backed perplexity/stylometric classification &amp; sentence
+                    cadence evaluation.
+                  </span>
+                  <div className="flex items-center gap-2">
                     <Button
-                      variant="outline"
+                      variant="primary"
                       size="sm"
-                      onClick={handleCancelJob}
-                      className="text-rose-600 border-rose-200 hover:bg-rose-50"
+                      disabled={
+                        isProcessing || !inputText.trim() || !readiness.hasAnyAiEngine
+                      }
+                      onClick={handleRunAiWritingDetector}
                     >
-                      Cancel Job
+                      <Play className="w-3.5 h-3.5 mr-1.5" />
+                      {isProcessing
+                        ? `Scanning (${jobProgress}%)...`
+                        : "Analyze with Model"}
                     </Button>
-                  )}
+                    {isProcessing && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={handleCancelJob}
+                        className="text-rose-600 border-rose-200 hover:bg-rose-50"
+                      >
+                        Cancel Job
+                      </Button>
+                    )}
+                  </div>
                 </div>
+                <AiToolsModelSelector
+                  readiness={readiness}
+                  providerId={selectedProviderId}
+                  modelId={selectedModelId}
+                  disabled={isProcessing}
+                  label="AI Detector Engine"
+                  onChange={handleModelSelectionChange}
+                />
               </div>
             )}
           </div>
@@ -1238,7 +1367,14 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
                     >
                       {sent.words}w
                     </span>
-                    <p className="flex-1">{sent.text}</p>
+                    <div className="flex-1 space-y-1">
+                      <p>{sent.text}</p>
+                      {sent.reason && (
+                        <p className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                          Model Signal: {sent.reason}
+                        </p>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -1252,69 +1388,80 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
           {toolId === "ai_writing_detector" && (
             <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-xs">
               <h2 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
-                Stylometric Probability Analysis
+                Model-Backed AI Signal Analysis
               </h2>
 
               <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 text-center space-y-2">
                 <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
-                  Machine Generation Probability
+                  Estimated Machine Generation Signal
                 </span>
                 <div className="text-3xl font-black text-indigo-600 dark:text-indigo-400">
-                  {aiDetectorStats.aiScore}%
+                  {aiDetectorStats.aiScore !== null
+                    ? `${aiDetectorStats.aiScore}%`
+                    : "Pending Scan"}
                 </div>
                 <Badge
                   variant={
-                    aiDetectorStats.aiScore < 30
-                      ? "success"
-                      : aiDetectorStats.aiScore < 65
-                        ? "warning"
-                        : "destructive"
+                    aiDetectorStats.aiScore === null
+                      ? "outline"
+                      : aiDetectorStats.aiScore < 30
+                        ? "success"
+                        : aiDetectorStats.aiScore < 65
+                          ? "warning"
+                          : "destructive"
                   }
                   size="md"
                 >
-                  {aiDetectorStats.aiScore < 30
-                    ? "Likely Human Written"
-                    : aiDetectorStats.aiScore < 65
-                      ? "Mixed / Heavily Edited AI"
-                      : "Elevated Machine Pattern"}
+                  {aiDetectorStats.aiScore === null
+                    ? "Run Analyze with Model"
+                    : aiDetectorStats.aiScore < 30
+                      ? "Likely Human Written"
+                      : aiDetectorStats.aiScore < 65
+                        ? "Mixed / Assisted Pattern"
+                        : "Elevated Machine Signal"}
                 </Badge>
               </div>
 
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div className="p-3 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
                   <span className="text-slate-400 text-[10px] block font-semibold">
-                    Sentence Burstiness
+                    Sentence Burstiness (Raw Cadence)
                   </span>
                   <span className="text-base font-bold text-slate-800 dark:text-slate-200">
                     {aiDetectorStats.burstiness}
                   </span>
                   <span className="text-[10px] text-slate-400 block">
-                    &gt; 5.0 indicates human cadence
+                    Sentence-length SD (descriptive telemetry)
                   </span>
                 </div>
                 <div className="p-3 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
                   <span className="text-slate-400 text-[10px] block font-semibold">
-                    Cadence Uniformity
+                    Cadence Uniformity (Raw CV)
                   </span>
                   <span className="text-base font-bold text-slate-800 dark:text-slate-200">
                     {aiDetectorStats.uniformity}%
                   </span>
                   <span className="text-[10px] text-slate-400 block">
-                    Higher = repetitive length
+                    Higher = more uniform length
                   </span>
                 </div>
               </div>
 
               {pythonAiSignals && (
                 <div className="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-xs space-y-1.5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-indigo-900 dark:text-indigo-200">
-                      Python Engine Diagnosis:
+                      Model Diagnosis{pythonAiSignals.model_id ? ` (${pythonAiSignals.model_id})` : ""}:
                     </span>
                     <Badge variant="outline" size="sm">
                       {pythonAiSignals.classification.replace(/_/g, " ")}
                     </Badge>
                   </div>
+                  {pythonAiSignals.diagnostic_summary && (
+                    <p className="text-xs text-slate-800 dark:text-slate-200 leading-relaxed">
+                      {pythonAiSignals.diagnostic_summary}
+                    </p>
+                  )}
                   <p className="text-[11px] text-indigo-800 dark:text-indigo-300">
                     {pythonAiSignals.uncertainty_caveat}
                   </p>
@@ -1324,9 +1471,8 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
               <div className="p-3 rounded-xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-800/40 text-[11px] text-amber-800 dark:text-amber-300 leading-snug flex items-start gap-2">
                 <Info className="w-4 h-4 shrink-0 mt-0.5" />
                 <p>
-                  Empirical stylometric metrics are advisory tools for writing polish and
-                  academic drafting. Never use statistical metrics as sole criteria for
-                  authorship attribution.
+                  Model-backed AI signals are advisory indicators for writing review.
+                  Never use probabilistic scores as sole proof of authorship.
                 </p>
               </div>
             </div>
@@ -1335,24 +1481,41 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
           {/* TOOL 2: Plagiarism Scanner Scorecard */}
           {toolId === "plagiarism_checker" && (
             <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-xs">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <h2 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
-                  Library Corpus Similarity Match
+                  Hybrid Similarity &amp; Plagiarism Scan
                 </h2>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={handleRunPlagiarismScan}
-                  disabled={isScanningPlagiarism}
-                  className="h-7 text-xs"
-                >
-                  {isScanningPlagiarism ? "Scanning..." : "Deep Scan"}
-                </Button>
+                <div className="flex items-center gap-1.5">
+                  {isTauriEnvironment() && (
+                    <button
+                      type="button"
+                      onClick={() => setIncludeExternalApis((prev) => !prev)}
+                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium border cursor-pointer ${
+                        includeExternalApis
+                          ? "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800"
+                          : "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700"
+                      }`}
+                      title="Include live OpenAlex and Semantic Scholar literature APIs"
+                    >
+                      <Globe className="w-3 h-3" />
+                      <span>OpenAlex + S2</span>
+                    </button>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={handleRunPlagiarismScan}
+                    disabled={isScanningPlagiarism || !inputText.trim()}
+                    className="h-7 text-xs"
+                  >
+                    {isScanningPlagiarism ? "Scanning..." : "Deep Scan"}
+                  </Button>
+                </div>
               </div>
 
               <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 text-center space-y-2">
                 <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
-                  Maximum Library Overlap
+                  Maximum Detected Similarity
                 </span>
                 <div className="text-3xl font-black text-emerald-600 dark:text-emerald-400">
                   {effectivePlagiarismStats.totalScore}%
@@ -1367,31 +1530,75 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
                     ? "Substantial Match Found"
                     : "Original / Low Overlap"}
                 </Badge>
+                {effectivePlagiarismStats.corpusSources && (
+                  <p className="text-[11px] text-slate-500">
+                    Sources: {effectivePlagiarismStats.corpusSources.join(", ")} (
+                    {effectivePlagiarismStats.corpusCount} checked)
+                  </p>
+                )}
               </div>
 
               <div className="space-y-2 pt-1">
                 <span className="text-xs font-bold text-slate-700 dark:text-slate-300 block">
-                  Top Matched Documents ({papers.length} in library)
+                  Top Matched Documents ({effectivePlagiarismStats.matchedPapers.length})
                 </span>
                 {effectivePlagiarismStats.matchedPapers.length === 0 ? (
                   <p className="text-xs text-slate-500 italic p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl">
-                    No verbatim overlap detected against saved library papers.
+                    No similarity overlap detected across scanned corpus sources.
                   </p>
                 ) : (
                   effectivePlagiarismStats.matchedPapers.map((match, idx) => (
                     <div
                       key={idx}
-                      className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/50 space-y-1 text-xs"
+                      className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/50 space-y-1.5 text-xs"
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-slate-800 dark:text-slate-200 truncate max-w-[200px]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-slate-800 dark:text-slate-200 truncate flex-1">
                           {match.title}
                         </span>
-                        <span className="font-extrabold text-emerald-600 dark:text-emerald-400">
+                        <span className="font-extrabold text-emerald-600 dark:text-emerald-400 shrink-0">
                           {match.overlap}% match
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-500">{match.authors}</p>
+                      <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                        <span className="text-slate-500">{match.authors}</span>
+                        {match.sourceScope && (
+                          <Badge variant="outline" size="sm">
+                            {match.sourceScope.replace(/_/g, " ")}
+                          </Badge>
+                        )}
+                        {match.matchKind && (
+                          <Badge
+                            variant={
+                              match.matchKind === "verbatim" ? "warning" : "outline"
+                            }
+                            size="sm"
+                          >
+                            {match.matchKind === "verbatim"
+                              ? "Verbatim"
+                              : "Paraphrase Similarity"}
+                          </Badge>
+                        )}
+                      </div>
+                      {match.matchedExcerpt && (
+                        <p className="text-[11px] text-slate-600 dark:text-slate-400 line-clamp-2 italic">
+                          &ldquo;{match.matchedExcerpt}&rdquo;
+                        </p>
+                      )}
+                      {(match.url || match.doi) && (
+                        <a
+                          href={
+                            match.url ||
+                            `https://doi.org/${encodeURIComponent(match.doi || "")}`
+                          }
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline"
+                        >
+                          <ExternalLink className="w-3 h-3" />
+                          <span>{match.doi ? `DOI: ${match.doi}` : "View Source"}</span>
+                        </a>
+                      )}
                     </div>
                   ))
                 )}

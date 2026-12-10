@@ -28,7 +28,8 @@ use crate::domain::paper_orchestra::{
 use crate::pipeline::orchestrator::{
     run_batch_pipeline, run_single_paper_pipeline, PipelineExecutionOptions,
 };
-use crate::services::llm::DefaultLlmClient;
+use crate::repositories::AiRepository;
+use crate::services::llm::{DefaultLlmClient, ProviderModelRoute};
 use crate::services::notifier::archive_latex_source;
 use crate::services::pdf_render::is_pdfium_available;
 use crate::services::plot_sandbox::resolve_python;
@@ -66,7 +67,7 @@ impl PaperOrchestraManager {
 }
 
 /// Template metadata item returned by `list_available_templates`.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TemplateDescriptor {
     pub id: String,
     pub label: String,
@@ -75,6 +76,24 @@ pub struct TemplateDescriptor {
     pub page_limit: String,
     pub path: PathBuf,
     pub guidelines_preview: String,
+    #[serde(default)]
+    pub page_size: String,
+    #[serde(default)]
+    pub margins_summary: String,
+    #[serde(default)]
+    pub column_width: String,
+    #[serde(default)]
+    pub citation_style: String,
+    #[serde(default)]
+    pub font_spec: String,
+    #[serde(default)]
+    pub review_mode: String,
+    #[serde(default)]
+    pub venue_explanation: String,
+    #[serde(default)]
+    pub end_matter_rules: Vec<String>,
+    #[serde(default)]
+    pub tex_preview: String,
 }
 
 /// Built-in domain example metadata item returned by `list_available_examples`.
@@ -364,75 +383,238 @@ pub async fn load_example_by_id(
     Ok(payload)
 }
 
+const MAX_TEX_PREVIEW_CHARS: usize = 4000;
+const TEX_TRUNCATED_SUFFIX: &str = "\n% ... truncated ...";
+
+#[derive(Debug, Clone, Copy)]
+struct BundledTemplateSpec {
+    id: &'static str,
+    label: &'static str,
+    category: &'static str,
+    column_layout: &'static str,
+    page_limit: &'static str,
+    page_size: &'static str,
+    margins_summary: &'static str,
+    column_width: &'static str,
+    citation_style: &'static str,
+    font_spec: &'static str,
+    review_mode: &'static str,
+    venue_explanation: &'static str,
+    end_matter_rules: &'static [&'static str],
+}
+
+impl BundledTemplateSpec {
+    fn into_descriptor(
+        self,
+        path: PathBuf,
+        guidelines_preview: String,
+        tex_preview: String,
+    ) -> TemplateDescriptor {
+        TemplateDescriptor {
+            id: self.id.to_string(),
+            label: self.label.to_string(),
+            category: self.category.to_string(),
+            column_layout: self.column_layout.to_string(),
+            page_limit: self.page_limit.to_string(),
+            path,
+            guidelines_preview,
+            page_size: self.page_size.to_string(),
+            margins_summary: self.margins_summary.to_string(),
+            column_width: self.column_width.to_string(),
+            citation_style: self.citation_style.to_string(),
+            font_spec: self.font_spec.to_string(),
+            review_mode: self.review_mode.to_string(),
+            venue_explanation: self.venue_explanation.to_string(),
+            end_matter_rules: self
+                .end_matter_rules
+                .iter()
+                .map(|rule| (*rule).to_string())
+                .collect(),
+            tex_preview,
+        }
+    }
+}
+
+const BUNDLED_TEMPLATE_SPECS: [BundledTemplateSpec; 7] = [
+    BundledTemplateSpec {
+        id: "cvpr2025",
+        label: "CVPR 2025 (IEEE/CVF)",
+        category: "Computer Vision",
+        column_layout: "Two-Column",
+        page_limit: "8 pages + Refs",
+        page_size: "US Letter (8.5 × 11 in)",
+        margins_summary: "Top 1.0in · Side 0.68in · Gutter 0.31in",
+        column_width: "3.25 in / col",
+        citation_style: "Numeric [1]",
+        font_spec: "10pt Times",
+        review_mode: "Double-Blind (Line #s)",
+        venue_explanation: "Strict 8-page IEEE/CVF computer vision format in 10pt Times two-column layout. Review builds enable margin line numbers via [review]{cvpr} and anonymous Paper ID ****; bibliography (ieeenat_fullname) and appendix must follow the main body.",
+        end_matter_rules: &[
+            "Main Body: Max 8 pages",
+            "References: Unlimited (ieeenat_fullname, before Appendix)",
+            "Appendix: Allowed after References",
+        ],
+    },
+    BundledTemplateSpec {
+        id: "iclr2025",
+        label: "ICLR 2025 (Conference)",
+        category: "Machine Learning",
+        column_layout: "Single-Column",
+        page_limit: "9-10 pages + Refs",
+        page_size: "US Letter (8.5 × 11 in)",
+        margins_summary: "Top 1.0in · Side 1.5in (5.5in body)",
+        column_width: "5.5 in body",
+        citation_style: "Author-Year (natbib)",
+        font_spec: "10pt Times",
+        review_mode: "Double-Blind (Header Banner)",
+        venue_explanation: "Single-column 5.5in ICLR conference format in 10pt Times with natbib author-year citations. Keep \\iclrfinalcopy commented out for double-blind review; Ethics and Reproducibility statements, References, and Appendix are excluded from the 10-page body limit.",
+        end_matter_rules: &[
+            "Main Body: Up to 9–10 pages (hard limit 10)",
+            "Ethics & Reproducibility: Optional statements (excluded)",
+            "References: Unlimited (iclr2025_conference, before Appendix)",
+            "Appendix: Allowed after References",
+        ],
+    },
+    BundledTemplateSpec {
+        id: "neurips2025",
+        label: "NeurIPS 2025 (Conference)",
+        category: "Machine Learning",
+        column_layout: "Single-Column",
+        page_limit: "9 pages + Refs",
+        page_size: "US Letter (8.5 × 11 in)",
+        margins_summary: "Top 1.0in · Side 1.5in (5.5in body)",
+        column_width: "5.5 in body",
+        citation_style: "Author-Year (natbib)",
+        font_spec: "10pt Computer Modern",
+        review_mode: "Double-Blind (Checklist Required)",
+        venue_explanation: "Single-column 5.5in NeurIPS format capped at 9 pages of main content. Requires double-blind anonymization, Limitations and Broader Impact discussions prior to References, and the NeurIPS Paper Checklist before any Appendix.",
+        end_matter_rules: &[
+            "Main Body: Max 9 pages",
+            "Limitations & Broader Impact: Required before References",
+            "References: Unlimited (plainnat, before Appendix)",
+            "Paper Checklist & Appendix: Allowed after References",
+        ],
+    },
+    BundledTemplateSpec {
+        id: "icml2025",
+        label: "ICML 2025 (Conference)",
+        category: "Machine Learning",
+        column_layout: "Two-Column",
+        page_limit: "8 pages + Refs",
+        page_size: "US Letter (8.5 × 11 in)",
+        margins_summary: "Top 1.0in · Side 0.75in · Bottom 1.0in",
+        column_width: "3.25 in / col",
+        citation_style: "Author-Year (natbib)",
+        font_spec: "10pt Computer Modern",
+        review_mode: "Double-Blind (Anonymous)",
+        venue_explanation: "Two-column ICML conference format with full-width \\twocolumn[...] title header and an 8-page main body limit. Impact Statement, References, and Appendices are excluded from the main page count under double-blind review.",
+        end_matter_rules: &[
+            "Main Body: Max 8 pages",
+            "Impact Statement: Required after Conclusion (excluded)",
+            "References: Unlimited (icml2025, before Appendix)",
+            "Appendix: Allowed after References",
+        ],
+    },
+    BundledTemplateSpec {
+        id: "acl2025",
+        label: "ACL / EMNLP 2025 (ARR)",
+        category: "NLP / Computational Linguistics",
+        column_layout: "Two-Column",
+        page_limit: "8 pages + Limitations",
+        page_size: "A4 (210 × 297 mm)",
+        margins_summary: "All Margins 2.5cm (A4)",
+        column_width: "3.03 in / col (7.7 cm)",
+        citation_style: "Author-Year (acl_natbib)",
+        font_spec: "11pt Times",
+        review_mode: "Double-Blind (ARR Review)",
+        venue_explanation: "A4 two-column ACL Rolling Review (ARR) template in 11pt Times with 2.5cm margins. Long papers allow 8 main pages (4 for short) plus a mandatory unnumbered Limitations section (and optional Ethics Statement) before References.",
+        end_matter_rules: &[
+            "Main Body: Max 8 pages (Long) / 4 pages (Short)",
+            "Limitations: Mandatory (\\section*{Limitations}, excluded)",
+            "Ethics Statement: Optional (excluded)",
+            "References & Appendix: Unlimited (acl_natbib)",
+        ],
+    },
+    BundledTemplateSpec {
+        id: "ieee_trans",
+        label: "IEEE Transactions (Journal)",
+        category: "Engineering / IEEE",
+        column_layout: "Two-Column",
+        page_limit: "8-12 pages",
+        page_size: "US Letter (8.5 × 11 in)",
+        margins_summary: "Top 0.75in · Side 0.625in · Bottom 1.0in",
+        column_width: "3.5 in / col",
+        citation_style: "Numeric [1]",
+        font_spec: "10pt Times",
+        review_mode: "Peer Review (IEEEtran Journal)",
+        venue_explanation: "Standard IEEEtran two-column journal article layout with IEEEkeywords following the Abstract and numbered [1] citations. Typically targets 8–12 pages with column-width graphics and booktabs tables.",
+        end_matter_rules: &[
+            "Main Body + IEEEkeywords: 8–12 pages typical",
+            "References: Numeric [1] (IEEEtran style)",
+            "Appendix & Biographies: Allowed after References",
+        ],
+    },
+    BundledTemplateSpec {
+        id: "arxiv_preprint",
+        label: "arXiv Preprint (Clean Article)",
+        category: "General Research",
+        column_layout: "Single-Column",
+        page_limit: "Flexible",
+        page_size: "US Letter (8.5 × 11 in)",
+        margins_summary: "All Margins 1.0in (6.5in body)",
+        column_width: "6.5 in body",
+        citation_style: "Author-Year (natbib)",
+        font_spec: "11pt Computer Modern",
+        review_mode: "Open Preprint",
+        venue_explanation: "Clean single-column 11pt Computer Modern article layout with uniform 1in margins (6.5in body) and no hard page cap. Optimized for clear equation derivations, wide tables/figures (0.85–1.0\\linewidth), and open preprint sharing.",
+        end_matter_rules: &[
+            "Main Body: Flexible (no strict page limit)",
+            "References: Unlimited (plainnat, before Appendix)",
+            "Appendix: Extended results after References",
+        ],
+    },
+];
+
+fn bundled_template_specs() -> &'static [BundledTemplateSpec] {
+    &BUNDLED_TEMPLATE_SPECS
+}
+
+fn truncate_tex_preview(raw: &str) -> String {
+    if raw.char_indices().nth(MAX_TEX_PREVIEW_CHARS).is_none() {
+        return raw.to_string();
+    }
+    let keep_chars = MAX_TEX_PREVIEW_CHARS.saturating_sub(TEX_TRUNCATED_SUFFIX.chars().count());
+    let cut = raw
+        .char_indices()
+        .nth(keep_chars)
+        .map_or(raw.len(), |(idx, _)| idx);
+    let mut out = String::with_capacity(cut + TEX_TRUNCATED_SUFFIX.len());
+    out.push_str(&raw[..cut]);
+    out.push_str(TEX_TRUNCATED_SUFFIX);
+    out
+}
+
+async fn load_template_descriptor_from_dir(
+    spec: &BundledTemplateSpec,
+    dir: PathBuf,
+) -> TemplateDescriptor {
+    let (guidelines_res, tex_res) = tokio::join!(
+        tokio::fs::read_to_string(dir.join("guidelines.md")),
+        tokio::fs::read_to_string(dir.join("template.tex")),
+    );
+    let guidelines_preview = guidelines_res.unwrap_or_default();
+    let tex_preview = truncate_tex_preview(&tex_res.unwrap_or_default());
+    spec.into_descriptor(dir, guidelines_preview, tex_preview)
+}
+
 #[tauri::command]
 pub async fn list_available_templates(app: AppHandle) -> Result<Vec<TemplateDescriptor>, String> {
-    let catalog = [
-        (
-            "cvpr2025",
-            "CVPR 2025 (IEEE/CVF)",
-            "Computer Vision",
-            "Two-Column",
-            "8 pages + Refs",
-        ),
-        (
-            "iclr2025",
-            "ICLR 2025 (Conference)",
-            "Machine Learning",
-            "Single-Column",
-            "9-10 pages + Refs",
-        ),
-        (
-            "neurips2025",
-            "NeurIPS 2025 (Conference)",
-            "Machine Learning",
-            "Single-Column",
-            "9 pages + Refs",
-        ),
-        (
-            "icml2025",
-            "ICML 2025 (Conference)",
-            "Machine Learning",
-            "Two-Column",
-            "8 pages + Refs",
-        ),
-        (
-            "acl2025",
-            "ACL / EMNLP 2025 (ARR)",
-            "NLP / Computational Linguistics",
-            "Two-Column",
-            "8 pages + Limitations",
-        ),
-        (
-            "ieee_trans",
-            "IEEE Transactions (Journal)",
-            "Engineering / IEEE",
-            "Two-Column",
-            "8-12 pages",
-        ),
-        (
-            "arxiv_preprint",
-            "arXiv Preprint (Clean Article)",
-            "General Research",
-            "Single-Column",
-            "Flexible",
-        ),
-    ];
-    let mut out = Vec::new();
-    for (id, label, category, column_layout, page_limit) in catalog {
-        if let Some(dir) = resolve_resource_path(&app, &format!("templates/{id}")) {
+    let specs = bundled_template_specs();
+    let mut out = Vec::with_capacity(specs.len());
+    for spec in specs {
+        if let Some(dir) = resolve_resource_path(&app, &format!("templates/{}", spec.id)) {
             if dir.is_dir() {
-                let guidelines_preview = tokio::fs::read_to_string(dir.join("guidelines.md"))
-                    .await
-                    .unwrap_or_default();
-                out.push(TemplateDescriptor {
-                    id: id.to_string(),
-                    label: label.to_string(),
-                    category: category.to_string(),
-                    column_layout: column_layout.to_string(),
-                    page_limit: page_limit.to_string(),
-                    path: dir,
-                    guidelines_preview,
-                });
+                out.push(load_template_descriptor_from_dir(spec, dir).await);
             }
         }
     }
@@ -446,7 +628,11 @@ pub async fn run_upstream_research(
     mut req: UpstreamResearchRequest,
 ) -> Result<UpstreamResearchResult, String> {
     let settings = state.paper_orchestra.settings.read().await.clone();
-    let llm = Arc::new(DefaultLlmClient::from_settings(&settings));
+    let llm = Arc::new(build_llm_client_for_request(
+        &state,
+        &settings,
+        &[(req.model_name.as_str(), None)],
+    ));
 
     if req.output_dir.is_none() {
         let id = format!("upstream_{}", chrono::Utc::now().format("%Y%m%d_%H%M%S"));
@@ -561,6 +747,15 @@ pub async fn start_paper_pipeline(
     let resources_dir = resolve_resource_path(&app, "resources");
     let settings = state.paper_orchestra.settings.read().await.clone();
 
+    let writer_model_ref = req.writer_model_name.clone();
+    let reflection_model_ref = req.reflection_model_name.clone();
+    let plotting_model_ref = req.plotting_model_name.clone();
+    let image_model_ref = req.image_model_name.clone();
+    let writer_prov_ref = req.writer_provider_id.clone();
+    let reflection_prov_ref = req.reflection_provider_id.clone();
+    let plotting_prov_ref = req.plotting_provider_id.clone();
+    let image_prov_ref = req.image_provider_id.clone();
+
     let run_config = RunConfig {
         run_id: run_id.clone(),
         raw_materials_dir: raw_materials_dir.clone(),
@@ -591,7 +786,19 @@ pub async fn start_paper_pipeline(
     let active_runs_ref = state.paper_orchestra.active_runs.clone();
     let snapshots_ref = state.paper_orchestra.snapshots.clone();
     let uploaded_clone = req.uploaded_figures.clone();
-    let llm = Arc::new(DefaultLlmClient::from_settings(&settings));
+    let llm = Arc::new(build_llm_client_for_request(
+        &state,
+        &settings,
+        &[
+            (writer_model_ref.as_str(), writer_prov_ref.as_deref()),
+            (
+                reflection_model_ref.as_str(),
+                reflection_prov_ref.as_deref(),
+            ),
+            (plotting_model_ref.as_str(), plotting_prov_ref.as_deref()),
+            (image_model_ref.as_str(), image_prov_ref.as_deref()),
+        ],
+    ));
     let s2_key = settings
         .semantic_scholar_api_key
         .clone()
@@ -664,7 +871,16 @@ pub async fn start_batch_paper_pipeline(
         .batch_id
         .unwrap_or_else(|| format!("batch_{}", chrono::Utc::now().format("%Y%m%d_%H%M%S")));
     let settings = state.paper_orchestra.settings.read().await.clone();
-    let llm = Arc::new(DefaultLlmClient::from_settings(&settings));
+    let llm = Arc::new(build_llm_client_for_request(
+        &state,
+        &settings,
+        &[
+            (req.base_config.writer_model_name.as_str(), None),
+            (req.base_config.reflection_model_name.as_str(), None),
+            (req.base_config.plotting_model_name.as_str(), None),
+            (req.base_config.image_model_name.as_str(), None),
+        ],
+    ));
     let s2_key = settings
         .semantic_scholar_api_key
         .clone()
@@ -876,8 +1092,9 @@ pub async fn run_autorater_agent_review(
     num_ensemble: Option<usize>,
 ) -> Result<AgentReviewResult, String> {
     let settings = state.paper_orchestra.settings.read().await.clone();
-    let llm = DefaultLlmClient::from_settings(&settings);
-    let mut reviewer = AgentReviewer::new(model_name.unwrap_or_else(default_writer_model));
+    let chosen_model = model_name.unwrap_or_else(default_writer_model);
+    let llm = build_llm_client_for_request(&state, &settings, &[(chosen_model.as_str(), None)]);
+    let mut reviewer = AgentReviewer::new(chosen_model);
     if let Some(n) = num_ensemble {
         reviewer.num_review_ensemble = n.clamp(1, 5);
     }
@@ -896,15 +1113,13 @@ pub async fn run_autorater_citation_f1(
     model_name: Option<String>,
 ) -> Result<CitationF1Result, String> {
     let settings = state.paper_orchestra.settings.read().await.clone();
-    let llm = DefaultLlmClient::from_settings(&settings);
+    let chosen_model = model_name.unwrap_or_else(default_writer_model);
+    let llm = build_llm_client_for_request(&state, &settings, &[(chosen_model.as_str(), None)]);
     let s2_key = settings
         .semantic_scholar_api_key
         .clone()
         .or_else(|| std::env::var("SEMANTIC_SCHOLAR_API_KEY").ok());
-    let eval = CitationF1Evaluator::new(
-        model_name.unwrap_or_else(default_writer_model),
-        ScholarClient::new(s2_key),
-    );
+    let eval = CitationF1Evaluator::new(chosen_model, ScholarClient::new(s2_key));
     let cancel = CancellationToken::new();
     eval.evaluate(&llm, &pred_pdf, &gt_pdf, &cancel)
         .await
@@ -919,11 +1134,9 @@ pub async fn run_autorater_lit_review(
     avg_citation_count: Option<usize>,
 ) -> Result<LitReviewQualityResult, String> {
     let settings = state.paper_orchestra.settings.read().await.clone();
-    let llm = DefaultLlmClient::from_settings(&settings);
-    let eval = LitReviewQualityEvaluator::new(
-        model_name.unwrap_or_else(default_writer_model),
-        avg_citation_count,
-    );
+    let chosen_model = model_name.unwrap_or_else(default_writer_model);
+    let llm = build_llm_client_for_request(&state, &settings, &[(chosen_model.as_str(), None)]);
+    let eval = LitReviewQualityEvaluator::new(chosen_model, avg_citation_count);
     let cancel = CancellationToken::new();
     eval.evaluate(&llm, &pdf_path, &cancel)
         .await
@@ -939,12 +1152,95 @@ pub async fn run_autorater_sxs(
     model_name: Option<String>,
 ) -> Result<SxsComparisonResult, String> {
     let settings = state.paper_orchestra.settings.read().await.clone();
-    let llm = DefaultLlmClient::from_settings(&settings);
-    let eval = SideBySideEvaluator::new(model_name.unwrap_or_else(default_writer_model));
+    let chosen_model = model_name.unwrap_or_else(default_writer_model);
+    let llm = build_llm_client_for_request(&state, &settings, &[(chosen_model.as_str(), None)]);
+    let eval = SideBySideEvaluator::new(chosen_model);
     let cancel = CancellationToken::new();
     eval.evaluate(&llm, &paper1_pdf, &paper2_pdf, &mode, &cancel)
         .await
         .map_err(|e| e.to_string())
+}
+
+fn normalize_provider_alias(id: &str) -> &str {
+    match id {
+        "gemini" | "gemini_api" => "gemini_api",
+        "groqcloud" | "groq_cloud" => "groqcloud",
+        "llamacpp_local" | "llama_cpp_local" => "llama_cpp_local",
+        "generic_openai" | "generic_openai_endpoint" => "generic_openai_endpoint",
+        other => other,
+    }
+}
+
+fn build_llm_client_for_request(
+    state: &State<'_, AppState>,
+    settings: &OrchestratorSettings,
+    role_pairs: &[(&str, Option<&str>)],
+) -> DefaultLlmClient {
+    let mut gemini_fallback: Option<String> = None;
+    let mut openai_fallback: Option<String> = None;
+    let mut routes: HashMap<String, ProviderModelRoute> = HashMap::new();
+
+    if let Ok(db) = state.db() {
+        if let Ok(conn) = db.lock() {
+            if let Ok(providers) = AiRepository::list_providers(&conn) {
+                for prov in &providers {
+                    let norm = normalize_provider_alias(&prov.id);
+                    let resolved_key = state
+                        .ai_provider_service
+                        .resolve_credential_for_provider(prov);
+                    if norm == "gemini_api" && gemini_fallback.is_none() {
+                        gemini_fallback = resolved_key.clone();
+                    } else if norm == "openai" && openai_fallback.is_none() {
+                        openai_fallback = resolved_key.clone();
+                    }
+
+                    // Index each provider's default model for automatic fallback routing
+                    let is_gemini = norm == "gemini_api";
+                    routes.entry(prov.default_model.clone()).or_insert_with(|| {
+                        ProviderModelRoute {
+                            provider_id: prov.id.clone(),
+                            endpoint_url: prov.endpoint_url.clone(),
+                            api_key: resolved_key.clone(),
+                            is_local: prov.is_local,
+                            is_gemini,
+                        }
+                    });
+                }
+
+                // Override with explicit role -> provider selections from Paper Synthesis UI
+                for (model_name, opt_pid) in role_pairs {
+                    let model_trim = model_name.trim();
+                    if model_trim.is_empty() {
+                        continue;
+                    }
+                    if let Some(pid) = opt_pid {
+                        let target_norm = normalize_provider_alias(pid);
+                        if let Some(prov) = providers.iter().find(|p| {
+                            p.id == *pid || normalize_provider_alias(&p.id) == target_norm
+                        }) {
+                            let resolved_key = state
+                                .ai_provider_service
+                                .resolve_credential_for_provider(prov);
+                            routes.insert(
+                                model_trim.to_string(),
+                                ProviderModelRoute {
+                                    provider_id: prov.id.clone(),
+                                    endpoint_url: prov.endpoint_url.clone(),
+                                    api_key: resolved_key,
+                                    is_local: prov.is_local,
+                                    is_gemini: target_norm == "gemini_api",
+                                },
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    DefaultLlmClient::from_settings(settings)
+        .with_fallback_keys(gemini_fallback, openai_fallback)
+        .with_provider_routes(routes)
 }
 
 fn emit_pipeline_event(app: &AppHandle, event: &PipelineEvent) {
@@ -1123,5 +1419,216 @@ fn unavailable_status(details: &str) -> ExternalToolStatus {
         executable: None,
         version: None,
         details: details.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashSet;
+
+    #[test]
+    fn bundled_template_specs_cover_all_seven_venues() {
+        let expected_ids = [
+            "cvpr2025",
+            "iclr2025",
+            "neurips2025",
+            "icml2025",
+            "acl2025",
+            "ieee_trans",
+            "arxiv_preprint",
+        ];
+        let specs = bundled_template_specs();
+        assert_eq!(specs.len(), expected_ids.len());
+
+        let actual_ids: Vec<&str> = specs.iter().map(|s| s.id).collect();
+        let unique_ids: HashSet<&str> = actual_ids.iter().copied().collect();
+        assert_eq!(unique_ids.len(), expected_ids.len());
+        for expected in expected_ids {
+            assert!(
+                unique_ids.contains(expected),
+                "missing bundled template spec `{expected}`"
+            );
+        }
+
+        for spec in specs {
+            assert!(!spec.label.is_empty(), "empty label for {}", spec.id);
+            assert!(!spec.category.is_empty(), "empty category for {}", spec.id);
+            assert!(
+                matches!(spec.column_layout, "Two-Column" | "Single-Column"),
+                "unexpected column_layout `{}` for {}",
+                spec.column_layout,
+                spec.id
+            );
+            assert!(
+                !spec.page_limit.is_empty(),
+                "empty page_limit for {}",
+                spec.id
+            );
+            assert!(
+                !spec.page_size.is_empty(),
+                "empty page_size for {}",
+                spec.id
+            );
+            assert!(
+                !spec.margins_summary.is_empty(),
+                "empty margins_summary for {}",
+                spec.id
+            );
+            assert!(
+                !spec.column_width.is_empty(),
+                "empty column_width for {}",
+                spec.id
+            );
+            assert!(
+                !spec.citation_style.is_empty(),
+                "empty citation_style for {}",
+                spec.id
+            );
+            assert!(
+                !spec.font_spec.is_empty(),
+                "empty font_spec for {}",
+                spec.id
+            );
+            assert!(
+                !spec.review_mode.is_empty(),
+                "empty review_mode for {}",
+                spec.id
+            );
+            assert!(
+                !spec.venue_explanation.is_empty(),
+                "empty venue_explanation for {}",
+                spec.id
+            );
+            assert!(
+                !spec.end_matter_rules.is_empty(),
+                "empty end_matter_rules for {}",
+                spec.id
+            );
+            for rule in spec.end_matter_rules {
+                assert!(!rule.is_empty(), "empty end_matter_rule in {}", spec.id);
+            }
+        }
+    }
+
+    #[test]
+    fn template_descriptor_serialization_roundtrip_and_defaults() {
+        let cvpr_spec = bundled_template_specs()
+            .iter()
+            .find(|s| s.id == "cvpr2025")
+            .expect("cvpr2025 spec must exist");
+        let desc = cvpr_spec.into_descriptor(
+            PathBuf::from("templates/cvpr2025"),
+            "# CVPR 2025".to_string(),
+            "\\documentclass[10pt,twocolumn,letterpaper]{article}".to_string(),
+        );
+
+        let json_val = serde_json::to_value(&desc).expect("serialize TemplateDescriptor");
+        for key in [
+            "id",
+            "label",
+            "category",
+            "column_layout",
+            "page_limit",
+            "path",
+            "guidelines_preview",
+            "page_size",
+            "margins_summary",
+            "column_width",
+            "citation_style",
+            "font_spec",
+            "review_mode",
+            "venue_explanation",
+            "end_matter_rules",
+            "tex_preview",
+        ] {
+            assert!(json_val.get(key).is_some(), "missing JSON field `{key}`");
+        }
+
+        let roundtrip: TemplateDescriptor =
+            serde_json::from_value(json_val).expect("deserialize TemplateDescriptor");
+        assert_eq!(roundtrip, desc);
+
+        // Verify #[serde(default)] preserves backward-compatibility with legacy payloads
+        let legacy_json = serde_json::json!({
+            "id": "custom",
+            "label": "Custom Template",
+            "category": "Custom",
+            "column_layout": "Single-Column",
+            "page_limit": "Flexible",
+            "path": "templates/custom",
+            "guidelines_preview": "Notes"
+        });
+        let legacy: TemplateDescriptor =
+            serde_json::from_value(legacy_json).expect("deserialize legacy TemplateDescriptor");
+        assert_eq!(legacy.id, "custom");
+        assert!(legacy.page_size.is_empty());
+        assert!(legacy.margins_summary.is_empty());
+        assert!(legacy.column_width.is_empty());
+        assert!(legacy.citation_style.is_empty());
+        assert!(legacy.font_spec.is_empty());
+        assert!(legacy.review_mode.is_empty());
+        assert!(legacy.venue_explanation.is_empty());
+        assert!(legacy.end_matter_rules.is_empty());
+        assert!(legacy.tex_preview.is_empty());
+    }
+
+    #[test]
+    fn truncate_tex_preview_respects_max_chars_and_utf8_boundaries() {
+        let short = "\\documentclass{article}\n% × — α";
+        assert_eq!(truncate_tex_preview(short), short);
+
+        let exact = "x".repeat(MAX_TEX_PREVIEW_CHARS);
+        assert_eq!(truncate_tex_preview(&exact), exact);
+
+        let long_utf8 = "α".repeat(MAX_TEX_PREVIEW_CHARS + 500);
+        let truncated = truncate_tex_preview(&long_utf8);
+        assert!(truncated.chars().count() <= MAX_TEX_PREVIEW_CHARS);
+        assert!(truncated.ends_with(TEX_TRUNCATED_SUFFIX));
+    }
+
+    #[tokio::test]
+    async fn load_template_descriptor_reads_bundled_files_and_truncates_oversized_tex() {
+        let templates_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("templates");
+        assert!(
+            templates_root.is_dir(),
+            "expected templates directory at {:?}",
+            templates_root
+        );
+
+        for spec in bundled_template_specs() {
+            let dir = templates_root.join(spec.id);
+            assert!(dir.is_dir(), "missing template dir {:?}", dir);
+            let desc = load_template_descriptor_from_dir(spec, dir).await;
+            assert_eq!(desc.id, spec.id);
+            assert!(
+                !desc.guidelines_preview.is_empty(),
+                "empty guidelines for {}",
+                spec.id
+            );
+            assert!(
+                !desc.tex_preview.is_empty(),
+                "empty tex_preview for {}",
+                spec.id
+            );
+            assert!(
+                desc.tex_preview.chars().count() <= MAX_TEX_PREVIEW_CHARS,
+                "tex_preview exceeded max chars for {}",
+                spec.id
+            );
+        }
+
+        let tmp = tempfile::tempdir().expect("create tempdir");
+        let big_tex = "% header\n".to_string() + &"a".repeat(MAX_TEX_PREVIEW_CHARS + 250);
+        tokio::fs::write(tmp.path().join("template.tex"), &big_tex)
+            .await
+            .expect("write oversized template.tex");
+        let spec = &bundled_template_specs()[0];
+        let desc = load_template_descriptor_from_dir(spec, tmp.path().to_path_buf()).await;
+        assert!(desc.guidelines_preview.is_empty());
+        assert_eq!(desc.tex_preview.chars().count(), MAX_TEX_PREVIEW_CHARS);
+        assert!(desc.tex_preview.ends_with(TEX_TRUNCATED_SUFFIX));
     }
 }

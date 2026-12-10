@@ -151,7 +151,7 @@ export interface ParagraphPair {
 // AI Provider Options
 // ---------------------------------------------------------------------------
 
-export type WritingProviderId = "local_heuristics" | "ollama_local" | "remote_cloud";
+export type WritingProviderId = string;
 
 export interface WritingProviderConfig {
   id: WritingProviderId;

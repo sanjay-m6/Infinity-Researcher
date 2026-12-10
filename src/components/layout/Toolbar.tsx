@@ -63,15 +63,15 @@ export const Toolbar: React.FC = () => {
       categorySection: "paper_comparison",
       title: "Literature Review Matrix",
     },
-    ieee: {
-      category: "Research",
-      categorySection: "ieee",
-      title: "IEEE Open Access (Mode A)",
-    },
     paper_orchestra: {
       category: "Research",
       categorySection: "paper_orchestra",
       title: "Paper Synthesis (Infinity Research)",
+    },
+    publish_guide: {
+      category: "Research",
+      categorySection: "publish_guide",
+      title: "Infinity Publish Guide",
     },
 
     // AI Tools
@@ -131,11 +131,6 @@ export const Toolbar: React.FC = () => {
       category: "Workspace",
       categorySection: "projects",
       title: "Research Collections",
-    },
-    saved_reports: {
-      category: "Workspace",
-      categorySection: "saved_reports",
-      title: "Saved Reports & Exports",
     },
     history: {
       category: "Workspace",

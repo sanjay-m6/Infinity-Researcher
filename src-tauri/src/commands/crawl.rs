@@ -139,7 +139,7 @@ pub async fn preview_url_extraction(
     {
         return Err(CommandError::new(
             "IEEE_POLICY_RESTRICTION",
-            "IEEE Xplore terms prohibit automated agent access. Automated extraction is blocked. Please use the IEEE Open Access manual import workflow.",
+            "IEEE Xplore terms prohibit automated agent access. Automated extraction is blocked. Please import downloaded Open Access PDFs manually in Discover Papers.",
             false,
         ));
     }
@@ -198,7 +198,7 @@ pub async fn start_crawl_job(
     {
         return Err(CommandError::new(
             "IEEE_POLICY_RESTRICTION",
-            "IEEE Xplore terms prohibit automated web crawling. Please use the dedicated IEEE Open Access manual discovery and import workflow.",
+            "IEEE Xplore terms prohibit automated web crawling. Please import downloaded Open Access PDFs manually in Discover Papers.",
             false,
         ));
     }
@@ -413,7 +413,7 @@ pub async fn check_website_policy(
             crawl_delay_ms: 0,
             policy_state: "prohibited_by_terms".to_string(),
             robots_found: true,
-            message: "IEEE Xplore terms prohibit robots and intelligent agents from automated indexing, crawling, or systematic downloading. Automated crawling is blocked. Please use the dedicated IEEE Open Access manual discovery and import workflow.".to_string(),
+            message: "IEEE Xplore terms prohibit robots and intelligent agents from automated indexing, crawling, or systematic downloading. Automated crawling is blocked. Please import downloaded Open Access PDFs manually in Discover Papers.".to_string(),
             detected_platform: "ieee_xplore_manual_only".to_string(),
         });
     }

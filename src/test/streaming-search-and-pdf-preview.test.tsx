@@ -163,6 +163,40 @@ describe("Streaming Search & Direct PDF In-Panel Preview (Part K Requirements)",
     ).not.toBeInTheDocument();
   });
 
+  it("searches IEEE alone and opens the selected paper's DOI-matched PDF", async () => {
+    const user = userEvent.setup();
+    const doi = "10.1109/example.123";
+    const pdf = "https://repository.example.org/paper.pdf";
+    const lookup = vi.spyOn(desktopApi, "getIeeeReadingDetails").mockResolvedValue({
+      abstract_text: "Abstract for the selected IEEE article.", pdf_url: pdf,
+    });
+    const preview = vi.spyOn(desktopApi, "fetchRemotePdfPreview")
+      .mockImplementation(() => new Promise(() => {}));
+    const search = vi.spyOn(desktopApi, "startWebsiteSearchStream").mockImplementation(
+      async (_query, emit, sessionId) => {
+        const session_id = sessionId!;
+        emit({ type: "paper_found", session_id, source_id: "ieee_xplore", paper: {
+          id: "ieee-example", title: "IEEE Example Paper", authors: [], canonical_doi: doi,
+          landing_url: "https://ieeexplore.ieee.org/document/123", source_id: "ieee_xplore",
+          source_name: "IEEE Xplore", content_type: "journal_article", is_open_access: false,
+          subject_tags: [], relevance_score: 1,
+        } });
+        emit({ type: "search_completed", session_id, total_unique: 1, duration_ms: 1 });
+        return () => {};
+      }
+    );
+
+    render(<AppProvider><DiscoverView /></AppProvider>);
+    await user.click(screen.getByRole("button", { name: "IEEE only" }));
+    await user.type(screen.getByLabelText("Search research papers"), "IEEE Example");
+    await user.click(screen.getByRole("button", { name: /^Search$/i }));
+    expect(search.mock.calls[0][0].sources).toEqual(["ieee_xplore"]);
+    await waitFor(() => expect(lookup).toHaveBeenCalledWith(doi));
+    await waitFor(() => expect(preview).toHaveBeenCalledWith(pdf, doi, "IEEE Example Paper"));
+    expect(screen.getAllByText("Abstract for the selected IEEE article.").length).toBeGreaterThan(0);
+    await user.click(screen.getByRole("button", { name: "IEEE only" }));
+  });
+
   it("renders in-panel PDF viewer directly when paper has a direct PDF URL without requiring manual download click", async () => {
     const user = userEvent.setup();
     const fetchPreviewSpy = vi.spyOn(desktopApi, "fetchRemotePdfPreview");

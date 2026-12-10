@@ -8,25 +8,6 @@ import { performCitationAudit } from "../citation-checker/consistencyEngine";
 import { analyzeReadability } from "../readability/readabilityEngine";
 
 // ---------------------------------------------------------------------------
-// REFERENCE CORPUS FOR TEXT SIMILARITY CHECKS (SAMPLE BENCHMARKS)
-// ---------------------------------------------------------------------------
-
-const BENCHMARK_VERBATIM_STRINGS: { source: string; text: string }[] = [
-  {
-    source: "Vaswani et al. (2017) [NeurIPS]",
-    text: "the attention mechanism computes a weighted sum of values based on compatibility between query vectors and key representations",
-  },
-  {
-    source: "Devlin et al. (2018) [NAACL]",
-    text: "masked language models can capture rich semantic representations from massive unannotated corpora by leveraging bidirectional transformer encoders",
-  },
-  {
-    source: "He et al. (2016) [CVPR]",
-    text: "deeper neural networks are more difficult to train we present a residual learning framework to ease the training of networks",
-  },
-];
-
-// ---------------------------------------------------------------------------
 // MULTI-DIMENSIONAL INTEGRITY AUDIT ENGINE
 // ---------------------------------------------------------------------------
 
@@ -53,29 +34,35 @@ export function generateIntegrityReport(
   };
 
   // -------------------------------------------------------------------------
-  // DIMENSION 1: TEXT SIMILARITY
+  // DIMENSION 1: TEXT SIMILARITY (INTERNAL REPETITION + LIVE SCAN READY)
   // -------------------------------------------------------------------------
   let similaritySummary: DimensionSummary;
   try {
-    const lowerDoc = trimmed.toLowerCase();
-    let overlapCount = 0;
-    const matchedSources: string[] = [];
+    const rawSentences = trimmed
+      .split(/(?<=[.!?])\s+/)
+      .map((s) => s.trim())
+      .filter((s) => s.split(/\s+/).length >= 10);
+    const seen = new Map<string, number>();
+    let duplicateCount = 0;
 
-    for (const benchmark of BENCHMARK_VERBATIM_STRINGS) {
-      if (lowerDoc.includes(benchmark.text.toLowerCase())) {
-        overlapCount++;
-        matchedSources.push(benchmark.source);
+    for (const s of rawSentences) {
+      const key = s.toLowerCase().replace(/\s+/g, " ");
+      const count = (seen.get(key) || 0) + 1;
+      seen.set(key, count);
+      if (count === 2) {
+        duplicateCount++;
         addFinding({
           dimension: "similarity",
-          title: `Verbatim Passage Overlap Detected`,
-          description: `A sequence of 15+ consecutive identical words matches published literature from ${benchmark.source}. Check whether this passage requires quotation marks or citation anchoring.`,
+          title: "Duplicate Passage Within Draft",
+          description:
+            "An identical sentence of 10+ words appears more than once in the submitted manuscript.",
           status: "concern",
-          severity: "warning",
-          confidence: "High (Exact Match)",
-          evidence: `"${benchmark.text}"`,
+          severity: "info",
+          confidence: "Exact Internal Match",
+          evidence: `"${s.slice(0, 140)}"`,
           location: "Body Text",
           suggestedAction:
-            "Enclose verbatim phrases in quotation marks with formal attribution or paraphrase into original prose.",
+            "Revise duplicate phrasing or run Live Similarity Scan against OpenAlex, Semantic Scholar, Crossref, and your library.",
         });
       }
     }
@@ -83,21 +70,21 @@ export function generateIntegrityReport(
     similaritySummary = {
       dimension: "similarity",
       label: "Text Similarity & Overlap",
-      status: overlapCount > 0 ? "attention_needed" : "pass",
+      status: duplicateCount > 0 ? "attention_needed" : "pass",
       statusLabel:
-        overlapCount > 0
-          ? `${overlapCount} Verbatim Match(es)`
-          : "Clean (No Uncited Overlap)",
-      findingsCount: overlapCount,
-      unreviewedCount: overlapCount,
+        duplicateCount > 0
+          ? `${duplicateCount} Internal Duplicate(s)`
+          : "No Internal Overlap (Run Live Scan)",
+      findingsCount: duplicateCount,
+      unreviewedCount: duplicateCount,
       metrics: {
-        "Verbatim Matches": overlapCount,
-        "Benchmark Checked": BENCHMARK_VERBATIM_STRINGS.length,
+        "Internal Duplicates": duplicateCount,
+        "Sentences Scanned": rawSentences.length,
       },
       summaryText:
-        overlapCount > 0
-          ? `${overlapCount} verbatim phrase(s) match external publications. Ensure quotes and citations are anchored.`
-          : "No unquoted verbatim overlap found against checked academic corpus.",
+        duplicateCount > 0
+          ? `${duplicateCount} duplicate passage(s) found internally within draft.`
+          : "No duplicate sentences found internally; run Live Similarity Scan to check OpenAlex, Semantic Scholar, Crossref, and your saved library.",
     };
   } catch (err: unknown) {
     similaritySummary = {
@@ -579,6 +566,14 @@ export function generateIntegrityReport(
     extraction: extractionSummary,
   };
 
+  (Object.keys(dimensions) as IntegrityDimension[]).forEach((dimKey) => {
+    const dimFindings = findings.filter((f) => f.dimension === dimKey);
+    dimensions[dimKey].findingsCount = dimFindings.length;
+    dimensions[dimKey].unreviewedCount = dimFindings.filter(
+      (f) => !f.isReviewed
+    ).length;
+  });
+
   return {
     id: `integ_${Date.now()}`,
     title,
@@ -591,21 +586,3 @@ export function generateIntegrityReport(
       "This Research Integrity Report provides traceable diagnostic findings across independent statistical, structural, and bibliographic dimensions. These findings represent automated advisory checks and do NOT constitute proof of misconduct, fabrication, or dishonesty. Authors and peer reviewers must inspect primary evidence before making determinations.",
   };
 }
-
-export const RESEARCH_INTEGRITY_DEMO_MANUSCRIPT = `Abstract
-Neural document retrieval models have demonstrated dramatic empirical progress across scholarly benchmarks [1]. This study evaluates attention mechanisms and dense passage representations.
-
-Introduction
-In recent years, the rapid advancement of artificial intelligence and deep neural networks has revolutionized various domains including computer vision, natural language processing, and automated decision-making. Recent breakthroughs have demonstrated that masked language models can capture rich semantic representations from massive unannotated corpora by leveraging bidirectional transformer encoders.
-
-Methodology
-The experimental configuration evaluated the multi-stage retrieval architecture on standard academic benchmarks. The attention mechanism computes a weighted sum of values based on compatibility between query vectors and key representations. All models were trained using AdamW optimization on 4 NVIDIA A100 GPUs with deterministic seeds.
-
-Results & Discussion
-The experimental results showed a 14.2% increase in precision over baseline models. Comparative evaluations confirmed that lexical normalizers significantly improved disambiguation thresholds. Furthermore, we cite [2] and [99] in this section.
-
-REFERENCES
-[1] A. Vaswani, N. Shazeer, N. Parmar, et al., "Attention Is All You Need," in Advances in Neural Information Processing Systems (NeurIPS), 2018. doi: 10.48550/arXiv.1706.03762.
-[2] J. Devlin, M. Chang, K. Lee, and K. Toutanova, "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding," NAACL, 2018. doi: 10.48550/arxiv.1810.04805.
-[3] Y. LeCun, Y. Bengio, and G. Hinton, "Deep Learning," Nature, 2015. doi: 10.1038/nature14539.
-[4] S. Sanjay, "Algorithmic Precision in Repositories," in IEEE Access, 2023. doi: 1109/MALFORMED.DOI.`;

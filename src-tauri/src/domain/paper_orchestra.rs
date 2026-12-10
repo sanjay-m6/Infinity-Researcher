@@ -1055,6 +1055,14 @@ pub struct StartPaperRunRequest {
     pub plotting_model_name: String,
     #[serde(default = "default_image_model")]
     pub image_model_name: String,
+    #[serde(default)]
+    pub writer_provider_id: Option<String>,
+    #[serde(default)]
+    pub reflection_provider_id: Option<String>,
+    #[serde(default)]
+    pub plotting_provider_id: Option<String>,
+    #[serde(default)]
+    pub image_provider_id: Option<String>,
     #[serde(default = "current_cutoff_month")]
     pub research_cutoff: String,
     #[serde(default = "default_true")]

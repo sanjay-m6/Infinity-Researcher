@@ -6,18 +6,22 @@ import {
   Download,
   History,
   Play,
-  RotateCcw,
   FileText,
   Info,
   ChevronDown,
   ChevronUp,
   Save,
+  Globe,
 } from "lucide-react";
-import { UnifiedIntegrityReport, IntegrityDimension } from "./types";
 import {
-  generateIntegrityReport,
-  RESEARCH_INTEGRITY_DEMO_MANUSCRIPT,
-} from "./integrityEngine";
+  UnifiedIntegrityReport,
+  IntegrityDimension,
+  IntegrityFinding,
+} from "./types";
+import { generateIntegrityReport } from "./integrityEngine";
+import { performCitationAudit } from "../citation-checker/consistencyEngine";
+import { AiConfigurationRequiredAlert } from "../ai-tools/components/AiConfigurationRequiredAlert";
+import { useAiToolReadiness } from "../ai-tools/useAiToolReadiness";
 import {
   saveReportToStorage,
   updateFindingReviewStatus,
@@ -28,9 +32,14 @@ import {
   saveIntegrityReportDb,
   updateIntegrityFindingReviewDb,
   listSavedIntegrityReportsDb,
-  extractDocumentText,
+  verifyCitationsLive,
+  scanManuscriptSimilarity,
+  analyzeAiTextSignals,
   isTauriEnvironment,
 } from "../../lib/desktop-api";
+import { ManuscriptUploadExtractPanel } from "../ai-tools/components/ManuscriptUploadExtractPanel";
+import { resolveManuscriptScopeText } from "../ai-tools/manuscriptPackageUtils";
+import { useManuscriptUpload } from "../ai-tools/useManuscriptUpload";
 import { DimensionCards } from "./components/DimensionCards";
 import { FindingsTable } from "./components/FindingsTable";
 import { ExportReportModal } from "./components/ExportReportModal";
@@ -38,26 +47,20 @@ import { PreviousReportsDrawer } from "./components/PreviousReportsDrawer";
 import { Button } from "../../components/ui/Button";
 
 export const ResearchIntegrityView: React.FC = () => {
-  const { showToast } = useApp();
+  const { showToast, uploadedManuscript, selectedManuscriptScope } = useApp();
+  const readiness = useAiToolReadiness();
+  const {
+    openNativeDocumentDialog,
+    handleFileInputOrDrop,
+    isExtracting,
+  } = useManuscriptUpload();
 
-  const [rawText, setRawText] = useState<string>(RESEARCH_INTEGRITY_DEMO_MANUSCRIPT);
-  const [docTitle, setDocTitle] = useState<string>(
-    "Neural Document Retrieval Benchmarks"
-  );
-  const [fileName, setFileName] = useState<string>("manuscript-sample.txt");
-  const [report, setReport] = useState<UnifiedIntegrityReport | null>(() => {
-    try {
-      return generateIntegrityReport(
-        RESEARCH_INTEGRITY_DEMO_MANUSCRIPT,
-        "Neural Document Retrieval Benchmarks",
-        "manuscript-sample.txt"
-      );
-    } catch (err) {
-      console.error("INIT ERROR:", err);
-      return null;
-    }
-  });
+  const [rawText, setRawText] = useState<string>("");
+  const [docTitle, setDocTitle] = useState<string>("");
+  const [fileName, setFileName] = useState<string>("");
+  const [report, setReport] = useState<UnifiedIntegrityReport | null>(null);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
+  const [isRunningLiveChecks, setIsRunningLiveChecks] = useState<boolean>(false);
   const [selectedDimension, setSelectedDimension] = useState<IntegrityDimension | "all">(
     "all"
   );
@@ -160,53 +163,269 @@ export const ResearchIntegrityView: React.FC = () => {
     runAudit(rawText, docTitle, fileName, true);
   };
 
+  const handleRunLiveDeepChecks = async () => {
+    if (!rawText.trim()) {
+      showToast("Please provide manuscript text before running live verification.", "warning");
+      return;
+    }
+    if (!isTauriEnvironment()) {
+      showToast(
+        "Live OpenAlex, Crossref, Retraction Watch, and Model AI checks require the desktop runtime.",
+        "warning"
+      );
+      return;
+    }
+
+    setIsRunningLiveChecks(true);
+    try {
+      const baseReport =
+        report ??
+        generateIntegrityReport(
+          rawText,
+          docTitle || "Academic Manuscript",
+          fileName || "document.txt"
+        );
+      const nextDimensions = { ...baseReport.dimensions };
+      const keptFindings = baseReport.findings.filter(
+        (f) => !f.id.startsWith("live_")
+      );
+      const liveFindings: IntegrityFinding[] = [];
+      let liveCounter = 0;
+      const addLiveFinding = (
+        f: Omit<IntegrityFinding, "id" | "isReviewed">
+      ) => {
+        liveCounter += 1;
+        liveFindings.push({
+          ...f,
+          id: `live_find_${liveCounter}`,
+          isReviewed: false,
+        });
+      };
+
+      // 1. Live Similarity Scan (Local SQLite + OpenAlex + Semantic Scholar)
+      try {
+        const simReport = await scanManuscriptSimilarity(rawText, true, 2);
+        simReport.matches.forEach((m) => {
+          addLiveFinding({
+            dimension: "similarity",
+            title: `${m.source_scope === "local_library" ? "Library" : m.source_scope === "openalex" ? "OpenAlex" : "Semantic Scholar"} Similarity (${Math.round(m.similarity_pct)}%)`,
+            description: `${m.match_kind === "verbatim" ? "Verbatim overlap" : "Paraphrase semantic similarity"} detected against "${m.title}"${m.doi ? ` (DOI: ${m.doi})` : ""}.`,
+            status: m.similarity_pct >= 25 ? "concern" : "verified",
+            severity: m.similarity_pct >= 25 ? "warning" : "info",
+            confidence: `${Math.round(m.similarity_pct)}% similarity`,
+            evidence: m.matched_excerpt || m.manuscript_excerpt,
+            location: m.url || (m.doi ? `https://doi.org/${m.doi}` : m.title),
+            suggestedAction:
+              m.similarity_pct >= 25
+                ? "Verify proper quotation or paraphrase attribution for this matched source."
+                : "Low overlap — confirm expected methodological citations are present.",
+          });
+        });
+        nextDimensions.similarity = {
+          ...nextDimensions.similarity,
+          status:
+            simReport.overall_max_similarity_pct >= 25 ? "attention_needed" : "pass",
+          statusLabel: `Live Scan: ${Math.round(simReport.overall_max_similarity_pct)}% Max`,
+          findingsCount: simReport.matches.length,
+          unreviewedCount: simReport.matches.length,
+          metrics: {
+            ...nextDimensions.similarity.metrics,
+            "Max External/Local Similarity": `${Math.round(simReport.overall_max_similarity_pct)}%`,
+            "Records Checked":
+              simReport.local_documents_checked + simReport.external_records_checked,
+          },
+          summaryText: `Scanned ${simReport.local_documents_checked} local & ${simReport.external_records_checked} external records (${simReport.corpus_sources_checked.join(", ")}).`,
+        };
+      } catch (err) {
+        console.warn("Live similarity check failed:", err);
+      }
+
+      // 2. Live Citation & Retraction Audit (Crossref + Retraction Watch + OpenAlex)
+      try {
+        const parsedCitations = performCitationAudit(rawText);
+        if (parsedCitations.references.length > 0) {
+          const liveRefs = await verifyCitationsLive(
+            parsedCitations.references.slice(0, 15).map((r) => ({
+              ref_id: r.id,
+              key: r.key,
+              doi: r.doi,
+              title: r.title,
+              authors: r.authors,
+              year: r.year,
+            }))
+          );
+          let retractedCount = 0;
+          let issueCount = 0;
+          let verifiedCount = 0;
+          liveRefs.forEach((lr) => {
+            if (lr.is_retracted || lr.status === "retracted") {
+              retractedCount += 1;
+              issueCount += 1;
+              addLiveFinding({
+                dimension: "references",
+                title: `Retracted Reference Cited [${lr.key}]`,
+                description:
+                  lr.retraction_notice ||
+                  `Crossref/Retraction Watch flagged "${lr.resolved_title || lr.canonical_doi || lr.key}" as retracted.`,
+                status: "concern",
+                severity: "critical",
+                confidence: lr.source_name,
+                evidence: lr.canonical_doi || lr.resolved_title || lr.key,
+                location: `Bibliography [${lr.key}]`,
+                suggestedAction:
+                  "Remove or replace this retracted reference before manuscript submission.",
+              });
+            } else if (
+              lr.status === "mismatched_metadata" ||
+              lr.status === "not_found_hallucination_risk"
+            ) {
+              issueCount += 1;
+              addLiveFinding({
+                dimension: "references",
+                title:
+                  lr.status === "mismatched_metadata"
+                    ? `Reference Metadata Mismatch [${lr.key}]`
+                    : `Unresolved Reference / Hallucination Risk [${lr.key}]`,
+                description:
+                  lr.discrepancies.join("; ") ||
+                  "Citation metadata did not verify against Crossref/OpenAlex.",
+                status: "concern",
+                severity: "warning",
+                confidence: lr.source_name,
+                evidence: lr.canonical_doi || lr.resolved_title || lr.key,
+                location: `Bibliography [${lr.key}]`,
+                suggestedAction:
+                  "Cross-check DOI, authors, title, and publication year against publisher records.",
+              });
+            } else if (lr.status === "verified") {
+              verifiedCount += 1;
+            }
+          });
+          nextDimensions.references = {
+            ...nextDimensions.references,
+            status:
+              retractedCount > 0
+                ? "concerns_found"
+                : issueCount > 0
+                  ? "attention_needed"
+                  : "pass",
+            statusLabel:
+              retractedCount > 0
+                ? `${retractedCount} Retracted Reference(s)`
+                : `${verifiedCount}/${liveRefs.length} Verified Live`,
+            findingsCount: issueCount,
+            unreviewedCount: issueCount,
+            metrics: {
+              ...nextDimensions.references.metrics,
+              "Live Verified": verifiedCount,
+              Retracted: retractedCount,
+              Discrepancies: issueCount - retractedCount,
+            },
+            summaryText: `Checked ${liveRefs.length} reference(s) via Crossref, Retraction Watch & OpenAlex: ${verifiedCount} verified, ${retractedCount} retracted.`,
+          };
+        }
+      } catch (err) {
+        console.warn("Live citation verification failed:", err);
+      }
+
+      // 3. Model-Backed AI Writing Signal Analysis
+      if (readiness.hasAnyAiEngine) {
+        try {
+          const aiSignals = await analyzeAiTextSignals(rawText);
+          const pct = Math.round(aiSignals.overall_signal_score * 100);
+          (aiSignals.flagged_sentences || []).forEach((fs) => {
+            addLiveFinding({
+              dimension: "ai_signals",
+              title: "Elevated Model-Flagged Machine Writing Signal",
+              description: fs.reason,
+              status: "concern",
+              severity: "info",
+              confidence: `${pct}% (${aiSignals.model_id || "Model"})`,
+              evidence: fs.excerpt,
+              location: "Body Text",
+              suggestedAction:
+                "Review sentence phrasing and confirm transparent AI-usage disclosure if assisted.",
+            });
+          });
+          nextDimensions.ai_signals = {
+            ...nextDimensions.ai_signals,
+            status: pct >= 65 ? "attention_needed" : "pass",
+            statusLabel: `${pct}% Model Signal (${aiSignals.classification.replace(/_/g, " ")})`,
+            findingsCount: (aiSignals.flagged_sentences || []).length,
+            unreviewedCount: (aiSignals.flagged_sentences || []).length,
+            metrics: {
+              ...nextDimensions.ai_signals.metrics,
+              "Model Signal Score": `${pct}%`,
+              Burstiness: aiSignals.burstiness,
+            },
+            summaryText:
+              aiSignals.diagnostic_summary || aiSignals.uncertainty_caveat,
+          };
+        } catch (err) {
+          console.warn("Model-backed AI signal analysis failed:", err);
+        }
+      } else {
+        nextDimensions.ai_signals = {
+          ...nextDimensions.ai_signals,
+          status: "attention_needed",
+          statusLabel: "AI Engine Required",
+          summaryText:
+            "Configure an API key or install a Local LLM to run model-backed AI writing signal checks.",
+        };
+      }
+
+      const mergedReport: UnifiedIntegrityReport = {
+        ...baseReport,
+        dimensions: nextDimensions,
+        findings: [...liveFindings, ...keptFindings],
+      };
+      setReport(mergedReport);
+      saveReportToStorage(mergedReport);
+      showToast("Live API & Model verification completed.", "success");
+    } finally {
+      setIsRunningLiveChecks(false);
+    }
+  };
+
+  // Handle File Import (PDF, DOC, DOCX, TXT, MD, TEX, BIB, RTF)
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    setFileName(file.name);
-    const derivedTitle = file.name.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " ");
-    setDocTitle(derivedTitle);
-    const isBinary = /\.(pdf|docx)$/i.test(file.name);
-
-    if (isBinary) {
-      try {
-        setIsProcessing(true);
-        const filePath = (file as unknown as { path?: string }).path || file.name;
-        const res = await extractDocumentText(filePath);
-        if (res && res.text && res.text.trim()) {
-          setRawText(res.text);
-          runAudit(res.text, derivedTitle, file.name, true);
-          setIsEditorExpanded(false);
-          showToast(`Extracted and analyzed "${file.name}"`, "info");
-        } else {
-          showToast(`No readable text extracted from "${file.name}".`, "warning");
-        }
-      } catch (err) {
-        console.warn("Backend document extraction failed:", err);
-        showToast(`Failed to extract text from binary document "${file.name}".`, "error");
-      } finally {
-        setIsProcessing(false);
-        e.target.value = "";
-      }
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const content = event.target?.result as string;
-      if (content) {
-        setRawText(content);
-        runAudit(content, derivedTitle, file.name, true);
+    await handleFileInputOrDrop(file, {
+      defaultScope: "full",
+      onExtracted: (pkg, resolvedText) => {
+        setFileName(pkg.file_name);
+        const derivedTitle =
+          pkg.title || pkg.file_name.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " ");
+        setDocTitle(derivedTitle);
+        setRawText(resolvedText);
+        runAudit(resolvedText, derivedTitle, pkg.file_name, true);
         setIsEditorExpanded(false);
-      }
-    };
-    reader.onerror = () => {
-      showToast("Failed to read file.", "error");
-    };
-    reader.readAsText(file);
+      },
+    });
     e.target.value = "";
   };
+
+  useEffect(() => {
+    if (!rawText && uploadedManuscript) {
+      const resolved = resolveManuscriptScopeText(
+        uploadedManuscript,
+        selectedManuscriptScope || "full"
+      );
+      if (resolved.trim()) {
+        setFileName(uploadedManuscript.file_name);
+        const derived =
+          uploadedManuscript.title ||
+          uploadedManuscript.file_name.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " ");
+        setDocTitle(derived);
+        setRawText(resolved);
+        runAudit(resolved, derived, uploadedManuscript.file_name, true);
+        setIsEditorExpanded(false);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleToggleReviewed = async (
     findingId: string,
@@ -274,18 +493,6 @@ export const ResearchIntegrityView: React.FC = () => {
     showToast("Audit report saved to local storage.", "success");
   };
 
-  const handleLoadDemo = () => {
-    setRawText(RESEARCH_INTEGRITY_DEMO_MANUSCRIPT);
-    setDocTitle("Neural Document Retrieval Benchmarks");
-    setFileName("manuscript-sample.txt");
-    runAudit(
-      RESEARCH_INTEGRITY_DEMO_MANUSCRIPT,
-      "Neural Document Retrieval Benchmarks",
-      "manuscript-sample.txt",
-      true
-    );
-  };
-
   return (
     <div className="flex-1 overflow-y-auto bg-slate-50 dark:bg-slate-950 p-4 md:p-6 lg:p-8 space-y-6">
       {/* Top Header & Actions */}
@@ -313,29 +520,37 @@ export const ResearchIntegrityView: React.FC = () => {
           <input
             ref={fileInputRef}
             type="file"
-            accept=".txt,.md,.tex,.docx,.rtf"
+            accept=".txt,.md,.tex,.bib,.pdf,.doc,.docx,.rtf"
             onChange={handleFileUpload}
             className="hidden"
           />
           <Button
             variant="outline"
             size="sm"
-            onClick={() => fileInputRef.current?.click()}
-            title="Import text or manuscript"
+            disabled={isExtracting}
+            onClick={() => {
+              if (isTauriEnvironment()) {
+                void openNativeDocumentDialog({
+                  defaultScope: "full",
+                  onExtracted: (pkg, resolvedText) => {
+                    setFileName(pkg.file_name);
+                    const derivedTitle =
+                      pkg.title ||
+                      pkg.file_name.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " ");
+                    setDocTitle(derivedTitle);
+                    setRawText(resolvedText);
+                    runAudit(resolvedText, derivedTitle, pkg.file_name, true);
+                    setIsEditorExpanded(false);
+                  },
+                });
+              } else {
+                fileInputRef.current?.click();
+              }
+            }}
+            title="Import PDF, DOC, DOCX, TeX, Markdown, or text manuscript"
           >
             <Upload className="w-3.5 h-3.5" />
-            Upload File
-          </Button>
-
-          {/* Load Sample */}
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={handleLoadDemo}
-            title="Load sample benchmark manuscript"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            Demo Sample
+            {isExtracting ? "Extracting..." : "Upload File"}
           </Button>
 
           {/* Saved Audits Drawer */}
@@ -375,6 +590,19 @@ export const ResearchIntegrityView: React.FC = () => {
             </Button>
           )}
 
+          {/* Run Live API & Model Deep Verification */}
+          <Button
+            variant="outline"
+            size="sm"
+            isLoading={isRunningLiveChecks}
+            disabled={!rawText.trim() || isProcessing}
+            onClick={handleRunLiveDeepChecks}
+            title="Verify citations via Crossref/Retraction Watch, scan OpenAlex/Semantic Scholar similarity, and run model AI checks"
+          >
+            <Globe className="w-3.5 h-3.5" />
+            Live API &amp; AI Scan
+          </Button>
+
           {/* Run Audit */}
           <Button
             variant="primary"
@@ -402,6 +630,29 @@ export const ResearchIntegrityView: React.FC = () => {
           </p>
         </div>
       </div>
+
+      {/* Mandatory Configuration Alert when no API Key or Local LLM is ready */}
+      <AiConfigurationRequiredAlert
+        readiness={readiness}
+        contextLabel="model-backed AI detection & live policy checks"
+        compact
+      />
+
+      {/* Pre-Flight PDF / DOC / DOCX Upload & Extracted Section Selector */}
+      <ManuscriptUploadExtractPanel
+        variant="compact"
+        defaultScope="full"
+        readiness={readiness}
+        onApplyText={(text, pkg) => {
+          setFileName(pkg.file_name);
+          const derived =
+            pkg.title || pkg.file_name.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " ");
+          setDocTitle(derived);
+          setRawText(text);
+          runAudit(text, derived, pkg.file_name, true);
+          setIsEditorExpanded(false);
+        }}
+      />
 
       {/* Manuscript Input & Metadata Bar */}
       <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
@@ -563,7 +814,7 @@ export const ResearchIntegrityView: React.FC = () => {
         onClose={() => setIsHistoryDrawerOpen(false)}
         onSelectReport={(r) => {
           setReport(r);
-          setRawText(r.findings.length > 0 ? RESEARCH_INTEGRITY_DEMO_MANUSCRIPT : "");
+          setRawText("");
           setDocTitle(r.title);
           setFileName(r.fileName);
         }}

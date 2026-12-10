@@ -20,7 +20,8 @@ describe("AppShell Integration Tests", () => {
     expect(within(nav).getByRole("button", { name: /Library/i })).toBeInTheDocument();
     expect(within(nav).getByRole("button", { name: /Assistant/i })).toBeInTheDocument();
     expect(within(nav).getByRole("button", { name: /Comparison/i })).toBeInTheDocument();
-    expect(within(nav).getByRole("button", { name: /IEEE/i })).toBeInTheDocument();
+    expect(within(nav).queryByRole("button", { name: /IEEE Open Access/i })).not.toBeInTheDocument();
+    expect(within(nav).getByRole("button", { name: /Publish Guide/i })).toBeInTheDocument();
   });
 
   it("navigates across main sections via sidebar", async () => {
@@ -176,5 +177,64 @@ describe("AppShell Integration Tests", () => {
         screen.queryByRole("dialog", { name: "Command Palette" })
       ).not.toBeInTheDocument();
     });
+  });
+
+  it("keeps My Library sidebar badge synchronized with saved papers count when unsaved stubs exist", async () => {
+    const user = userEvent.setup();
+    const savedPaper = {
+      ...INITIAL_DEMO_PAPERS[0],
+      id: "saved-paper-1",
+      title: "Saved Benchmark Paper",
+      isSaved: true,
+    };
+    const unsavedStub1 = {
+      ...INITIAL_DEMO_PAPERS[1],
+      id: "websearch_stub_1",
+      title: "Unsaved AI RAG Stub One",
+      isSaved: false,
+    };
+    const unsavedStub2 = {
+      ...INITIAL_DEMO_PAPERS[2],
+      id: "websearch_stub_2",
+      title: "Unsaved AI RAG Stub Two",
+      isSaved: false,
+    };
+
+    const { unmount } = render(
+      <App initialPapers={[savedPaper, unsavedStub1, unsavedStub2]} />
+    );
+
+    const nav = screen.getByRole("navigation", { name: "Main Navigation" });
+    const libraryNavBtn = within(nav).getByRole("button", { name: /My Library/i });
+    expect(within(libraryNavBtn).getByText("1")).toBeInTheDocument();
+    expect(within(libraryNavBtn).queryByText("3")).not.toBeInTheDocument();
+
+    await user.click(libraryNavBtn);
+    const libraryHeading = screen.getByRole("heading", {
+      name: "Saved Paper Library",
+      level: 1,
+    });
+    const libraryRoot = libraryHeading.closest(".space-y-6") as HTMLElement;
+    expect(libraryRoot).toBeTruthy();
+    expect(within(libraryRoot).getByText("Library Papers (1)")).toBeInTheDocument();
+    expect(within(libraryRoot).getByText("Saved Benchmark Paper")).toBeInTheDocument();
+    expect(within(libraryRoot).queryByText("Unsaved AI RAG Stub One")).not.toBeInTheDocument();
+    unmount();
+
+    // When only unsaved FK stubs exist, Sidebar shows no badge and Library shows 0 / empty
+    render(<App initialPapers={[unsavedStub1, unsavedStub2]} />);
+    const emptyNav = screen.getByRole("navigation", { name: "Main Navigation" });
+    const emptyLibraryBtn = within(emptyNav).getByRole("button", { name: /My Library/i });
+    expect(within(emptyLibraryBtn).queryByText("2")).not.toBeInTheDocument();
+
+    await user.click(emptyLibraryBtn);
+    const emptyHeading = screen.getByRole("heading", {
+      name: "Saved Paper Library",
+      level: 1,
+    });
+    const emptyRoot = emptyHeading.closest(".space-y-6") as HTMLElement;
+    expect(emptyRoot).toBeTruthy();
+    expect(within(emptyRoot).getByText("Library Papers (0)")).toBeInTheDocument();
+    expect(within(emptyRoot).getByText("Your library is empty")).toBeInTheDocument();
   });
 });

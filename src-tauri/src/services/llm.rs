@@ -2,6 +2,7 @@
 //! and OpenAI (`gpt-*`, `o1*`, `o3*`, `o4*`), with WebSearchAdapter fallback, PDF handling,
 //! Gemini/OpenAI image generation, exponential backoff retries, and instant HTTP 400 abort.
 
+use std::collections::HashMap;
 use std::path::Path;
 use std::time::Duration;
 
@@ -170,7 +171,18 @@ impl LlmProviderKind {
     }
 }
 
-/// Production HTTP client supporting Vertex AI, Gemini Developer API, OpenAI, and WebSearch fallback.
+/// Explicit provider endpoint and credential override for a configured model.
+#[derive(Debug, Clone)]
+pub struct ProviderModelRoute {
+    pub provider_id: String,
+    pub endpoint_url: String,
+    pub api_key: Option<String>,
+    pub is_local: bool,
+    pub is_gemini: bool,
+}
+
+/// Production HTTP client supporting Vertex AI, Gemini Developer API, OpenAI,
+/// configured OpenAI-compatible AI Hub providers, and WebSearch fallback.
 #[derive(Debug, Clone)]
 pub struct DefaultLlmClient {
     http: Client,
@@ -185,6 +197,7 @@ pub struct DefaultLlmClient {
     pdftoppm_override: Option<String>,
     web_search: WebSearchAdapter,
     retry_base_delay: Duration,
+    model_routes: HashMap<String, ProviderModelRoute>,
 }
 
 impl DefaultLlmClient {
@@ -211,6 +224,47 @@ impl DefaultLlmClient {
             pdftoppm_override: settings.pdftoppm_executable.clone(),
             web_search: WebSearchAdapter::from_settings(settings),
             retry_base_delay: Duration::from_secs(5),
+            model_routes: HashMap::new(),
+        }
+    }
+
+    /// Attaches fallback Gemini/OpenAI credentials resolved from AI Hub when absent in `OrchestratorSettings`.
+    #[must_use]
+    pub fn with_fallback_keys(
+        mut self,
+        gemini_api_key: Option<String>,
+        openai_api_key: Option<String>,
+    ) -> Self {
+        if self
+            .gemini_api_key
+            .as_deref()
+            .is_none_or(|k| k.trim().is_empty())
+        {
+            self.gemini_api_key = gemini_api_key.filter(|k| !k.trim().is_empty());
+        }
+        if self
+            .openai_api_key
+            .as_deref()
+            .is_none_or(|k| k.trim().is_empty())
+        {
+            self.openai_api_key = openai_api_key.filter(|k| !k.trim().is_empty());
+        }
+        self
+    }
+
+    /// Registers explicit per-model endpoint/credential routes resolved from AI Hub providers.
+    #[must_use]
+    pub fn with_provider_routes(mut self, routes: HashMap<String, ProviderModelRoute>) -> Self {
+        self.model_routes = routes;
+        self
+    }
+
+    fn resolve_custom_openai_route(&self, model: &str) -> Option<&ProviderModelRoute> {
+        let route = self.model_routes.get(model.trim())?;
+        if route.is_gemini {
+            None
+        } else {
+            Some(route)
         }
     }
 
@@ -430,14 +484,56 @@ impl DefaultLlmClient {
         temperature: f32,
         cancel: &CancellationToken,
     ) -> Result<String, LlmError> {
-        let api_key = self
-            .openai_api_key
-            .as_deref()
-            .filter(|k| !k.trim().is_empty())
-            .ok_or_else(|| LlmError::MissingCredentials {
-                provider: "OpenAI",
-                details: "Set OPENAI_API_KEY in settings or environment.".to_string(),
-            })?;
+        if let Some(route) = self.resolve_custom_openai_route(model) {
+            return self
+                .call_openai_chat_at(
+                    &route.endpoint_url,
+                    route.api_key.as_deref(),
+                    route.is_local,
+                    &route.provider_id,
+                    model,
+                    system,
+                    user_content,
+                    temperature,
+                    cancel,
+                )
+                .await;
+        }
+        self.call_openai_chat_at(
+            &self.openai_base_url,
+            self.openai_api_key.as_deref(),
+            false,
+            "OpenAI",
+            model,
+            system,
+            user_content,
+            temperature,
+            cancel,
+        )
+        .await
+    }
+
+    async fn call_openai_chat_at(
+        &self,
+        endpoint_url: &str,
+        api_key_opt: Option<&str>,
+        allow_empty_key: bool,
+        provider_label: &str,
+        model: &str,
+        system: Option<&str>,
+        user_content: Value,
+        temperature: f32,
+        cancel: &CancellationToken,
+    ) -> Result<String, LlmError> {
+        let clean_key = api_key_opt.map(str::trim).filter(|k| !k.is_empty());
+        if !allow_empty_key && clean_key.is_none() {
+            return Err(LlmError::MissingCredentials {
+                provider: "OpenAI-Compatible",
+                details: format!(
+                    "Set API key for provider `{provider_label}` in AI Hub or Paper Synthesis API Keys."
+                ),
+            });
+        }
 
         let is_reasoning = LlmProviderKind::is_openai_reasoning(model);
         let mut messages = Vec::new();
@@ -455,20 +551,30 @@ impl DefaultLlmClient {
         }
 
         let payload = Value::Object(body);
-        let url = format!("{}/chat/completions", self.openai_base_url);
+        let url = normalize_openai_chat_url(endpoint_url);
 
         let resp_json = self
             .send_with_retries(cancel, || {
-                self.http
-                    .post(&url)
-                    .bearer_auth(api_key)
-                    .json(&payload)
-                    .timeout(Duration::from_secs(180))
-                    .send()
+                let mut req = self.http.post(&url);
+                if let Some(key) = clean_key {
+                    req = req.bearer_auth(key);
+                }
+                req.json(&payload).timeout(Duration::from_secs(180)).send()
             })
             .await?;
 
         extract_openai_text(&resp_json)
+    }
+}
+
+fn normalize_openai_chat_url(endpoint_url: &str) -> String {
+    let trimmed = endpoint_url.trim().trim_end_matches('/');
+    if trimmed.ends_with("/chat/completions") {
+        trimmed.to_string()
+    } else if trimmed == "http://127.0.0.1:11434" || trimmed == "http://localhost:11434" {
+        format!("{trimmed}/v1/chat/completions")
+    } else {
+        format!("{trimmed}/chat/completions")
     }
 }
 
@@ -482,26 +588,25 @@ impl LlmClient for DefaultLlmClient {
         temperature: f32,
         cancel: &CancellationToken,
     ) -> Result<String, LlmError> {
-        match LlmProviderKind::from_model(model) {
-            LlmProviderKind::Gemini => {
-                let val = self
-                    .call_gemini(
-                        model,
-                        system,
-                        vec![json!({ "text": prompt })],
-                        Some(temperature),
-                        false,
-                        None,
-                        cancel,
-                    )
-                    .await?;
-                extract_gemini_text(&val)
-            }
-            LlmProviderKind::OpenAi => {
-                self.call_openai_chat(model, system, json!(prompt), temperature, cancel)
-                    .await
-            }
+        if self.resolve_custom_openai_route(model).is_some()
+            || LlmProviderKind::from_model(model) == LlmProviderKind::OpenAi
+        {
+            return self
+                .call_openai_chat(model, system, json!(prompt), temperature, cancel)
+                .await;
         }
+        let val = self
+            .call_gemini(
+                model,
+                system,
+                vec![json!({ "text": prompt })],
+                Some(temperature),
+                false,
+                None,
+                cancel,
+            )
+            .await?;
+        extract_gemini_text(&val)
     }
 
     async fn generate_with_search(
@@ -514,33 +619,32 @@ impl LlmClient for DefaultLlmClient {
         temperature: f32,
         cancel: &CancellationToken,
     ) -> Result<String, LlmError> {
-        match LlmProviderKind::from_model(model) {
-            LlmProviderKind::Gemini => {
-                let val = self
-                    .call_gemini(
-                        model,
-                        system,
-                        vec![json!({ "text": prompt })],
-                        Some(temperature),
-                        true,
-                        None,
-                        cancel,
-                    )
-                    .await?;
-                extract_gemini_text(&val)
-            }
-            LlmProviderKind::OpenAi => {
-                let hits = self
-                    .web_search
-                    .search_for_literature(search_query_hint, cutoff_date, 12, cancel)
-                    .await
-                    .unwrap_or_default();
-                let formatted = WebSearchAdapter::format_hits_for_prompt(&hits);
-                let augmented_prompt = format!("{prompt}\n\n{formatted}");
-                self.call_openai_chat(model, system, json!(augmented_prompt), temperature, cancel)
-                    .await
-            }
+        if self.resolve_custom_openai_route(model).is_some()
+            || LlmProviderKind::from_model(model) == LlmProviderKind::OpenAi
+        {
+            let hits = self
+                .web_search
+                .search_for_literature(search_query_hint, cutoff_date, 12, cancel)
+                .await
+                .unwrap_or_default();
+            let formatted = WebSearchAdapter::format_hits_for_prompt(&hits);
+            let augmented_prompt = format!("{prompt}\n\n{formatted}");
+            return self
+                .call_openai_chat(model, system, json!(augmented_prompt), temperature, cancel)
+                .await;
         }
+        let val = self
+            .call_gemini(
+                model,
+                system,
+                vec![json!({ "text": prompt })],
+                Some(temperature),
+                true,
+                None,
+                cancel,
+            )
+            .await?;
+        extract_gemini_text(&val)
     }
 
     async fn generate_with_images(
@@ -552,36 +656,35 @@ impl LlmClient for DefaultLlmClient {
         temperature: f32,
         cancel: &CancellationToken,
     ) -> Result<String, LlmError> {
-        match LlmProviderKind::from_model(model) {
-            LlmProviderKind::Gemini => {
-                let mut parts = Vec::with_capacity(images.len() + 1);
-                for img in images {
-                    parts.push(json!({
-                        "inlineData": {
-                            "mimeType": img.mime_type,
-                            "data": img.base64_data,
-                        }
-                    }));
-                }
-                parts.push(json!({ "text": prompt }));
-                let val = self
-                    .call_gemini(model, system, parts, Some(temperature), false, None, cancel)
-                    .await?;
-                extract_gemini_text(&val)
+        if self.resolve_custom_openai_route(model).is_some()
+            || LlmProviderKind::from_model(model) == LlmProviderKind::OpenAi
+        {
+            let mut content = vec![json!({ "type": "text", "text": prompt })];
+            for img in images {
+                let url = format!("data:{};base64,{}", img.mime_type, img.base64_data);
+                content.push(json!({
+                    "type": "image_url",
+                    "image_url": { "url": url }
+                }));
             }
-            LlmProviderKind::OpenAi => {
-                let mut content = vec![json!({ "type": "text", "text": prompt })];
-                for img in images {
-                    let url = format!("data:{};base64,{}", img.mime_type, img.base64_data);
-                    content.push(json!({
-                        "type": "image_url",
-                        "image_url": { "url": url }
-                    }));
-                }
-                self.call_openai_chat(model, system, Value::Array(content), temperature, cancel)
-                    .await
-            }
+            return self
+                .call_openai_chat(model, system, Value::Array(content), temperature, cancel)
+                .await;
         }
+        let mut parts = Vec::with_capacity(images.len() + 1);
+        for img in images {
+            parts.push(json!({
+                "inlineData": {
+                    "mimeType": img.mime_type,
+                    "data": img.base64_data,
+                }
+            }));
+        }
+        parts.push(json!({ "text": prompt }));
+        let val = self
+            .call_gemini(model, system, parts, Some(temperature), false, None, cancel)
+            .await?;
+        extract_gemini_text(&val)
     }
 
     async fn generate_with_pdf(
@@ -594,54 +697,53 @@ impl LlmClient for DefaultLlmClient {
         multimodal_vision: bool,
         cancel: &CancellationToken,
     ) -> Result<String, LlmError> {
-        match LlmProviderKind::from_model(model) {
-            LlmProviderKind::Gemini => {
-                let bytes = tokio::fs::read(pdf_path)
-                    .await
-                    .map_err(|e| LlmError::AssetIo(format!("{pdf_path:?}: {e}")))?;
-                let parts = vec![
-                    json!({
-                        "inlineData": {
-                            "mimeType": "application/pdf",
-                            "data": STANDARD.encode(bytes),
-                        }
-                    }),
-                    json!({ "text": prompt }),
-                ];
-                let val = self
-                    .call_gemini(model, system, parts, Some(temperature), false, None, cancel)
-                    .await?;
-                extract_gemini_text(&val)
-            }
-            LlmProviderKind::OpenAi => {
-                let extracted_text = pdf_render::load_paper(pdf_path)
-                    .map_err(|e| LlmError::AssetIo(format!("PDF extract error: {e}")))?;
-                let full_text = format!("{prompt}\n\n=== Extracted PDF Text ===\n{extracted_text}");
-                let mut content = vec![json!({ "type": "text", "text": full_text })];
+        if self.resolve_custom_openai_route(model).is_some()
+            || LlmProviderKind::from_model(model) == LlmProviderKind::OpenAi
+        {
+            let extracted_text = pdf_render::load_paper(pdf_path)
+                .map_err(|e| LlmError::AssetIo(format!("PDF extract error: {e}")))?;
+            let full_text = format!("{prompt}\n\n=== Extracted PDF Text ===\n{extracted_text}");
+            let mut content = vec![json!({ "type": "text", "text": full_text })];
 
-                if multimodal_vision {
-                    if let Ok(page_jpegs) = pdf_render::pdf_to_page_jpegs(
-                        pdf_path,
-                        15,
-                        1.5,
-                        self.pdftoppm_override.as_deref(),
-                        cancel,
-                    )
-                    .await
-                    {
-                        for b64 in page_jpegs {
-                            content.push(json!({
-                                "type": "image_url",
-                                "image_url": { "url": format!("data:image/jpeg;base64,{b64}") }
-                            }));
-                        }
+            if multimodal_vision {
+                if let Ok(page_jpegs) = pdf_render::pdf_to_page_jpegs(
+                    pdf_path,
+                    15,
+                    1.5,
+                    self.pdftoppm_override.as_deref(),
+                    cancel,
+                )
+                .await
+                {
+                    for b64 in page_jpegs {
+                        content.push(json!({
+                            "type": "image_url",
+                            "image_url": { "url": format!("data:image/jpeg;base64,{b64}") }
+                        }));
                     }
                 }
-
-                self.call_openai_chat(model, system, Value::Array(content), temperature, cancel)
-                    .await
             }
+
+            return self
+                .call_openai_chat(model, system, Value::Array(content), temperature, cancel)
+                .await;
         }
+        let bytes = tokio::fs::read(pdf_path)
+            .await
+            .map_err(|e| LlmError::AssetIo(format!("{pdf_path:?}: {e}")))?;
+        let parts = vec![
+            json!({
+                "inlineData": {
+                    "mimeType": "application/pdf",
+                    "data": STANDARD.encode(bytes),
+                }
+            }),
+            json!({ "text": prompt }),
+        ];
+        let val = self
+            .call_gemini(model, system, parts, Some(temperature), false, None, cancel)
+            .await?;
+        extract_gemini_text(&val)
     }
 
     async fn generate_with_two_pdfs(
@@ -654,73 +756,71 @@ impl LlmClient for DefaultLlmClient {
         temperature: f32,
         cancel: &CancellationToken,
     ) -> Result<String, LlmError> {
-        match LlmProviderKind::from_model(model) {
-            LlmProviderKind::Gemini => {
-                let bytes_a = tokio::fs::read(pdf_a_path)
-                    .await
-                    .map_err(|e| LlmError::AssetIo(format!("{pdf_a_path:?}: {e}")))?;
-                let bytes_b = tokio::fs::read(pdf_b_path)
-                    .await
-                    .map_err(|e| LlmError::AssetIo(format!("{pdf_b_path:?}: {e}")))?;
-                let parts = vec![
-                    json!({ "text": "=== Paper1 PDF ===" }),
-                    json!({
-                        "inlineData": {
-                            "mimeType": "application/pdf",
-                            "data": STANDARD.encode(bytes_a),
-                        }
-                    }),
-                    json!({ "text": "=== Paper2 PDF ===" }),
-                    json!({
-                        "inlineData": {
-                            "mimeType": "application/pdf",
-                            "data": STANDARD.encode(bytes_b),
-                        }
-                    }),
-                    json!({ "text": prompt }),
-                ];
-                let val = self
-                    .call_gemini(model, system, parts, Some(temperature), false, None, cancel)
-                    .await?;
-                extract_gemini_text(&val)
-            }
-            LlmProviderKind::OpenAi => {
-                let text_a = pdf_render::load_paper(pdf_a_path)
-                    .map_err(|e| LlmError::AssetIo(format!("PDF A extract error: {e}")))?;
-                let text_b = pdf_render::load_paper(pdf_b_path)
-                    .map_err(|e| LlmError::AssetIo(format!("PDF B extract error: {e}")))?;
+        if self.resolve_custom_openai_route(model).is_some()
+            || LlmProviderKind::from_model(model) == LlmProviderKind::OpenAi
+        {
+            let text_a = pdf_render::load_paper(pdf_a_path)
+                .map_err(|e| LlmError::AssetIo(format!("PDF A extract error: {e}")))?;
+            let text_b = pdf_render::load_paper(pdf_b_path)
+                .map_err(|e| LlmError::AssetIo(format!("PDF B extract error: {e}")))?;
 
-                let combined_prompt = format!(
-                    "{prompt}\n\n=== Paper1 Extracted Text ===\n{text_a}\n\n=== Paper2 Extracted Text ===\n{text_b}"
-                );
-                let mut content = vec![json!({ "type": "text", "text": combined_prompt })];
+            let combined_prompt = format!(
+                "{prompt}\n\n=== Paper1 Extracted Text ===\n{text_a}\n\n=== Paper2 Extracted Text ===\n{text_b}"
+            );
+            let mut content = vec![json!({ "type": "text", "text": combined_prompt })];
 
-                // Attach up to 15 rendered page JPEGs split across both manuscripts (7 each max)
-                for (label, path) in [("Paper1 Pages:", pdf_a_path), ("Paper2 Pages:", pdf_b_path)]
+            // Attach up to 15 rendered page JPEGs split across both manuscripts (7 each max)
+            for (label, path) in [("Paper1 Pages:", pdf_a_path), ("Paper2 Pages:", pdf_b_path)] {
+                if let Ok(jpegs) = pdf_render::pdf_to_page_jpegs(
+                    path,
+                    7,
+                    1.5,
+                    self.pdftoppm_override.as_deref(),
+                    cancel,
+                )
+                .await
                 {
-                    if let Ok(jpegs) = pdf_render::pdf_to_page_jpegs(
-                        path,
-                        7,
-                        1.5,
-                        self.pdftoppm_override.as_deref(),
-                        cancel,
-                    )
-                    .await
-                    {
-                        content.push(json!({ "type": "text", "text": label }));
-                        for b64 in jpegs {
-                            content.push(json!({
-                                "type": "image_url",
-                                "image_url": { "url": format!("data:image/jpeg;base64,{b64}") }
-                            }));
-                        }
+                    content.push(json!({ "type": "text", "text": label }));
+                    for b64 in jpegs {
+                        content.push(json!({
+                            "type": "image_url",
+                            "image_url": { "url": format!("data:image/jpeg;base64,{b64}") }
+                        }));
                     }
                 }
-
-                self.call_openai_chat(model, system, Value::Array(content), temperature, cancel)
-                    .await
             }
+
+            return self
+                .call_openai_chat(model, system, Value::Array(content), temperature, cancel)
+                .await;
         }
+        let bytes_a = tokio::fs::read(pdf_a_path)
+            .await
+            .map_err(|e| LlmError::AssetIo(format!("{pdf_a_path:?}: {e}")))?;
+        let bytes_b = tokio::fs::read(pdf_b_path)
+            .await
+            .map_err(|e| LlmError::AssetIo(format!("{pdf_b_path:?}: {e}")))?;
+        let parts = vec![
+            json!({ "text": "=== Paper1 PDF ===" }),
+            json!({
+                "inlineData": {
+                    "mimeType": "application/pdf",
+                    "data": STANDARD.encode(bytes_a),
+                }
+            }),
+            json!({ "text": "=== Paper2 PDF ===" }),
+            json!({
+                "inlineData": {
+                    "mimeType": "application/pdf",
+                    "data": STANDARD.encode(bytes_b),
+                }
+            }),
+            json!({ "text": prompt }),
+        ];
+        let val = self
+            .call_gemini(model, system, parts, Some(temperature), false, None, cancel)
+            .await?;
+        extract_gemini_text(&val)
     }
 
     async fn generate_image(
@@ -885,5 +985,47 @@ mod tests {
         assert!(LlmProviderKind::is_openai_reasoning("o1-preview"));
         assert!(LlmProviderKind::is_openai_reasoning("o3-mini"));
         assert!(!LlmProviderKind::is_openai_reasoning("gpt-4o"));
+    }
+
+    #[test]
+    fn normalizes_openai_compatible_chat_endpoints_and_custom_routes() {
+        assert_eq!(
+            normalize_openai_chat_url("http://127.0.0.1:11434"),
+            "http://127.0.0.1:11434/v1/chat/completions"
+        );
+        assert_eq!(
+            normalize_openai_chat_url("https://integrate.api.nvidia.com/v1/"),
+            "https://integrate.api.nvidia.com/v1/chat/completions"
+        );
+        assert_eq!(
+            normalize_openai_chat_url("https://example.org/v1/chat/completions"),
+            "https://example.org/v1/chat/completions"
+        );
+
+        let mut routes = HashMap::new();
+        routes.insert(
+            "llama3.2:latest".to_string(),
+            ProviderModelRoute {
+                provider_id: "ollama_local".to_string(),
+                endpoint_url: "http://127.0.0.1:11434".to_string(),
+                api_key: None,
+                is_local: true,
+                is_gemini: false,
+            },
+        );
+        let client = DefaultLlmClient::from_settings(&OrchestratorSettings::default())
+            .with_fallback_keys(
+                Some("gem-fallback".to_string()),
+                Some("oai-fallback".to_string()),
+            )
+            .with_provider_routes(routes);
+
+        let route = client
+            .resolve_custom_openai_route("llama3.2:latest")
+            .unwrap();
+        assert_eq!(route.provider_id, "ollama_local");
+        assert!(route.is_local);
+        assert_eq!(client.gemini_api_key.as_deref(), Some("gem-fallback"));
+        assert_eq!(client.openai_api_key.as_deref(), Some("oai-fallback"));
     }
 }

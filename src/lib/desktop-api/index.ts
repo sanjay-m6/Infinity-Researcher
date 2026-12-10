@@ -45,9 +45,7 @@ import type {
   PdfResolutionResult,
   ReaderState,
   WebsitePolicyCheck,
-  IeeeManualImportInput,
   LocalOaPdfImportInput,
-  OpenAccessStats,
   ImportPdfResult,
   ExtractedPdfMetadata,
   WebsiteSearchQuery,
@@ -99,6 +97,11 @@ import type {
   InstalledModelInfo,
   LocalAiStatus,
 } from "./types";
+import type {
+  ManuscriptDeclarations,
+  ManuscriptMetrics,
+  ManuscriptReference,
+} from "./publishGuide";
 
 export * from "./types";
 export * from "./adapters";
@@ -655,12 +658,6 @@ export async function importSinglePage(
   });
 }
 
-export async function importIeeePaper(
-  input: IeeeManualImportInput
-): Promise<ImportPdfResult> {
-  return invokeCommand<ImportPdfResult>("import_ieee_paper", { input });
-}
-
 export async function importLocalOaPdf(
   input: LocalOaPdfImportInput
 ): Promise<ImportPdfResult> {
@@ -672,18 +669,6 @@ export async function extractPdfMetadata(
 ): Promise<ExtractedPdfMetadata> {
   return invokeCommand<ExtractedPdfMetadata>("extract_pdf_metadata", {
     filePath,
-  });
-}
-
-export async function getOpenAccessStats(): Promise<OpenAccessStats> {
-  return invokeCommand<OpenAccessStats>("get_open_access_stats");
-}
-
-export async function listOpenAccessPapers(
-  statusFilter?: string | null
-): Promise<DbPaper[]> {
-  return invokeCommand<DbPaper[]>("list_open_access_papers", {
-    statusFilter: statusFilter ?? null,
   });
 }
 
@@ -1079,14 +1064,19 @@ export async function getScrapingEngineDiagnostics(): Promise<EngineDiagnostics>
   return invokeCommand<EngineDiagnostics>("get_scraping_engine_diagnostics");
 }
 
+export function getIeeeReadingDetails(doi: string) {
+  return invokeCommand<{ abstract_text: string | null; pdf_url: string | null }>(
+    "get_ieee_reading_details", { doi }
+  );
+}
+
 export async function fetchRemotePdfPreview(
   url: string,
   doi?: string | null,
   title?: string | null
 ): Promise<ArrayBuffer> {
   if (!isTauriEnvironment()) {
-    const minimalPdf = `%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/MediaBox[0 0 612 792]/Parent 2 0 R/Resources<<>>>>endobj\nxref\n0 4\n0000000000 65535 f \n0000000010 00000 n \n0000000060 00000 n \n0000000117 00000 n \ntrailer<</Size 4/Root 1 0 R>>\nstartxref\n193\n%%EOF`;
-    return new TextEncoder().encode(minimalPdf).buffer as ArrayBuffer;
+    throw new Error("Open the publisher page to read this paper in your browser, or use the desktop app for in-app PDF retrieval.");
   }
   return invokeCommand<ArrayBuffer>("fetch_remote_pdf_preview", {
     url,
@@ -3081,18 +3071,7 @@ export async function downloadAiModel(
 
 export async function listInstalledAiModels(): Promise<InstalledModelInfo[]> {
   if (!isTauriEnvironment()) {
-    return [
-      {
-        filename: "DeepSeek-R1-Distill-Qwen-8B-Q4_K_M.gguf",
-        size_mb: 4920,
-        full_path: "mock/models/DeepSeek-R1-Distill-Qwen-8B-Q4_K_M.gguf",
-      },
-      {
-        filename: "qwen2.5-7b-instruct-q4_k_m.gguf",
-        size_mb: 4680,
-        full_path: "mock/models/qwen2.5-7b-instruct-q4_k_m.gguf",
-      },
-    ];
+    return [];
   }
   return invokeCommand<InstalledModelInfo[]>("list_installed_ai_models");
 }
@@ -3129,6 +3108,7 @@ export async function getAiEngineStatus(): Promise<LocalAiStatus> {
 export * from "./auth";
 export * from "./types";
 export * from "./paperOrchestra";
+export * from "./publishGuide";
 
 export async function getAppPlatform(): Promise<AppPlatformInfo> {
   if (!isTauriEnvironment()) {
@@ -3142,4 +3122,436 @@ export async function getAppPlatform(): Promise<AppPlatformInfo> {
     };
   }
   return invokeCommand<AppPlatformInfo>("app_platform");
+}
+
+
+export async function checkTexEnvironment(): Promise<
+  import("./types").TexEngineInfo
+> {
+  if (!isTauriEnvironment()) {
+    return {
+      available: false,
+      active_engine: null,
+      tectonic_installed: false,
+      tectonic_version: null,
+      system_pdflatex: false,
+      system_xelatex: false,
+      system_lualatex: false,
+    };
+  }
+  return invoke<import("./types").TexEngineInfo>("check_tex_environment");
+}
+
+export async function compileTexDocument(
+  request: import("./types").TexCompileRequest
+): Promise<import("./types").TexCompileResult> {
+  if (!isTauriEnvironment()) {
+    throw new Error("Built-in TeX compiler requires the desktop runtime.");
+  }
+  return invoke<import("./types").TexCompileResult>("compile_tex_document", {
+    request,
+  });
+}
+
+export async function cancelTexCompile(): Promise<void> {
+  if (!isTauriEnvironment()) return;
+  await invoke<void>("cancel_tex_compile");
+}
+
+export async function exportTexPdf(
+  sourcePdfPath: string,
+  destinationPath: string
+): Promise<string> {
+  if (!isTauriEnvironment()) {
+    throw new Error("PDF export requires the desktop runtime.");
+  }
+  return invoke<string>("export_tex_pdf", {
+    sourcePdfPath,
+    destinationPath,
+  });
+}
+
+export async function installBuiltinTexEngine(): Promise<unknown> {
+  if (!isTauriEnvironment()) {
+    throw new Error("TeX engine installation requires the desktop runtime.");
+  }
+  return invoke("install_builtin_tex_engine");
+}
+
+// ---------------------------------------------------------------------------
+// Literature Workspace PDF Asset Extraction & AI Explanation Commands
+// ---------------------------------------------------------------------------
+
+export async function literatureIngestPdfFile(
+  filePath: string,
+  targetCollectionId?: string | null
+): Promise<import("./types").LiteratureIngestPdfResult> {
+  if (!isTauriEnvironment()) {
+    throw new Error("Local PDF ingestion requires the Tauri desktop runtime.");
+  }
+  return invokeCommand<import("./types").LiteratureIngestPdfResult>(
+    "literature_ingest_pdf_file",
+    {
+      filePath,
+      targetCollectionId: targetCollectionId ?? null,
+    }
+  );
+}
+
+export async function literatureExtractPaperAssets(
+  paperId: string,
+  forceReextract = false
+): Promise<import("./types").LiteratureAssetExtractionReport> {
+  if (!isTauriEnvironment()) {
+    return {
+      paper_id: paperId,
+      page_count: 0,
+      is_encrypted: false,
+      ocr_required: false,
+      extraction_method: "browser_preview",
+      indexed_chunks: 0,
+      figure_count: 0,
+      table_count: 0,
+      equation_count: 0,
+      assets: [],
+      warnings: ["PDF asset extraction requires the Tauri desktop runtime."],
+    };
+  }
+  return invokeCommand<import("./types").LiteratureAssetExtractionReport>(
+    "literature_extract_paper_assets",
+    { paperId, forceReextract }
+  );
+}
+
+export async function literatureListPaperAssets(
+  paperId: string
+): Promise<import("./types").LiteratureExtractedAsset[]> {
+  if (!isTauriEnvironment()) return [];
+  return invokeCommand<import("./types").LiteratureExtractedAsset[]>(
+    "literature_list_paper_assets",
+    { paperId }
+  );
+}
+
+export async function literatureReadAssetImage(assetId: string): Promise<string> {
+  if (!isTauriEnvironment()) {
+    throw new Error("Reading extracted figure PNGs requires the Tauri desktop runtime.");
+  }
+  return invokeCommand<string>("literature_read_asset_image", { assetId });
+}
+
+export async function literatureGetPaperExplanation(
+  paperId: string,
+  audienceLevel: "beginner" | "researcher" | "expert" = "beginner"
+): Promise<import("./types").LiteraturePaperExplanation | null> {
+  if (!isTauriEnvironment()) return null;
+  return invokeCommand<import("./types").LiteraturePaperExplanation | null>(
+    "literature_get_paper_explanation",
+    { paperId, audienceLevel }
+  );
+}
+
+export async function literatureExplainPaperComprehensive(
+  paperId: string,
+  audienceLevel: "beginner" | "researcher" | "expert" = "beginner",
+  forceRegenerate = false
+): Promise<import("./types").LiteraturePaperExplanation> {
+  if (!isTauriEnvironment()) {
+    throw new Error("AI explanation requires the Tauri desktop runtime.");
+  }
+  return invokeCommand<import("./types").LiteraturePaperExplanation>(
+    "literature_explain_paper_comprehensive",
+    { paperId, audienceLevel, forceRegenerate }
+  );
+}
+
+export async function literatureExplainAsset(
+  assetId: string,
+  audienceLevel: "beginner" | "researcher" | "expert" = "beginner"
+): Promise<import("./types").LiteratureExtractedAsset> {
+  if (!isTauriEnvironment()) {
+    throw new Error("AI figure explanation requires the Tauri desktop runtime.");
+  }
+  return invokeCommand<import("./types").LiteratureExtractedAsset>(
+    "literature_explain_asset",
+    { assetId, audienceLevel }
+  );
+}
+
+export async function literatureSynthesizeCrossPaperGaps(
+  topic: string,
+  paperIds: string[]
+): Promise<import("./types").LiteratureGapSynthesisResult> {
+  if (!isTauriEnvironment()) {
+    throw new Error("Cross-paper gap synthesis requires the Tauri desktop runtime.");
+  }
+  return invokeCommand<import("./types").LiteratureGapSynthesisResult>(
+    "literature_synthesize_cross_paper_gaps",
+    { topic, paperIds }
+  );
+}
+
+export async function literatureDraftSectionWithAi(
+  topic: string,
+  sectionName: string,
+  paperIds: string[],
+  existingNotes?: string
+): Promise<import("./types").LiteratureDraftSectionResult> {
+  if (!isTauriEnvironment()) {
+    throw new Error("AI section drafting requires the Tauri desktop runtime.");
+  }
+  return invokeCommand<import("./types").LiteratureDraftSectionResult>(
+    "literature_draft_section_with_ai",
+    { topic, sectionName, paperIds, existingNotes: existingNotes ?? null }
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Live Citation Verifier, Hybrid Similarity Engine, & Model AI Signal Detector
+// ---------------------------------------------------------------------------
+
+export interface CitationVerifyInput {
+  ref_id: string;
+  key: string;
+  doi?: string | null;
+  title?: string | null;
+  authors: string[];
+  year?: number | null;
+}
+
+export interface CitationVerifyResult {
+  ref_id: string;
+  key: string;
+  status:
+    | "verified"
+    | "mismatched_metadata"
+    | "retracted"
+    | "not_found_hallucination_risk"
+    | "rate_limited"
+    | "unavailable";
+  source_name: string;
+  canonical_doi: string | null;
+  resolved_title: string | null;
+  resolved_authors: string[];
+  resolved_year: number | null;
+  resolved_venue: string | null;
+  is_retracted: boolean;
+  retraction_notice: string | null;
+  source_url: string | null;
+  discrepancies: string[];
+  checked_at: string;
+}
+
+export interface SimilarityMatchItem {
+  id: string;
+  source_scope: "local_library" | "openalex" | "semantic_scholar";
+  match_kind: "verbatim" | "paraphrase_similarity";
+  title: string;
+  authors: string;
+  year: number | null;
+  doi: string | null;
+  url: string | null;
+  similarity_pct: number;
+  verbatim_overlap_pct: number;
+  matched_excerpt: string;
+  manuscript_excerpt: string;
+}
+
+export interface SimilarityScanReport {
+  overall_max_similarity_pct: number;
+  corpus_sources_checked: string[];
+  local_documents_checked: number;
+  external_records_checked: number;
+  matches: SimilarityMatchItem[];
+  warnings: string[];
+  scanned_at: string;
+}
+
+export interface AiTextSignalAnalysisResult {
+  status: string;
+  overall_signal_score: number;
+  classification: string;
+  diagnostic_summary?: string;
+  flagged_sentences?: Array<{ excerpt: string; reason: string }>;
+  sentence_count: number;
+  mean_sentence_length: number;
+  variance: number;
+  burstiness: number;
+  provider_id?: string;
+  model_id?: string;
+  uncertainty_caveat: string;
+}
+
+export async function verifyCitationsLive(
+  references: CitationVerifyInput[],
+  mailto?: string
+): Promise<CitationVerifyResult[]> {
+  if (!isTauriEnvironment()) {
+    return references.map((r) => ({
+      ref_id: r.ref_id,
+      key: r.key,
+      status: "unavailable",
+      source_name: "Web Preview (Desktop Runtime Required)",
+      canonical_doi: r.doi ?? null,
+      resolved_title: null,
+      resolved_authors: [],
+      resolved_year: null,
+      resolved_venue: null,
+      is_retracted: false,
+      retraction_notice: null,
+      source_url: null,
+      discrepancies: [
+        "Live Crossref/OpenAlex/Retraction Watch lookup requires the desktop runtime.",
+      ],
+      checked_at: new Date().toISOString(),
+    }));
+  }
+  return invokeCommand<CitationVerifyResult[]>("verify_citations_live", {
+    references,
+    mailto: mailto ?? null,
+  });
+}
+
+export async function scanManuscriptSimilarity(
+  text: string,
+  includeExternalApis = true,
+  maxChunks = 2
+): Promise<SimilarityScanReport> {
+  if (!isTauriEnvironment()) {
+    throw new Error(
+      "External OpenAlex / Semantic Scholar similarity scanning requires the desktop runtime."
+    );
+  }
+  return invokeCommand<SimilarityScanReport>("scan_manuscript_similarity", {
+    text,
+    includeExternalApis,
+    maxChunks,
+  });
+}
+
+export async function analyzeAiTextSignals(
+  text: string,
+  providerId?: string | null,
+  modelId?: string | null
+): Promise<AiTextSignalAnalysisResult> {
+  if (!isTauriEnvironment()) {
+    throw new Error(
+      "Model-backed AI text signal detection requires a configured API key or running Local LLM in the desktop runtime."
+    );
+  }
+  return invokeCommand<AiTextSignalAnalysisResult>("analyze_ai_text_signals", {
+    text,
+    providerId: providerId ?? null,
+    modelId: modelId ?? null,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Unified Pre-Flight Manuscript Upload & Full Content / Concept Extraction
+// ---------------------------------------------------------------------------
+
+export interface ExtractedSectionBlock {
+  id: string;
+  heading: string;
+  level: number;
+  word_count: number;
+  text: string;
+}
+
+export interface ExtractedManuscriptConcepts {
+  research_domain: string | null;
+  subdomains: string[];
+  objectives: string[];
+  methodology_summary: string | null;
+  contributions: string[];
+  findings_summary: string | null;
+  ai_provider_used: string | null;
+}
+
+export interface ExtractedManuscriptPackage {
+  file_name: string;
+  file_type: string;
+  file_hash: string;
+  file_size_bytes: number;
+  extraction_method: string;
+  requires_ocr: boolean;
+  warnings: string[];
+  title: string | null;
+  abstract_text: string | null;
+  keywords: string[];
+  doi: string | null;
+  full_text: string;
+  body_without_references_text: string;
+  references_text: string;
+  sections: ExtractedSectionBlock[];
+  references: ManuscriptReference[];
+  detected_citation_style: string | null;
+  declarations_detected: ManuscriptDeclarations;
+  metrics: ManuscriptMetrics;
+  concepts: ExtractedManuscriptConcepts;
+}
+
+export async function extractManuscriptPackage(
+  filePath: string,
+  extractConceptsWithAi = false,
+  providerId?: string | null,
+  modelId?: string | null
+): Promise<ExtractedManuscriptPackage> {
+  if (!isTauriEnvironment()) {
+    throw new Error(
+      "Extracting PDF, DOC, and DOCX files from disk paths requires the desktop runtime."
+    );
+  }
+  return invokeCommand<ExtractedManuscriptPackage>("extract_manuscript_package", {
+    filePath,
+    extractConceptsWithAiFlag: extractConceptsWithAi,
+    providerId: providerId ?? null,
+    modelId: modelId ?? null,
+  });
+}
+
+export async function extractManuscriptPackageFromBytes(
+  fileName: string,
+  base64Content: string,
+  extractConceptsWithAi = false,
+  providerId?: string | null,
+  modelId?: string | null
+): Promise<ExtractedManuscriptPackage> {
+  if (!isTauriEnvironment()) {
+    throw new Error(
+      "Binary PDF, DOC, and DOCX extraction requires the desktop runtime."
+    );
+  }
+  return invokeCommand<ExtractedManuscriptPackage>(
+    "extract_manuscript_package_from_bytes",
+    {
+      fileName,
+      base64Content,
+      extractConceptsWithAiFlag: extractConceptsWithAi,
+      providerId: providerId ?? null,
+      modelId: modelId ?? null,
+    }
+  );
+}
+
+export async function extractManuscriptConceptsAi(
+  rawText: string,
+  title?: string | null,
+  providerId?: string | null,
+  modelId?: string | null
+): Promise<ExtractedManuscriptConcepts> {
+  if (!isTauriEnvironment()) {
+    throw new Error(
+      "AI concept extraction requires a configured API key or running Local LLM in the desktop runtime."
+    );
+  }
+  return invokeCommand<ExtractedManuscriptConcepts>(
+    "extract_manuscript_concepts_ai",
+    {
+      rawText,
+      title: title ?? null,
+      providerId: providerId ?? null,
+      modelId: modelId ?? null,
+    }
+  );
 }

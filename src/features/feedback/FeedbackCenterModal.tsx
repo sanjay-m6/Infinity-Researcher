@@ -116,7 +116,7 @@ export const FeedbackCenterModal: React.FC<FeedbackCenterModalProps> = ({
     })();
 
     // Construct basic environment diagnostics
-    const initialDiag = `App Version: Infinity Researcher v${backendHealth?.app_version || "0.1.0"}
+    const initialDiag = `App Version: Infinity Researcher v${backendHealth?.app_version || "0.2.0"}
 OS: Windows 10/11 x64
 Core: Tauri 2 + Rust Core (SQLite WAL)
 Active Subsystem: ${affectedArea}
@@ -635,7 +635,7 @@ Timestamp: ${new Date().toISOString()}`;
       {includeDiagnostics && (
         <div className="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-900/40 p-2 rounded-lg border border-slate-200 dark:border-slate-800 font-mono">
           Diagnostics will attach: Infinity Researcher v
-          {backendHealth?.app_version || "0.1.0"} · Windows 10/11 x64 · SQLite Core ·
+          {backendHealth?.app_version || "0.2.0"} · Windows 10/11 x64 · SQLite Core ·
           Subsystem: {affectedArea}
         </div>
       )}

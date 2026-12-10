@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { AppProvider } from "../context/AppContext";
 import {
@@ -23,10 +23,12 @@ import {
 import { AcademicWritingWorkspaceView } from "../features/writing-workspace/AcademicWritingWorkspaceView";
 import { ReadabilityAnalyzerView } from "../features/readability/ReadabilityAnalyzerView";
 import { ResearchIntegrityView } from "../features/integrity/ResearchIntegrityView";
+import * as desktopApi from "../lib/desktop-api";
 import { AiToolWorkspaceView } from "../features/ai-tools/AiToolWorkspaceView";
 
 describe("Phase 9 — Backend Integration, Database & Performance", () => {
   beforeEach(() => {
+    vi.restoreAllMocks();
     localStorage.clear();
   });
 
@@ -244,7 +246,7 @@ describe("Phase 9 — Backend Integration, Database & Performance", () => {
   });
 
   describe("UI Component Integration", () => {
-    it("renders ReadabilityAnalyzerView and computes scores with persistence", async () => {
+    it("renders ReadabilityAnalyzerView and computes scores after entering text", async () => {
       render(
         <AppProvider>
           <ReadabilityAnalyzerView />
@@ -252,12 +254,23 @@ describe("Phase 9 — Backend Integration, Database & Performance", () => {
       );
 
       expect(screen.getByText(/Readability & Clarity Analyzer/i)).toBeTruthy();
+      const textarea = screen.getByPlaceholderText(
+        /Paste text or import a research document to analyze readability/i
+      );
+      fireEvent.change(textarea, {
+        target: {
+          value:
+            "Empirical retrieval models evaluate multi-document similarity accurately. Standardized benchmarks improve reproducibility across evaluation runs.",
+        },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /^Analyze$/i }));
+
       await waitFor(() => {
         expect(screen.getAllByText(/Flesch Reading Ease/i).length).toBeGreaterThan(0);
       });
     });
 
-    it("renders ResearchIntegrityView and displays multi-dimensional integrity audit", async () => {
+    it("renders ResearchIntegrityView with upload and configuration alert controls", async () => {
       render(
         <AppProvider>
           <ResearchIntegrityView />
@@ -265,9 +278,10 @@ describe("Phase 9 — Backend Integration, Database & Performance", () => {
       );
 
       expect(screen.getByText(/Research Integrity Auditor/i)).toBeTruthy();
-      await waitFor(() => {
-        expect(screen.getByText(/Demo Sample/i)).toBeTruthy();
-      });
+      expect(screen.getByRole("button", { name: /Upload File/i })).toBeTruthy();
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        /Configure API Key or Install Local LLM/i
+      );
     });
 
     it("renders AcademicWritingWorkspaceView and tracks revision sessions", async () => {
@@ -282,7 +296,28 @@ describe("Phase 9 — Backend Integration, Database & Performance", () => {
       expect(screen.getByText(/Revised Scholarly Prose/i)).toBeTruthy();
     });
 
-    it("renders AiToolWorkspaceView with AI Writing Detector controls and cancellation", async () => {
+    it("renders AiToolWorkspaceView with model-backed AI Writing Detector and config alert", async () => {
+      vi.spyOn(desktopApi, "listAiProviders").mockResolvedValue(
+        desktopApi.DEFAULT_AI_PROVIDERS.map((p) =>
+          p.id === "ollama_local" ? { ...p, last_health_status: "healthy", is_enabled: true } : p
+        )
+      );
+      vi.spyOn(desktopApi, "analyzeAiTextSignals").mockResolvedValue({
+        status: "completed",
+        overall_signal_score: 0.42,
+        classification: "mixed_or_assisted",
+        diagnostic_summary: "Moderate cadence regularity detected in empirical summary.",
+        flagged_sentences: [],
+        sentence_count: 2,
+        mean_sentence_length: 10,
+        variance: 1.5,
+        burstiness: 1.2,
+        provider_id: "ollama_local",
+        model_id: "llama3.1:8b",
+        uncertainty_caveat:
+          "Model-backed AI signals are advisory indicators and not proof of authorship.",
+      });
+
       render(
         <AppProvider>
           <AiToolWorkspaceView toolId="ai_writing_detector" />
@@ -290,13 +325,23 @@ describe("Phase 9 — Backend Integration, Database & Performance", () => {
       );
 
       expect(screen.getByText(/AI Writing Detector/i)).toBeTruthy();
-      expect(screen.getByText(/Scan Stylometric Signals/i)).toBeTruthy();
+      const textarea = screen.getByPlaceholderText(
+        /Paste manuscript draft, abstract, or paragraph to analyze/i
+      );
+      fireEvent.change(textarea, {
+        target: {
+          value:
+            "Neural retrieval pipelines compute dense similarity. Empirical benchmarks indicate significant gains.",
+        },
+      });
 
-      const scanBtn = screen.getByText(/Scan Stylometric Signals/i);
+      const scanBtn = screen.getByRole("button", { name: /Analyze with Model/i });
+      await waitFor(() => expect(scanBtn).toBeEnabled());
       fireEvent.click(scanBtn);
 
       await waitFor(() => {
-        expect(screen.getByText(/Machine Generation Probability/i)).toBeTruthy();
+        expect(screen.getByText(/Model-Backed AI Signal Analysis/i)).toBeTruthy();
+        expect(screen.getByText(/42%/)).toBeTruthy();
       });
     });
   });

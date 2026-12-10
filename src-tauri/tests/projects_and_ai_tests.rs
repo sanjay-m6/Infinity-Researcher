@@ -1,4 +1,6 @@
-use research_paper_scraper_lib::database::migrations::{get_schema_version, run_migrations};
+use research_paper_scraper_lib::database::migrations::{
+    get_schema_version, run_migrations, CURRENT_SCHEMA_VERSION,
+};
 use research_paper_scraper_lib::domain::projects::*;
 use research_paper_scraper_lib::repositories::project_repo::ProjectRepository;
 use rusqlite::Connection;
@@ -11,23 +13,45 @@ fn setup_test_db() -> Connection {
 }
 
 #[test]
-fn test_schema_migration_18_applied_cleanly() {
+fn test_schema_migration_20_applied_cleanly() {
     let conn = setup_test_db();
     let version = get_schema_version(&conn).expect("get_schema_version failed");
-    assert_eq!(version, 18, "Current schema version must be 18");
+    assert!(version >= 20, "Schema version must be at least 20");
+    assert_eq!(
+        version, CURRENT_SCHEMA_VERSION,
+        "Current schema version must match CURRENT_SCHEMA_VERSION"
+    );
 
     let count: i64 = conn
         .query_row(
             "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN (
                 'research_domains', 'research_projects', 'project_milestones',
                 'project_tasks', 'task_dependencies', 'project_papers',
-                'task_papers', 'task_reminders', 'project_activity'
+                'task_papers', 'task_reminders', 'project_activity',
+                'publish_venues', 'publish_manuscript_analyses', 'publish_guideline_versions',
+                'publish_guideline_chunks', 'publish_venue_monitors', 'publish_notifications',
+                'publish_compliance_reports', 'publish_guidance_sessions', 'publish_guidance_messages'
             )",
             [],
             |r| r.get(0),
         )
         .unwrap();
-    assert_eq!(count, 9, "All 9 project management tables must exist");
+    assert_eq!(
+        count, 18,
+        "All 9 project management and 9 Publish Guide tables must exist"
+    );
+
+    let fts_exists: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name = 'publish_guideline_chunks_fts'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(
+        fts_exists, 1,
+        "publish_guideline_chunks_fts virtual table must exist"
+    );
 }
 
 #[test]

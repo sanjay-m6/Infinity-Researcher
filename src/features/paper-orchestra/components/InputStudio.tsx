@@ -7,6 +7,7 @@ import {
   FlaskConical,
   Globe,
   ImagePlus,
+  LayoutTemplate,
   Play,
   Search,
   Trash2,
@@ -52,6 +53,7 @@ interface InputStudioProps {
     runExperiments: boolean;
   }) => Promise<void>;
   onBeginWriting: () => void;
+  onOpenTemplateSelector?: () => void;
 }
 
 export const InputStudio: React.FC<InputStudioProps> = ({
@@ -68,6 +70,7 @@ export const InputStudio: React.FC<InputStudioProps> = ({
   onFiguresChange,
   onRunUpstream,
   onBeginWriting,
+  onOpenTemplateSelector,
 }) => {
   const [papersPickerOpen, setPapersPickerOpen] = useState(false);
   const [paperSourceMode, setPaperSourceMode] = useState<"library" | "online">("library");
@@ -238,10 +241,37 @@ export const InputStudio: React.FC<InputStudioProps> = ({
             <h1 className="text-lg font-semibold tracking-tight">
               Input Studio — Source Manuscript Specification
             </h1>
-            {activeTemplate && (
-              <Badge variant="primary" size="sm">
-                Target: {activeTemplate.label} ({activeTemplate.column_layout})
-              </Badge>
+            {activeTemplate &&
+              (onOpenTemplateSelector ? (
+                <button
+                  type="button"
+                  onClick={onOpenTemplateSelector}
+                  title="Inspect and switch LaTeX venue template"
+                  className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+                >
+                  <Badge
+                    variant="primary"
+                    size="sm"
+                    className="hover:bg-indigo-100 dark:hover:bg-indigo-900/60"
+                  >
+                    Target: {activeTemplate.label} ({activeTemplate.column_layout})
+                  </Badge>
+                </button>
+              ) : (
+                <Badge variant="primary" size="sm">
+                  Target: {activeTemplate.label} ({activeTemplate.column_layout})
+                </Badge>
+              ))}
+            {onOpenTemplateSelector && (
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={onOpenTemplateSelector}
+              >
+                <LayoutTemplate className="w-3.5 h-3.5" />
+                Explore Templates
+              </Button>
             )}
           </div>
           <p className="text-xs text-muted-foreground mt-0.5">

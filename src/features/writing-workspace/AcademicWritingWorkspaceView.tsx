@@ -12,6 +12,7 @@ import {
   Shield,
   FileDown,
   Trash2,
+  FileCode2,
 } from "lucide-react";
 import {
   WritingToolType,
@@ -25,10 +26,10 @@ import {
   HUMANIZER_MODES,
   ACADEMIC_WRITING_MODES,
   PARAPHRASING_MODES,
-  WRITING_PROVIDERS,
-  WRITING_WORKSPACE_SAMPLES,
+  AiEngineNotConfiguredError,
   executeRewritingTask,
   computeTextStatistics,
+  type TargetVenueGuidelineContext,
 } from "./writingEngine";
 import { validatePreservationAndSemantics } from "./tokenPreservationGuard";
 import { SideBySideDiffViewer } from "./components/SideBySideDiffViewer";
@@ -36,6 +37,21 @@ import { TokenGuardBanner } from "./components/TokenGuardBanner";
 import { RevisionHistoryDrawer } from "./components/RevisionHistoryDrawer";
 import { PrivacyConfirmationModal } from "./components/PrivacyConfirmationModal";
 import { AttributionNoticeBanner } from "./components/AttributionNoticeBanner";
+import { TexCompilerPane } from "./components/TexCompilerPane";
+import { AiConfigurationRequiredAlert } from "../ai-tools/components/AiConfigurationRequiredAlert";
+import { AiToolsModelSelector } from "../ai-tools/components/AiToolsModelSelector";
+import { ManuscriptUploadExtractPanel } from "../ai-tools/components/ManuscriptUploadExtractPanel";
+import { resolveManuscriptScopeText } from "../ai-tools/manuscriptPackageUtils";
+import {
+  isAiProviderConfiguredAndReady,
+  useAiToolReadiness,
+} from "../ai-tools/useAiToolReadiness";
+import { getModelsForProviderRole } from "../paper-orchestra/modelCatalog";
+import {
+  publishGuideGetVenueDetails,
+  publishGuideSearchVenues,
+  type VenueRecord,
+} from "../../lib/desktop-api/publishGuide";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { Button } from "../../components/ui/Button";
 import { saveWritingRevisionDb, listWritingRevisionsDb } from "../../lib/desktop-api";
@@ -47,7 +63,8 @@ interface AcademicWritingWorkspaceViewProps {
 export const AcademicWritingWorkspaceView: React.FC<
   AcademicWritingWorkspaceViewProps
 > = ({ toolId }) => {
-  const { papers, showToast } = useApp();
+  const { papers, showToast, uploadedManuscript, selectedManuscriptScope } = useApp();
+  const readiness = useAiToolReadiness();
 
   // Mode List based on toolId
   const modeOptions: ToolModeOption[] = useMemo(() => {
@@ -66,23 +83,107 @@ export const AcademicWritingWorkspaceView: React.FC<
     modeOptions[0].id
   );
 
-  // Selected Provider
-  const [selectedProvider, setSelectedProvider] = useState<WritingProviderConfig>(
-    WRITING_PROVIDERS[0]
+  // Selected Provider & Model from AI Hub Configurator
+  const [selectedProviderId, setSelectedProviderId] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem("ai_tools_provider_config_v1");
+      if (saved) {
+        const parsed = JSON.parse(saved) as { providerId?: string };
+        if (parsed.providerId) return parsed.providerId;
+      }
+    } catch {
+      // Ignore parse failures
+    }
+    return "in_app_local";
+  });
+  const [selectedModelId, setSelectedModelId] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem("ai_tools_provider_config_v1");
+      if (saved) {
+        const parsed = JSON.parse(saved) as { modelId?: string };
+        if (parsed.modelId) return parsed.modelId;
+      }
+    } catch {
+      // Ignore parse failures
+    }
+    return "qwen2.5-7b-instruct-q4_k_m.gguf";
+  });
+
+  // Publish Guide Target Venue Rules
+  const [venues, setVenues] = useState<VenueRecord[]>([]);
+  const [selectedVenueId, setSelectedVenueId] = useState<string>("");
+  const [targetVenueContext, setTargetVenueContext] =
+    useState<TargetVenueGuidelineContext | null>(null);
+
+  useEffect(() => {
+    publishGuideSearchVenues({ limit: 30 })
+      .then((list) => setVenues(list || []))
+      .catch(() => setVenues([]));
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        "ai_tools_provider_config_v1",
+        JSON.stringify({
+          providerId: selectedProviderId,
+          modelId: selectedModelId,
+        })
+      );
+    } catch {
+      // Ignore quota errors
+    }
+  }, [selectedProviderId, selectedModelId]);
+
+  // Auto-select a ready provider when readiness finishes loading if the current one isn't ready
+  useEffect(() => {
+    if (readiness.isLoading || readiness.readyProviders.length === 0) return;
+    const current = readiness.providers.find((p) => p.id === selectedProviderId);
+    const currentReady = current
+      ? isAiProviderConfiguredAndReady(
+        current,
+        readiness.engineStatus,
+        readiness.installedModels
+      )
+      : false;
+    if (!currentReady) {
+      const preferred = readiness.readyProviders[0];
+      const nextModel =
+        getModelsForProviderRole(preferred, "writer")[0] || preferred.default_model;
+      setSelectedProviderId(preferred.id);
+      setSelectedModelId(nextModel);
+    }
+  }, [
+    readiness.engineStatus,
+    readiness.installedModels,
+    readiness.isLoading,
+    readiness.providers,
+    readiness.readyProviders,
+    selectedProviderId,
+  ]);
+
+  const activeProvider = useMemo(
+    () =>
+      readiness.providers.find((p) => p.id === selectedProviderId) ||
+      readiness.providers[0],
+    [readiness.providers, selectedProviderId]
   );
+
   const [pendingRemoteProvider, setPendingRemoteProvider] =
     useState<WritingProviderConfig | null>(null);
+  const [approvedCloudProviderIds, setApprovedCloudProviderIds] = useState<
+    Record<string, boolean>
+  >({});
   const [isPrivacyModalOpen, setIsPrivacyModalOpen] = useState(false);
+  const [showTexCompiler, setShowTexCompiler] = useState(false);
 
   // Working Text State
-  const [originalText, setOriginalText] = useState<string>(
-    WRITING_WORKSPACE_SAMPLES[toolId] || ""
-  );
+  const [originalText, setOriginalText] = useState<string>("");
   const [revisedText, setRevisedText] = useState<string>("");
 
   // History Stack for Undo/Redo
   const [historyStack, setHistoryStack] = useState<{ orig: string; rev: string }[]>([
-    { orig: WRITING_WORKSPACE_SAMPLES[toolId] || "", rev: "" },
+    { orig: "", rev: "" },
   ]);
   const [historyPointer, setHistoryPointer] = useState<number>(0);
 
@@ -128,14 +229,22 @@ export const AcademicWritingWorkspaceView: React.FC<
   const [isReplaceConfirmOpen, setIsReplaceConfirmOpen] = useState(false);
   const [hasCopied, setHasCopied] = useState(false);
 
-  // Update sample when toolId changes
+  // Reset or preload from shared uploaded manuscript when toolId changes
   useEffect(() => {
-    const sample = WRITING_WORKSPACE_SAMPLES[toolId] || "";
-    setOriginalText(sample);
+    const preloaded = uploadedManuscript
+      ? resolveManuscriptScopeText(
+        uploadedManuscript,
+        toolId === "paraphrasing_tool"
+          ? "abstract"
+          : selectedManuscriptScope || "body"
+      )
+      : "";
+    setOriginalText(preloaded);
     setRevisedText("");
     setSelectedModeId(modeOptions[0].id);
-    setHistoryStack([{ orig: sample, rev: "" }]);
+    setHistoryStack([{ orig: preloaded, rev: "" }]);
     setHistoryPointer(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [toolId, modeOptions]);
 
   // Push state to undo/redo stack
@@ -187,21 +296,104 @@ export const AcademicWritingWorkspaceView: React.FC<
   }, [originalText, revisedText]);
 
   // Handle Provider Change with Privacy Check
-  const handleProviderSelect = (prov: WritingProviderConfig) => {
-    if (prov.requiresDataWarning) {
-      setPendingRemoteProvider(prov);
+  const handleModelSelectionChange = (
+    nextProviderId: string,
+    nextModelId: string
+  ) => {
+    const prov = readiness.providers.find((p) => p.id === nextProviderId);
+    if (prov && !prov.is_local && !approvedCloudProviderIds[prov.id]) {
+      setPendingRemoteProvider({
+        id: prov.id,
+        name: prov.display_name,
+        description: `Cloud endpoint (${prov.endpoint_url})`,
+        isLocal: false,
+        requiresDataWarning: true,
+        model: nextModelId,
+      });
+      setSelectedModelId(nextModelId);
       setIsPrivacyModalOpen(true);
-    } else {
-      setSelectedProvider(prov);
+      return;
+    }
+    setSelectedProviderId(nextProviderId);
+    setSelectedModelId(nextModelId);
+  };
+
+  const handleVenueChange = async (venueId: string) => {
+    setSelectedVenueId(venueId);
+    if (!venueId) {
+      setTargetVenueContext(null);
+      return;
+    }
+    const venueObj = venues.find((v) => v.id === venueId);
+    try {
+      const details = await publishGuideGetVenueDetails(venueId);
+      const rules = details?.current_guideline?.parsed_rules;
+      const ruleBits: string[] = [];
+      if (rules?.abstract_word_limit) {
+        ruleBits.push(`Abstract <= ${rules.abstract_word_limit} words`);
+      }
+      if (rules?.word_limit) {
+        ruleBits.push(`Manuscript <= ${rules.word_limit} words`);
+      }
+      if (rules?.ai_policy_summary) {
+        ruleBits.push(`AI Policy: ${rules.ai_policy_summary}`);
+      }
+      if (rules?.formatting_notes && rules.formatting_notes.length > 0) {
+        ruleBits.push(rules.formatting_notes.slice(0, 3).join("; "));
+      }
+      setTargetVenueContext({
+        venueTitle: details?.venue.name || venueObj?.name || venueId,
+        citationStyle: rules?.citation_style ?? null,
+        guidelineSummary: ruleBits.length > 0 ? ruleBits.join(" | ") : null,
+      });
+    } catch {
+      setTargetVenueContext(
+        venueObj ? { venueTitle: venueObj.name } : null
+      );
     }
   };
 
   // Execute Rewriter
   const handleRunRewriter = async () => {
+    if (!readiness.hasAnyAiEngine) {
+      showToast(
+        "No API key configured and no Local LLM installed or running. Configure an API key or install/start a Local LLM first.",
+        "error"
+      );
+      return;
+    }
+
     if (!originalText.trim()) {
       showToast("Please enter or load draft text before rewriting.", "warning");
       return;
     }
+
+    const currentReady = activeProvider
+      ? isAiProviderConfiguredAndReady(
+        activeProvider,
+        readiness.engineStatus,
+        readiness.installedModels
+      )
+      : false;
+
+    const effectiveProvider = currentReady
+      ? activeProvider
+      : readiness.readyProviders[0] || activeProvider;
+
+    const isEffectiveReady = effectiveProvider
+      ? isAiProviderConfiguredAndReady(
+        effectiveProvider,
+        readiness.engineStatus,
+        readiness.installedModels
+      )
+      : false;
+
+    const effectiveModelId =
+      effectiveProvider?.id === selectedProviderId && selectedModelId
+        ? selectedModelId
+        : getModelsForProviderRole(effectiveProvider, "writer")[0] ||
+        effectiveProvider?.default_model ||
+        "";
 
     setIsProcessing(true);
     setProcessingStage("Initializing Workspace Engine...");
@@ -211,7 +403,12 @@ export const AcademicWritingWorkspaceView: React.FC<
         text: originalText,
         toolType: toolId,
         modeId: selectedModeId,
-        provider: selectedProvider,
+        providerId: effectiveProvider?.id || selectedProviderId,
+        providerName: effectiveProvider?.display_name || selectedProviderId,
+        modelId: effectiveModelId,
+        isLocal: effectiveProvider?.is_local ?? true,
+        isEngineReady: isEffectiveReady,
+        targetVenue: targetVenueContext,
         onProgress: (stage) => setProcessingStage(stage),
       });
 
@@ -240,7 +437,7 @@ export const AcademicWritingWorkspaceView: React.FC<
           warningCount: val.warningIssuesCount,
           score: val.score,
         },
-        providerName: selectedProvider.name,
+        providerName: activeProvider?.display_name || selectedProviderId,
       };
 
       setSnapshots((prev) => [snapshot, ...prev]);
@@ -263,8 +460,12 @@ export const AcademicWritingWorkspaceView: React.FC<
         created_at: new Date(snapshot.timestamp).toISOString(),
       }).catch((e) => console.warn("Failed to persist revision to SQLite:", e));
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      showToast(`Rewriting error: ${msg}`, "error");
+      if (err instanceof AiEngineNotConfiguredError) {
+        showToast(err.message, "error");
+      } else {
+        const msg = err instanceof Error ? err.message : String(err);
+        showToast(`Rewriting error: ${msg}`, "error");
+      }
     } finally {
       setIsProcessing(false);
       setProcessingStage("");
@@ -339,7 +540,9 @@ export const AcademicWritingWorkspaceView: React.FC<
           tool: toolId,
           timestamp: new Date().toISOString(),
           mode: selectedModeId,
-          provider: selectedProvider.name,
+          provider: activeProvider?.display_name || selectedProviderId,
+          model: selectedModelId,
+          targetVenue: targetVenueContext?.venueTitle || null,
           validation: validationResult,
           original: originalText,
           revised: revisedText,
@@ -506,6 +709,16 @@ export const AcademicWritingWorkspaceView: React.FC<
                 <Download className="w-3.5 h-3.5" />
                 <span>Export .md</span>
               </Button>
+              <Button
+                variant={showTexCompiler ? "primary" : "outline"}
+                size="sm"
+                onClick={() => setShowTexCompiler((prev) => !prev)}
+                title="Built-in Fast TeX / LaTeX Compiler"
+                className="text-xs h-9 gap-1.5"
+              >
+                <FileCode2 className="w-3.5 h-3.5" />
+                <span>LaTeX / PDF</span>
+              </Button>
             </div>
           </div>
         </div>
@@ -522,223 +735,254 @@ export const AcademicWritingWorkspaceView: React.FC<
         )}
       </div>
 
-      {/* 2. Controls & Mode Selection Bar */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          {/* Mode Selector */}
-          <div className="flex-1 space-y-1.5">
-            <span className="text-[11px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider block">
-              Rewriting Mode ({modeOptions.length} available)
-            </span>
-            <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto pr-1">
-              {modeOptions.map((mode) => {
-                const isSelected = selectedModeId === mode.id;
-                return (
-                  <button
-                    key={mode.id}
-                    type="button"
-                    onClick={() => setSelectedModeId(mode.id)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                      isSelected
-                        ? "bg-indigo-600 text-white shadow-xs"
-                        : "bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700/80 border border-slate-200/60 dark:border-slate-700/60"
-                    }`}
-                  >
-                    <span>{mode.label}</span>
-                    {mode.badge && (
-                      <span
-                        className={`text-[9px] px-1.5 py-0.2 rounded-full uppercase font-bold ${
-                          isSelected
-                            ? "bg-white/20 text-white"
-                            : "bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300"
-                        }`}
-                      >
-                        {mode.badge}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* AI Provider & Execution Controls */}
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            {/* Provider Selector */}
-            <div className="space-y-1">
-              <span className="text-[11px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider block">
-                Execution Engine
-              </span>
-              <select
-                value={selectedProvider.id}
-                onChange={(e) => {
-                  const prov = WRITING_PROVIDERS.find((p) => p.id === e.target.value);
-                  if (prov) handleProviderSelect(prov);
-                }}
-                className="text-xs font-medium px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 focus:outline-hidden cursor-pointer"
-              >
-                {WRITING_PROVIDERS.map((prov) => (
-                  <option key={prov.id} value={prov.id}>
-                    {prov.name} ({prov.isLocal ? "Local" : "Remote"})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Run Button */}
-            <div className="space-y-1">
-              <span className="text-[11px] uppercase font-bold text-transparent select-none block">
-                Action
-              </span>
-              <Button
-                variant="primary"
-                size="md"
-                onClick={handleRunRewriter}
-                isLoading={isProcessing}
-                disabled={isProcessing || !originalText.trim()}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 h-9 shadow-sm"
-              >
-                <Sparkles className="w-4 h-4 mr-1.5" />
-                <span>Run Rewriter</span>
-              </Button>
-            </div>
-          </div>
-        </div>
-
-        {/* Selected Mode Description Bar */}
-        <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <p className="text-slate-500 dark:text-slate-400">
-            <strong>Active Strategy:</strong>{" "}
-            {modeOptions.find((m) => m.id === selectedModeId)?.description}
-          </p>
-
-          <div className="flex items-center gap-2">
-            {/* Load from Library dropdown */}
-            {papers.length > 0 && (
-              <select
-                onChange={(e) => {
-                  const p = papers.find((paper) => paper.id === e.target.value);
-                  if (p) {
-                    const text = `${p.title}\n\nAbstract:\n${p.abstract}`;
-                    setOriginalText(text);
-                    pushHistory(text, revisedText);
-                    showToast(`Loaded "${p.title.slice(0, 40)}..."`, "info");
-                  }
-                }}
-                defaultValue=""
-                className="text-[11px] px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
-              >
-                <option value="" disabled>
-                  Load Paper from Library...
-                </option>
-                {papers.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.title.slice(0, 45)}...
-                  </option>
-                ))}
-              </select>
-            )}
-
-            <button
-              type="button"
-              onClick={() => {
-                const sample = WRITING_WORKSPACE_SAMPLES[toolId];
-                setOriginalText(sample);
-                pushHistory(sample, revisedText);
-                showToast("Sample text loaded", "info");
-              }}
-              className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
-            >
-              Reload Sample
-            </button>
-            <span className="text-slate-300 dark:text-slate-700">·</span>
-            <button
-              type="button"
-              onClick={() => {
-                setOriginalText("");
-                setRevisedText("");
-                pushHistory("", "");
-              }}
-              className="text-[11px] font-semibold text-slate-400 hover:text-rose-500 cursor-pointer"
-            >
-              Clear Workspace
-            </button>
-          </div>
-        </div>
-
-        {/* Progress Stage Status */}
-        {isProcessing && (
-          <div className="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-xs text-indigo-700 dark:text-indigo-300 flex items-center gap-2.5 animate-pulse">
-            <span className="w-2.5 h-2.5 rounded-full bg-indigo-600 animate-ping" />
-            <span className="font-semibold">
-              {processingStage || "Transforming manuscript..."}
-            </span>
-          </div>
-        )}
-      </div>
-
-      {/* 3. Token Preservation Guard & Semantic Fidelity Banner */}
-      {validationResult && (
-        <TokenGuardBanner validation={validationResult} onApplyFix={handleApplyFix} />
-      )}
-
-      {/* 4. Side-By-Side Comparison, Diff & Granular Paragraph Inspection */}
-      <SideBySideDiffViewer
-        originalText={originalText}
-        revisedText={revisedText}
-        onOriginalChange={handleOriginalChange}
-        onRevisedChange={handleRevisedChange}
-        isProcessing={isProcessing}
-        onCopyRevised={handleCopyRevised}
-        hasCopied={hasCopied}
+      {/* Mandatory Configuration Alert when no API Key or Local LLM is ready */}
+      <AiConfigurationRequiredAlert
+        readiness={readiness}
+        contextLabel={toolHeader.title}
       />
 
-      {/* 5. Revision Actions Bottom Bar */}
-      {revisedText && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-xs text-slate-500">
-            <span className="font-semibold text-slate-700 dark:text-slate-300">
-              Revision Ready
-            </span>
-            <span>·</span>
-            <span>
-              Original text remains safe and unmodified until you explicitly confirm
-              replacement.
-            </span>
+      {/* Pre-Flight PDF / DOC / DOCX Upload & Extracted Section Selector */}
+      <ManuscriptUploadExtractPanel
+        variant="compact"
+        defaultScope={toolId === "paraphrasing_tool" ? "abstract" : "body"}
+        readiness={readiness}
+        selectedProviderId={selectedProviderId}
+        selectedModelId={selectedModelId}
+        onApplyText={(text) => {
+          setOriginalText(text);
+          setRevisedText("");
+          pushHistory(text, "");
+        }}
+      />
+
+      {/* 2. Controls & Mode Selection Bar */}
+      {showTexCompiler ? (
+        <TexCompilerPane
+          initialDraftText={revisedText || originalText}
+          onShowToast={showToast}
+        />
+      ) : (
+        <>
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs space-y-4">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              {/* Mode Selector */}
+              <div className="flex-1 space-y-1.5">
+                <span className="text-[11px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider block">
+                  Rewriting Mode ({modeOptions.length} available)
+                </span>
+                <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto pr-1">
+                  {modeOptions.map((mode) => {
+                    const isSelected = selectedModeId === mode.id;
+                    return (
+                      <button
+                        key={mode.id}
+                        type="button"
+                        onClick={() => setSelectedModeId(mode.id)}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${isSelected
+                            ? "bg-indigo-600 text-white shadow-xs"
+                            : "bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700/80 border border-slate-200/60 dark:border-slate-700/60"
+                          }`}
+                      >
+                        <span>{mode.label}</span>
+                        {mode.badge && (
+                          <span
+                            className={`text-[9px] px-1.5 py-0.2 rounded-full uppercase font-bold ${isSelected
+                                ? "bg-white/20 text-white"
+                                : "bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300"
+                              }`}
+                          >
+                            {mode.badge}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* AI Provider & Execution Controls */}
+              <div className="flex flex-wrap items-end gap-3 shrink-0">
+                <div className="min-w-[320px]">
+                  <AiToolsModelSelector
+                    readiness={readiness}
+                    providerId={selectedProviderId}
+                    modelId={selectedModelId}
+                    disabled={isProcessing}
+                    onChange={handleModelSelectionChange}
+                    label="Execution Engine"
+                  />
+                </div>
+
+                {venues.length > 0 && (
+                  <div className="space-y-1.5 min-w-[190px]">
+                    <span className="text-[11px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider block">
+                      Target Venue Rules
+                    </span>
+                    <select
+                      aria-label="Target Venue Rules"
+                      value={selectedVenueId}
+                      disabled={isProcessing}
+                      onChange={(e) => void handleVenueChange(e.target.value)}
+                      className="w-full text-xs font-medium px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 focus:outline-hidden cursor-pointer"
+                    >
+                      <option value="">General Academic Style</option>
+                      {venues.map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {v.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                {/* Run Button */}
+                <div className="space-y-1">
+                  <span className="text-[11px] uppercase font-bold text-transparent select-none block">
+                    Action
+                  </span>
+                  <Button
+                    variant="primary"
+                    size="md"
+                    onClick={handleRunRewriter}
+                    isLoading={isProcessing}
+                    disabled={isProcessing || !originalText.trim() || !readiness.hasAnyAiEngine}
+                    title={
+                      !readiness.hasAnyAiEngine
+                        ? "Configure an API key or install/start a Local LLM first"
+                        : "Run AI Rewriter"
+                    }
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 h-9 shadow-sm"
+                  >
+                    <Sparkles className="w-4 h-4 mr-1.5" />
+                    <span>Run Rewriter</span>
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            {/* Selected Mode Description Bar */}
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <p className="text-slate-500 dark:text-slate-400">
+                <strong>Active Strategy:</strong>{" "}
+                {modeOptions.find((m) => m.id === selectedModeId)?.description}
+              </p>
+
+              <div className="flex items-center gap-2">
+                {/* Load from Library dropdown */}
+                {papers.length > 0 && (
+                  <select
+                    onChange={(e) => {
+                      const p = papers.find((paper) => paper.id === e.target.value);
+                      if (p) {
+                        const text = `${p.title}\n\nAbstract:\n${p.abstract}`;
+                        setOriginalText(text);
+                        pushHistory(text, revisedText);
+                        showToast(`Loaded "${p.title.slice(0, 40)}..."`, "info");
+                      }
+                    }}
+                    defaultValue=""
+                    className="text-[11px] px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
+                  >
+                    <option value="" disabled>
+                      Load Paper from Library...
+                    </option>
+                    {papers.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.title.slice(0, 45)}...
+                      </option>
+                    ))}
+                  </select>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOriginalText("");
+                    setRevisedText("");
+                    pushHistory("", "");
+                  }}
+                  className="text-[11px] font-semibold text-slate-400 hover:text-rose-500 cursor-pointer"
+                >
+                  Clear Workspace
+                </button>
+              </div>
+            </div>
+
+            {/* Progress Stage Status */}
+            {isProcessing && (
+              <div className="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-xs text-indigo-700 dark:text-indigo-300 flex items-center gap-2.5 animate-pulse">
+                <span className="w-2.5 h-2.5 rounded-full bg-indigo-600 animate-ping" />
+                <span className="font-semibold">
+                  {processingStage || "Transforming manuscript..."}
+                </span>
+              </div>
+            )}
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleDiscardRevision}
-              className="text-xs text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-900/60 hover:bg-rose-50 dark:hover:bg-rose-950/40"
-            >
-              <Trash2 className="w-3.5 h-3.5 mr-1" />
-              <span>Discard Revision</span>
-            </Button>
+          {/* 3. Token Preservation Guard & Semantic Fidelity Banner */}
+          {validationResult && (
+            <TokenGuardBanner validation={validationResult} onApplyFix={handleApplyFix} />
+          )}
 
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => handleExportText("report")}
-              className="text-xs"
-            >
-              <FileDown className="w-3.5 h-3.5 mr-1" />
-              <span>Validation Report (.json)</span>
-            </Button>
+          {/* 4. Side-By-Side Comparison, Diff & Granular Paragraph Inspection */}
+          <SideBySideDiffViewer
+            originalText={originalText}
+            revisedText={revisedText}
+            onOriginalChange={handleOriginalChange}
+            onRevisedChange={handleRevisedChange}
+            isProcessing={isProcessing}
+            onCopyRevised={handleCopyRevised}
+            hasCopied={hasCopied}
+          />
 
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => setIsReplaceConfirmOpen(true)}
-              className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
-            >
-              <Check className="w-3.5 h-3.5 mr-1" />
-              <span>Accept & Replace Original</span>
-            </Button>
-          </div>
-        </div>
+          {/* 5. Revision Actions Bottom Bar */}
+          {revisedText && (
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs text-slate-500">
+                <span className="font-semibold text-slate-700 dark:text-slate-300">
+                  Revision Ready
+                </span>
+                <span>·</span>
+                <span>
+                  Original text remains safe and unmodified until you explicitly confirm
+                  replacement.
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleDiscardRevision}
+                  className="text-xs text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-900/60 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                >
+                  <Trash2 className="w-3.5 h-3.5 mr-1" />
+                  <span>Discard Revision</span>
+                </Button>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleExportText("report")}
+                  className="text-xs"
+                >
+                  <FileDown className="w-3.5 h-3.5 mr-1" />
+                  <span>Validation Report (.json)</span>
+                </Button>
+
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => setIsReplaceConfirmOpen(true)}
+                  className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+                >
+                  <Check className="w-3.5 h-3.5 mr-1" />
+                  <span>Accept & Replace Original</span>
+                </Button>
+              </div>
+            </div>
+          )}
+        </>
       )}
 
       {/* 6. Revision History Drawer */}
@@ -759,7 +1003,12 @@ export const AcademicWritingWorkspaceView: React.FC<
         onClose={() => setIsPrivacyModalOpen(false)}
         onConfirm={() => {
           if (pendingRemoteProvider) {
-            setSelectedProvider(pendingRemoteProvider);
+            setApprovedCloudProviderIds((prev) => ({
+              ...prev,
+              [pendingRemoteProvider.id]: true,
+            }));
+            setSelectedProviderId(pendingRemoteProvider.id);
+            setSelectedModelId(pendingRemoteProvider.model);
             showToast(`Connected to ${pendingRemoteProvider.name}`, "info");
           }
         }}

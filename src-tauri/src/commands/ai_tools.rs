@@ -2,9 +2,24 @@ use sha2::{Digest, Sha256};
 use tauri::State;
 use tracing::info;
 
+use crate::domain::ai::GenerateRequestInput;
 use crate::domain::ai_tools::*;
 use crate::errors::CommandError;
 use crate::repositories::ai_tools_repo::AiToolsRepository;
+use crate::repositories::AiRepository;
+use crate::services::citation_verifier::{
+    verify_citations_live as run_citation_verification, CitationVerifyInput, CitationVerifyResult,
+    DEFAULT_CROSSREF_BASE, DEFAULT_OPENALEX_BASE as VERIFIER_OPENALEX_BASE,
+};
+use crate::services::manuscript_package::{
+    extract_concepts_with_ai, extract_package_from_bytes, extract_package_from_path,
+    ExtractedManuscriptConcepts, ExtractedManuscriptPackage,
+};
+use crate::services::python_engine::PythonEngineService;
+use crate::services::similarity_engine::{
+    scan_manuscript_similarity as run_similarity_scan, SimilarityScanReport,
+    DEFAULT_OPENALEX_BASE as SIMILARITY_OPENALEX_BASE, DEFAULT_S2_BASE,
+};
 use crate::state::AppState;
 
 // ---------------------------------------------------------------------------
@@ -601,10 +616,281 @@ pub async fn get_readability_report_by_hash(
 
 #[tauri::command]
 pub async fn extract_document_text(file_path: String) -> Result<serde_json::Value, CommandError> {
-    crate::services::python_engine::PythonEngineService::extract_document_text(&file_path).await
+    if file_path.to_ascii_lowercase().ends_with(".doc") {
+        let pkg_meta =
+            crate::services::publish_guide::PaperAnalyzerService::extract_file_analysis_and_text(
+                &file_path, false,
+            )
+            .await
+            .map_err(|e| CommandError::new("ERR_EXTRACTION", e.to_string(), false))?;
+        let text = pkg_meta.1;
+        return Ok(serde_json::json!({
+            "file_name": pkg_meta.0.file_name,
+            "file_type": pkg_meta.0.file_type,
+            "text": text,
+            "char_count": text.chars().count(),
+            "word_count": text.split_whitespace().count(),
+            "warning": pkg_meta.0.warnings.first().cloned(),
+        }));
+    }
+    match PythonEngineService::extract_document_text(&file_path).await {
+        Ok(val) => Ok(val),
+        Err(_) => {
+            let (analysis, text) =
+                crate::services::publish_guide::PaperAnalyzerService::extract_file_analysis_and_text(
+                    &file_path,
+                    false,
+                )
+                .await
+                .map_err(|e| CommandError::new("ERR_EXTRACTION", e.to_string(), false))?;
+            Ok(serde_json::json!({
+                "file_name": analysis.file_name,
+                "file_type": analysis.file_type,
+                "text": text,
+                "char_count": text.chars().count(),
+                "word_count": text.split_whitespace().count(),
+                "warning": analysis.warnings.first().cloned(),
+            }))
+        }
+    }
+}
+
+#[tauri::command]
+pub async fn extract_manuscript_package(
+    state: State<'_, AppState>,
+    file_path: String,
+    extract_concepts_with_ai_flag: Option<bool>,
+    provider_id: Option<String>,
+    model_id: Option<String>,
+) -> Result<ExtractedManuscriptPackage, CommandError> {
+    let db = state.db()?;
+    extract_package_from_path(
+        db,
+        &state.ai_provider_service,
+        &file_path,
+        extract_concepts_with_ai_flag.unwrap_or(false),
+        provider_id,
+        model_id,
+    )
+    .await
+}
+
+#[tauri::command]
+pub async fn extract_manuscript_package_from_bytes(
+    state: State<'_, AppState>,
+    file_name: String,
+    base64_content: String,
+    extract_concepts_with_ai_flag: Option<bool>,
+    provider_id: Option<String>,
+    model_id: Option<String>,
+) -> Result<ExtractedManuscriptPackage, CommandError> {
+    let db = state.db()?;
+    extract_package_from_bytes(
+        db,
+        &state.ai_provider_service,
+        &file_name,
+        &base64_content,
+        extract_concepts_with_ai_flag.unwrap_or(false),
+        provider_id,
+        model_id,
+    )
+    .await
+}
+
+#[tauri::command]
+pub async fn extract_manuscript_concepts_ai(
+    state: State<'_, AppState>,
+    raw_text: String,
+    title: Option<String>,
+    provider_id: Option<String>,
+    model_id: Option<String>,
+) -> Result<ExtractedManuscriptConcepts, CommandError> {
+    let db = state.db()?;
+    extract_concepts_with_ai(
+        db,
+        &state.ai_provider_service,
+        &raw_text,
+        title.as_deref(),
+        provider_id,
+        model_id,
+    )
+    .await
 }
 
 #[tauri::command]
 pub async fn detect_ai_signals(text: String) -> Result<serde_json::Value, CommandError> {
-    crate::services::python_engine::PythonEngineService::detect_ai_signals(&text).await
+    PythonEngineService::detect_ai_signals(&text).await
+}
+
+#[tauri::command]
+pub async fn verify_citations_live(
+    references: Vec<CitationVerifyInput>,
+    mailto: Option<String>,
+) -> Result<Vec<CitationVerifyResult>, CommandError> {
+    if references.is_empty() {
+        return Ok(Vec::new());
+    }
+    Ok(run_citation_verification(
+        &references,
+        DEFAULT_CROSSREF_BASE,
+        VERIFIER_OPENALEX_BASE,
+        mailto.as_deref(),
+    )
+    .await)
+}
+
+#[tauri::command]
+pub async fn scan_manuscript_similarity(
+    state: State<'_, AppState>,
+    text: String,
+    include_external_apis: bool,
+    max_chunks: Option<usize>,
+) -> Result<SimilarityScanReport, CommandError> {
+    if text.trim().is_empty() {
+        return Err(CommandError::new(
+            "ERR_EMPTY_DOCUMENT",
+            "Provide manuscript text before scanning similarity.",
+            false,
+        ));
+    }
+    let db = state.db()?;
+    Ok(run_similarity_scan(
+        Some(db),
+        &text,
+        include_external_apis,
+        max_chunks.unwrap_or(2),
+        SIMILARITY_OPENALEX_BASE,
+        DEFAULT_S2_BASE,
+    )
+    .await)
+}
+
+#[tauri::command]
+pub async fn analyze_ai_text_signals(
+    state: State<'_, AppState>,
+    text: String,
+    provider_id: Option<String>,
+    model_id: Option<String>,
+) -> Result<serde_json::Value, CommandError> {
+    if text.trim().is_empty() {
+        return Err(CommandError::new(
+            "ERR_EMPTY_DOCUMENT",
+            "Manuscript text cannot be empty.",
+            false,
+        ));
+    }
+
+    let (word_count, sentence_count, mean_len, std_dev, variance, burstiness) =
+        PythonEngineService::compute_cadence_telemetry(&text);
+
+    // Prefer dedicated Python ML detector sidecar when present
+    if let Ok(py_res) = PythonEngineService::detect_ai_signals(&text).await {
+        return Ok(py_res);
+    }
+
+    // Otherwise require an explicitly configured Local LLM or Cloud API provider
+    let db = state.db()?;
+    let has_ready_provider = {
+        let conn = db
+            .lock()
+            .map_err(|e| CommandError::new("ERR_DB", e.to_string(), false))?;
+        let providers = AiRepository::list_providers(&conn).unwrap_or_default();
+        providers.iter().any(|p| {
+            if !p.is_enabled {
+                return false;
+            }
+            if p.is_local {
+                p.last_health_status == "healthy" || p.last_health_status == "connected"
+            } else {
+                state
+                    .ai_provider_service
+                    .resolve_credential_for_provider(p)
+                    .is_some()
+            }
+        })
+    };
+
+    if !has_ready_provider && provider_id.as_deref().is_none_or(|s| s.trim().is_empty()) {
+        return Err(CommandError::new(
+            "ERR_AI_ENGINE_REQUIRED",
+            "No API key configured and no Local LLM installed or running. Configure an API key or install/start a Local LLM to run AI text detection.",
+            false,
+        ));
+    }
+
+    let prompt = format!(
+        "Analyze the following academic passage for synthetic LLM writing signals vs natural scholarly prose.
+Return ONLY valid JSON with keys:
+{{\"overall_signal_score\": <number 0.0..1.0>, \"classification\": \"<string>\", \"diagnostic_summary\": \"<string>\", \"flagged_sentences\": [{{\"excerpt\": \"<string>\", \"reason\": \"<string>\"}}], \"uncertainty_caveat\": \"<string>\"}}
+
+Measured cadence telemetry: words={word_count}, sentences={sentence_count}, mean_len={mean_len}, std_dev={std_dev}, burstiness={burstiness}.
+
+Text:
+{}",
+        text.chars().take(6000).collect::<String>()
+    );
+
+    let input = GenerateRequestInput {
+        prompt,
+        system_instruction: Some(
+            "You are an objective computational linguistics analyst. Never falsely accuse technical formal writing; explicitly note uncertainty caveats.".into(),
+        ),
+        paper_id: None,
+        task_type: Some("deep_analysis".into()),
+        audience_level: Some("researcher".into()),
+        reading_mode: None,
+        rag_scope: Some("none".into()),
+        provider_override: provider_id,
+        model_override: model_id,
+        ui_context: None,
+    };
+
+    let resp = state
+        .ai_provider_service
+        .generate(db, &input, None)
+        .await
+        .map_err(|e| {
+            CommandError::new(
+                "ERR_AI_ENGINE_REQUIRED",
+                format!(
+                    "{e} — Configure an API key in AI Models & GPU or install/start a Local LLM."
+                ),
+                true,
+            )
+        })?;
+
+    let cleaned = resp
+        .text
+        .trim()
+        .trim_start_matches("```json")
+        .trim_start_matches("```")
+        .trim_end_matches("```")
+        .trim();
+
+    if let Ok(mut parsed) = serde_json::from_str::<serde_json::Value>(cleaned) {
+        if let Some(obj) = parsed.as_object_mut() {
+            obj.insert("status".into(), serde_json::json!("completed"));
+            obj.insert("provider_id".into(), serde_json::json!(resp.provider_id));
+            obj.insert("model_id".into(), serde_json::json!(resp.model_id));
+            obj.insert("sentence_count".into(), serde_json::json!(sentence_count));
+            obj.insert("mean_sentence_length".into(), serde_json::json!(mean_len));
+            obj.insert("variance".into(), serde_json::json!(variance));
+            obj.insert("burstiness".into(), serde_json::json!(burstiness));
+        }
+        return Ok(parsed);
+    }
+
+    Ok(serde_json::json!({
+        "status": "completed",
+        "overall_signal_score": 0.5,
+        "classification": "llm_diagnostic_review",
+        "diagnostic_summary": resp.text.trim(),
+        "provider_id": resp.provider_id,
+        "model_id": resp.model_id,
+        "sentence_count": sentence_count,
+        "mean_sentence_length": mean_len,
+        "variance": variance,
+        "burstiness": burstiness,
+        "uncertainty_caveat": "Model-backed stylistic diagnostic includes explicit uncertainty bounds; inspect raw text before drawing authorship conclusions."
+    }))
 }

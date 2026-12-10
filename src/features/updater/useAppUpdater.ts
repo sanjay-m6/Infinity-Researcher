@@ -1,5 +1,5 @@
 /**
- * Infinity Researcher — In-App Updater Service Hook
+ * Infinity Researcher â€” In-App Updater Service Hook
  * Integrates with official Tauri v2 @tauri-apps/plugin-updater & @tauri-apps/plugin-process.
  */
 
@@ -38,20 +38,17 @@ export interface UseAppUpdaterReturn {
   errorMessage: string | null;
   lastChecked: string | null;
   autoCheckEnabled: boolean;
-  channel: "stable" | "beta";
   isTauri: boolean;
   checkForUpdates: (force?: boolean) => Promise<void>;
   downloadAndInstall: () => Promise<void>;
   restartToApply: () => Promise<void>;
   dismissUpdate: () => void;
   setAutoCheckEnabled: (enabled: boolean) => void;
-  setChannel: (channel: "stable" | "beta") => void;
 }
 
 const STORAGE_LAST_CHECKED = "infinity_updater_last_checked";
 const STORAGE_DISMISSED_VER = "infinity_updater_dismissed_version";
 const STORAGE_AUTO_CHECK = "infinity_updater_auto_check";
-const STORAGE_CHANNEL = "infinity_updater_channel";
 
 function isNewerVersion(remoteVer: string, currentVer: string): boolean {
   const parseParts = (v: string) =>
@@ -67,7 +64,7 @@ function isNewerVersion(remoteVer: string, currentVer: string): boolean {
   return false;
 }
 
-export function useAppUpdater(currentVersion = "0.1.2"): UseAppUpdaterReturn {
+export function useAppUpdater(currentVersion = "0.2.0"): UseAppUpdaterReturn {
   const [status, setStatus] = useState<UpdateStatus>("idle");
   const [updateInfo, setUpdateInfo] = useState<UpdateDetails | null>(null);
   const [progress, setProgress] = useState<UpdateProgress | null>(null);
@@ -84,12 +81,6 @@ export function useAppUpdater(currentVersion = "0.1.2"): UseAppUpdaterReturn {
     return saved === null ? true : saved === "true";
   });
 
-  const [channel, setChannelState] = useState<"stable" | "beta">(() => {
-    if (typeof window === "undefined") return "stable";
-    const saved = localStorage.getItem(STORAGE_CHANNEL);
-    return saved === "beta" ? "beta" : "stable";
-  });
-
   const updateRef = useRef<Update | null>(null);
   const isCheckingRef = useRef<boolean>(false);
   const statusRef = useRef<UpdateStatus>(status);
@@ -104,13 +95,6 @@ export function useAppUpdater(currentVersion = "0.1.2"): UseAppUpdaterReturn {
     setAutoCheckState(enabled);
     if (typeof window !== "undefined") {
       localStorage.setItem(STORAGE_AUTO_CHECK, String(enabled));
-    }
-  };
-
-  const setChannel = (newChannel: "stable" | "beta") => {
-    setChannelState(newChannel);
-    if (typeof window !== "undefined") {
-      localStorage.setItem(STORAGE_CHANNEL, newChannel);
     }
   };
 
@@ -197,7 +181,7 @@ export function useAppUpdater(currentVersion = "0.1.2"): UseAppUpdaterReturn {
           // Fall through to resilient fallback!
         }
 
-        // Step 2: Fallback Web Fetch — checks raw GitHub latest.json or GitHub Releases API
+        // Step 2: Fallback Web Fetch â€” checks raw GitHub latest.json or GitHub Releases API
         try {
           let releaseData: {
             tag_name?: string;
@@ -251,7 +235,7 @@ export function useAppUpdater(currentVersion = "0.1.2"): UseAppUpdaterReturn {
 
           if (releaseData && releaseData.tag_name) {
             const remoteVersion = releaseData.tag_name.replace(/^v/, "");
-            const currentVer = (currentVersion || "0.1.1").replace(/^v/, "");
+            const currentVer = (currentVersion || "0.2.0").replace(/^v/, "");
 
             if (isNewerVersion(remoteVersion, currentVer)) {
               // Find platform-specific installer
@@ -394,13 +378,11 @@ export function useAppUpdater(currentVersion = "0.1.2"): UseAppUpdaterReturn {
     errorMessage,
     lastChecked,
     autoCheckEnabled,
-    channel,
     isTauri,
     checkForUpdates,
     downloadAndInstall,
     restartToApply,
     dismissUpdate,
     setAutoCheckEnabled,
-    setChannel,
   };
 }

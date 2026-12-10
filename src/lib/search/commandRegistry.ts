@@ -8,8 +8,6 @@ import {
   Clock,
   Settings,
   Shield,
-  Globe,
-  FileText,
   BookOpen,
   Bot,
   CheckSquare,
@@ -26,6 +24,7 @@ import {
   Lock,
   Info,
   Bug,
+  BookOpenCheck,
 } from "lucide-react";
 import { CommandDefinition } from "./searchTypes";
 
@@ -114,24 +113,6 @@ export const APP_COMMANDS: CommandDefinition[] = [
     section: "privacy_security",
     icon: Shield,
   },
-  {
-    id: "nav-ieee",
-    title: "IEEE Open Access Hub",
-    category: "navigation",
-    description: "Browse and index IEEE Open Access literature",
-    keywords: ["ieee", "xplore", "engineering", "journals", "conferences"],
-    section: "ieee",
-    icon: Globe,
-  },
-  {
-    id: "nav-saved-reports",
-    title: "Saved Reports & Exports",
-    category: "navigation",
-    description: "Archived analysis reports, synthesis summaries, and BibTeX",
-    keywords: ["exports", "reports", "bibtex", "archive"],
-    section: "saved_reports",
-    icon: FileText,
-  },
 
   // ---------------------------------------------------------------------------
   // 2. Research & Analytical Tools
@@ -162,6 +143,27 @@ export const APP_COMMANDS: CommandDefinition[] = [
     ],
     section: "paper_orchestra",
     icon: PenTool,
+  },
+  {
+    id: "nav-publish-guide",
+    title: "Publish Guide",
+    category: "navigation",
+    description:
+      "Analyze manuscripts, verify journals & conferences, track live guidelines, and check readiness",
+    keywords: [
+      "publish",
+      "guide",
+      "journal",
+      "conference",
+      "venue",
+      "apc",
+      "diamond",
+      "guidelines",
+      "readiness",
+      "verify",
+    ],
+    section: "publish_guide",
+    icon: BookOpenCheck,
   },
   {
     id: "tool-assistant",

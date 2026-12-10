@@ -4,15 +4,19 @@ pub mod ai_rag_service;
 pub mod ai_recommendation_service;
 pub mod auth_service;
 pub mod candidate_verifier;
+pub mod citation_verifier;
 pub mod collection_service;
 pub mod deduplication;
+pub mod doc_extractor;
 pub mod document_service;
 pub mod download_manager;
 pub mod export_service;
 pub mod file_integrity;
 pub mod health;
 pub mod latex;
+pub mod literature_asset_service;
 pub mod llm;
+pub mod manuscript_package;
 pub mod matrix_service;
 pub mod metadata_normalizer;
 pub mod note_service;
@@ -27,12 +31,15 @@ pub mod plot_sandbox;
 pub mod process_util;
 pub mod processing_pipeline;
 pub mod project_service;
+pub mod publish_guide;
 pub mod python_engine;
 pub mod saved_search_service;
 pub mod scholar;
 pub mod settings_service;
+pub mod similarity_engine;
 pub mod source_service;
 pub mod tag_service;
+pub mod tex_compiler;
 pub mod tex_engine;
 pub mod web_search;
 
@@ -50,6 +57,11 @@ pub use file_integrity::FileIntegrityService;
 pub use health::{HealthResponse, HealthService, SubsystemHealth};
 pub use matrix_service::MatrixService;
 pub use metadata_normalizer::MetadataNormalizer;
+pub use publish_guide::{
+    AiGuidanceService, ComplianceEngineService, FetchGuidelineOutcome, GuidelineExtractor,
+    GuidelineMonitorService, JournalMatcherService, JournalVerificationService,
+    PaperAnalyzerService, PublicationDiscoveryService, PublishGuidePreferences, RegistryEndpoints,
+};
 
 pub use note_service::NoteService;
 pub use paper_merger::PaperMerger;

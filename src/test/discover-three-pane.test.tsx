@@ -31,7 +31,9 @@ describe("Discover Page — Three-Pane UI & Backend Integration Tests", () => {
     expect(screen.getByText(/Three-Pane Workspace/i)).toBeInTheDocument();
 
     // Left Pane: Search & Filter elements
-    expect(screen.getByText(/Advanced: Inspect Permitted Website/i)).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Advanced: Inspect Permitted Website/i)
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^All$/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^OA$/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^PDF$/i })).toBeInTheDocument();

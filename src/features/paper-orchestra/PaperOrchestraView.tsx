@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { save } from "@tauri-apps/plugin-dialog";
+import { open, save } from "@tauri-apps/plugin-dialog";
 import { useApp } from "../../context/AppContext";
 import { isTauriEnvironment } from "../../lib/tauri-bridge";
 import {
@@ -43,6 +43,7 @@ import {
   type OrchestratorConfigState,
 } from "./components/OrchestratorSidebar";
 import { InputStudio } from "./components/InputStudio";
+import { TemplateSelectorView } from "./components/TemplateSelectorView";
 import { DashboardTabs } from "./components/DashboardTabs";
 import { PdfCanvasModal } from "./components/PdfCanvasModal";
 import type { StageLogLine } from "./components/tabs/TimelineTab";
@@ -54,16 +55,55 @@ function getCurrentMonthCutoff(): string {
   return `${y}-${m}`;
 }
 
-export const PaperOrchestraView: React.FC = () => {
-  const { showToast, papers } = useApp();
-  const [phase, setPhase] = useState<"studio" | "dashboard">("studio");
+const MODEL_CONFIG_STORAGE_KEY = "po_orchestra_model_config_v1";
 
-  // Config & environment state
-  const [config, setConfig] = useState<OrchestratorConfigState>({
+function loadInitialModelConfig(): Pick<
+  OrchestratorConfigState,
+  | "writerModel"
+  | "reflectionModel"
+  | "plottingModel"
+  | "imageModel"
+  | "writerProviderId"
+  | "reflectionProviderId"
+  | "plottingProviderId"
+  | "imageProviderId"
+> {
+  const defaults = {
     writerModel: "gemini-3.1-pro-preview",
     reflectionModel: "gemini-3.1-pro-preview",
     plottingModel: "gemini-3.1-pro-preview",
     imageModel: "gemini-3-pro-image-preview",
+    writerProviderId: "gemini_api",
+    reflectionProviderId: "gemini_api",
+    plottingProviderId: "gemini_api",
+    imageProviderId: "gemini_api",
+  };
+  try {
+    const raw = localStorage.getItem(MODEL_CONFIG_STORAGE_KEY);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw) as Partial<typeof defaults>;
+    return {
+      writerModel: parsed.writerModel || defaults.writerModel,
+      reflectionModel: parsed.reflectionModel || defaults.reflectionModel,
+      plottingModel: parsed.plottingModel || defaults.plottingModel,
+      imageModel: parsed.imageModel || defaults.imageModel,
+      writerProviderId: parsed.writerProviderId || defaults.writerProviderId,
+      reflectionProviderId: parsed.reflectionProviderId || defaults.reflectionProviderId,
+      plottingProviderId: parsed.plottingProviderId || defaults.plottingProviderId,
+      imageProviderId: parsed.imageProviderId || defaults.imageProviderId,
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+export const PaperOrchestraView: React.FC = () => {
+  const { showToast, papers } = useApp();
+  const [phase, setPhase] = useState<"studio" | "template-selector" | "dashboard">("studio");
+
+  // Config & environment state
+  const [config, setConfig] = useState<OrchestratorConfigState>(() => ({
+    ...loadInitialModelConfig(),
     templateDirOrId: "cvpr2025",
     researchCutoff: getCurrentMonthCutoff(),
     usePlotting: true,
@@ -71,7 +111,36 @@ export const PaperOrchestraView: React.FC = () => {
     maxReflections: 3,
     maxFormattingLoops: 1,
     recipientEmail: "",
-  });
+  }));
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        MODEL_CONFIG_STORAGE_KEY,
+        JSON.stringify({
+          writerModel: config.writerModel,
+          reflectionModel: config.reflectionModel,
+          plottingModel: config.plottingModel,
+          imageModel: config.imageModel,
+          writerProviderId: config.writerProviderId,
+          reflectionProviderId: config.reflectionProviderId,
+          plottingProviderId: config.plottingProviderId,
+          imageProviderId: config.imageProviderId,
+        })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [
+    config.writerModel,
+    config.reflectionModel,
+    config.plottingModel,
+    config.imageModel,
+    config.writerProviderId,
+    config.reflectionProviderId,
+    config.plottingProviderId,
+    config.imageProviderId,
+  ]);
   const [templates, setTemplates] = useState<TemplateDescriptor[]>([]);
   const [examples, setExamples] = useState<ExampleDescriptor[]>([]);
   const [selectedExampleId, setSelectedExampleId] = useState("cvpr_example");
@@ -332,6 +401,10 @@ export const PaperOrchestraView: React.FC = () => {
         reflection_model_name: config.reflectionModel,
         plotting_model_name: config.plottingModel,
         image_model_name: config.imageModel,
+        writer_provider_id: config.writerProviderId,
+        reflection_provider_id: config.reflectionProviderId,
+        plotting_provider_id: config.plottingProviderId,
+        image_provider_id: config.imageProviderId,
         research_cutoff: config.researchCutoff,
         use_plotting: config.usePlotting,
         plotting_max_critic_rounds: config.plottingMaxCriticRounds,
@@ -355,6 +428,23 @@ export const PaperOrchestraView: React.FC = () => {
     if (!runId) return;
     await cancelPaperPipeline(runId);
     showToast("Cancellation requested — halting active subprocesses...", "info");
+  };
+
+  const handleBrowseCustomTemplateFolder = async () => {
+    if (!isTauriEnvironment()) {
+      showToast("Custom template folder selection requires the desktop app.", "info");
+      return;
+    }
+    try {
+      const picked = await open({ directory: true, multiple: false });
+      if (typeof picked === "string" && picked.trim().length > 0) {
+        setConfig((prev) => ({ ...prev, templateDirOrId: picked }));
+        setPhase("studio");
+        showToast(`Applied custom template: ${picked}`, "success");
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : String(err), "error");
+    }
   };
 
   const handleDownloadPdf = async (sourceName = "final_paper.pdf") => {
@@ -401,6 +491,7 @@ export const PaperOrchestraView: React.FC = () => {
         onRefreshHealth={refreshHealthAndSettings}
         onInstallBuiltinTex={handleInstallBuiltinTex}
         onSaveSettings={handleSaveSettings}
+        onOpenTemplateSelector={() => setPhase("template-selector")}
       />
 
       <div className="flex-1 min-w-0 h-full overflow-y-auto flex flex-col">
@@ -410,7 +501,13 @@ export const PaperOrchestraView: React.FC = () => {
             experimentalLogMarkdown={experimentalLogMarkdown}
             uploadedFigures={uploadedFigures}
             libraryPapers={papers}
-            activeTemplate={templates.find((t) => t.id === config.templateDirOrId) ?? null}
+            activeTemplate={
+              templates.find(
+                (t) =>
+                  t.id === config.templateDirOrId ||
+                  t.path === config.templateDirOrId
+              ) ?? null
+            }
             defaultModel={config.writerModel}
             isRunningUpstream={isRunningUpstream}
             isStartingPipeline={isStartingPipeline}
@@ -419,6 +516,22 @@ export const PaperOrchestraView: React.FC = () => {
             onFiguresChange={setUploadedFigures}
             onRunUpstream={handleRunUpstream}
             onBeginWriting={handleBeginWriting}
+            onOpenTemplateSelector={() => setPhase("template-selector")}
+          />
+        ) : phase === "template-selector" ? (
+          <TemplateSelectorView
+            templates={templates}
+            activeTemplateId={config.templateDirOrId}
+            health={health}
+            isInstallingTex={isInstallingTex}
+            onApplyTemplate={(tplId) => {
+              setConfig((prev) => ({ ...prev, templateDirOrId: tplId }));
+              setPhase("studio");
+              showToast(`Applied template: ${tplId}`, "success");
+            }}
+            onBrowseCustomFolder={handleBrowseCustomTemplateFolder}
+            onInstallBuiltinTex={handleInstallBuiltinTex}
+            onBackToStudio={() => setPhase("studio")}
           />
         ) : (
           <DashboardTabs

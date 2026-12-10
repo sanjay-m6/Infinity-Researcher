@@ -47,18 +47,30 @@ pub fn run() {
             };
             tracing::info!(path = %db_path.display(), "Initializing SQLite database");
 
-            let database = Database::open_file(&db_path)
-                .expect("Failed to initialize SQLite database at app-data path");
-
-            let state = AppState::new(
-                crate::config::AppConfig::default(),
-                Some(Arc::new(database)),
+            let database = Arc::new(
+                Database::open_file(&db_path)
+                    .expect("Failed to initialize SQLite database at app-data path"),
             );
+
+            let state = AppState::new(crate::config::AppConfig::default(), Some(database.clone()));
             let dm = state.download_manager.clone();
             let app_handle = app.handle().clone();
+            let poller_ai = state.ai_provider_service.clone();
+            let poller_robots = state.publish_guide_robots_cache.clone();
+            let poller_orchestra = state.paper_orchestra.clone();
+            let poller_cancel = state.publish_guide_poller_cancel.clone();
+            let dm_app_handle = app_handle.clone();
             tauri::async_runtime::block_on(async move {
-                dm.set_app_handle(app_handle).await;
+                dm.set_app_handle(dm_app_handle).await;
             });
+            crate::services::publish_guide::GuidelineMonitorService::start_background_poller(
+                database,
+                poller_ai,
+                poller_robots,
+                poller_orchestra,
+                app_handle,
+                poller_cancel,
+            );
             app.manage(state);
             app.manage(crate::ai_engine::LocalAiState::default());
             Ok(())
@@ -173,10 +185,8 @@ pub fn run() {
             get_reader_state,
             prepare_citation_export,
             execute_citation_export,
-            import_ieee_paper,
+            get_ieee_reading_details,
             import_local_oa_pdf,
-            get_open_access_stats,
-            list_open_access_papers,
             window_minimize,
             window_toggle_maximize,
             window_close,
@@ -249,7 +259,13 @@ pub fn run() {
             save_readability_report,
             get_readability_report_by_hash,
             extract_document_text,
+            extract_manuscript_package,
+            extract_manuscript_package_from_bytes,
+            extract_manuscript_concepts_ai,
             detect_ai_signals,
+            verify_citations_live,
+            scan_manuscript_similarity,
+            analyze_ai_text_signals,
             auth_signup,
             auth_login,
             auth_logout,
@@ -297,6 +313,10 @@ pub fn run() {
             ai_engine::get_ai_engine_status,
             check_paper_orchestra_health,
             install_builtin_tex_engine,
+            check_tex_environment,
+            compile_tex_document,
+            cancel_tex_compile,
+            export_tex_pdf,
             get_paper_orchestra_settings,
             save_paper_orchestra_settings,
             load_cvpr_example,
@@ -315,6 +335,47 @@ pub fn run() {
             run_autorater_citation_f1,
             run_autorater_lit_review,
             run_autorater_sxs,
+            publish_guide_seed_bundled_venues,
+            publish_guide_seed_directory_venues,
+            publish_guide_analyze_manuscript,
+            publish_guide_list_analyses,
+            publish_guide_get_analysis,
+            publish_guide_delete_analysis,
+            publish_guide_discover_venues,
+            publish_guide_search_venues,
+            publish_guide_get_venue_details,
+            publish_guide_get_venue_annual_stats,
+            publish_guide_verify_venue,
+            publish_guide_recommend_venues,
+            publish_guide_follow_venue,
+            publish_guide_unfollow_venue,
+            publish_guide_list_monitors,
+            publish_guide_poll_venue_guidelines,
+            publish_guide_list_guideline_versions,
+            publish_guide_search_guidelines,
+            publish_guide_check_readiness,
+            publish_guide_list_compliance_reports,
+            publish_guide_ask_guidance,
+            publish_guide_list_guidance_sessions,
+            publish_guide_list_guidance_messages,
+            publish_guide_delete_guidance_session,
+            publish_guide_list_notifications,
+            publish_guide_unread_count,
+            publish_guide_mark_notification_read,
+            publish_guide_mark_all_notifications_read,
+            publish_guide_get_preferences,
+            publish_guide_save_preferences,
+            publish_guide_batch_lookup_venues,
+            publish_guide_import_scopus_list,
+            literature_ingest_pdf_file,
+            literature_extract_paper_assets,
+            literature_list_paper_assets,
+            literature_read_asset_image,
+            literature_get_paper_explanation,
+            literature_explain_paper_comprehensive,
+            literature_explain_asset,
+            literature_synthesize_cross_paper_gaps,
+            literature_draft_section_with_ai,
         ])
         .run(tauri::generate_context!())
         .expect("Failed to initialize and run Tauri desktop application");

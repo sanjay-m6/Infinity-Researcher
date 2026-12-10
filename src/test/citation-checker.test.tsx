@@ -12,6 +12,13 @@ import {
   splitDocumentSections,
 } from "../features/citation-checker/citationParser";
 import { performCitationAudit } from "../features/citation-checker/consistencyEngine";
+import * as desktopApi from "../lib/desktop-api";
+
+const TEST_CITATION_MANUSCRIPT = `We evaluate deep retrieval pipelines [1] and sequence models [99] in this empirical manuscript.
+
+REFERENCES
+[1] A. Vaswani, N. Shazeer, N. Parmar, et al., "Attention Is All You Need," in NeurIPS, 2017. doi: 10.48550/arXiv.1706.03762.
+[2] J. Devlin, M. Chang, K. Lee, and K. Toutanova, "BERT: Pre-training of Deep Bidirectional Transformers," NAACL, 2019. doi: 1109/INVALID.DOI.`;
 import {
   formatAsIeee,
   formatAsApa,
@@ -58,13 +65,14 @@ describe("Phase 6 — DOI Syntax & Registry Validation", () => {
     }
   });
 
-  it("evaluates DOI resolution and retrieves verified metadata from canonical registry", () => {
+  it("validates DOI syntax locally and marks resolution pending live Crossref lookup without synthetic metadata", () => {
     const res = evaluateDoi("10.48550/arXiv.1706.03762");
     expect(res.syntaxValid).toBe(true);
-    expect(res.resolved).toBe(true);
-    expect(res.verifiedMetadata?.title).toBe("Attention Is All You Need");
-    expect(res.verifiedMetadata?.year).toBe(2017);
-    expect(res.resolutionStatusLabel).toMatch(/Resolved & Verified/i);
+    expect(res.canonicalDoi).toBe("10.48550/arxiv.1706.03762");
+    expect(res.resolved).toBeNull();
+    expect(res.verifiedMetadata).toBeNull();
+    expect(res.resolutionSource).toMatch(/Pending Live Crossref Verification/i);
+    expect(res.resolutionStatusLabel).toMatch(/Valid Syntax.*Unverified/i);
   });
 });
 
@@ -138,16 +146,12 @@ describe("Phase 6 — Consistency & Discrepancy Engine", () => {
     expect(dupIssue?.title).toMatch(/Duplicate Reference Detected/i);
   });
 
-  it("flags metadata discrepancies when reference year or title differs from canonical registry", () => {
-    // Attention Is All You Need was published in 2017, but reference claims 2024
-    const manuscript = `We cite [1] here.\n\nREFERENCES\n[1] A. Vaswani et al., "Attention Is All You Need," NeurIPS, 2024. doi: 10.48550/arXiv.1706.03762.`;
+  it("does not fabricate metadata discrepancies offline when canonical DOI resolution awaits live Crossref API", () => {
+    const manuscript = `We cite [1] here.\n\nREFERENCES\n[1] A. Vaswani et al., "Attention Is All You Need," NeurIPS, 2017. doi: 10.48550/arXiv.1706.03762.`;
     const audit = performCitationAudit(manuscript);
 
-    expect(audit.summary.metadataDiscrepancyCount).toBeGreaterThan(0);
-    const yearIssue = audit.issues.find((i) => i.id.startsWith("discrep_year_"));
-    expect(yearIssue).toBeDefined();
-    expect(yearIssue?.comparison?.referenceValue).toBe("2024");
-    expect(yearIssue?.comparison?.registryValue).toBe("2017");
+    expect(audit.summary.metadataDiscrepancyCount).toBe(0);
+    expect(audit.references[0].doiStatus.resolved).toBeNull();
   });
 
   it("flags incomplete reference information when publication year or venue is missing", () => {
@@ -278,6 +282,10 @@ describe("Phase 6 — Citation Checker Workspace UI", () => {
       </AppProvider>
     );
 
+    const textarea = screen.getByPlaceholderText(/Paste your manuscript containing in-text citations/i);
+    fireEvent.change(textarea, { target: { value: TEST_CITATION_MANUSCRIPT } });
+    fireEvent.click(screen.getByRole("button", { name: /Run Audit/i }));
+
     await waitFor(() => {
       expect(screen.getByText(/Health Score/i)).toBeInTheDocument();
       expect(screen.getAllByText(/In-Text Citations/i).length).toBeGreaterThan(0);
@@ -292,6 +300,10 @@ describe("Phase 6 — Citation Checker Workspace UI", () => {
         <CitationCheckerWorkspaceView />
       </AppProvider>
     );
+
+    const textarea = screen.getByPlaceholderText(/Paste your manuscript containing in-text citations/i);
+    fireEvent.change(textarea, { target: { value: TEST_CITATION_MANUSCRIPT } });
+    fireEvent.click(screen.getByRole("button", { name: /Run Audit/i }));
 
     await waitFor(() => {
       expect(screen.getByText(/All Findings/i)).toBeInTheDocument();
@@ -313,6 +325,10 @@ describe("Phase 6 — Citation Checker Workspace UI", () => {
       </AppProvider>
     );
 
+    const textarea = screen.getByPlaceholderText(/Paste your manuscript containing in-text citations/i);
+    fireEvent.change(textarea, { target: { value: TEST_CITATION_MANUSCRIPT } });
+    fireEvent.click(screen.getByRole("button", { name: /Run Audit/i }));
+
     await waitFor(() => {
       const inspectBtns = screen.getAllByRole("button", { name: /Inspect Ref/i });
       expect(inspectBtns.length).toBeGreaterThan(0);
@@ -325,12 +341,59 @@ describe("Phase 6 — Citation Checker Workspace UI", () => {
     });
   });
 
+  it("verifies DOIs and retraction notices via live Crossref/OpenAlex action", async () => {
+    vi.spyOn(desktopApi, "verifyCitationsLive").mockResolvedValue([
+      {
+        ref_id: "ref_1",
+        key: "1",
+        status: "verified",
+        source_name: "Crossref",
+        canonical_doi: "10.48550/arXiv.1706.03762",
+        resolved_title: "Attention Is All You Need",
+        resolved_authors: ["Ashish Vaswani"],
+        resolved_year: 2017,
+        resolved_venue: "NeurIPS",
+        is_retracted: false,
+        retraction_notice: null,
+        source_url: "https://doi.org/10.48550/arXiv.1706.03762",
+        discrepancies: [],
+        checked_at: new Date().toISOString(),
+      },
+    ]);
+
+    render(
+      <AppProvider>
+        <CitationCheckerWorkspaceView />
+      </AppProvider>
+    );
+
+    const textarea = screen.getByPlaceholderText(/Paste your manuscript containing in-text citations/i);
+    fireEvent.change(textarea, { target: { value: TEST_CITATION_MANUSCRIPT } });
+    fireEvent.click(screen.getByRole("button", { name: /Run Audit/i }));
+
+    const verifyBtn = await screen.findByRole("button", {
+      name: /Verify Live DOIs & Retractions/i,
+    });
+    await waitFor(() => expect(verifyBtn).toBeEnabled());
+    fireEvent.click(verifyBtn);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Live Crossref, OpenAlex & Retraction Watch Status/i)
+      ).toBeInTheDocument();
+    });
+  });
+
   it("opens Audit Report modal with download options", async () => {
     render(
       <AppProvider>
         <CitationCheckerWorkspaceView />
       </AppProvider>
     );
+
+    const textarea = screen.getByPlaceholderText(/Paste your manuscript containing in-text citations/i);
+    fireEvent.change(textarea, { target: { value: TEST_CITATION_MANUSCRIPT } });
+    fireEvent.click(screen.getByRole("button", { name: /Run Audit/i }));
 
     const reportBtn = screen.getByRole("button", { name: /Audit Report/i });
     await waitFor(() => {

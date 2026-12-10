@@ -18,9 +18,11 @@ import {
   FileSearch,
   Hash,
   X,
+  Sparkles,
+  RefreshCw,
 } from "lucide-react";
 import { useProjectWorkspace } from "../ProjectWorkspaceContext";
-import { SourceEvidenceItem, LiteraturePaper } from "../types";
+import { SourceEvidenceItem, LiteraturePaper, ExplanationAudienceLevel } from "../types";
 import { EmbeddedPdfViewer } from "../../../components/pdf-viewer/EmbeddedPdfViewer";
 
 export const Panel3Evidence: React.FC = () => {
@@ -40,6 +42,16 @@ export const Panel3Evidence: React.FC = () => {
     updateSectionContent,
     reviewPaperWithAi,
     reviewingPaperId,
+    audienceLevel,
+    setAudienceLevel,
+    activeExplanation,
+    isExplainingPaper,
+    explainPaperWithAi,
+    assets,
+    selectedAssetId,
+    assetImageUrls,
+    explainingAssetId,
+    explainAssetWithAi,
   } = useProjectWorkspace();
 
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -139,10 +151,10 @@ export const Panel3Evidence: React.FC = () => {
       </div>
 
       {/* Tabs Bar */}
-      <div className="grid grid-cols-4 border-b border-border text-xs font-medium bg-surface">
+      <div className="grid grid-cols-5 border-b border-border text-[11px] font-medium bg-surface">
         <button
           onClick={() => setPanel3Tab("evidence")}
-          className={`py-2 px-1 text-center border-b-2 flex items-center justify-center gap-1.5 transition-colors ${
+          className={`py-2 px-1 text-center border-b-2 flex items-center justify-center gap-1 transition-colors ${
             panel3Tab === "evidence"
               ? "border-slate-800 text-slate-900 dark:border-slate-200 dark:text-slate-100 font-medium"
               : "border-transparent text-text-muted hover:text-text"
@@ -152,6 +164,20 @@ export const Panel3Evidence: React.FC = () => {
           <BookmarkCheck className="w-3.5 h-3.5" />
           <span>Evidence</span>
           {activeEvidence && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
+        </button>
+
+        <button
+          onClick={() => setPanel3Tab("ai_explain")}
+          className={`py-2 px-1 text-center border-b-2 flex items-center justify-center gap-1 transition-colors ${
+            panel3Tab === "ai_explain"
+              ? "border-blue-600 text-blue-700 dark:border-blue-400 dark:text-blue-300 font-medium"
+              : "border-transparent text-text-muted hover:text-text"
+          }`}
+          title="Explain Everything with AI (Simple Terms / Researcher / Technical)"
+        >
+          <Sparkles className="w-3.5 h-3.5" />
+          <span>AI Explain</span>
+          {activeExplanation && <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />}
         </button>
 
         <button
@@ -201,6 +227,199 @@ export const Panel3Evidence: React.FC = () => {
 
       {/* Tab Contents */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        {/* ================================================================= */}
+        {/* TAB: AI EXPLAIN EVERYTHING (SIMPLE / RESEARCHER / TECHNICAL) */}
+        {/* ================================================================= */}
+        {panel3Tab === "ai_explain" && (
+          <div className="space-y-4">
+            {/* Audience Depth Selector */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-text">
+                  Explanation Depth
+                </span>
+                {selectedPaper && (
+                  <button
+                    type="button"
+                    disabled={isExplainingPaper}
+                    onClick={() =>
+                      explainPaperWithAi(selectedPaper.id, audienceLevel, true)
+                    }
+                    className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50"
+                  >
+                    {isExplainingPaper ? (
+                      <RefreshCw className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <Sparkles className="w-3 h-3" />
+                    )}
+                    {isExplainingPaper
+                      ? "Explaining..."
+                      : activeExplanation
+                        ? "Regenerate"
+                        : "Explain Paper"}
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-surface-subtle border border-border text-[11px]">
+                {(
+                  [
+                    { id: "beginner", label: "Simple Terms" },
+                    { id: "researcher", label: "Researcher" },
+                    { id: "expert", label: "Technical" },
+                  ] as { id: ExplanationAudienceLevel; label: string }[]
+                ).map((lvl) => (
+                  <button
+                    key={lvl.id}
+                    type="button"
+                    onClick={() => setAudienceLevel(lvl.id)}
+                    className={`py-1 px-2 rounded-md font-medium transition-colors cursor-pointer ${
+                      audienceLevel === lvl.id
+                        ? "bg-surface text-text shadow-2xs border border-border"
+                        : "text-text-muted hover:text-text"
+                    }`}
+                  >
+                    {lvl.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {!selectedPaper ? (
+              <div className="p-6 text-center rounded-lg border border-dashed border-border text-xs text-text-muted">
+                Select or upload a paper in Panel 1 to generate an AI explanation.
+              </div>
+            ) : !activeExplanation ? (
+              <div className="p-5 rounded-lg border border-border bg-surface-subtle space-y-3 text-center">
+                <Sparkles className="w-6 h-6 mx-auto text-blue-500 opacity-80" />
+                <p className="text-xs text-text-muted leading-relaxed">
+                  Get a complete, grounded breakdown of{" "}
+                  <strong className="text-text">{selectedPaper.title}</strong>{" "}
+                  tailored to{" "}
+                  <strong>
+                    {audienceLevel === "beginner"
+                      ? "Simple Terms"
+                      : audienceLevel === "researcher"
+                        ? "Researcher"
+                        : "Technical"}
+                  </strong>
+                  .
+                </p>
+                <button
+                  type="button"
+                  disabled={isExplainingPaper}
+                  onClick={() =>
+                    explainPaperWithAi(selectedPaper.id, audienceLevel, false)
+                  }
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50"
+                >
+                  {isExplainingPaper ? (
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="w-3.5 h-3.5" />
+                  )}
+                  {isExplainingPaper
+                    ? "Analyzing PDF & Generating..."
+                    : "Explain Everything with AI"}
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {activeExplanation.warning && (
+                  <div className="p-2.5 rounded-md border border-amber-300/60 bg-amber-50/70 dark:bg-amber-950/30 text-[11px] text-amber-800 dark:text-amber-300">
+                    {activeExplanation.warning}
+                  </div>
+                )}
+
+                {[
+                  {
+                    heading: "Plain-Language Summary",
+                    body: activeExplanation.simpleSummary,
+                  },
+                  {
+                    heading: "Problem Solved",
+                    body: activeExplanation.problemStatement,
+                  },
+                  {
+                    heading: "How It Works (Methodology)",
+                    body: activeExplanation.methodologyExplained,
+                  },
+                  {
+                    heading: "Key Findings & Results",
+                    body: activeExplanation.findingsExplained,
+                  },
+                  {
+                    heading: "Limitations & Caveats",
+                    body: activeExplanation.limitationsExplained,
+                  },
+                  {
+                    heading: "Practical Takeaway",
+                    body: activeExplanation.realWorldTakeaway,
+                  },
+                ].map((block) => (
+                  <div
+                    key={block.heading}
+                    className="p-3 rounded-lg border border-border bg-surface space-y-1 shadow-2xs"
+                  >
+                    <span className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 uppercase tracking-wide">
+                      {block.heading}
+                    </span>
+                    <p className="text-xs text-text leading-relaxed whitespace-pre-wrap">
+                      {block.body}
+                    </p>
+                  </div>
+                ))}
+
+                {activeExplanation.modelId && (
+                  <div className="text-[10px] font-mono text-text-muted text-right">
+                    Generated by {activeExplanation.modelId}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Selected Figure / Table Quick Explainer */}
+            {selectedAssetId &&
+              (() => {
+                const chosen = assets.find((a) => a.id === selectedAssetId);
+                if (!chosen) return null;
+                const imgSrc = chosen.imageDataUrl || assetImageUrls[chosen.id];
+                return (
+                  <div className="p-3 rounded-lg border border-border bg-surface-subtle space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-text">
+                        Selected {chosen.assetType}: {chosen.title} (p.{" "}
+                        {chosen.pageNumber})
+                      </span>
+                      <button
+                        type="button"
+                        disabled={explainingAssetId === chosen.id}
+                        onClick={() => explainAssetWithAi(chosen.id)}
+                        className="text-[10px] font-medium px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-700 text-white"
+                      >
+                        {explainingAssetId === chosen.id
+                          ? "Explaining..."
+                          : "Explain Asset"}
+                      </button>
+                    </div>
+                    {imgSrc && (
+                      <img
+                        src={imgSrc}
+                        alt={chosen.caption}
+                        className="w-full max-h-40 object-contain rounded border border-border bg-surface"
+                      />
+                    )}
+                    {chosen.aiExplanation && (
+                      <p className="text-xs text-text leading-relaxed">
+                        {chosen.aiExplanation}
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
+          </div>
+        )}
+
         {/* ================================================================= */}
         {/* TAB 1: EVIDENCE INSPECTOR */}
         {/* ================================================================= */}

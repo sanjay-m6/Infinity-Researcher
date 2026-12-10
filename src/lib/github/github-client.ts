@@ -171,7 +171,7 @@ ${payload.affectedArea}
 ${payload.severity}
 
 ## Environment
-- Application: Infinity Researcher v0.1.0
+- Application: Infinity Researcher v0.2.0
 - Platform: Windows 10/11 x64
 - Core: Tauri 2 + Rust + SQLite (WAL)
 

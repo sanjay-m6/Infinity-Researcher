@@ -32,7 +32,13 @@ import {
   Lock,
   LogOut,
   Heart,
+  BookOpenCheck,
 } from "lucide-react";
+import * as publishGuideApi from "../../lib/desktop-api/publishGuide";
+import {
+  setPublishGuideDeepLink,
+  type PublishGuideTab,
+} from "../../features/publish-guide/publishGuideStore";
 
 interface SubNavItem {
   id: NavSection;
@@ -68,6 +74,54 @@ export const Sidebar: React.FC = () => {
   } = useApp();
 
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [publishUnreadCount, setPublishUnreadCount] = useState<number>(0);
+
+  useEffect(() => {
+    let isMounted = true;
+    const refreshUnread = () => {
+      publishGuideApi
+        .publishGuideUnreadCount()
+        .then((count) => {
+          if (isMounted && typeof count === "number") {
+            setPublishUnreadCount((prev) => (prev === count ? prev : count));
+          }
+        })
+        .catch(() => {
+          // Ignore errors during sidebar mount in offline/mock environments
+        });
+    };
+
+    refreshUnread();
+
+    let unsubEvents: (() => void) | undefined;
+    void publishGuideApi
+      .subscribePublishGuideEvents({
+        onNotification: () => refreshUnread(),
+        onGuidelineChanged: () => refreshUnread(),
+      })
+      .then((fn) => {
+        if (isMounted) {
+          unsubEvents = fn;
+        } else {
+          fn();
+        }
+      });
+
+    const unsubLocal = publishGuideApi.subscribePublishGuideUnreadUpdated((count) => {
+      if (!isMounted) return;
+      if (typeof count === "number") {
+        setPublishUnreadCount((prev) => (prev === count ? prev : count));
+      } else {
+        refreshUnread();
+      }
+    });
+
+    return () => {
+      isMounted = false;
+      unsubEvents?.();
+      unsubLocal();
+    };
+  }, []);
 
   const activeJobsCount = jobs.filter(
     (j) => j.status === "running" || j.status === "queued"
@@ -103,7 +157,10 @@ export const Sidebar: React.FC = () => {
             id: "library",
             label: "My Library",
             icon: LibraryIcon,
-            badge: papers.length > 0 ? papers.length : undefined,
+            badge: (() => {
+              const savedCount = papers.filter((p) => p.isSaved).length;
+              return savedCount > 0 ? savedCount : undefined;
+            })(),
           },
           {
             id: "research_assistant",
@@ -116,16 +173,20 @@ export const Sidebar: React.FC = () => {
             icon: TableProperties,
           },
           {
-            id: "ieee",
-            label: "IEEE Open Access",
-            icon: ShieldCheck,
-          },
-          {
             id: "paper_orchestra",
             label: "Paper Synthesis",
             icon: PenTool,
             badge: "Multi-Agent",
             badgeColor: "bg-indigo-600 text-white",
+          },
+          {
+            id: "publish_guide",
+            label: "Publish Guide",
+            icon: BookOpenCheck,
+            isNew: true,
+            badge: publishUnreadCount > 0 ? publishUnreadCount : undefined,
+            badgeColor:
+              "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/35",
           },
         ],
       },
@@ -207,11 +268,6 @@ export const Sidebar: React.FC = () => {
             badge: collections.length > 0 ? collections.length : undefined,
           },
           {
-            id: "saved_reports",
-            label: "Saved Reports",
-            icon: FileText,
-          },
-          {
             id: "history",
             label: "History & Activity",
             icon: Clock,
@@ -254,7 +310,7 @@ export const Sidebar: React.FC = () => {
         ],
       },
     ],
-    [papers.length, collections.length, activeJobsCount]
+    [papers, collections.length, activeJobsCount, publishUnreadCount]
   );
 
   // Derive initial active category from activeSection
@@ -569,53 +625,88 @@ export const Sidebar: React.FC = () => {
                 (item.id === "ai_models" && activeSection === "ai_hub");
 
               return (
-                <button
-                  key={item.id}
-                  id={`subnav-item-${item.id}`}
-                  type="button"
-                  onClick={() => setActiveSection(item.id)}
-                  onKeyDown={(e) => handleNavKeyDown(e, idx)}
-                  aria-current={isActive ? "page" : undefined}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-all text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
-                    isActive
-                      ? "bg-white dark:bg-white/[0.08] text-indigo-700 dark:text-white font-medium border border-indigo-200/80 dark:border-white/10 shadow-xs"
-                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/60 dark:hover:bg-white/[0.04] border border-transparent"
-                  }`}
-                >
-                  <AppIcon
-                    icon={Icon}
-                    size="sm"
-                    className={`transition-colors ${
+                <div key={item.id} className="space-y-0.5">
+                  <button
+                    id={`subnav-item-${item.id}`}
+                    type="button"
+                    onClick={() => setActiveSection(item.id)}
+                    onKeyDown={(e) => handleNavKeyDown(e, idx)}
+                    aria-current={isActive ? "page" : undefined}
+                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-all text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
                       isActive
-                        ? "text-indigo-600 dark:text-slate-200"
-                        : "text-slate-400 dark:text-slate-400"
+                        ? "bg-white dark:bg-white/[0.08] text-indigo-700 dark:text-white font-medium border border-indigo-200/80 dark:border-white/10 shadow-xs"
+                        : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/60 dark:hover:bg-white/[0.04] border border-transparent"
                     }`}
-                  />
-
-                  <span className="flex-1 truncate">{item.label}</span>
-
-                  {item.badge !== undefined && (
-                    <span
-                      aria-label={`${item.badge} tag`}
-                      className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full leading-none tracking-normal border ${
-                        item.badgeColor ||
-                        (item.badge === "Beta" || item.badge === "BETA"
-                          ? "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30"
-                          : isActive
-                            ? "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-white/10 dark:text-slate-200 dark:border-white/10"
-                            : "bg-slate-200/80 text-slate-600 border-slate-300 dark:bg-white/[0.05] dark:text-slate-400 dark:border-white/[0.08]")
+                  >
+                    <AppIcon
+                      icon={Icon}
+                      size="sm"
+                      className={`transition-colors ${
+                        isActive
+                          ? "text-indigo-600 dark:text-slate-200"
+                          : "text-slate-400 dark:text-slate-400"
                       }`}
-                    >
-                      {item.badge}
-                    </span>
-                  )}
+                    />
 
-                  {item.isNew && (
-                    <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-md bg-purple-500/20 text-purple-300 border border-purple-500/40">
-                      NEW
-                    </span>
+                    <span className="flex-1 truncate">{item.label}</span>
+
+                    {item.isNew && (
+                      <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-blue-500/15 text-blue-700 dark:text-cyan-300 border border-blue-500/30 leading-none">
+                        New
+                      </span>
+                    )}
+
+                    {item.badge !== undefined && (
+                      <span
+                        aria-label={
+                          item.id === "publish_guide"
+                            ? `${item.badge} unread guideline alerts`
+                            : `${item.badge} tag`
+                        }
+                        className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full leading-none tracking-normal border ${
+                          item.badgeColor ||
+                          (item.badge === "Beta" || item.badge === "BETA"
+                            ? "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30"
+                            : isActive
+                              ? "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-white/10 dark:text-slate-200 dark:border-white/10"
+                              : "bg-slate-200/80 text-slate-600 border-slate-300 dark:bg-white/[0.05] dark:text-slate-400 dark:border-white/[0.08]")
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+
+                  {item.id === "publish_guide" && activeSection === "publish_guide" && (
+                    <div className="pl-7 pr-1 py-0.5 space-y-0.5">
+                      {(
+                        [
+                          { tab: "overview", label: "Dashboard" },
+                          { tab: "analysis", label: "Paper Analysis" },
+                          { tab: "explorer", label: "Venue Explorer" },
+                          { tab: "directory", label: "Directory & Sites" },
+                          { tab: "monitor", label: "Live Monitor" },
+                          { tab: "readiness", label: "Readiness Check" },
+                          { tab: "notifications", label: "Guideline Alerts" },
+                        ] as Array<{ tab: PublishGuideTab; label: string }>
+                      ).map((sub) => (
+                        <button
+                          key={sub.tab}
+                          type="button"
+                          onClick={() => setPublishGuideDeepLink(sub.tab)}
+                          className="w-full flex items-center justify-between px-2 py-1 rounded-md text-[11px] text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-cyan-200 hover:bg-slate-200/50 dark:hover:bg-white/[0.04] transition-colors text-left cursor-pointer"
+                        >
+                          <span className="truncate">{sub.label}</span>
+                          {sub.tab === "notifications" && publishUnreadCount > 0 && (
+                            <span className="text-[9px] font-semibold px-1.5 py-0.2 rounded-full bg-cyan-500/20 text-cyan-700 dark:text-cyan-300">
+                              {publishUnreadCount}
+                            </span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
                   )}
-                </button>
+                </div>
               );
             })}
           </nav>

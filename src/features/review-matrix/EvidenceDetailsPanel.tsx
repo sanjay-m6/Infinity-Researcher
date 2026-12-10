@@ -293,7 +293,7 @@ export const EvidenceDetailsPanel: React.FC<EvidenceDetailsPanelProps> = ({
                 </p>
                 <p className="italic text-[11px] leading-relaxed">
                   {extraction?.source_passage
-                    ? `...prior work demonstrated limited throughput under variable loads. ${extraction.source_passage} This improvement is primarily due to the decentralized verification protocol, confirming higher throughput and resistance to network jitter under peak operations...`
+                    ? extraction.source_passage
                     : "No extended context available for this extraction."}
                 </p>
               </div>

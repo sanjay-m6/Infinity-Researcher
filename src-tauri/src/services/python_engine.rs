@@ -937,72 +937,60 @@ impl PythonEngineService {
     }
 
     /// Evaluates statistical AI writing signals and stylistic cadence via Python engine
+    /// Computes pure sentence cadence telemetry (no classification judgment).
+    #[must_use]
+    pub fn compute_cadence_telemetry(text: &str) -> (usize, usize, f64, f64, f64, f64) {
+        let words: Vec<&str> = text.split_whitespace().collect();
+        let word_count = words.len();
+        let sentences: Vec<&str> = text
+            .split(&['.', '!', '?'])
+            .map(|s| s.trim())
+            .filter(|s| !s.is_empty())
+            .collect();
+        let sentence_count = sentences.len();
+        if sentence_count == 0 {
+            return (word_count, 0, 0.0, 0.0, 0.0, 0.0);
+        }
+        let lengths: Vec<f64> = sentences
+            .iter()
+            .map(|s| s.split_whitespace().count() as f64)
+            .collect();
+        let mean_len: f64 = lengths.iter().sum::<f64>() / lengths.len() as f64;
+        let var: f64 =
+            lengths.iter().map(|l| (l - mean_len).powi(2)).sum::<f64>() / lengths.len() as f64;
+        let std_dev = var.sqrt();
+        let burstiness = if mean_len + std_dev > 0.0 {
+            (std_dev - mean_len) / (std_dev + mean_len)
+        } else {
+            0.0
+        };
+        (
+            word_count,
+            sentence_count,
+            (mean_len * 100.0).round() / 100.0,
+            (std_dev * 100.0).round() / 100.0,
+            (var * 100.0).round() / 100.0,
+            (burstiness * 1000.0).round() / 1000.0,
+        )
+    }
+
+    /// Calls the Python AI signal detector RPC; never returns synthetic fallback scores.
     pub async fn detect_ai_signals(text: &str) -> Result<Value, CommandError> {
-        match Self::execute_rpc(
+        Self::execute_rpc(
             "detect_ai_signals",
             serde_json::json!({
                 "text": text
             }),
         )
         .await
-        {
-            Ok(res) => Ok(res),
-            Err(err) => {
-                warn!(
-                    "Python AI signal detection RPC failed: {:?}; fallback to local heuristic",
-                    err
-                );
-                let words: Vec<&str> = text.split_whitespace().collect();
-                let word_count = words.len();
-                let sentences: Vec<&str> = text
-                    .split(&['.', '!', '?'])
-                    .map(|s| s.trim())
-                    .filter(|s| !s.is_empty())
-                    .collect();
-                let sentence_count = sentences.len();
-
-                if sentence_count < 4 || word_count < 30 {
-                    return Ok(serde_json::json!({
-                        "status": "insufficient_text",
-                        "overall_signal_score": 0.0,
-                        "classification": "insufficient_text",
-                        "sentence_count": sentence_count,
-                        "mean_sentence_length": if sentence_count > 0 { word_count as f64 / sentence_count as f64 } else { 0.0 },
-                        "variance": 0.0,
-                        "burstiness": 0.0,
-                        "uncertainty_caveat": "Fewer than 4 valid sentences; statistical features have low diagnostic sensitivity."
-                    }));
-                }
-
-                let lengths: Vec<f64> = sentences
-                    .iter()
-                    .map(|s| s.split_whitespace().count() as f64)
-                    .collect();
-                let mean_len: f64 = lengths.iter().sum::<f64>() / lengths.len() as f64;
-                let var: f64 = lengths.iter().map(|l| (l - mean_len).powi(2)).sum::<f64>()
-                    / lengths.len() as f64;
-                let std_dev = var.sqrt();
-                let burstiness = if mean_len + std_dev > 0.0 {
-                    (std_dev - mean_len) / (std_dev + mean_len)
-                } else {
-                    0.0
-                };
-
-                let score = if burstiness < -0.2 { 0.65 } else { 0.35 };
-
-                Ok(serde_json::json!({
-                    "status": "completed",
-                    "overall_signal_score": score,
-                    "classification": if score > 0.6 { "elevated_uniformity" } else { "natural_cadence" },
-                    "sentence_count": sentence_count,
-                    "mean_sentence_length": (mean_len * 100.0).round() / 100.0,
-                    "std_dev": (std_dev * 100.0).round() / 100.0,
-                    "variance": (var * 100.0).round() / 100.0,
-                    "burstiness": (burstiness * 1000.0).round() / 1000.0,
-                    "uncertainty_caveat": "Statistical cadence measures linguistic uniformity rather than authorship. Rigorous technical manuscripts frequently adopt standardized, uniform phraseology. This diagnostic must never be treated as definitive evidence of AI authorship."
-                }))
-            }
-        }
+        .map_err(|err| {
+            warn!("Python AI signal detection RPC unavailable: {:?}", err);
+            CommandError::new(
+                "ERR_DETECTOR_UNAVAILABLE",
+                "Python AI detector sidecar is unavailable. Configure an API key or install/start a Local LLM to run model-backed AI detection.",
+                true,
+            )
+        })
     }
 
     /// Returns list of sources supported by Python engine

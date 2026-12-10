@@ -77,7 +77,71 @@
         },
         { capture: true }
       );
+
+      // Early startup safety guard: captures ESM/script load failures & uncaught errors before React mounts
+      (function () {
+        window.__INFINITY_MOUNTED__ = false;
+        var bootError = null;
+        function escapeHtml(str) {
+          return String(str || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        }
+        window.__INFINITY_SHOW_BOOT_ERROR__ = function (msg) {
+          if (msg && !bootError) bootError = String(msg);
+          var root = document.getElementById("root");
+          if (root && !window.__INFINITY_MOUNTED__ && root.children.length === 0) {
+            root.innerHTML =
+              '<div style="min-height:100vh;width:100vw;display:flex;align-items:center;justify-content:center;background:#070b12;color:#f1f5f9;font-family:system-ui,sans-serif;padding:24px;box-sizing:border-box;">' +
+              '<div style="max-width:460px;width:100%;background:#0f172a;border:1px solid rgba(255,255,255,0.12);border-radius:16px;padding:24px;text-align:center;box-shadow:0 25px 50px -12px rgba(0,0,0,0.5);">' +
+              '<div style="width:48px;height:48px;border-radius:12px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.25);color:#f87171;display:inline-flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:22px;">!</div>' +
+              '<h2 style="font-size:16px;font-weight:700;margin:0 0 8px;color:#ffffff;">Workspace Startup Recovery</h2>' +
+              '<p style="font-size:12px;color:#94a3b8;margin:0 0 16px;line-height:1.5;word-break:break-word;">' +
+              escapeHtml(bootError || "Unable to initialize the workspace frontend bundle. Try reloading the application.") +
+              "</p>" +
+              '<button type="button" onclick="window.location.reload()" style="background:#4f46e5;color:#ffffff;border:none;padding:9px 18px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">Reload Application</button>' +
+              "</div></div>";
+          }
+        };
+        window.addEventListener(
+          "error",
+          function (e) {
+            if (window.__INFINITY_MOUNTED__) return;
+            var msg =
+              (e && e.error && e.error.message) ||
+              (e && e.message) ||
+              (e && e.target && e.target.src
+                ? "Failed to load module: " + e.target.src
+                : "");
+            if (msg) {
+              window.__INFINITY_SHOW_BOOT_ERROR__(msg);
+            }
+          },
+          true
+        );
+        window.addEventListener("unhandledrejection", function (e) {
+          if (window.__INFINITY_MOUNTED__) return;
+          var r = e && e.reason;
+          var msg = r instanceof Error ? r.message : String(r || "");
+          if (msg) {
+            window.__INFINITY_SHOW_BOOT_ERROR__(msg);
+          }
+        });
+        setTimeout(function () {
+          if (!window.__INFINITY_MOUNTED__) {
+            window.__INFINITY_SHOW_BOOT_ERROR__(
+              bootError || "Frontend did not finish mounting in time. Please verify dev server or reload."
+            );
+          }
+        }, 8000);
+      })();
     </script>
-    <script type="module" src="/src/main.tsx"></script>
+    <script
+      type="module"
+      src="/src/main.tsx"
+      onerror="window.__INFINITY_SHOW_BOOT_ERROR__ && window.__INFINITY_SHOW_BOOT_ERROR__('Failed to load /src/main.tsx from the frontend server.')"
+    ></script>
   </body>
 </html>

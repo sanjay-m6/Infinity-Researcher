@@ -1,6 +1,6 @@
 [package]
 name = "infinity-researcher"
-version = "0.1.2"
+version = "0.2.0"
 description = "Infinity Researcher — An AI-powered research workspace, created by Sanjay."
 authors = ["Sanjay <Infinity Web Technology>"]
 edition = "2021"

@@ -1,4 +1,4 @@
-# Infinity Researcher — Complete Cross-Platform Architecture Audit
+# Infinity Researcher â€” Complete Cross-Platform Architecture Audit
 
 **Document Version:** 1.0.0  
 **Target Release:** v0.1.0+ Cross-Platform Edition  
@@ -108,5 +108,4 @@ The primary objective is delivering **one shared, unified codebase** that builds
 3. **`build-linux.yml`**: Installs GTK/WebKit toolchains, builds AppImage and Debian (.deb) packages.
 4. **`build-macos.yml`**: Builds Intel (`x86_64`) and Apple Silicon (`aarch64`) DMG packages.
 5. **`release.yml`**: Comprehensive release orchestrator bundling all platforms upon version tagging (`v*`), generating `SHA256SUMS.txt`, signing update artifacts, and publishing GitHub Releases with `latest.json`.
-6. **`nightly.yml`**: Scheduled continuous delivery producing pre-release artifacts.
 

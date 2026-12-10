@@ -39,6 +39,7 @@ import {
   deleteSavedSearch as deleteSavedSearchApi,
   SavedSearch,
   SavedSearchCreateInput,
+  ExtractedManuscriptPackage,
   getAppSetting,
   dbPaperToPaper,
   dbCollectionToCollection,
@@ -205,6 +206,14 @@ export interface AppContextType {
     theme?: string;
   }) => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+
+  // Shared AI Tools Pre-Flight Uploaded & Extracted Manuscript
+  uploadedManuscript: ExtractedManuscriptPackage | null;
+  setUploadedManuscript: React.Dispatch<
+    React.SetStateAction<ExtractedManuscriptPackage | null>
+  >;
+  selectedManuscriptScope: string;
+  setSelectedManuscriptScope: (scope: string) => void;
 }
 
 export interface AppProviderProps {
@@ -240,6 +249,9 @@ export const AppProvider: React.FC<AppProviderProps> = ({
   const [isOnboardingOpen, setIsOnboardingOpen] = useState<boolean>(false);
   const [isFeedbackCenterOpen, setIsFeedbackCenterOpen] = useState<boolean>(false);
   const [feedbackCategory, setFeedbackCategory] = useState<IssueCategory>("bug");
+  const [uploadedManuscript, setUploadedManuscript] =
+    useState<ExtractedManuscriptPackage | null>(null);
+  const [selectedManuscriptScope, setSelectedManuscriptScope] = useState<string>("full");
 
   const openFeedbackCenter = useCallback((cat?: IssueCategory) => {
     if (cat) setFeedbackCategory(cat);
@@ -1267,6 +1279,10 @@ export const AppProvider: React.FC<AppProviderProps> = ({
         unlockApplication,
         updateUserPreferences,
         changePassword,
+        uploadedManuscript,
+        setUploadedManuscript,
+        selectedManuscriptScope,
+        setSelectedManuscriptScope,
       }}
     >
       {children}

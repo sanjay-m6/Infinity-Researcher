@@ -427,6 +427,7 @@ impl PdfWorkspaceRepository {
                 pdf_version_type = ?3,
                 pdf_identity_status = ?4,
                 pdf_identity_score = ?5,
+                is_saved = CASE WHEN merged_into_id IS NULL THEN 1 ELSE is_saved END,
                 updated_at = ?6
              WHERE id = ?7",
             params![
@@ -754,5 +755,43 @@ mod tests {
         assert_eq!(retrieved.last_page, 7);
         assert_eq!(retrieved.zoom_level, 1.25);
         assert_eq!(retrieved.rotation, 90);
+    }
+
+    #[test]
+    fn test_attach_downloaded_file_marks_unmerged_stub_as_saved() {
+        let db = Database::open_in_memory().unwrap();
+        let conn = db.lock().unwrap();
+
+        conn.execute(
+            "INSERT INTO papers (id, title, clean_title_key, is_saved, created_at, updated_at)
+             VALUES ('stub-dl-1', 'Downloaded Stub Paper', 'downloaded stub paper', 0, datetime('now'), datetime('now'))",
+            [],
+        )
+        .unwrap();
+
+        PdfWorkspaceRepository::attach_downloaded_file(
+            &conn,
+            "stub-dl-1",
+            "/tmp/stub-dl-1.pdf",
+            "stub-dl-1.pdf",
+            1024,
+            "sha256-test-hash",
+            Some(12),
+            Some("preprint"),
+            Some("verified_match"),
+            Some(1.0),
+            None,
+        )
+        .unwrap();
+
+        let (has_file, is_saved): (bool, bool) = conn
+            .query_row(
+                "SELECT has_file, is_saved FROM papers WHERE id = 'stub-dl-1'",
+                [],
+                |row| Ok((row.get::<_, i32>(0)? == 1, row.get::<_, i32>(1)? == 1)),
+            )
+            .unwrap();
+        assert!(has_file);
+        assert!(is_saved);
     }
 }

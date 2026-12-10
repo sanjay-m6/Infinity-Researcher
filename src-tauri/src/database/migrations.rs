@@ -1,7 +1,7 @@
 use rusqlite::{Connection, Result};
 use tracing::info;
 
-pub const CURRENT_SCHEMA_VERSION: i32 = 18;
+pub const CURRENT_SCHEMA_VERSION: i32 = 21;
 
 const MIGRATION_0001: &str = include_str!("../../migrations/0001_initial_schema.sql");
 const MIGRATION_0002: &str = include_str!("../../migrations/0002_website_scraping_engine.sql");
@@ -29,6 +29,10 @@ const MIGRATION_0016: &str = include_str!("../../migrations/0016_research_projec
 const MIGRATION_0017: &str = include_str!("../../migrations/0017_in_app_ai_engine_default.sql");
 const MIGRATION_0018: &str =
     include_str!("../../migrations/0018_ensure_nvidia_nim_and_provider_health.sql");
+const MIGRATION_0019: &str =
+    include_str!("../../migrations/0019_mark_downloaded_unmerged_papers_saved.sql");
+const MIGRATION_0020: &str = include_str!("../../migrations/0020_publish_guide.sql");
+const MIGRATION_0021: &str = include_str!("../../migrations/0021_literature_extracted_assets.sql");
 
 pub fn run_migrations(conn: &mut Connection) -> Result<()> {
     // Ensure migrations tracking table exists
@@ -269,6 +273,44 @@ pub fn run_migrations(conn: &mut Connection) -> Result<()> {
         info!("Migration 0018 applied successfully");
     }
 
+    if current < 19 {
+        info!("Applying migration 0019: Mark downloaded non-merged papers as saved in library");
+        let tx = conn.transaction()?;
+        tx.execute_batch(MIGRATION_0019)?;
+        tx.execute(
+            "INSERT INTO schema_migrations (version, name, applied_at) VALUES (?1, ?2, datetime('now'))",
+            (19, "0019_mark_downloaded_unmerged_papers_saved"),
+        )?;
+        tx.commit()?;
+        info!("Migration 0019 applied successfully");
+    }
+
+    if current < 20 {
+        info!("Applying migration 0020: Infinity Publish Guide schema and FTS5 triggers");
+        let tx = conn.transaction()?;
+        tx.execute_batch(MIGRATION_0020)?;
+        tx.execute(
+            "INSERT INTO schema_migrations (version, name, applied_at) VALUES (?1, ?2, datetime('now'))",
+            (20, "0020_publish_guide"),
+        )?;
+        tx.commit()?;
+        info!("Migration 0020 applied successfully");
+    }
+
+    if current < 21 {
+        info!(
+            "Applying migration 0021: Literature Workspace extracted PDF assets & AI explanations"
+        );
+        let tx = conn.transaction()?;
+        tx.execute_batch(MIGRATION_0021)?;
+        tx.execute(
+            "INSERT INTO schema_migrations (version, name, applied_at) VALUES (?1, ?2, datetime('now'))",
+            (21, "0021_literature_extracted_assets"),
+        )?;
+        tx.commit()?;
+        info!("Migration 0021 applied successfully");
+    }
+
     Ok(())
 }
 
@@ -294,9 +336,9 @@ mod tests {
         run_migrations(&mut conn).expect("run_migrations failed");
 
         let version = get_schema_version(&conn).expect("get_schema_version failed");
-        assert_eq!(version, 18);
+        assert_eq!(version, 21);
 
-        // Verify key tables exist including AI, Integrity, Matrix, Retrieval State, Auth, Saved Searches, and Projects/Tasks
+        // Verify key tables exist including AI, Integrity, Matrix, Retrieval State, Auth, Saved Searches, Projects/Tasks, and Publish Guide
         let count: i64 = conn
             .query_row(
                 "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN (
@@ -317,23 +359,27 @@ mod tests {
                     'readability_reports', 'analysis_jobs', 'doi_cache',
                     'users', 'user_preferences', 'saved_searches',
                     'research_domains', 'research_projects', 'project_milestones', 'project_tasks',
-                    'task_dependencies', 'project_papers', 'task_papers', 'task_reminders', 'project_activity'
+                    'task_dependencies', 'project_papers', 'task_papers', 'task_reminders', 'project_activity',
+                    'publish_venues', 'publish_manuscript_analyses', 'publish_guideline_versions',
+                    'publish_guideline_chunks', 'publish_venue_monitors', 'publish_notifications',
+                    'publish_compliance_reports', 'publish_guidance_sessions', 'publish_guidance_messages',
+                    'literature_extracted_assets', 'literature_paper_explanations'
                 )",
                 [],
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(count, 64);
+        assert_eq!(count, 75);
 
-        // Verify doc_text_fts and ai_chunks_fts virtual tables exist
+        // Verify doc_text_fts, ai_chunks_fts, and publish_guideline_chunks_fts virtual tables exist
         let fts_count: i64 = conn
             .query_row(
-                "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('doc_text_fts', 'ai_chunks_fts')",
+                "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('doc_text_fts', 'ai_chunks_fts', 'publish_guideline_chunks_fts')",
                 [],
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(fts_count, 2);
+        assert_eq!(fts_count, 3);
 
         // Verify seeded sources (from migration 1)
         let source_count: i64 = conn
@@ -369,6 +415,6 @@ mod tests {
 
         // Idempotency check: running again must succeed without error
         run_migrations(&mut conn).expect("second run_migrations must be idempotent");
-        assert_eq!(get_schema_version(&conn).unwrap(), 18);
+        assert_eq!(get_schema_version(&conn).unwrap(), 21);
     }
 }

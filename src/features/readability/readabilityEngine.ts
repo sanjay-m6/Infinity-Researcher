@@ -637,9 +637,3 @@ export function analyzeReadability(
     actionableClarityRecommendations: recommendations,
   };
 }
-
-export const READABILITY_DEMO_SAMPLE = `In recent years, the rapid advancement of artificial intelligence and deep neural networks has revolutionized various domains including computer vision, natural language processing, and automated decision-making. It is important to note that deep learning models require substantial computational resources and large-scale training datasets. Furthermore, the integration of attention mechanisms has further augmented model efficacy across diverse benchmarks.
-
-Empirical evaluations conducted across multi-source bibliographic repositories corroborate our theoretical presuppositions concerning indexing latency and query discriminability. Specifically, when algorithmic normalizers standardize author authority strings prior to tokenization, retrieval recall improves measurably without deteriorating disambiguation thresholds.
-
-A comprehensive examination was conducted by our team to analyze the complex multi-clause dependencies in large corpora. The results were found to be statistically significant, although the computational latency was observed to be influenced by memory constraints. Future investigations will be conducted to address cross-domain generalization.`;

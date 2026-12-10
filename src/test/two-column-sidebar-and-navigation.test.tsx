@@ -6,7 +6,6 @@ import { Sidebar } from "../components/layout/Sidebar";
 import { Toolbar } from "../components/layout/Toolbar";
 import { AiToolsHubView } from "../features/ai-tools/AiToolsHubView";
 import { AiToolWorkspaceView } from "../features/ai-tools/AiToolWorkspaceView";
-import { SavedReportsView } from "../features/reports/SavedReportsView";
 import { PrivacySecurityView } from "../features/privacy/PrivacySecurityView";
 import { INITIAL_DEMO_PAPERS, INITIAL_DEMO_COLLECTIONS } from "../data/demo-data";
 import * as desktopApi from "../lib/desktop-api";
@@ -91,7 +90,7 @@ describe("Sidebar 03 — Two-Column Sidebar & Clean Navigation Suite", () => {
     expect(
       screen.getByRole("button", { name: /Research Projects/i })
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Saved Reports/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Tasks & To-Do/i })).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /History & Activity/i })
     ).toBeInTheDocument();
@@ -224,7 +223,8 @@ describe("AI Tools Hub & Specialized Workspaces", () => {
     expect(screen.queryByText("AI Writing Detector")).not.toBeInTheDocument();
   });
 
-  it("renders Readability Analyzer workspace with empirical statistical formulas", () => {
+  it("renders Readability Analyzer workspace with empirical statistical formulas", async () => {
+    const user = userEvent.setup();
     render(
       <AppProvider
         initialPapers={INITIAL_DEMO_PAPERS}
@@ -234,15 +234,27 @@ describe("AI Tools Hub & Specialized Workspaces", () => {
       </AppProvider>
     );
 
+    const textarea = screen.getByPlaceholderText(
+      /Paste manuscript draft, abstract, or paragraph to analyze/i
+    );
+    await user.type(
+      textarea,
+      "Empirical evaluations corroborate hypotheses on query discriminability. Standardizing normalization improves recall measurably."
+    );
+
     expect(screen.getByText("Readability Analyzer")).toBeInTheDocument();
     expect(screen.getByText(/Empirical Readability Formulas/i)).toBeInTheDocument();
     expect(screen.getByText(/Flesch-Kincaid Grade/i)).toBeInTheDocument();
     expect(screen.getByText(/Gunning Fog Index/i)).toBeInTheDocument();
     expect(screen.getByText(/Flesch Reading Ease/i)).toBeInTheDocument();
     expect(screen.getByText(/Coleman-Liau Metric/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Clear Text/i }));
+    expect((textarea as HTMLTextAreaElement).value).toBe("");
   });
 
-  it("renders AI Writing Detector with burstiness, uniformity, and sentence scan", () => {
+  it("renders AI Writing Detector with burstiness, uniformity, and sentence scan", async () => {
+    const user = userEvent.setup();
     render(
       <AppProvider
         initialPapers={INITIAL_DEMO_PAPERS}
@@ -252,8 +264,17 @@ describe("AI Tools Hub & Specialized Workspaces", () => {
       </AppProvider>
     );
 
+    const textarea = screen.getByPlaceholderText(
+      /Paste manuscript draft, abstract, or paragraph to analyze/i
+    );
+    await user.type(
+      textarea,
+      "Deep neural architectures process long-range dependencies effectively. Experiments demonstrate measurable precision improvements."
+    );
+
     expect(screen.getByText("AI Writing Detector")).toBeInTheDocument();
-    expect(screen.getByText(/Stylometric Probability Analysis/i)).toBeInTheDocument();
+    expect(screen.getByText(/Model-Backed AI Signal Analysis/i)).toBeInTheDocument();
+    expect(screen.getByText(/Pending Scan/i)).toBeInTheDocument();
     expect(screen.getByText(/Sentence Burstiness/i)).toBeInTheDocument();
     expect(screen.getByText(/Cadence Uniformity/i)).toBeInTheDocument();
     expect(
@@ -261,7 +282,8 @@ describe("AI Tools Hub & Specialized Workspaces", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders Citation Checker with canonical DOI identification", () => {
+  it("renders Citation Checker with canonical DOI identification", async () => {
+    const user = userEvent.setup();
     render(
       <AppProvider
         initialPapers={INITIAL_DEMO_PAPERS}
@@ -271,28 +293,17 @@ describe("AI Tools Hub & Specialized Workspaces", () => {
       </AppProvider>
     );
 
+    const textarea = screen.getByPlaceholderText(
+      /Paste manuscript draft, abstract, or paragraph to analyze/i
+    );
+    await user.type(
+      textarea,
+      '[1] A. Vaswani et al., "Attention Is All You Need," NeurIPS, 2017. doi: 10.48550/arXiv.1706.03762.'
+    );
+
     expect(screen.getByText("Citation Checker")).toBeInTheDocument();
     expect(screen.getByText(/Reference Format & DOI Verification/i)).toBeInTheDocument();
     expect(screen.getAllByText(/Canonical DOI/i).length).toBeGreaterThan(0);
-  });
-
-  it("renders Saved Reports View with export and download actions", () => {
-    render(
-      <AppProvider
-        initialPapers={INITIAL_DEMO_PAPERS}
-        initialCollections={INITIAL_DEMO_COLLECTIONS}
-      >
-        <SavedReportsView />
-      </AppProvider>
-    );
-
-    expect(screen.getByText("Saved Reports & Exports")).toBeInTheDocument();
-    expect(
-      screen.getByText("Deep Learning Load Forecasting Review Matrix")
-    ).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /Download/i }).length).toBeGreaterThan(
-      0
-    );
   });
 
   it("renders Privacy & Security View with offline-first isolation guarantees", () => {

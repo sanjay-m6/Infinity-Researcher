@@ -1,19 +1,19 @@
 {
-  "version": "v0.1.2",
-  "notes": "Infinity Researcher v0.1.2 — Fix Python engine CI test dependencies, rustfmt compliance, resilient update delivery, and user commit attribution.",
-  "pub_date": "2026-11-07T08:40:00.000Z",
+  "version": "v0.2.0",
+  "notes": "Infinity Researcher v0.2.0 — Add Infinity Publish Guide, PaperOrchestra multi-agent synthesis with built-in Tectonic TeX compiler, 3-pane Literature Workspace, multi-model configurator, and pre-flight PDF/DOC/DOCX AI Tools; fix white-screen startup, My Library sync, Discover compliance, and purge demo data.",
+  "pub_date": "2026-12-10T03:35:00.000Z",
   "platforms": {
     "windows-x86_64": {
-      "url": "https://github.com/sanjay-m6/Infinity-Researcher/releases/download/v0.1.2/Infinity.Researcher_0.1.2_x64-setup.exe"
+      "url": "https://github.com/sanjay-m6/Infinity-Researcher/releases/download/v0.2.0/Infinity.Researcher_0.2.0_x64-setup.exe"
     },
     "darwin-aarch64": {
-      "url": "https://github.com/sanjay-m6/Infinity-Researcher/releases/download/v0.1.2/Infinity.Researcher_0.1.2_aarch64.dmg"
+      "url": "https://github.com/sanjay-m6/Infinity-Researcher/releases/download/v0.2.0/Infinity.Researcher_0.2.0_aarch64.dmg"
     },
     "darwin-x86_64": {
-      "url": "https://github.com/sanjay-m6/Infinity-Researcher/releases/download/v0.1.2/Infinity.Researcher.app.tar.gz"
+      "url": "https://github.com/sanjay-m6/Infinity-Researcher/releases/download/v0.2.0/Infinity.Researcher.app.tar.gz"
     },
     "linux-x86_64": {
-      "url": "https://github.com/sanjay-m6/Infinity-Researcher/releases/download/v0.1.2/Infinity.Researcher_0.1.2_amd64.AppImage"
+      "url": "https://github.com/sanjay-m6/Infinity-Researcher/releases/download/v0.2.0/Infinity.Researcher_0.2.0_amd64.AppImage"
     }
   }
 }

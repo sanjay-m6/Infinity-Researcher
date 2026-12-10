@@ -7,13 +7,15 @@ import {
   validatePreservationAndSemantics,
 } from "../features/writing-workspace/tokenPreservationGuard";
 import {
-  applyLocalHeuristicRewriting,
+  executeRewritingTask,
+  AiEngineNotConfiguredError,
   computeWordDiff,
   generateParaphraseAttributionNotice,
   HUMANIZER_MODES,
   ACADEMIC_WRITING_MODES,
   PARAPHRASING_MODES,
 } from "../features/writing-workspace/writingEngine";
+import * as desktopApi from "../lib/desktop-api";
 
 // Mock Tauri bridge so we run purely in test environment
 vi.mock("../lib/tauri-bridge", () => ({
@@ -151,17 +153,50 @@ describe("Phase 5 — Writing Engine & Local Heuristics", () => {
     expect(modeIds).toContain("academic_restatement");
   });
 
-  it("strictly preserves critical tokens in local heuristic rewriting", () => {
-    const text = `In recent years, the integration of attention mechanisms [1] under DOI 10.1109/ACCESS.2023.1042918 showed a 14.2% increase in precision ($E=mc^2$).`;
-    const rewritten = applyLocalHeuristicRewriting(text, "ai_humanizer", "natural_flow");
+  it("blocks heuristic fallbacks and throws AiEngineNotConfiguredError when no AI engine is ready", async () => {
+    const text = `Transformers [1] under DOI 10.1109/ACCESS.2023.1042918 showed a 14.2% increase ($E=mc^2$).`;
+    await expect(
+      executeRewritingTask({
+        text,
+        toolType: "ai_humanizer",
+        modeId: "natural_flow",
+        providerId: "in_app_local",
+        modelId: "qwen2.5-7b-instruct",
+        providerName: "In-App Local Engine",
+        isLocal: true,
+        isEngineReady: false,
+      })
+    ).rejects.toThrow(AiEngineNotConfiguredError);
+  });
 
+  it("routes rewriting through configured AI provider without dropping invariant tokens", async () => {
+    const text = `Transformers [1] under DOI 10.1109/ACCESS.2023.1042918 showed a 14.2% increase ($E=mc^2$).`;
+    const spy = vi.spyOn(desktopApi, "generateAiResponse").mockResolvedValue({
+      text: `Transformer architectures [1] under DOI 10.1109/ACCESS.2023.1042918 yielded a 14.2% precision gain ($E=mc^2$).`,
+      citations: [],
+      provider_id: "ollama_local",
+      model_id: "llama3.1:8b",
+      latency_ms: 42,
+      is_grounded: false,
+    });
+
+    const rewritten = await executeRewritingTask({
+      text,
+      toolType: "ai_humanizer",
+      modeId: "natural_flow",
+      providerId: "ollama_local",
+      modelId: "llama3.1:8b",
+      providerName: "Ollama Local",
+      isLocal: true,
+      isEngineReady: true,
+    });
+
+    expect(spy).toHaveBeenCalledTimes(1);
     expect(rewritten).toContain("[1]");
     expect(rewritten).toContain("10.1109/ACCESS.2023.1042918");
     expect(rewritten).toContain("14.2%");
     expect(rewritten).toContain("$E=mc^2$");
-    // Verify cliché was replaced
-    expect(rewritten).not.toContain("In recent years,");
-    expect(rewritten).toContain("Over the past decade,");
+    spy.mockRestore();
   });
 
   it("computes word-level diff segments accurately", () => {
@@ -187,7 +222,29 @@ describe("Phase 5 — Writing Engine & Local Heuristics", () => {
 
 describe("Phase 5 — Academic Writing Workspace UI", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  it("displays configuration required alert and blocks execution when neither Local LLM nor API key is configured", async () => {
+    render(
+      <AppProvider>
+        <AcademicWritingWorkspaceView toolId="ai_humanizer" />
+      </AppProvider>
+    );
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/Configure API Key or Install Local LLM/i);
+    expect(screen.getByRole("button", { name: /Configure API Key/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Install Local LLM/i })).toBeInTheDocument();
+
+    const textarea = screen.getByPlaceholderText(/Paste or type your draft manuscript/i);
+    fireEvent.change(textarea, {
+      target: { value: "Our method achieved 14.2% higher precision across evaluations [1]." },
+    });
+
+    const runBtn = screen.getByRole("button", { name: /Run Rewriter/i });
+    expect(runBtn).toBeDisabled();
   });
 
   it("renders AI Humanizer workspace with ethical guardrail disclaimer and 12 modes", () => {
@@ -235,14 +292,38 @@ describe("Phase 5 — Academic Writing Workspace UI", () => {
   });
 
   it("executes rewriter and displays token preservation status and side-by-side diff", async () => {
+    vi.spyOn(desktopApi, "listAiProviders").mockResolvedValue(
+      desktopApi.DEFAULT_AI_PROVIDERS.map((p) =>
+        p.id === "ollama_local" ? { ...p, last_health_status: "healthy", is_enabled: true } : p
+      )
+    );
+    vi.spyOn(desktopApi, "generateAiResponse").mockResolvedValue({
+      text: "Transformer architectures [1] under DOI 10.1109/ACCESS.2023.1042918 improved retrieval precision by 14.2% ($E=mc^2$).",
+      citations: [],
+      provider_id: "ollama_local",
+      model_id: "llama3.1:8b",
+      latency_ms: 50,
+      is_grounded: false,
+    });
+
     render(
       <AppProvider>
         <AcademicWritingWorkspaceView toolId="ai_humanizer" />
       </AppProvider>
     );
 
+    const originalTextarea = screen.getByPlaceholderText(
+      /Paste or type your draft manuscript/i
+    ) as HTMLTextAreaElement;
+    fireEvent.change(originalTextarea, {
+      target: {
+        value:
+          "Recent neural architectures [1] under DOI 10.1109/ACCESS.2023.1042918 demonstrated a 14.2% gain in retrieval precision ($E=mc^2$).",
+      },
+    });
+
     const runBtn = screen.getByRole("button", { name: /Run Rewriter/i });
-    expect(runBtn).toBeInTheDocument();
+    await waitFor(() => expect(runBtn).toBeEnabled());
 
     fireEvent.click(runBtn);
 
@@ -259,10 +340,6 @@ describe("Phase 5 — Academic Writing Workspace UI", () => {
       screen.getByText(/Token Preservation|Semantic Warnings|Critical Semantic Drift/i)
     ).toBeInTheDocument();
 
-    // Confirm that original text is NOT overwritten automatically
-    const originalTextarea = screen.getByPlaceholderText(
-      /Paste or type your draft manuscript/i
-    ) as HTMLTextAreaElement;
     expect(originalTextarea.value.length).toBeGreaterThan(0);
 
     // Verify revision ready footer with Replace Original button
@@ -272,13 +349,35 @@ describe("Phase 5 — Academic Writing Workspace UI", () => {
   });
 
   it("supports undo, redo, and revision history snapshot restoration", async () => {
+    vi.spyOn(desktopApi, "listAiProviders").mockResolvedValue(
+      desktopApi.DEFAULT_AI_PROVIDERS.map((p) =>
+        p.id === "ollama_local" ? { ...p, last_health_status: "healthy", is_enabled: true } : p
+      )
+    );
+    vi.spyOn(desktopApi, "generateAiResponse").mockResolvedValue({
+      text: "Updated prose preserving [1] and 14.2%.",
+      citations: [],
+      provider_id: "ollama_local",
+      model_id: "llama3.1:8b",
+      latency_ms: 35,
+      is_grounded: false,
+    });
+
     render(
       <AppProvider>
         <AcademicWritingWorkspaceView toolId="ai_humanizer" />
       </AppProvider>
     );
 
+    const originalTextarea = screen.getByPlaceholderText(
+      /Paste or type your draft manuscript/i
+    );
+    fireEvent.change(originalTextarea, {
+      target: { value: "Initial draft citing [1] with 14.2% empirical accuracy." },
+    });
+
     const runBtn = screen.getByRole("button", { name: /Run Rewriter/i });
+    await waitFor(() => expect(runBtn).toBeEnabled());
     fireEvent.click(runBtn);
 
     await waitFor(
@@ -307,8 +406,8 @@ describe("Phase 5 — Academic Writing Workspace UI", () => {
       </AppProvider>
     );
 
-    const providerSelect = screen.getByRole("combobox");
-    fireEvent.change(providerSelect, { target: { value: "remote_cloud" } });
+    const providerSelect = screen.getByLabelText(/Execution Engine Provider/i);
+    fireEvent.change(providerSelect, { target: { value: "nvidia_nim" } });
 
     await waitFor(() => {
       expect(screen.getByText(/Text Will Leave This Device/i)).toBeInTheDocument();

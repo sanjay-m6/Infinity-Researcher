@@ -18,13 +18,12 @@ describe("Version Management & SemVer Strategy", () => {
     expect(computeNextVersion("0.1.0", "patch")).toBe("0.1.1");
     expect(computeNextVersion("0.1.0", "minor")).toBe("0.2.0");
     expect(computeNextVersion("0.1.0", "major")).toBe("1.0.0");
-    expect(computeNextVersion("1.0.0", "prerelease")).toBe("1.0.1-beta.1");
-    expect(computeNextVersion("1.0.1-beta.1", "prerelease")).toBe("1.0.1-beta.2");
   });
 
   it("accepts an explicit valid SemVer string", () => {
     expect(computeNextVersion("0.1.0", "1.2.3")).toBe("1.2.3");
-    expect(computeNextVersion("0.1.0", "2.0.0-rc.1")).toBe("2.0.0-rc.1");
+    expect(() => computeNextVersion("0.1.0", "2.0.0-rc.1")).toThrow();
+    expect(() => computeNextVersion("0.1.0", "prerelease")).toThrow();
   });
 
   it("rejects invalid bump arguments", () => {
@@ -38,14 +37,14 @@ describe("Version Management & SemVer Strategy", () => {
     const check = validateVersions(process.cwd());
     expect(check.valid).toBe(true);
     expect(check.errors).toHaveLength(0);
-    expect(check.version).toBe("0.1.2");
-    expect(check.versions.packageJson.version).toBe("0.1.2");
-    expect(check.versions.tauriConf.version).toBe("0.1.2");
-    expect(check.versions.cargoToml.version).toBe("0.1.2");
+    expect(check.version).toBe("0.2.0");
+    expect(check.versions.packageJson.version).toBe("0.2.0");
+    expect(check.versions.tauriConf.version).toBe("0.2.0");
+    expect(check.versions.cargoToml.version).toBe("0.2.0");
   });
 
   it("detects and rejects mismatched git tags", () => {
-    const validTag = validateVersions(process.cwd(), "v0.1.2");
+    const validTag = validateVersions(process.cwd(), "v0.2.0");
     expect(validTag.valid).toBe(true);
 
     const invalidTag = validateVersions(process.cwd(), "v0.9.9");
@@ -187,22 +186,18 @@ describe("useAppUpdater Hook (Browser / Unit Test Environment)", () => {
     expect(result.current.progress).toBeNull();
     expect(result.current.errorMessage).toBeNull();
     expect(result.current.autoCheckEnabled).toBe(true);
-    expect(result.current.channel).toBe("stable");
     expect(result.current.isTauri).toBe(false);
   });
 
-  it("allows toggling auto-check and channel preferences with persistence", () => {
+  it("allows toggling the auto-check preference with persistence", () => {
     const { result } = renderHook(() => useAppUpdater());
 
     act(() => {
       result.current.setAutoCheckEnabled(false);
-      result.current.setChannel("beta");
     });
 
     expect(result.current.autoCheckEnabled).toBe(false);
-    expect(result.current.channel).toBe("beta");
     expect(localStorage.getItem("infinity_updater_auto_check")).toBe("false");
-    expect(localStorage.getItem("infinity_updater_channel")).toBe("beta");
   });
 
   it("runs update check safely in non-Tauri preview and updates lastChecked", async () => {

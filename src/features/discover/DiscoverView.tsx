@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useApp } from "../../context/AppContext";
+import { isTauriEnvironment } from "../../lib/tauri-bridge";
 import { Button } from "../../components/ui/Button";
 import { Badge } from "../../components/ui/Badge";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -13,18 +14,12 @@ import {
 } from "../../components/ui/Skeleton";
 import { EmbeddedPdfViewer } from "../../components/pdf-viewer/EmbeddedPdfViewer";
 import {
-  listCrawlProfiles,
-  previewUrlExtraction,
-  startCrawlJob,
-  listCrawlJobs,
-  pauseCrawlJob,
-  resumeCrawlJob,
-  cancelCrawlJob,
-  listCrawledPapers,
   importSinglePage,
+  getIeeeReadingDetails,
   enqueuePdfDownload,
   listPdfDownloadJobs,
   resolvePaperPdf,
+  openExternalSafeUrl,
   getNotesForPaper,
   saveNote,
   deleteNote,
@@ -39,10 +34,6 @@ import {
   getPythonEngineStatus,
   PythonEngineStatus,
   importDiscoveredSearchResult,
-  CrawlProfile,
-  CrawlJob,
-  CrawlJobPaper,
-  ExtractionPreviewResult,
   DbNote,
   DownloadJob,
   getScrapingEngineDiagnostics,
@@ -62,9 +53,6 @@ import {
 import {
   Globe,
   Key,
-  Play,
-  Pause,
-  Code2,
   BookOpen,
   FileText,
   BarChart2,
@@ -97,6 +85,7 @@ import {
   Plus,
   Upload,
   Edit3,
+  Layers,
   RotateCcw,
   Maximize2,
   Minimize2,
@@ -107,6 +96,13 @@ import {
 import { discoverSessionStore } from "./discoverSessionStore";
 import { DiscoverPaperAssistant } from "./DiscoverPaperAssistant";
 import { PaperImportModal } from "./PaperImportModal";
+import {
+  getLiteratureWorkspacePapers,
+  isPaperInLiteratureWorkspace,
+  addPaperToLiteratureWorkspace,
+  subscribeLiteratureWorkspacePapers,
+} from "../literature-workspace/literatureWorkspaceStore";
+import type { LiteraturePaper } from "../literature-workspace/types";
 import {
   parseStructuredQuery,
   createSearchPlan,
@@ -322,7 +318,7 @@ export const DiscoverView: React.FC = () => {
       .then((status) => {
         setPythonEngineStatus(status);
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   // Engine diagnostics state (Phase L & Phase 17)
@@ -385,7 +381,7 @@ export const DiscoverView: React.FC = () => {
               (p.canonical_doi &&
                 selectedPaper.canonical_doi &&
                 p.canonical_doi.toLowerCase() ===
-                  selectedPaper.canonical_doi.toLowerCase())
+                selectedPaper.canonical_doi.toLowerCase())
             ) {
               return {
                 ...p,
@@ -447,10 +443,10 @@ export const DiscoverView: React.FC = () => {
       return stored
         ? JSON.parse(stored)
         : [
-            "machine learning for medical image segmentation",
-            "renewable energy forecasting using neural networks",
-            "large language models in software engineering",
-          ];
+          "machine learning for medical image segmentation",
+          "renewable energy forecasting using neural networks",
+          "large language models in software engineering",
+        ];
     } catch {
       return [];
     }
@@ -501,23 +497,6 @@ export const DiscoverView: React.FC = () => {
     };
   }, []);
 
-  // ---------------------------------------------------------------------------
-  // Relocated URL Inspection & Crawl Tools State
-  // ---------------------------------------------------------------------------
-  const [seedUrl, setSeedUrl] = useState<string>(
-    "https://www.biorxiv.org/content/early/recent"
-  );
-  const [crawlProfiles, setCrawlProfiles] = useState<CrawlProfile[]>([]);
-  const [selectedProfileId, setSelectedProfileId] = useState<string>("");
-  const [isInspecting, setIsInspecting] = useState<boolean>(false);
-  const [previewResult, setPreviewResult] = useState<ExtractionPreviewResult | null>(
-    null
-  );
-  const [crawlJobs, setCrawlJobs] = useState<CrawlJob[]>([]);
-  const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
-  const [jobPapers, setJobPapers] = useState<CrawlJobPaper[]>([]);
-  const [isStartingCrawl, setIsStartingCrawl] = useState<boolean>(false);
-
   // Active Download Jobs tracking
   const [downloadJobs, setDownloadJobs] = useState<DownloadJob[]>([]);
 
@@ -528,9 +507,6 @@ export const DiscoverView: React.FC = () => {
   // Source diagnostics dialog state
   const [selectedDiagnosticsSource, setSelectedDiagnosticsSource] =
     useState<SourceSearchStatus | null>(null);
-
-  // Collapsible Advanced Website Inspection drawer
-  const [isInspectOpen, setIsInspectOpen] = useState<boolean>(false);
 
   // Three-Pane Workspace Layout Persistence
   const WORKSPACE_LAYOUT_KEY = "infinity_discover_workspace_layout_v2";
@@ -638,26 +614,15 @@ export const DiscoverView: React.FC = () => {
 
   // Paper Import & Metadata Edit Modal state
   const [isImportModalOpen, setIsImportModalOpen] = useState<boolean>(false);
-  const [importModalMode, setImportModalMode] = useState<"ieee" | "local" | "edit">(
-    "ieee"
+  const [importModalMode, setImportModalMode] = useState<"local" | "edit">(
+    "local"
   );
   const [importModalPaper, setImportModalPaper] = useState<UnifiedDiscoverPaper | null>(
     null
   );
 
-  const handleOpenIeeeXplore = useCallback(
-    (query?: string) => {
-      const q = query || searchQuery || "";
-      const url = q
-        ? `https://ieeexplore.ieee.org/search/searchresult.jsp?queryText=${encodeURIComponent(q)}&openAccess=true`
-        : "https://ieeexplore.ieee.org/search/searchresult.jsp?openAccess=true";
-      window.open(url, "_blank", "noopener,noreferrer");
-    },
-    [searchQuery]
-  );
-
   const handleOpenImportModal = useCallback(
-    (modalMode: "ieee" | "local" | "edit", paper?: UnifiedDiscoverPaper | null) => {
+    (modalMode: "local" | "edit", paper?: UnifiedDiscoverPaper | null) => {
       setImportModalMode(modalMode);
       setImportModalPaper(paper || null);
       setIsImportModalOpen(true);
@@ -853,26 +818,6 @@ export const DiscoverView: React.FC = () => {
     };
   }, []);
 
-  // Load website scraping profiles and jobs
-  const loadCrawlData = useCallback(async () => {
-    try {
-      const [profiles, jobs] = await Promise.all([
-        listCrawlProfiles(),
-        listCrawlJobs(10),
-      ]);
-      setCrawlProfiles(profiles);
-      setCrawlJobs(jobs);
-      if (profiles.length > 0 && !selectedProfileId) {
-        setSelectedProfileId(profiles[0].id);
-      }
-      if (jobs.length > 0 && !selectedJobId) {
-        setSelectedJobId(jobs[0].id);
-      }
-    } catch (e) {
-      console.warn("Failed to load crawl data:", e);
-    }
-  }, [selectedProfileId, selectedJobId]);
-
   // Load download jobs
   const loadDownloads = useCallback(async () => {
     try {
@@ -884,12 +829,11 @@ export const DiscoverView: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    void loadCrawlData();
     void loadDownloads();
     // Passive background sync every 15s (real-time updates are pushed via Tauri events)
     const interval = setInterval(loadDownloads, 15000);
     return () => clearInterval(interval);
-  }, [loadCrawlData, loadDownloads]);
+  }, [loadDownloads]);
 
   // Real-time download events listener from Tauri backend
   useEffect(() => {
@@ -925,9 +869,29 @@ export const DiscoverView: React.FC = () => {
         });
         const u4 = await listen<DownloadJob>("paper:download_failed", (evt) => {
           updateJobInState(evt.payload);
+          setPendingWorkspacePaperIds((prev) => {
+            if (!prev[evt.payload.paper_id]) return prev;
+            const next = { ...prev };
+            delete next[evt.payload.paper_id];
+            showToast(
+              "Could not add to Literature Workspace because the offline PDF download failed.",
+              "error"
+            );
+            return next;
+          });
         });
         const u5 = await listen<DownloadJob>("paper:download_cancelled", (evt) => {
           updateJobInState(evt.payload);
+          setPendingWorkspacePaperIds((prev) => {
+            if (!prev[evt.payload.paper_id]) return prev;
+            const next = { ...prev };
+            delete next[evt.payload.paper_id];
+            showToast(
+              "PDF download cancelled. Paper was not added to Literature Workspace.",
+              "info"
+            );
+            return next;
+          });
         });
 
         if (isSubscribed) {
@@ -952,22 +916,6 @@ export const DiscoverView: React.FC = () => {
     };
   }, [refreshDatabase]);
 
-  // Load crawled papers when a job is selected
-  useEffect(() => {
-    if (!selectedJobId) return;
-    let isMounted = true;
-    listCrawledPapers(selectedJobId)
-      .then((papersList) => {
-        if (isMounted) setJobPapers(papersList);
-      })
-      .catch((e) => {
-        console.warn("Failed to load crawled papers:", e);
-      });
-    return () => {
-      isMounted = false;
-    };
-  }, [selectedJobId]);
-
   // ---------------------------------------------------------------------------
   // Combine all sources into unified paper items for the Left Pane
   // ---------------------------------------------------------------------------
@@ -977,14 +925,18 @@ export const DiscoverView: React.FC = () => {
     // 1. Discovered Query Search Results (Priority for research discovery)
     for (const r of discoveredResults) {
       const key = `websearch_${r.id}`;
-      // Cross-reference with AppContext papers to reflect local import/download state
-      const libMatch = papers.find(
-        (p) =>
-          (p.doi &&
-            r.canonical_doi &&
-            p.doi.toLowerCase() === r.canonical_doi.toLowerCase()) ||
-          p.title.toLowerCase().trim() === r.title.toLowerCase().trim()
-      );
+      // Cross-reference with AppContext papers to reflect local import/download state.
+      // Only treat a record as "in library" when isSaved is true (ignoring internal AI/RAG FK stubs).
+      const titleNorm = r.title.toLowerCase().trim();
+      const doiNorm = r.canonical_doi?.toLowerCase();
+      const matchesResult = (p: (typeof papers)[number]) =>
+        Boolean(
+          (p.doi && doiNorm && p.doi.toLowerCase() === doiNorm) ||
+          p.title.toLowerCase().trim() === titleNorm
+        );
+      const libMatch =
+        papers.find((p) => p.isSaved && matchesResult(p)) ??
+        papers.find((p) => matchesResult(p));
       const parsedYear =
         r.publication_year ??
         (r.publication_date
@@ -992,7 +944,7 @@ export const DiscoverView: React.FC = () => {
           : null);
       const citationCount =
         typeof (libMatch as unknown as Record<string, unknown>)?.citationCount ===
-        "number"
+          "number"
           ? ((libMatch as unknown as Record<string, unknown>).citationCount as number)
           : null;
       map.set(key, {
@@ -1007,7 +959,7 @@ export const DiscoverView: React.FC = () => {
         abstract_text: r.abstract_text,
         pdf_url: r.pdf_url || (libMatch ? libMatch.pdfUrl : null),
         url: r.landing_url,
-        is_imported: Boolean(libMatch),
+        is_imported: Boolean(libMatch?.isSaved),
         is_downloaded: Boolean(libMatch?.localPdfPath),
         local_pdf_path: libMatch?.localPdfPath || null,
         is_open_access: r.is_open_access,
@@ -1026,8 +978,8 @@ export const DiscoverView: React.FC = () => {
           ((r as unknown as Record<string, unknown>).version_type as
             string | undefined) ||
           (r.source_name.toLowerCase().includes("arxiv") ||
-          r.source_name.toLowerCase().includes("biorxiv") ||
-          r.source_name.toLowerCase().includes("medrxiv")
+            r.source_name.toLowerCase().includes("biorxiv") ||
+            r.source_name.toLowerCase().includes("medrxiv")
             ? "preprint"
             : r.is_open_access
               ? "published_version"
@@ -1045,6 +997,7 @@ export const DiscoverView: React.FC = () => {
     );
     if (!isSearchActive) {
       for (const p of papers) {
+        if (!p.isSaved) continue;
         map.set(p.id, {
           id: p.id,
           paper_id: p.id,
@@ -1071,67 +1024,8 @@ export const DiscoverView: React.FC = () => {
       }
     }
 
-    // 3. Crawled papers from selected job (only when website inspector drawer is active)
-    if (isInspectOpen) {
-      for (const jp of jobPapers) {
-        const key = jp.paper_id || jp.id;
-        if (!map.has(key)) {
-          map.set(key, {
-            id: key,
-            paper_id: jp.paper_id,
-            title: jp.title,
-            authors: jp.authors || [],
-            publication_date: jp.publication_date,
-            publication_year: jp.publication_date
-              ? parseInt(jp.publication_date, 10) || null
-              : null,
-            venue: jp.venue,
-            canonical_doi: jp.canonical_doi,
-            abstract_text: jp.abstract_text,
-            pdf_url: jp.pdf_url,
-            url: jp.url,
-            is_imported: Boolean(jp.is_imported),
-            is_downloaded: false,
-            is_open_access: true,
-            source_name: "Website Crawl",
-          });
-        }
-      }
-    }
-
-    // 4. Current inspected page preview (only when inspector drawer has preview)
-    if (isInspectOpen && previewResult) {
-      const key = `preview_${previewResult.url}`;
-      if (!map.has(key)) {
-        map.set(key, {
-          id: key,
-          paper_id: null,
-          title: previewResult.title || "Inspected Article",
-          authors: previewResult.authors || [],
-          publication_date: previewResult.publication_date,
-          venue: previewResult.venue,
-          canonical_doi: previewResult.canonical_doi,
-          abstract_text: previewResult.abstract_text,
-          pdf_url: previewResult.pdf_url,
-          url: previewResult.url,
-          is_imported: false,
-          is_downloaded: false,
-          is_open_access: Boolean(previewResult.pdf_url),
-          source_name: "Page Inspector",
-        });
-      }
-    }
-
     return Array.from(map.values());
-  }, [
-    discoveredResults,
-    papers,
-    submittedQuery,
-    isSearching,
-    isInspectOpen,
-    jobPapers,
-    previewResult,
-  ]);
+  }, [discoveredResults, papers, submittedQuery, isSearching]);
 
   // ---------------------------------------------------------------------------
   // Filter & Sort Logic
@@ -1241,14 +1135,34 @@ export const DiscoverView: React.FC = () => {
     return filteredPapers.length > 0 ? filteredPapers[0] : null;
   }, [selectedPaperId, filteredPapers, isSearching]);
 
+  const ieeeOnly = scrapingEngine === "rust" && selectedSources.length === 1 && selectedSources[0] === "ieee_xplore";
+  const previousIeeeSelection = useRef<{ engine: "rust" | "python"; sources: string[] } | null>(null);
+  const selectedIeeeDoi = ieeeOnly && selectedPaper?.source_id === "ieee_xplore" &&
+    (!selectedPaper.abstract_text || !selectedPaper.pdf_url)
+    ? selectedPaper.canonical_doi?.trim().toLowerCase()
+    : undefined;
+
+  useEffect(() => {
+    if (!selectedIeeeDoi?.startsWith("10.1109/")) return;
+    let active = true;
+    void getIeeeReadingDetails(selectedIeeeDoi).then((details) => {
+      if (!active || (!details.abstract_text && !details.pdf_url)) return;
+      setDiscoveredResults((items) => items.map((item) =>
+        item.source_id === "ieee_xplore" && item.canonical_doi?.trim().toLowerCase() === selectedIeeeDoi
+          ? {
+            ...item, abstract_text: item.abstract_text || details.abstract_text,
+            pdf_url: item.pdf_url || details.pdf_url, is_open_access: item.is_open_access || Boolean(details.pdf_url)
+          }
+          : item
+      ));
+    }).catch(() => { /* The original IEEE record remains readable. */ });
+    return () => { active = false; };
+  }, [selectedIeeeDoi]);
+
   // Load notes for selected paper
   useEffect(() => {
     const targetId = selectedPaper?.paper_id || selectedPaper?.id;
-    if (
-      !targetId ||
-      targetId.startsWith("preview_") ||
-      targetId.startsWith("websearch_")
-    ) {
+    if (!targetId || targetId.startsWith("websearch_")) {
       setNotes([]);
       return;
     }
@@ -1305,9 +1219,9 @@ export const DiscoverView: React.FC = () => {
     if (currentSearchSessionRef.current) {
       const prevSession = currentSearchSessionRef.current;
       if (scrapingEngine === "python") {
-        cancelPythonSearch(prevSession).catch(() => {});
+        cancelPythonSearch(prevSession).catch(() => { });
       } else {
-        cancelWebsiteSearch(prevSession).catch(() => {});
+        cancelWebsiteSearch(prevSession).catch(() => { });
       }
     }
 
@@ -1333,7 +1247,7 @@ export const DiscoverView: React.FC = () => {
       peerReviewedOnly: filterPeerReviewedOnly,
     });
 
-    const targetSources =
+    const targetSources = ieeeOnly ? ["ieee_xplore"] :
       searchPlan.targetSources.length > 0 ? searchPlan.targetSources : initialSources;
 
     setIsSearching(true);
@@ -1341,7 +1255,6 @@ export const DiscoverView: React.FC = () => {
     if (!retrySourcesOnly && !isLoadMore) {
       setDiscoveredResults([]);
       setSelectedPaperId(null);
-      setPreviewResult(null);
       setVisibleCount(customLimit || limitPerSource);
       discoverSessionStore.setState({
         selectedPaperId: null,
@@ -1414,10 +1327,10 @@ export const DiscoverView: React.FC = () => {
                 prev.map((s) =>
                   s.source_id === event.source_id
                     ? {
-                        ...s,
-                        results_count: event.papers_found,
-                        message: `Crawled ${event.pages_crawled} pages...`,
-                      }
+                      ...s,
+                      results_count: event.papers_found,
+                      message: `Crawled ${event.pages_crawled} pages...`,
+                    }
                     : s
                 )
               );
@@ -1481,14 +1394,14 @@ export const DiscoverView: React.FC = () => {
                 const nextList = prev.map((s) =>
                   s.source_id === event.source_id
                     ? {
-                        ...s,
-                        status:
-                          event.count > 0
-                            ? ("completed" as const)
-                            : ("no_results" as const),
-                        results_count: event.count,
-                        elapsed_ms: event.elapsed_ms,
-                      }
+                      ...s,
+                      status:
+                        event.count > 0
+                          ? ("completed" as const)
+                          : ("no_results" as const),
+                      results_count: event.count,
+                      elapsed_ms: event.elapsed_ms,
+                    }
                     : s
                 );
                 const anyStillSearching = nextList.some(
@@ -1506,11 +1419,11 @@ export const DiscoverView: React.FC = () => {
                 const nextList = prev.map((s) =>
                   s.source_id === event.source_id
                     ? {
-                        ...s,
-                        status: "failed" as const,
-                        message: event.error || event.message || "Source failed",
-                        elapsed_ms: event.elapsed_ms,
-                      }
+                      ...s,
+                      status: "failed" as const,
+                      message: event.error || event.message || "Source failed",
+                      elapsed_ms: event.elapsed_ms,
+                    }
                     : s
                 );
                 const anyStillSearching = nextList.some(
@@ -1575,9 +1488,9 @@ export const DiscoverView: React.FC = () => {
     }
     if (currentSearchSessionRef.current) {
       if (scrapingEngine === "python") {
-        cancelPythonSearch(currentSearchSessionRef.current).catch(() => {});
+        cancelPythonSearch(currentSearchSessionRef.current).catch(() => { });
       } else {
-        cancelWebsiteSearch(currentSearchSessionRef.current).catch(() => {});
+        cancelWebsiteSearch(currentSearchSessionRef.current).catch(() => { });
       }
       currentSearchSessionRef.current = null;
     }
@@ -1695,67 +1608,9 @@ export const DiscoverView: React.FC = () => {
   // ---------------------------------------------------------------------------
   // Paper & Note Actions
   // ---------------------------------------------------------------------------
-  const handleInspectPage = async (urlToInspect?: string) => {
-    const target = (urlToInspect || seedUrl).trim();
-    if (!target) {
-      showToast("Please enter a research paper or journal page URL.", "warning");
-      return;
-    }
-
-    setIsInspecting(true);
-    setPreviewResult(null);
-    try {
-      const res = await previewUrlExtraction(target, selectedProfileId || null);
-      setPreviewResult(res);
-      setSelectedPaperId(`preview_${res.url}`);
-      showToast("Page inspected and metadata extracted!", "success");
-    } catch (e: unknown) {
-      const msg = getErrorMessage(e, "Inspection failed.");
-      showToast(`Inspection failed: ${msg}`, "error");
-    } finally {
-      setIsInspecting(false);
-    }
-  };
-
-  const handleStartCrawl = async () => {
-    if (!seedUrl.trim()) {
-      showToast("Please enter a seed URL.", "warning");
-      return;
-    }
-
-    setIsStartingCrawl(true);
-    try {
-      const job = await startCrawlJob(seedUrl.trim(), selectedProfileId || null);
-      showToast(`Started website crawl (Job ${job.id.slice(0, 8)}...)`, "success");
-      await loadCrawlData();
-      setSelectedJobId(job.id);
-    } catch (e: unknown) {
-      const msg = getErrorMessage(e, "Failed to start crawl.");
-      showToast(`Failed to start crawl: ${msg}`, "error");
-    } finally {
-      setIsStartingCrawl(false);
-    }
-  };
-
-  const handleJobAction = async (
-    jobId: string,
-    action: "pause" | "resume" | "cancel"
-  ) => {
-    try {
-      if (action === "pause") await pauseCrawlJob(jobId);
-      if (action === "resume") await resumeCrawlJob(jobId);
-      if (action === "cancel") await cancelCrawlJob(jobId);
-      showToast(`Job ${action}d successfully.`, "info");
-      await loadCrawlData();
-    } catch (e: unknown) {
-      const msg = getErrorMessage(e, "Action failed.");
-      showToast(`Action failed: ${msg}`, "error");
-    }
-  };
-
   const handleImportSingle = async (url: string) => {
     try {
-      const paper = await importSinglePage(url, selectedProfileId || null, null);
+      const paper = await importSinglePage(url, null, null);
       showToast(`Imported to library: "${paper.title}"`, "success");
       await refreshDatabase();
       setSelectedPaperId(paper.id);
@@ -1786,7 +1641,9 @@ export const DiscoverView: React.FC = () => {
     }
   };
 
-  const handleDownloadPdf = async (paper: UnifiedDiscoverPaper) => {
+  const handleDownloadPdf = async (
+    paper: UnifiedDiscoverPaper
+  ): Promise<string | null> => {
     const targetId = paper.paper_id || paper.id;
     const pdfUrl = paper.pdf_url;
 
@@ -1796,26 +1653,18 @@ export const DiscoverView: React.FC = () => {
         "info"
       );
       await handleResolvePdf(paper);
-      return;
+      return null;
     }
 
     try {
       let validPaperId = targetId;
-      if (
-        targetId.startsWith("preview_") ||
-        targetId.startsWith("websearch_") ||
-        !paper.is_imported
-      ) {
+      if (targetId.startsWith("websearch_") || !paper.is_imported) {
         const raw = discoveredResults.find((r) => `websearch_${r.id}` === paper.id);
         if (raw) {
           const imported = await importDiscoveredSearchResult(raw);
           validPaperId = imported.id;
         } else {
-          const imported = await importSinglePage(
-            paper.url,
-            selectedProfileId || null,
-            null
-          );
+          const imported = await importSinglePage(paper.url, null, null);
           validPaperId = imported.id;
         }
         await refreshDatabase();
@@ -1829,30 +1678,142 @@ export const DiscoverView: React.FC = () => {
       });
       showToast(`Enqueued PDF download for "${paper.title}"`, "success");
       await loadDownloads();
+      return validPaperId;
     } catch (e: unknown) {
       const msg = getErrorMessage(e, "Download failed.");
       showToast(`Download failed: ${msg}`, "error");
+      return null;
+    }
+  };
+
+  // Explicit Literature Workspace sync & offline PDF gate
+  const [workspacePapers, setWorkspacePapers] = useState<LiteraturePaper[]>(() =>
+    getLiteratureWorkspacePapers()
+  );
+  const [pendingWorkspacePaperIds, setPendingWorkspacePaperIds] = useState<
+    Record<string, UnifiedDiscoverPaper>
+  >({});
+
+  useEffect(() => {
+    return subscribeLiteratureWorkspacePapers(setWorkspacePapers);
+  }, []);
+
+  const canAddPaperToWorkspace = useCallback((paper: UnifiedDiscoverPaper): boolean => {
+    if (paper.is_downloaded && Boolean(paper.local_pdf_path)) return true;
+    return Boolean(paper.pdf_url);
+  }, []);
+
+  const toWorkspacePaper = useCallback(
+    (
+      paper: UnifiedDiscoverPaper,
+      savedPaperId: string,
+      localPdfPath?: string | null
+    ): LiteraturePaper => ({
+      id: savedPaperId,
+      title: paper.title,
+      authors: paper.authors.length > 0 ? paper.authors : ["Unknown Author"],
+      publicationYear: paper.publication_year || new Date().getFullYear(),
+      abstract: paper.abstract_text || "",
+      venue: paper.venue || paper.source_name,
+      doi: paper.canonical_doi || null,
+      sourceUrl: paper.url || paper.pdf_url || "",
+      localPdfPath: localPdfPath || paper.local_pdf_path || undefined,
+      hasFullText: Boolean(localPdfPath || paper.local_pdf_path),
+      isOpenAccess: paper.is_open_access,
+      extractionStatus: "extracted",
+      tags: paper.subject_tags || [],
+      documentHash: `hash_${savedPaperId}`,
+    }),
+    []
+  );
+
+  // Promote pending workspace additions once their offline PDF finishes downloading
+  useEffect(() => {
+    const pendingEntries = Object.entries(pendingWorkspacePaperIds);
+    if (pendingEntries.length === 0) return;
+
+    const completedIds: string[] = [];
+    for (const [paperId, pendingPaper] of pendingEntries) {
+      const dbMatch = papers.find(
+        (p) => p.id === paperId && Boolean(p.localPdfPath)
+      );
+      if (dbMatch && dbMatch.localPdfPath) {
+        addPaperToLiteratureWorkspace(
+          toWorkspacePaper(pendingPaper, dbMatch.id, dbMatch.localPdfPath)
+        );
+        completedIds.push(paperId);
+        showToast(
+          `Saved PDF offline and added "${pendingPaper.title}" to Literature Workspace!`,
+          "success"
+        );
+      }
+    }
+
+    if (completedIds.length > 0) {
+      setPendingWorkspacePaperIds((prev) => {
+        const next = { ...prev };
+        for (const id of completedIds) {
+          delete next[id];
+        }
+        return next;
+      });
+    }
+  }, [papers, pendingWorkspacePaperIds, showToast, toWorkspacePaper]);
+
+  const handleAddToLiteratureWorkspace = async (paper: UnifiedDiscoverPaper) => {
+    if (isPaperInLiteratureWorkspace(workspacePapers, paper)) {
+      showToast(`"${paper.title}" is already in Literature Workspace.`, "info");
+      return;
+    }
+
+    if (!canAddPaperToWorkspace(paper)) {
+      showToast(
+        "Offline PDF download is not available for this paper. Only papers with an offline-saved or downloadable PDF can be added to Literature Workspace.",
+        "warning"
+      );
+      return;
+    }
+
+    if (paper.is_downloaded && paper.local_pdf_path) {
+      const savedId = paper.paper_id || paper.id;
+      addPaperToLiteratureWorkspace(
+        toWorkspacePaper(paper, savedId, paper.local_pdf_path)
+      );
+      showToast(`Added "${paper.title}" to Literature Workspace!`, "success");
+      return;
+    }
+
+    if (!isTauriEnvironment()) {
+      showToast(
+        "Offline PDF download requires the desktop runtime. Save or import a local PDF first to add to Literature Workspace.",
+        "warning"
+      );
+      return;
+    }
+
+    const queuedPaperId = await handleDownloadPdf(paper);
+    if (queuedPaperId) {
+      setPendingWorkspacePaperIds((prev) => ({
+        ...prev,
+        [queuedPaperId]: paper,
+      }));
+      showToast(
+        "Downloading PDF offline — will add to Literature Workspace once saved.",
+        "info"
+      );
     }
   };
 
   const handleResolvePdf = async (paper: UnifiedDiscoverPaper) => {
     try {
       let validPaperId = paper.paper_id || paper.id;
-      if (
-        validPaperId.startsWith("preview_") ||
-        validPaperId.startsWith("websearch_") ||
-        !paper.is_imported
-      ) {
+      if (validPaperId.startsWith("websearch_") || !paper.is_imported) {
         const raw = discoveredResults.find((r) => `websearch_${r.id}` === paper.id);
         if (raw) {
           const imported = await importDiscoveredSearchResult(raw);
           validPaperId = imported.id;
         } else if (paper.url) {
-          const imported = await importSinglePage(
-            paper.url,
-            selectedProfileId || null,
-            null
-          );
+          const imported = await importSinglePage(paper.url, null, null);
           validPaperId = imported.id;
         }
         await refreshDatabase();
@@ -1908,11 +1869,7 @@ export const DiscoverView: React.FC = () => {
     if (!selectedPaper || !newNoteText.trim()) return;
     const targetId = selectedPaper.paper_id || selectedPaper.id;
 
-    if (
-      targetId.startsWith("preview_") ||
-      targetId.startsWith("websearch_") ||
-      !selectedPaper.is_imported
-    ) {
+    if (targetId.startsWith("websearch_") || !selectedPaper.is_imported) {
       showToast(
         "Please save this paper to library first before adding persistent notes.",
         "info"
@@ -1952,11 +1909,7 @@ export const DiscoverView: React.FC = () => {
     if (!selectedPaper || !collectionId) return;
     const targetId = selectedPaper.paper_id || selectedPaper.id;
 
-    if (
-      targetId.startsWith("preview_") ||
-      targetId.startsWith("websearch_") ||
-      !selectedPaper.is_imported
-    ) {
+    if (targetId.startsWith("websearch_") || !selectedPaper.is_imported) {
       showToast("Saving paper to library first...", "info");
       let validId: string;
       const raw = discoveredResults.find((r) => `websearch_${r.id}` === targetId);
@@ -1966,7 +1919,7 @@ export const DiscoverView: React.FC = () => {
       } else {
         const imported = await importSinglePage(
           selectedPaper.url,
-          selectedProfileId || null,
+          null,
           collectionId
         );
         validId = imported.id;
@@ -2036,11 +1989,10 @@ export const DiscoverView: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab("website")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 ${
-                activeTab === "website"
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 ${activeTab === "website"
                   ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800"
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
-              }`}
+                }`}
             >
               <Globe className="w-3.5 h-3.5" />
               <span>Website-Driven Discovery (No-API)</span>
@@ -2052,11 +2004,10 @@ export const DiscoverView: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab("academic")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 ${
-                activeTab === "academic"
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 ${activeTab === "academic"
                   ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800"
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
-              }`}
+                }`}
             >
               <Key className="w-3.5 h-3.5" />
               <span>Academic API Connectors</span>
@@ -2076,11 +2027,10 @@ export const DiscoverView: React.FC = () => {
                       ? "Expand search list pane"
                       : "Collapse search list pane"
                   }
-                  className={`p-1.5 rounded-md border text-xs transition-colors cursor-pointer ${
-                    effectiveLeftCollapsed
+                  className={`p-1.5 rounded-md border text-xs transition-colors cursor-pointer ${effectiveLeftCollapsed
                       ? "bg-indigo-50 border-indigo-200 text-indigo-600 dark:bg-indigo-950 dark:border-indigo-800 dark:text-indigo-300"
                       : "border-slate-200 dark:border-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-                  }`}
+                    }`}
                 >
                   <Sidebar className="w-3.5 h-3.5" />
                 </button>
@@ -2092,11 +2042,10 @@ export const DiscoverView: React.FC = () => {
                       ? "Expand details pane"
                       : "Collapse details pane"
                   }
-                  className={`p-1.5 rounded-md border text-xs transition-colors cursor-pointer ${
-                    effectiveRightCollapsed
+                  className={`p-1.5 rounded-md border text-xs transition-colors cursor-pointer ${effectiveRightCollapsed
                       ? "bg-indigo-50 border-indigo-200 text-indigo-600 dark:bg-indigo-950 dark:border-indigo-800 dark:text-indigo-300"
                       : "border-slate-200 dark:border-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-                  }`}
+                    }`}
                 >
                   <Info className="w-3.5 h-3.5" />
                 </button>
@@ -2108,11 +2057,10 @@ export const DiscoverView: React.FC = () => {
                       ? "Exit Focus Reading Mode"
                       : "Distraction-Free Focus Reading Mode (Maximize Center PDF)"
                   }
-                  className={`p-1.5 rounded-md border text-xs transition-colors cursor-pointer ${
-                    isDistractionFree
+                  className={`p-1.5 rounded-md border text-xs transition-colors cursor-pointer ${isDistractionFree
                       ? "bg-indigo-600 border-indigo-600 text-white"
                       : "border-slate-200 dark:border-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-                  }`}
+                    }`}
                 >
                   {isDistractionFree ? (
                     <Minimize2 className="w-3.5 h-3.5" />
@@ -2188,6 +2136,27 @@ export const DiscoverView: React.FC = () => {
                   </button>
                 )}
               </div>
+
+              <button
+                type="button"
+                aria-pressed={ieeeOnly}
+                disabled={isSearching}
+                title="Search IEEE papers by topic or DOI"
+                className="h-9 px-3 rounded-lg border text-xs font-semibold aria-pressed:bg-indigo-600 aria-pressed:text-white"
+                onClick={() => {
+                  if (ieeeOnly) {
+                    const previous = previousIeeeSelection.current;
+                    setSelectedSources(previous?.sources ?? availableSources.filter((s) => s.status === "enabled").map((s) => s.id));
+                    setScrapingEngine(previous?.engine ?? "rust");
+                  } else {
+                    previousIeeeSelection.current = { engine: scrapingEngine, sources: selectedSources };
+                    setSelectedSources(["ieee_xplore"]);
+                    setScrapingEngine("rust");
+                  }
+                }}
+              >
+                IEEE only
+              </button>
 
               {/* Search / Cancel Button */}
               {isSearching ? (
@@ -2283,11 +2252,10 @@ export const DiscoverView: React.FC = () => {
                           return (
                             <label
                               key={source.id}
-                              className={`flex items-start gap-2 p-1.5 rounded-lg text-xs cursor-pointer transition-colors ${
-                                !isEnabled
+                              className={`flex items-start gap-2 p-1.5 rounded-lg text-xs cursor-pointer transition-colors ${!isEnabled
                                   ? "opacity-60 bg-slate-50 dark:bg-slate-800/40 cursor-not-allowed"
                                   : "hover:bg-slate-50 dark:hover:bg-slate-800/80"
-                              }`}
+                                }`}
                             >
                               <input
                                 type="checkbox"
@@ -2310,13 +2278,12 @@ export const DiscoverView: React.FC = () => {
                                     {source.name}
                                   </span>
                                   <span
-                                    className={`text-[9px] px-1.5 py-0.2 rounded font-mono ${
-                                      source.status === "enabled"
+                                    className={`text-[9px] px-1.5 py-0.2 rounded font-mono ${source.status === "enabled"
                                         ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
                                         : source.status === "manual_only"
                                           ? "bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300"
                                           : "bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
-                                    }`}
+                                      }`}
                                   >
                                     {source.status === "enabled"
                                       ? "Policy Checked"
@@ -2342,11 +2309,10 @@ export const DiscoverView: React.FC = () => {
                 type="button"
                 aria-expanded={isFiltersOpen}
                 onClick={() => setIsFiltersOpen(!isFiltersOpen)}
-                className={`h-9 px-3 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors ${
-                  isFiltersOpen || activeFiltersCount > 0
+                className={`h-9 px-3 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors ${isFiltersOpen || activeFiltersCount > 0
                     ? "border-indigo-300 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:border-indigo-800 dark:text-indigo-300"
                     : "border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60"
-                }`}
+                  }`}
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
                 <span>Filters</span>
@@ -2397,11 +2363,10 @@ export const DiscoverView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setScrapingEngine("python")}
-                  className={`h-7 px-2.5 rounded-md font-medium text-[11px] transition-all flex items-center gap-1.5 ${
-                    scrapingEngine === "python"
+                  className={`h-7 px-2.5 rounded-md font-medium text-[11px] transition-all flex items-center gap-1.5 ${scrapingEngine === "python"
                       ? "bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs font-semibold"
                       : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-                  }`}
+                    }`}
                   title={`Python Scraping Engine: ${pythonEngineStatus?.available ? "Online (v1.0.0)" : "Initializing"} with Anti-SSRF & JavaScript support`}
                 >
                   <span
@@ -2412,11 +2377,10 @@ export const DiscoverView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setScrapingEngine("rust")}
-                  className={`h-7 px-2.5 rounded-md font-medium text-[11px] transition-all flex items-center gap-1.5 ${
-                    scrapingEngine === "rust"
+                  className={`h-7 px-2.5 rounded-md font-medium text-[11px] transition-all flex items-center gap-1.5 ${scrapingEngine === "rust"
                       ? "bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs font-semibold"
                       : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-                  }`}
+                    }`}
                   title="Rust Native Engine: Fast static HTML parsing with Spider-hardened architecture"
                 >
                   <span>Rust Native</span>
@@ -2577,11 +2541,10 @@ export const DiscoverView: React.FC = () => {
                             setFilterYearStart(yr.start);
                             setFilterYearEnd(null);
                           }}
-                          className={`px-1.5 py-0.5 rounded text-[10px] border ${
-                            filterYearStart === yr.start
+                          className={`px-1.5 py-0.5 rounded text-[10px] border ${filterYearStart === yr.start
                               ? "bg-indigo-600 text-white border-indigo-600 font-bold"
                               : "border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400"
-                          }`}
+                            }`}
                         >
                           {yr.label}
                         </button>
@@ -2651,12 +2614,12 @@ export const DiscoverView: React.FC = () => {
                         onChange={(e) =>
                           setSortBy(
                             e.target.value as
-                              | "best_match"
-                              | "newest"
-                              | "oldest"
-                              | "title_az"
-                              | "author_az"
-                              | "citations"
+                            | "best_match"
+                            | "newest"
+                            | "oldest"
+                            | "title_az"
+                            | "author_az"
+                            | "citations"
                           )
                         }
                         className="px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
@@ -2736,7 +2699,7 @@ export const DiscoverView: React.FC = () => {
             )}
 
             {/* =============================================================== */}
-            {/* LEFT PANE: Results, Source Badges & Relocated URL Inspector */}
+            {/* LEFT PANE: Results & Source Badges */}
             {/* =============================================================== */}
             {effectiveLeftCollapsed && (
               <div className="w-9 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col items-center py-3 select-none z-10 transition-colors">
@@ -2780,33 +2743,30 @@ export const DiscoverView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setQuickFilter("all")}
-                          className={`px-2 py-0.5 rounded font-semibold transition-colors ${
-                            quickFilter === "all"
+                          className={`px-2 py-0.5 rounded font-semibold transition-colors ${quickFilter === "all"
                               ? "bg-indigo-600 text-white"
                               : "text-slate-500 hover:bg-slate-200/60 dark:hover:bg-slate-800"
-                          }`}
+                            }`}
                         >
                           All
                         </button>
                         <button
                           type="button"
                           onClick={() => setQuickFilter("oa")}
-                          className={`px-2 py-0.5 rounded font-semibold transition-colors ${
-                            quickFilter === "oa"
+                          className={`px-2 py-0.5 rounded font-semibold transition-colors ${quickFilter === "oa"
                               ? "bg-indigo-600 text-white"
                               : "text-slate-500 hover:bg-slate-200/60 dark:hover:bg-slate-800"
-                          }`}
+                            }`}
                         >
                           OA
                         </button>
                         <button
                           type="button"
                           onClick={() => setQuickFilter("downloaded")}
-                          className={`px-2 py-0.5 rounded font-semibold transition-colors ${
-                            quickFilter === "downloaded"
+                          className={`px-2 py-0.5 rounded font-semibold transition-colors ${quickFilter === "downloaded"
                               ? "bg-indigo-600 text-white"
                               : "text-slate-500 hover:bg-slate-200/60 dark:hover:bg-slate-800"
-                          }`}
+                            }`}
                         >
                           PDF
                         </button>
@@ -2816,18 +2776,8 @@ export const DiscoverView: React.FC = () => {
 
                       <button
                         type="button"
-                        onClick={() => handleOpenIeeeXplore()}
-                        title="Search official IEEE Xplore in browser (No API key required)"
-                        className="px-1.5 py-0.5 rounded text-[10px] font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900 flex items-center gap-1 cursor-pointer transition-colors"
-                      >
-                        <ExternalLink className="w-2.5 h-2.5" />
-                        <span>IEEE</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleOpenImportModal("ieee")}
-                        title="Import or link a local PDF (IEEE or Open Access)"
+                        onClick={() => handleOpenImportModal("local")}
+                        title="Import or link a local PDF"
                         className="px-1.5 py-0.5 rounded text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900 flex items-center gap-1 cursor-pointer transition-colors"
                       >
                         <Upload className="w-2.5 h-2.5" />
@@ -2879,7 +2829,7 @@ export const DiscoverView: React.FC = () => {
                         {sourceStatuses.filter((s) => s.status === "completed").length}{" "}
                         source
                         {sourceStatuses.filter((s) => s.status === "completed").length ===
-                        1
+                          1
                           ? ""
                           : "s"}
                         .
@@ -2891,15 +2841,15 @@ export const DiscoverView: React.FC = () => {
                           s.status === "cancelled" ||
                           s.status === "timeout"
                       ) && (
-                        <button
-                          type="button"
-                          onClick={handleRetryFailedSources}
-                          className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-[10px] font-semibold hover:bg-indigo-100 shrink-0 ml-1 flex items-center gap-1 cursor-pointer"
-                        >
-                          <RefreshCw className="w-2.5 h-2.5" />
-                          Retry Failed
-                        </button>
-                      )}
+                          <button
+                            type="button"
+                            onClick={handleRetryFailedSources}
+                            className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-[10px] font-semibold hover:bg-indigo-100 shrink-0 ml-1 flex items-center gap-1 cursor-pointer"
+                          >
+                            <RefreshCw className="w-2.5 h-2.5" />
+                            Retry Failed
+                          </button>
+                        )}
                     </div>
                   )}
 
@@ -2976,160 +2926,6 @@ export const DiscoverView: React.FC = () => {
                       })}
                     </div>
                   )}
-
-                  {/* Collapsible Advanced: Inspect / Configure Permitted Website */}
-                  <div className="pt-1 border-t border-slate-100 dark:border-slate-800/80">
-                    <button
-                      type="button"
-                      onClick={() => setIsInspectOpen((prev) => !prev)}
-                      className="w-full flex items-center justify-between text-[11px] font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200 py-1 px-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors"
-                    >
-                      <span className="flex items-center gap-1.5">
-                        <Code2 className="w-3.5 h-3.5 text-indigo-500" />
-                        <span>Advanced: Inspect Permitted Website</span>
-                      </span>
-                      {isInspectOpen ? (
-                        <ChevronUp className="w-3 h-3 text-slate-400" />
-                      ) : (
-                        <ChevronDown className="w-3 h-3 text-slate-400" />
-                      )}
-                    </button>
-
-                    {isInspectOpen && (
-                      <div className="p-2 mt-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/70 space-y-2">
-                        {/* URL input */}
-                        <div className="relative">
-                          <input
-                            type="url"
-                            placeholder="Enter seed URL: e.g. https://www.biorxiv.org/content/early/recent"
-                            value={seedUrl}
-                            onChange={(e) => setSeedUrl(e.target.value)}
-                            className="w-full px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900"
-                          />
-                        </div>
-
-                        {/* Presets */}
-                        <div className="flex flex-wrap gap-1 text-[10px]">
-                          <span className="text-slate-400">Presets:</span>
-                          {[
-                            {
-                              name: "bioRxiv Recent",
-                              url: "https://www.biorxiv.org/content/early/recent",
-                            },
-                            {
-                              name: "PLOS ONE",
-                              url: "https://journals.plos.org/plosone/",
-                            },
-                            {
-                              name: "Nature Scientific Reports",
-                              url: "https://www.nature.com/srep/",
-                            },
-                            {
-                              name: "arXiv CS List",
-                              url: "https://arxiv.org/list/cs/recent",
-                            },
-                          ].map((q) => (
-                            <button
-                              key={q.name}
-                              type="button"
-                              onClick={() => setSeedUrl(q.url)}
-                              className="px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
-                            >
-                              {q.name}
-                            </button>
-                          ))}
-                        </div>
-
-                        {/* Profile selector */}
-                        {crawlProfiles.length > 0 && (
-                          <select
-                            value={selectedProfileId}
-                            onChange={(e) => setSelectedProfileId(e.target.value)}
-                            className="w-full px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900"
-                          >
-                            <option value="">Auto-Detect Scraping Profile</option>
-                            {crawlProfiles.map((p) => (
-                              <option key={p.id} value={p.id}>
-                                {p.name} ({p.domain})
-                              </option>
-                            ))}
-                          </select>
-                        )}
-
-                        {/* Actions */}
-                        <div className="flex items-center gap-1.5 pt-1">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={isInspecting}
-                            onClick={() => handleInspectPage()}
-                            className="text-[11px] h-6 px-2 flex-1"
-                          >
-                            <Code2 className="w-3 h-3 mr-1" />
-                            {isInspecting ? "Inspecting..." : "Inspect Page"}
-                          </Button>
-                          <Button
-                            variant="primary"
-                            size="sm"
-                            disabled={isStartingCrawl}
-                            onClick={handleStartCrawl}
-                            className="text-[11px] h-6 px-2 flex-1"
-                          >
-                            <Play className="w-3 h-3 mr-1" />
-                            {isStartingCrawl ? "Starting..." : "Start Crawl"}
-                          </Button>
-                        </div>
-
-                        {/* Active Crawl Jobs inside Inspector */}
-                        {crawlJobs.length === 0 ? (
-                          <div className="p-2 text-center text-[10px] text-slate-400 border border-dashed border-slate-200 dark:border-slate-700 rounded">
-                            No Crawl Jobs Executed Yet
-                          </div>
-                        ) : (
-                          <div className="space-y-1 pt-1 border-t border-slate-200 dark:border-slate-700">
-                            <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
-                              Crawl Jobs ({crawlJobs.length})
-                            </span>
-                            <div className="space-y-1 max-h-24 overflow-y-auto">
-                              {crawlJobs.map((j) => (
-                                <div
-                                  key={j.id}
-                                  onClick={() => setSelectedJobId(j.id)}
-                                  className={`p-1.5 rounded border text-xs cursor-pointer flex items-center justify-between ${
-                                    selectedJobId === j.id
-                                      ? "bg-indigo-50/60 dark:bg-indigo-950/40 border-indigo-300 dark:border-indigo-800"
-                                      : "bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700"
-                                  }`}
-                                >
-                                  <span className="font-mono text-[10px] text-slate-700 dark:text-slate-300">
-                                    Job {j.id.slice(0, 8)}
-                                  </span>
-                                  <div className="flex items-center gap-1">
-                                    <span className="text-[9px] px-1 py-0.2 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
-                                      {j.status}
-                                    </span>
-                                    {j.status === "running" && (
-                                      <button
-                                        type="button"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          void handleJobAction(j.id, "pause");
-                                        }}
-                                        className="p-0.5 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
-                                        title="Pause Job"
-                                      >
-                                        <Pause className="w-2.5 h-2.5" />
-                                      </button>
-                                    )}
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
                 </div>
 
                 {/* Scrollable Discovered Paper Cards */}
@@ -3167,11 +2963,10 @@ export const DiscoverView: React.FC = () => {
                             setSelectedPaperId(paper.id);
                           }
                         }}
-                        className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all ${
-                          isSelected
+                        className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all ${isSelected
                             ? "bg-indigo-50/60 dark:bg-white/10 border-indigo-400 dark:border-white/20 shadow-xs"
                             : "bg-white dark:bg-[#0e1524] border-slate-200 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/20"
-                        }`}
+                          }`}
                       >
                         <div className="flex items-start justify-between gap-1.5 mb-1">
                           <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 line-clamp-2 leading-snug">
@@ -3182,7 +2977,7 @@ export const DiscoverView: React.FC = () => {
                         <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mb-1.5">
                           {paper.authors.length > 0
                             ? paper.authors.slice(0, 3).join(", ") +
-                              (paper.authors.length > 3 ? " et al." : "")
+                            (paper.authors.length > 3 ? " et al." : "")
                             : "Unknown Author"}{" "}
                           {paper.publication_year ? `(${paper.publication_year})` : ""}
                         </div>
@@ -3351,16 +3146,14 @@ export const DiscoverView: React.FC = () => {
                 onPointerDown={handleLeftResizeStart}
                 onMouseDown={handleLeftResizeStart}
                 onDoubleClick={() => setLeftPaneWidth(360)}
-                className={`relative group w-2 -ml-1 cursor-col-resize z-20 flex items-center justify-center select-none transition-colors shrink-0 ${
-                  isDraggingLeft ? "bg-indigo-600/30" : "hover:bg-indigo-500/20"
-                }`}
+                className={`relative group w-2 -ml-1 cursor-col-resize z-20 flex items-center justify-center select-none transition-colors shrink-0 ${isDraggingLeft ? "bg-indigo-600/30" : "hover:bg-indigo-500/20"
+                  }`}
               >
                 <div
-                  className={`w-0.5 h-8 rounded-full transition-colors ${
-                    isDraggingLeft
+                  className={`w-0.5 h-8 rounded-full transition-colors ${isDraggingLeft
                       ? "bg-indigo-600 dark:bg-indigo-400 shadow-sm"
                       : "bg-slate-300 dark:bg-slate-700 group-hover:bg-indigo-500"
-                  }`}
+                    }`}
                 />
               </div>
             )}
@@ -3379,6 +3172,7 @@ export const DiscoverView: React.FC = () => {
                         paperTitle={selectedPaper.title}
                         sourceUrl={selectedPaper.url}
                         localFilePath={selectedPaper.local_pdf_path}
+                        remotePdfUrl={selectedPaper.pdf_url}
                         targetPage={targetPdfPage}
                         sourceName={selectedPaper.source_name}
                         venue={selectedPaper.venue}
@@ -3389,12 +3183,7 @@ export const DiscoverView: React.FC = () => {
                         isDownloaded={true}
                         hideRightPanel={true}
                         onImportLocal={() =>
-                          handleOpenImportModal(
-                            selectedPaper.source_name.toLowerCase().includes("ieee")
-                              ? "ieee"
-                              : "local",
-                            selectedPaper
-                          )
+                          handleOpenImportModal("local", selectedPaper)
                         }
                       />
                     ) : selectedPaper.pdf_url ? (
@@ -3416,12 +3205,7 @@ export const DiscoverView: React.FC = () => {
                         isSavingOffline={Boolean(activePaperDownload)}
                         onResolveAgain={() => handleResolvePdf(selectedPaper)}
                         onImportLocal={() =>
-                          handleOpenImportModal(
-                            selectedPaper.source_name.toLowerCase().includes("ieee")
-                              ? "ieee"
-                              : "local",
-                            selectedPaper
-                          )
+                          handleOpenImportModal("local", selectedPaper)
                         }
                         onRetry={() => {
                           const originalId = selectedPaper.id;
@@ -3545,7 +3329,11 @@ export const DiscoverView: React.FC = () => {
                                 <Button
                                   variant="primary"
                                   size="sm"
-                                  onClick={() => window.open(selectedPaper.url, "_blank")}
+                                  onClick={() => {
+                                    void openExternalSafeUrl(selectedPaper.url!).catch((err) =>
+                                      showToast(getErrorMessage(err, "Could not open the publisher page."), "error")
+                                    );
+                                  }}
                                   aria-label="Open Official Article Page / Open Source Article Page"
                                   className="text-xs font-semibold px-4 py-2"
                                 >
@@ -3556,7 +3344,10 @@ export const DiscoverView: React.FC = () => {
                                 <Button
                                   variant="primary"
                                   size="sm"
-                                  onClick={() => handleOpenIeeeXplore(selectedPaper.title)}
+                                  onClick={() => {
+                                    const url = `https://scholar.google.com/scholar?q=${encodeURIComponent(selectedPaper.title)}`;
+                                    window.open(url, "_blank", "noopener,noreferrer");
+                                  }}
                                   className="text-xs font-semibold px-4 py-2"
                                 >
                                   <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
@@ -3578,12 +3369,7 @@ export const DiscoverView: React.FC = () => {
                                 variant="outline"
                                 size="sm"
                                 onClick={() =>
-                                  handleOpenImportModal(
-                                    selectedPaper.source_name.toLowerCase().includes("ieee")
-                                      ? "ieee"
-                                      : "local",
-                                    selectedPaper
-                                  )
+                                  handleOpenImportModal("local", selectedPaper)
                                 }
                                 className="text-xs font-semibold px-4 py-2 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
                               >
@@ -3645,12 +3431,12 @@ export const DiscoverView: React.FC = () => {
                             <div className="space-y-1 text-xs">
                               <h4 className="font-bold text-slate-800 dark:text-slate-200">
                                 {selectedPaper.source_name.toLowerCase().includes("ieee")
-                                  ? "IEEE Xplore Protected Document"
+                                  ? "IEEE Xplore article"
                                   : "No Direct PDF Stream Available"}
                               </h4>
                               <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
                                 {selectedPaper.source_name.toLowerCase().includes("ieee")
-                                  ? "IEEE Xplore protects full text documents with subscription paywalls and session tokens. In accordance with terms of service, search or download the Open Access paper through the official site, then link or import it."
+                                  ? "A direct PDF is unavailable for this record. Check the publisher page for institutional access, search for an open copy, or import your PDF."
                                   : `${selectedPaper.source_name} provides article metadata and abstract on its public page, but does not expose an unauthenticated direct PDF stream link.`}
                               </p>
                             </div>
@@ -3762,16 +3548,16 @@ export const DiscoverView: React.FC = () => {
                         s.status === "rate_limited" ||
                         s.status === "blocked"
                     ) && (
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        onClick={handleRetryFailedSources}
-                        className="gap-1.5 text-xs"
-                      >
-                        <RefreshCw className="w-3.5 h-3.5" />
-                        <span>Retry Failed Sources</span>
-                      </Button>
-                    )}
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={handleRetryFailedSources}
+                          className="gap-1.5 text-xs"
+                        >
+                          <RefreshCw className="w-3.5 h-3.5" />
+                          <span>Retry Failed Sources</span>
+                        </Button>
+                      )}
                   </div>
                 </div>
               ) : (
@@ -3795,16 +3581,14 @@ export const DiscoverView: React.FC = () => {
                 onPointerDown={handleRightResizeStart}
                 onMouseDown={handleRightResizeStart}
                 onDoubleClick={() => setRightPaneWidth(380)}
-                className={`relative group w-2 -mr-1 cursor-col-resize z-20 flex items-center justify-center select-none transition-colors shrink-0 ${
-                  isDraggingRight ? "bg-indigo-600/30" : "hover:bg-indigo-500/20"
-                }`}
+                className={`relative group w-2 -mr-1 cursor-col-resize z-20 flex items-center justify-center select-none transition-colors shrink-0 ${isDraggingRight ? "bg-indigo-600/30" : "hover:bg-indigo-500/20"
+                  }`}
               >
                 <div
-                  className={`w-0.5 h-8 rounded-full transition-colors ${
-                    isDraggingRight
+                  className={`w-0.5 h-8 rounded-full transition-colors ${isDraggingRight
                       ? "bg-indigo-600 dark:bg-indigo-400 shadow-sm"
                       : "bg-slate-300 dark:bg-slate-700 group-hover:bg-indigo-500"
-                  }`}
+                    }`}
                 />
               </div>
             )}
@@ -3843,11 +3627,10 @@ export const DiscoverView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setActiveRightTab("details")}
-                      className={`flex-1 py-1.5 text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer ${
-                        activeRightTab === "details"
+                      className={`flex-1 py-1.5 text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer ${activeRightTab === "details"
                           ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700"
                           : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
-                      }`}
+                        }`}
                     >
                       <Info className="w-3.5 h-3.5" />
                       <span>Details</span>
@@ -3856,11 +3639,10 @@ export const DiscoverView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setActiveRightTab("chat")}
-                      className={`flex-1 py-1.5 text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer ${
-                        activeRightTab === "chat"
+                      className={`flex-1 py-1.5 text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer ${activeRightTab === "chat"
                           ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700"
                           : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
-                      }`}
+                        }`}
                     >
                       <MessageSquare className="w-3.5 h-3.5" />
                       <span>Chat</span>
@@ -3869,11 +3651,10 @@ export const DiscoverView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setActiveRightTab("insights")}
-                      className={`flex-1 py-1.5 text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer ${
-                        activeRightTab === "insights"
+                      className={`flex-1 py-1.5 text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer ${activeRightTab === "insights"
                           ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700"
                           : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
-                      }`}
+                        }`}
                     >
                       <BarChart2 className="w-3.5 h-3.5" />
                       <span>Insights</span>
@@ -3882,11 +3663,10 @@ export const DiscoverView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setActiveRightTab("notes")}
-                      className={`flex-1 py-1.5 text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer ${
-                        activeRightTab === "notes"
+                      className={`flex-1 py-1.5 text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer ${activeRightTab === "notes"
                           ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700"
                           : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
-                      }`}
+                        }`}
                     >
                       <BookOpen className="w-3.5 h-3.5" />
                       <span>Notes</span>
@@ -3937,6 +3717,64 @@ export const DiscoverView: React.FC = () => {
                             {selectedPaper.is_imported ? "Saved" : "Save to Library"}
                           </Button>
 
+                          {(() => {
+                            const canAddToWorkspace =
+                              canAddPaperToWorkspace(selectedPaper);
+                            const isInWorkspace = isPaperInLiteratureWorkspace(
+                              workspacePapers,
+                              selectedPaper
+                            );
+                            const isPendingWorkspace = Boolean(
+                              (selectedPaper.paper_id &&
+                                pendingWorkspacePaperIds[selectedPaper.paper_id]) ||
+                              pendingWorkspacePaperIds[selectedPaper.id] ||
+                              Object.values(pendingWorkspacePaperIds).some(
+                                (p) => p.id === selectedPaper.id
+                              )
+                            );
+                            return (
+                              <Button
+                                variant={isInWorkspace ? "outline" : "primary"}
+                                size="sm"
+                                disabled={!canAddToWorkspace || isPendingWorkspace}
+                                onClick={() =>
+                                  void handleAddToLiteratureWorkspace(selectedPaper)
+                                }
+                                className={
+                                  isInWorkspace
+                                    ? "text-xs text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700"
+                                    : !canAddToWorkspace
+                                      ? "text-xs opacity-60 cursor-not-allowed"
+                                      : "text-xs bg-indigo-600 hover:bg-indigo-700 text-white"
+                                }
+                                title={
+                                  isInWorkspace
+                                    ? "Added to Literature Workspace"
+                                    : isPendingWorkspace
+                                      ? "Saving PDF offline before adding to Literature Workspace..."
+                                      : canAddToWorkspace
+                                        ? selectedPaper.is_downloaded
+                                          ? "Add paper and offline PDF to Literature Workspace"
+                                          : "Download PDF offline and add to Literature Workspace"
+                                        : "Offline PDF download is not available for this paper"
+                                }
+                              >
+                                {isPendingWorkspace ? (
+                                  <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />
+                                ) : isInWorkspace ? (
+                                  <Check className="w-3.5 h-3.5 mr-1" />
+                                ) : (
+                                  <Layers className="w-3.5 h-3.5 mr-1" />
+                                )}
+                                {isPendingWorkspace
+                                  ? "Saving PDF..."
+                                  : isInWorkspace
+                                    ? "In Literature Workspace"
+                                    : "Add to Literature Workspace"}
+                              </Button>
+                            );
+                          })()}
+
                           <Button
                             variant="outline"
                             size="sm"
@@ -3981,12 +3819,7 @@ export const DiscoverView: React.FC = () => {
                               variant="outline"
                               size="sm"
                               onClick={() =>
-                                handleOpenImportModal(
-                                  selectedPaper.source_name.toLowerCase().includes("ieee")
-                                    ? "ieee"
-                                    : "local",
-                                  selectedPaper
-                                )
+                                handleOpenImportModal("local", selectedPaper)
                               }
                               className="text-xs text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
                               title="Link or import downloaded PDF"
@@ -4128,11 +3961,10 @@ export const DiscoverView: React.FC = () => {
                             <div className="flex justify-between py-1 border-b border-slate-50 dark:border-slate-800/40">
                               <span className="text-slate-400">Access Status</span>
                               <span
-                                className={`font-semibold ${
-                                  selectedPaper.is_open_access
+                                className={`font-semibold ${selectedPaper.is_open_access
                                     ? "text-emerald-600 dark:text-emerald-400"
                                     : "text-slate-500"
-                                }`}
+                                  }`}
                               >
                                 {selectedPaper.is_open_access
                                   ? "Open Access Verified"
@@ -4143,11 +3975,10 @@ export const DiscoverView: React.FC = () => {
                             <div className="flex justify-between py-1 border-b border-slate-50 dark:border-slate-800/40">
                               <span className="text-slate-400">PDF Document</span>
                               <span
-                                className={`font-semibold ${
-                                  selectedPaper.is_downloaded
+                                className={`font-semibold ${selectedPaper.is_downloaded
                                     ? "text-indigo-600 dark:text-indigo-400"
                                     : "text-slate-500"
-                                }`}
+                                  }`}
                               >
                                 {selectedPaper.is_downloaded
                                   ? "Locally Available"
@@ -4207,7 +4038,7 @@ export const DiscoverView: React.FC = () => {
                             Collections
                           </span>
                           {selectedPaper.collection_ids &&
-                          selectedPaper.collection_ids.length > 0 ? (
+                            selectedPaper.collection_ids.length > 0 ? (
                             <div className="flex flex-wrap gap-1">
                               {selectedPaper.collection_ids.map((cid) => {
                                 const col = collections.find((c) => c.id === cid);
@@ -4301,7 +4132,7 @@ export const DiscoverView: React.FC = () => {
                           if (targetId) {
                             getNotesForPaper(targetId)
                               .then(setNotes)
-                              .catch(() => {});
+                              .catch(() => { });
                           }
                         }}
                         onPaperSaved={(_newId) => {
@@ -4649,18 +4480,18 @@ export const DiscoverView: React.FC = () => {
                       {sourceStatuses.some(
                         (s) => s.status === "failed" || s.status === "blocked"
                       ) && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsDiagnosticsOpen(false);
-                            handleRetryFailedSources();
-                          }}
-                          className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 font-medium cursor-pointer"
-                        >
-                          <RefreshCw className="w-3 h-3" />
-                          <span>Retry Failed Sources</span>
-                        </button>
-                      )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsDiagnosticsOpen(false);
+                              handleRetryFailedSources();
+                            }}
+                            className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 font-medium cursor-pointer"
+                          >
+                            <RefreshCw className="w-3 h-3" />
+                            <span>Retry Failed Sources</span>
+                          </button>
+                        )}
                     </div>
                     <div className="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
                       <table className="w-full text-left text-[11px]">
@@ -4837,7 +4668,7 @@ export const DiscoverView: React.FC = () => {
                                       status === "healthy"
                                         ? "success"
                                         : status === "degraded" ||
-                                            status === "rate_limited"
+                                          status === "rate_limited"
                                           ? "warning"
                                           : "destructive"
                                     }
@@ -4916,7 +4747,6 @@ export const DiscoverView: React.FC = () => {
         onClose={() => setIsImportModalOpen(false)}
         initialMode={importModalMode}
         initialPaper={importModalPaper}
-        initialQuery={searchQuery}
         onSuccess={(paperId) => {
           setSelectedPaperId(paperId);
           void refreshDatabase();

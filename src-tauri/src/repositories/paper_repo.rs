@@ -772,47 +772,4 @@ impl PaperRepository {
             source_names,
         })
     }
-
-    /// Queries SQLite directly for live Open Access library statistics
-    pub fn get_open_access_stats(
-        conn: &Connection,
-    ) -> Result<crate::domain::ieee::OpenAccessStats> {
-        let total_oa_papers: i64 = conn.query_row(
-            "SELECT COUNT(*) FROM papers WHERE is_open_access = 1 OR open_access_status IN ('verified_open_access', 'user_confirmed_open_access')",
-            [],
-            |r| r.get(0),
-        )?;
-
-        let ieee_imported_papers: i64 = conn.query_row(
-            "SELECT COUNT(*) FROM papers WHERE retrieval_method = 'ieee_manual_download_import'",
-            [],
-            |r| r.get(0),
-        )?;
-
-        let permitted_downloads: i64 = conn.query_row(
-            "SELECT COUNT(*) FROM papers WHERE retrieval_method = 'permitted_html_connector' AND has_file = 1",
-            [],
-            |r| r.get(0),
-        )?;
-
-        let pending_verification_count: i64 = conn.query_row(
-            "SELECT COUNT(*) FROM papers WHERE open_access_status = 'pending_verification'",
-            [],
-            |r| r.get(0),
-        )?;
-
-        let missing_or_corrupt_count: i64 = conn.query_row(
-            "SELECT COUNT(*) FROM papers WHERE has_file = 1 AND (local_pdf_path IS NULL OR trim(local_pdf_path) = '')",
-            [],
-            |r| r.get(0),
-        )?;
-
-        Ok(crate::domain::ieee::OpenAccessStats {
-            total_oa_papers,
-            ieee_imported_papers,
-            permitted_downloads,
-            pending_verification_count,
-            missing_or_corrupt_count,
-        })
-    }
 }

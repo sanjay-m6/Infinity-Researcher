@@ -134,5 +134,9 @@ async fn test_auth_manual_lock_and_unlock() {
 fn test_database_migration_0018() {
     let db = Database::open_in_memory().expect("in-memory db open failed");
     let info = db.get_info().expect("get_info failed");
-    assert_eq!(info.schema_version, 18);
+    assert!(info.schema_version >= 18);
+    assert_eq!(
+        info.schema_version,
+        research_paper_scraper_lib::database::migrations::CURRENT_SCHEMA_VERSION
+    );
 }

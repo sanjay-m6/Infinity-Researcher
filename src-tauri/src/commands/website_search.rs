@@ -34,7 +34,7 @@ async fn try_recover_open_access_pdf(
         title.unwrap_or(""),
         doi,
         Some(failed_url),
-        Some(failed_url),
+        None,
         None,
         false,
     )
@@ -71,15 +71,14 @@ async fn try_recover_open_access_pdf(
             {
                 if fb_resp.status().is_success() {
                     let mut fb_bytes = Vec::new();
-                    let mut ok = true;
-                    while let Ok(Some(chunk)) = fb_resp.chunk().await {
-                        if fb_bytes.len() + chunk.len() > max_bytes {
-                            ok = false;
-                            break;
+                    let complete = loop {
+                        match fb_resp.chunk().await {
+                            Ok(Some(chunk)) if fb_bytes.len() + chunk.len() <= max_bytes => fb_bytes.extend_from_slice(&chunk),
+                            Ok(None) => break true,
+                            _ => break false,
                         }
-                        fb_bytes.extend_from_slice(&chunk);
-                    }
-                    if ok && fb_bytes.len() >= 5 && fb_bytes.starts_with(b"%PDF-") {
+                    };
+                    if complete && fb_bytes.starts_with(b"%PDF-") {
                         info!(
                             recovered_url = %trial_url,
                             size_bytes = fb_bytes.len(),
@@ -145,6 +144,25 @@ pub async fn fetch_remote_pdf_preview(
     doi: Option<String>,
     title: Option<String>,
 ) -> Result<tauri::ipc::Response, CommandError> {
+    tokio::time::timeout(
+        std::time::Duration::from_secs(90),
+        fetch_pdf_preview_bytes(url, doi, title),
+    )
+    .await
+    .map_err(|_| {
+        CommandError::new(
+            "STREAM_TIMEOUT",
+            "PDF retrieval timed out. Open the publisher page or retry.",
+            true,
+        )
+    })?
+}
+
+async fn fetch_pdf_preview_bytes(
+    url: String,
+    doi: Option<String>,
+    title: Option<String>,
+) -> Result<tauri::ipc::Response, CommandError> {
     let clean_url = url.trim();
     if clean_url.is_empty() {
         return Err(CommandError::new(
@@ -155,7 +173,8 @@ pub async fn fetch_remote_pdf_preview(
     }
 
     let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(12))
+        .connect_timeout(std::time::Duration::from_secs(8))
+        .read_timeout(std::time::Duration::from_secs(12))
         .redirect(reqwest::redirect::Policy::custom(|attempt| {
             if attempt.previous().len() >= 4 {
                 attempt.error("Too many redirects")
@@ -175,7 +194,7 @@ pub async fn fetch_remote_pdf_preview(
     let max_bytes: usize = 50 * 1024 * 1024; // 50 MB
 
     // Proprietary Multi-Tiered IEEE Open Access Resolution & Binary Stream
-    if is_ieee_target(clean_url, doi.as_deref()) {
+    if is_ieee_target(clean_url, None) {
         info!(
             url = %clean_url,
             doi = ?doi,
@@ -248,7 +267,7 @@ pub async fn fetch_remote_pdf_preview(
         parsed.as_str()
     };
 
-    let resp = client
+    let response = client
         .get(parsed.as_str())
         .header(
             "User-Agent",
@@ -261,13 +280,28 @@ pub async fn fetch_remote_pdf_preview(
         .header("Referer", referer)
         .send()
         .await
-        .map_err(|e| {
-            CommandError::new(
-                "NETWORK_ERROR",
-                format!("Failed to reach remote PDF host: {e}"),
-                true,
+        ;
+    let resp = match response {
+        Ok(resp) => resp,
+        Err(error) => {
+            if let Some(bytes) = try_recover_open_access_pdf(
+                &client,
+                clean_url,
+                doi.as_deref(),
+                title.as_deref(),
+                max_bytes,
             )
-        })?;
+            .await
+            {
+                return Ok(tauri::ipc::Response::new(bytes));
+            }
+            return Err(CommandError::new(
+                "NETWORK_ERROR",
+                format!("Failed to reach the PDF host: {error}"),
+                true,
+            ));
+        }
+    };
 
     if !resp.status().is_success() {
         if let Some(oa_bytes) = try_recover_open_access_pdf(
@@ -352,13 +386,18 @@ pub async fn fetch_remote_pdf_preview(
                         if let Ok(mut pdf_resp) = iframe_resp {
                             if pdf_resp.status().is_success() {
                                 let mut pdf_bytes = Vec::new();
-                                while let Ok(Some(chunk)) = pdf_resp.chunk().await {
-                                    if pdf_bytes.len() + chunk.len() > max_bytes {
-                                        break;
+                                let complete = loop {
+                                    match pdf_resp.chunk().await {
+                                        Ok(Some(chunk))
+                                            if pdf_bytes.len() + chunk.len() <= max_bytes =>
+                                        {
+                                            pdf_bytes.extend_from_slice(&chunk)
+                                        }
+                                        Ok(None) => break true,
+                                        _ => break false,
                                     }
-                                    pdf_bytes.extend_from_slice(&chunk);
-                                }
-                                if pdf_bytes.len() >= 5 && pdf_bytes.starts_with(b"%PDF-") {
+                                };
+                                if complete && pdf_bytes.starts_with(b"%PDF-") {
                                     return Ok(tauri::ipc::Response::new(pdf_bytes));
                                 }
                             }
@@ -436,6 +475,147 @@ pub async fn get_scraping_engine_diagnostics(
     Ok(WebsiteSearchEngine::get_diagnostics())
 }
 
+fn promote_existing_discovered_paper(
+    conn: &mut rusqlite::Connection,
+    mut paper: crate::domain::paper::Paper,
+    result: &DiscoveredSearchResult,
+    authors: Vec<String>,
+    target_collection_id: Option<&str>,
+) -> Result<crate::domain::paper::Paper, CommandError> {
+    let mut needs_full_update = !paper.is_saved;
+    let now = chrono::Utc::now().to_rfc3339();
+
+    if !paper.is_saved {
+        paper.is_saved = true;
+    }
+
+    if paper.canonical_doi.is_none() && result.canonical_doi.is_some() {
+        paper.canonical_doi = result.canonical_doi.clone();
+        needs_full_update = true;
+    }
+    if paper
+        .abstract_text
+        .as_deref()
+        .map(|s| s.trim().is_empty())
+        .unwrap_or(true)
+        && result.abstract_text.is_some()
+    {
+        paper.abstract_text = result.abstract_text.clone();
+        needs_full_update = true;
+    }
+    if paper.publication_date.is_none() && result.publication_date.is_some() {
+        paper.publication_date = result.publication_date.clone();
+        needs_full_update = true;
+    }
+    if paper.publication_year.is_none() && result.publication_year.is_some() {
+        paper.publication_year = result.publication_year;
+        needs_full_update = true;
+    }
+    if paper
+        .venue
+        .as_deref()
+        .map(|s| s.trim().is_empty())
+        .unwrap_or(true)
+        && result.venue.is_some()
+    {
+        paper.venue = result.venue.clone();
+        needs_full_update = true;
+    }
+    if !paper.is_open_access && result.is_open_access {
+        paper.is_open_access = true;
+        paper.open_access_status = "verified_open_access".to_string();
+        if paper.access_confirmed_at.is_none() {
+            paper.access_confirmed_at = Some(now.clone());
+        }
+        needs_full_update = true;
+    }
+    if paper
+        .primary_landing_url
+        .as_deref()
+        .map(|s| s.trim().is_empty())
+        .unwrap_or(true)
+        && !result.landing_url.trim().is_empty()
+    {
+        paper.primary_landing_url = Some(result.landing_url.clone());
+        needs_full_update = true;
+    }
+    if paper.pdf_url.is_none() && result.pdf_url.is_some() {
+        paper.pdf_url = result.pdf_url.clone();
+        needs_full_update = true;
+    }
+    if paper.license_name.is_none() && result.license_name.is_some() {
+        paper.license_name = result.license_name.clone();
+        needs_full_update = true;
+    }
+    if paper.source_name.is_none() && !result.source_name.trim().is_empty() {
+        if paper.retrieval_method == "local_file_import" {
+            paper.retrieval_method = "public_web_connector".to_string();
+            if paper.access_evidence_type.trim().is_empty()
+                || paper.access_evidence_type == "metadata_only"
+                || paper.access_evidence_type == "none"
+            {
+                paper.access_evidence_type = "permitted_source_search".to_string();
+            }
+            if paper.access_evidence_note.is_none() {
+                paper.access_evidence_note = Some(format!(
+                    "Discovered via {} website search",
+                    result.source_name
+                ));
+            }
+        }
+        paper.source_name = Some(result.source_name.clone());
+        needs_full_update = true;
+    }
+    if paper.authors.is_empty() && !authors.is_empty() {
+        paper.authors = authors
+            .into_iter()
+            .enumerate()
+            .map(|(idx, full_name)| crate::domain::paper::Author {
+                id: uuid::Uuid::new_v4().to_string(),
+                full_name: full_name.trim().to_string(),
+                family_name: None,
+                given_name: None,
+                orcid: None,
+                affiliation: None,
+                author_order: idx as i32,
+                created_at: now.clone(),
+            })
+            .collect();
+        needs_full_update = true;
+    }
+
+    if needs_full_update {
+        if let Some(cid) = target_collection_id {
+            let cid_string = cid.to_string();
+            if !paper.collection_ids.contains(&cid_string) {
+                paper.collection_ids.push(cid_string);
+            }
+        }
+        crate::repositories::PaperRepository::update(conn, &paper).map_err(|e| {
+            CommandError::new(
+                "ERR_DB",
+                format!("Failed to promote saved paper record: {e}"),
+                false,
+            )
+        })?;
+        return crate::repositories::PaperRepository::get_by_id(conn, &paper.id)
+            .map_err(|e| CommandError::new("ERR_DB", e.to_string(), false))?
+            .ok_or_else(|| CommandError::new("ERR_DB", "Updated paper missing", false));
+    }
+
+    if let Some(cid) = target_collection_id {
+        let _ = conn.execute(
+            "INSERT OR IGNORE INTO collection_papers (collection_id, paper_id, added_at) VALUES (?1, ?2, ?3)",
+            rusqlite::params![cid, &paper.id, &now],
+        );
+        if !paper.collection_ids.iter().any(|c| c == cid) {
+            paper.collection_ids.push(cid.to_string());
+        }
+    }
+
+    Ok(paper)
+}
+
 #[tauri::command]
 pub async fn import_discovered_search_result(
     state: State<'_, AppState>,
@@ -455,12 +635,12 @@ pub async fn import_discovered_search_result(
     let authors = if result.authors.is_empty() {
         vec!["Unknown Author".to_string()]
     } else {
-        result.authors
+        result.authors.clone()
     };
 
-    // Graceful duplicate check: if paper exists by DOI or clean title, return existing paper
+    // Promote any existing record (including unsaved AI/RAG FK stubs) instead of returning it unsaved.
     {
-        let conn = db
+        let mut conn = db
             .lock()
             .map_err(|e| CommandError::new("ERR_DB", e.to_string(), false))?;
         let existing = if let Some(ref doi) = result.canonical_doi {
@@ -479,16 +659,24 @@ pub async fn import_discovered_search_result(
                     .flatten()
             }
         };
+        let existing = match existing {
+            Some(p) => Some(p),
+            None => {
+                let websearch_id = format!("websearch_{}", result.id);
+                crate::repositories::PaperRepository::get_by_id(&conn, &websearch_id)
+                    .ok()
+                    .flatten()
+            }
+        };
 
         if let Some(paper) = existing {
-            if let Some(ref cid) = target_collection_id {
-                let now = chrono::Utc::now().to_rfc3339();
-                let _ = conn.execute(
-                    "INSERT OR IGNORE INTO collection_papers (collection_id, paper_id, added_at) VALUES (?1, ?2, ?3)",
-                    rusqlite::params![cid, &paper.id, &now],
-                );
-            }
-            return Ok(paper);
+            return promote_existing_discovered_paper(
+                &mut conn,
+                paper,
+                &result,
+                authors,
+                target_collection_id.as_deref(),
+            );
         }
     }
 
@@ -562,4 +750,79 @@ pub async fn list_python_search_sources() -> Result<Vec<WebsiteSourceDescriptor>
 pub async fn get_python_engine_status() -> Result<crate::services::PythonEngineStatus, CommandError>
 {
     Ok(crate::services::PythonEngineService::get_status().await)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::database::Database;
+    use crate::repositories::PaperRepository;
+
+    #[test]
+    fn test_promote_existing_unsaved_rag_stub_marks_saved_and_enriches_metadata() {
+        let db = Database::open_in_memory().unwrap();
+        let mut conn = db.lock().unwrap();
+
+        conn.execute(
+            "INSERT INTO papers (id, title, clean_title_key, canonical_doi, is_saved, has_file, local_pdf_path, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, 0, 1, ?5, datetime('now'), datetime('now'))",
+            rusqlite::params![
+                "websearch_doi_eaf703c25bcb2a08",
+                "RoleFUZZER: User-Behaviour Fuzzing",
+                crate::domain::paper::compute_clean_title_key("RoleFUZZER: User-Behaviour Fuzzing"),
+                "10.1234/rolefuzzer",
+                "/tmp/rolefuzzer.pdf",
+            ],
+        )
+        .unwrap();
+
+        let existing = PaperRepository::get_by_id(&conn, "websearch_doi_eaf703c25bcb2a08")
+            .unwrap()
+            .expect("stub should exist");
+        assert!(!existing.is_saved);
+
+        let result = DiscoveredSearchResult {
+            id: "doi_eaf703c25bcb2a08".to_string(),
+            title: "RoleFUZZER: User-Behaviour Fuzzing".to_string(),
+            authors: vec!["Jane Doe".to_string(), "John Smith".to_string()],
+            publication_date: Some("2026-10-01".to_string()),
+            publication_year: Some(2026),
+            venue: Some("arXiv".to_string()),
+            canonical_doi: Some("10.1234/rolefuzzer".to_string()),
+            abstract_text: Some("Fuzzing LLM role adherence.".to_string()),
+            landing_url: "https://arxiv.org/abs/2610.38438".to_string(),
+            pdf_url: Some("https://arxiv.org/pdf/2610.38438.pdf".to_string()),
+            source_id: "arxiv".to_string(),
+            source_name: "arXiv Preprints".to_string(),
+            content_type: "preprint".to_string(),
+            is_open_access: true,
+            license_name: Some("CC BY 4.0".to_string()),
+            peer_reviewed: Some(false),
+            subject_tags: vec![],
+            language: Some("en".to_string()),
+            relevance_score: 0.95,
+            provenance_urls: vec![],
+            metadata_confidence: Some(0.95),
+        };
+
+        let promoted = promote_existing_discovered_paper(
+            &mut conn,
+            existing,
+            &result,
+            result.authors.clone(),
+            None,
+        )
+        .unwrap();
+
+        assert!(promoted.is_saved);
+        assert!(promoted.has_file);
+        assert_eq!(
+            promoted.local_pdf_path.as_deref(),
+            Some("/tmp/rolefuzzer.pdf")
+        );
+        assert_eq!(promoted.authors.len(), 2);
+        assert_eq!(promoted.venue.as_deref(), Some("arXiv"));
+        assert_eq!(promoted.retrieval_method, "public_web_connector");
+        assert_eq!(promoted.source_name.as_deref(), Some("arXiv Preprints"));
+    }
 }

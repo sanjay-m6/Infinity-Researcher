@@ -406,6 +406,15 @@ export interface TemplateDescriptor {
   page_limit: string;
   path: string;
   guidelines_preview: string;
+  page_size?: string;
+  margins_summary?: string;
+  column_width?: string;
+  citation_style?: string;
+  font_spec?: string;
+  review_mode?: string;
+  venue_explanation?: string;
+  end_matter_rules?: string[];
+  tex_preview?: string;
 }
 
 export interface ExampleDescriptor {
@@ -462,6 +471,10 @@ export interface StartPaperRunRequest {
   reflection_model_name: string;
   plotting_model_name: string;
   image_model_name: string;
+  writer_provider_id?: string;
+  reflection_provider_id?: string;
+  plotting_provider_id?: string;
+  image_provider_id?: string;
   research_cutoff: string;
   use_plotting: boolean;
   plotting_max_critic_rounds: number;

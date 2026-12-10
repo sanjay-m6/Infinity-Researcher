@@ -1,4 +1,5 @@
 use chrono::Utc;
+use futures_util::{stream, StreamExt};
 use serde_json::Value;
 use std::time::Duration;
 use uuid::Uuid;
@@ -201,9 +202,14 @@ impl PdfResolverService {
                 .trim_start_matches("https://doi.org/")
                 .trim_start_matches("http://doi.org/");
             if !clean_doi.is_empty() {
-                if let Some(oa_candidate) =
-                    Self::query_unpaywall_oa(client, clean_doi, paper_id).await
-                {
+                let (unpaywall, openalex, europe_pmc, semantic_scholar, crossref) = tokio::join!(
+                    Self::query_unpaywall_oa(client, clean_doi, paper_id),
+                    Self::query_openalex_oa_locations(client, clean_doi, paper_id),
+                    Self::query_europe_pmc_oa(client, clean_doi, paper_id),
+                    Self::query_semantic_scholar_oa(client, clean_doi, paper_id),
+                    Self::query_crossref_oa_links(client, clean_doi, paper_id),
+                );
+                if let Some(oa_candidate) = unpaywall {
                     if let Some(db) = db_opt {
                         if let Ok(conn) = db.lock() {
                             let _ =
@@ -221,8 +227,7 @@ impl PdfResolverService {
                 // --------------------------------------------------------------------
                 // Step 3.2: OpenAlex Open-Access Locations (Green OA, Institutional Repositories)
                 // --------------------------------------------------------------------
-                let openalex_cands =
-                    Self::query_openalex_oa_locations(client, clean_doi, paper_id).await;
+                let openalex_cands = openalex;
                 for oac in openalex_cands {
                     if let Some(db) = db_opt {
                         if let Ok(conn) = db.lock() {
@@ -240,9 +245,7 @@ impl PdfResolverService {
                 // --------------------------------------------------------------------
                 // Step 3.3: Europe PMC Full-Text API Lookup
                 // --------------------------------------------------------------------
-                if let Some(epmc_cand) =
-                    Self::query_europe_pmc_oa(client, clean_doi, paper_id).await
-                {
+                if let Some(epmc_cand) = europe_pmc {
                     if let Some(db) = db_opt {
                         if let Ok(conn) = db.lock() {
                             let _ = PdfWorkspaceRepository::save_pdf_candidate(&conn, &epmc_cand);
@@ -258,9 +261,7 @@ impl PdfResolverService {
                 // --------------------------------------------------------------------
                 // Step 3.4: Semantic Scholar Open-Access Graph API Lookup
                 // --------------------------------------------------------------------
-                if let Some(s2_cand) =
-                    Self::query_semantic_scholar_oa(client, clean_doi, paper_id).await
-                {
+                if let Some(s2_cand) = semantic_scholar {
                     if let Some(db) = db_opt {
                         if let Ok(conn) = db.lock() {
                             let _ = PdfWorkspaceRepository::save_pdf_candidate(&conn, &s2_cand);
@@ -277,8 +278,7 @@ impl PdfResolverService {
                 // --------------------------------------------------------------------
                 // Step 3.5: Crossref Works Link API Lookup
                 // --------------------------------------------------------------------
-                let crossref_cands =
-                    Self::query_crossref_oa_links(client, clean_doi, paper_id).await;
+                let crossref_cands = crossref;
                 for crc in crossref_cands {
                     if let Some(db) = db_opt {
                         if let Ok(conn) = db.lock() {
@@ -400,34 +400,40 @@ impl PdfResolverService {
             }
         });
 
-        let mut scored_candidates: Vec<(PdfCandidate, f64, bool)> = Vec::new();
-        // Evaluate candidates (limit to top 8 to prevent network saturation)
-        for mut cand in candidates {
-            if scored_candidates.len() < 8 {
-                let report =
-                    CandidateVerifier::verify_candidate(client, &cand.url, Some(title), None).await;
-                if report.is_valid && report.has_pdf_signature {
-                    cand.url = report.final_url;
-                    cand.access_status = PdfAvailabilityStatus::VerifiedOpenAccess;
-                    cand.evidence_notes = Some(format!(
-                        "{} (Verified %PDF- signature, confidence {:.0}%)",
-                        cand.evidence_notes.as_deref().unwrap_or(""),
-                        report.score
-                    ));
-                    scored_candidates.push((cand, report.score, true));
-                    continue;
-                } else if report.score > 0.0 {
-                    cand.evidence_notes = Some(format!(
-                        "{} (Confidence {:.0}%)",
-                        cand.evidence_notes.as_deref().unwrap_or(""),
-                        report.score
-                    ));
-                    scored_candidates.push((cand, report.score, false));
-                    continue;
-                }
-            }
-            scored_candidates.push((cand, 10.0, false));
-        }
+        let mut scored_candidates: Vec<(PdfCandidate, f64, bool)> =
+            stream::iter(candidates.into_iter().enumerate())
+                .map(|(index, mut cand)| async move {
+                    if index < 8 {
+                        let report = CandidateVerifier::verify_candidate(
+                            client,
+                            &cand.url,
+                            Some(title),
+                            None,
+                        )
+                        .await;
+                        if report.is_valid && report.has_pdf_signature {
+                            cand.url = report.final_url;
+                            cand.access_status = PdfAvailabilityStatus::VerifiedOpenAccess;
+                            cand.evidence_notes = Some(format!(
+                                "{} (Verified %PDF- signature, confidence {:.0}%)",
+                                cand.evidence_notes.as_deref().unwrap_or(""),
+                                report.score
+                            ));
+                            return (cand, report.score, true);
+                        } else if report.score > 0.0 {
+                            cand.evidence_notes = Some(format!(
+                                "{} (Confidence {:.0}%)",
+                                cand.evidence_notes.as_deref().unwrap_or(""),
+                                report.score
+                            ));
+                            return (cand, report.score, false);
+                        }
+                    }
+                    (cand, 10.0, false)
+                })
+                .buffered(4)
+                .collect()
+                .await;
 
         // Sort descending: verified first, then highest confidence score
         scored_candidates.sort_by(|a, b| {

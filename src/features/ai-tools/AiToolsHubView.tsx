@@ -20,6 +20,9 @@ import {
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { InAppModelManagerModal } from "./components/InAppModelManagerModal";
+import { AiConfigurationRequiredAlert } from "./components/AiConfigurationRequiredAlert";
+import { ManuscriptUploadExtractPanel } from "./components/ManuscriptUploadExtractPanel";
+import { useAiToolReadiness } from "./useAiToolReadiness";
 import {
   getAiEngineStatus,
   getHardwareProfile,
@@ -57,13 +60,13 @@ export const AI_TOOLS_REGISTRY: AiToolMetadata[] = [
     iconBg: "bg-indigo-50 dark:bg-indigo-950/60 border-indigo-200 dark:border-indigo-800",
     mainUseCase:
       "Screen draft manuscripts or student submissions for automated machine generation signatures without external data leakage.",
-    statusLabel: "Local Heuristics · Ready",
+    statusLabel: "API Key / Local LLM · Ready",
     statusType: "success",
     features: [
-      "Perplexity Variance",
-      "Burstiness Metric",
-      "Sentence Uniformity",
-      "Zero Cloud Transmission",
+      "Dual-Model / Zero-Shot Signals",
+      "LLM Diagnostic Explanation",
+      "Sentence Burstiness",
+      "Uncertainty Caveats",
     ],
   },
   {
@@ -218,7 +221,8 @@ export const AI_TOOLS_REGISTRY: AiToolMetadata[] = [
 ];
 
 export const AiToolsHubView: React.FC = () => {
-  const { setActiveSection } = useApp();
+  const { setActiveSection, uploadedManuscript } = useApp();
+  const readiness = useAiToolReadiness();
   const [selectedCategory, setSelectedCategory] = useState<AiToolCategory>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [isModelModalOpen, setIsModelModalOpen] = useState(false);
@@ -314,7 +318,7 @@ export const AiToolsHubView: React.FC = () => {
             </div>
             <div className="flex items-center gap-1.5">
               <Check className="w-4 h-4 text-emerald-400" />
-              <span>100% Local Heuristics Available</span>
+              <span>Multi-Provider &amp; Local LLM Ready</span>
             </div>
             <div className="flex items-center gap-1.5">
               <Check className="w-4 h-4 text-emerald-400" />
@@ -323,6 +327,15 @@ export const AiToolsHubView: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Mandatory Configuration Alert when no API Key or Local LLM is ready */}
+      <AiConfigurationRequiredAlert
+        readiness={readiness}
+        contextLabel="AI rewriting, detection, and diagnostic tools"
+      />
+
+      {/* Step 1: Pre-Flight Research Paper Upload & Content/Concept Extractor */}
+      <ManuscriptUploadExtractPanel variant="hub" readiness={readiness} />
 
       {/* In-App AI Engine & Model Panel Banner */}
       <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -510,8 +523,10 @@ export const AiToolsHubView: React.FC = () => {
 
                 {/* Card Action Footer */}
                 <div className="pt-4 mt-4 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
-                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                    Ready for manuscript analysis
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate max-w-[240px]">
+                    {uploadedManuscript
+                      ? `Ready with "${uploadedManuscript.file_name}"`
+                      : "Ready for manuscript analysis"}
                   </span>
 
                   <button

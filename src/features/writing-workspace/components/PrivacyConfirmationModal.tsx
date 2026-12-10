@@ -52,7 +52,8 @@ export const PrivacyConfirmationModal: React.FC<PrivacyConfirmationModalProps> =
           <div className="space-y-1">
             <h4 className="font-bold text-sm">Text Will Leave This Device</h4>
             <p className="leading-relaxed">
-              You selected <strong>{provider.name}</strong>. Unlike our Local Heuristic
+              You selected <strong>{provider.name}</strong>. Unlike a local
+              on-device model, this cloud API sends text outside your computer.
               Engine and local Ollama runtime, this provider runs on a remote cloud
               server.
             </p>

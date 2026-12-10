@@ -9,7 +9,6 @@
  *   node scripts/version-bump.mjs minor
  *   node scripts/version-bump.mjs major
  *   node scripts/version-bump.mjs 1.0.0
- *   node scripts/version-bump.mjs 1.0.0-beta.1
  *   node scripts/version-bump.mjs minor --dry-run
  */
 
@@ -44,7 +43,8 @@ export function computeNextVersion(currentVersion, bumpType) {
   }
 
   // If bumpType is already a valid SemVer, validate and return it
-  if (SEMVER_REGEX.test(bumpType)) {
+  const explicitVersion = parseSemVer(bumpType);
+  if (explicitVersion && !explicitVersion.prerelease && !explicitVersion.build) {
     return bumpType;
   }
 
@@ -55,21 +55,8 @@ export function computeNextVersion(currentVersion, bumpType) {
       return `${parsed.major}.${parsed.minor + 1}.0`;
     case 'patch':
       return `${parsed.major}.${parsed.minor}.${parsed.patch + 1}`;
-    case 'prerelease': {
-      if (parsed.prerelease) {
-        // e.g., beta.1 -> beta.2
-        const parts = parsed.prerelease.split('.');
-        const last = parts[parts.length - 1];
-        if (/^\d+$/.test(last)) {
-          parts[parts.length - 1] = String(parseInt(last, 10) + 1);
-          return `${parsed.major}.${parsed.minor}.${parsed.patch}-${parts.join('.')}`;
-        }
-        return `${parsed.major}.${parsed.minor}.${parsed.patch}-${parsed.prerelease}.1`;
-      }
-      return `${parsed.major}.${parsed.minor}.${parsed.patch + 1}-beta.1`;
-    }
     default:
-      throw new Error(`Invalid bump type "${bumpType}". Must be 'patch', 'minor', 'major', 'prerelease', or an explicit version like '1.2.3'.`);
+      throw new Error(`Invalid bump type "${bumpType}". Must be 'patch', 'minor', 'major', or an explicit version like '1.2.3'.`);
   }
 }
 
@@ -205,7 +192,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
   if (args.length === 0 || args[0] === '--help' || args[0] === '-h') {
     console.log(`
 Usage:
-  node scripts/version-bump.mjs <patch|minor|major|prerelease|x.y.z> [options]
+  node scripts/version-bump.mjs <patch|minor|major|x.y.z> [options]
 
 Options:
   --dry-run       Preview changes without modifying files

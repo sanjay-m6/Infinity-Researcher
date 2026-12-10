@@ -23,12 +23,7 @@ export const DashboardAnalyticsCharts: React.FC<DashboardAnalyticsChartsProps> =
   // 1. Topic & Domain Distribution Analysis
   const topicData = useMemo(() => {
     if (!papers || papers.length === 0) {
-      return [
-        { label: "Deep Learning & Transformer Models", count: 4, pct: 40, papers: [] },
-        { label: "Climate & Environmental Forecasting", count: 3, pct: 30, papers: [] },
-        { label: "Renewable Energy & Benchmarking", count: 2, pct: 20, papers: [] },
-        { label: "Other Scholarly Domains", count: 1, pct: 10, papers: [] },
-      ];
+      return [];
     }
 
     const domainMap: Record<string, { count: number; papers: Paper[] }> = {};
@@ -172,9 +167,18 @@ export const DashboardAnalyticsCharts: React.FC<DashboardAnalyticsChartsProps> =
   }, [papers]);
 
   // Render Component for Topic Bars
-  const renderTopicBars = (compact = false) => (
-    <div className="space-y-2.5">
-      {topicData.slice(0, compact ? 4 : 6).map((topic, idx) => (
+  const renderTopicBars = (compact = false) => {
+    if (topicData.length === 0) {
+      return (
+        <div className="py-6 text-center text-xs text-slate-400 dark:text-slate-500">
+          No library papers yet. Discover or import papers to view topic distribution.
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-2.5">
+        {topicData.slice(0, compact ? 4 : 6).map((topic, idx) => (
         <div
           key={topic.label}
           onMouseEnter={() => setHoveredItem(topic.label)}
@@ -246,8 +250,9 @@ export const DashboardAnalyticsCharts: React.FC<DashboardAnalyticsChartsProps> =
           <span>Automatic topic clustering expands as library grows.</span>
         </div>
       )}
-    </div>
-  );
+      </div>
+    );
+  };
 
   // Render Component for Timeline
   const renderTimeline = (compact = false) => (

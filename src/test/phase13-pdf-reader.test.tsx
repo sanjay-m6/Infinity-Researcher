@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, beforeAll, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { PdfToolbar } from "../components/pdf-viewer/PdfToolbar";
 import { PdfLeftPanel } from "../components/pdf-viewer/PdfLeftPanel";
@@ -581,6 +581,37 @@ describe("Phase 13: PDF Reader Workspace Modernization Suite", () => {
         expect(screen.getByTestId("pdf-reader-workspace")).toBeInTheDocument();
         expect(screen.getByText("Attention Is All You Need")).toBeInTheDocument();
       });
+    });
+
+    it("opens a saved copy before contacting a publisher", async () => {
+      const local = vi.spyOn(desktopApi, "readPaperPdf").mockResolvedValue(
+        new TextEncoder().encode("%PDF-1.7 local paper").buffer
+      );
+      const remote = vi.spyOn(desktopApi, "fetchRemotePdfPreview");
+      render(
+        <EmbeddedPdfViewer paperTitle="Saved paper" localFilePath="/papers/saved.pdf"
+          remotePdfUrl="https://example.com/article.pdf" />
+      );
+      await screen.findByTestId("pdf-reader-workspace");
+      expect(local).toHaveBeenCalledWith("/papers/saved.pdf");
+      expect(remote).not.toHaveBeenCalled();
+    });
+
+    it("offers reading options during a pending fetch and ignores stale failures", async () => {
+      let rejectOld!: (error: Error) => void;
+      const remote = vi.spyOn(desktopApi, "fetchRemotePdfPreview");
+      remote.mockImplementationOnce(() => new Promise((_, reject) => { rejectOld = reject; }));
+      const { rerender } = render(
+        <EmbeddedPdfViewer paperTitle="Slow paper" sourceUrl="https://example.com/article"
+          remotePdfUrl="https://example.com/slow.pdf" abstractText="The available abstract." />
+      );
+      expect(await screen.findByText("Read abstract while loading")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: /read on publisher site/i })).toHaveAttribute("href", "https://example.com/article");
+      remote.mockResolvedValueOnce(new TextEncoder().encode("%PDF-1.7 next").buffer);
+      rerender(<EmbeddedPdfViewer paperTitle="Next paper" remotePdfUrl="https://example.com/next.pdf" />);
+      await screen.findByTestId("pdf-reader-workspace");
+      await act(async () => rejectOld(new Error("timeout")));
+      expect(screen.getByTestId("pdf-reader-workspace")).toBeInTheDocument();
     });
 
     it("handles ACCESS_RESTRICTED state when publisher paywall or anti-bot is encountered", async () => {

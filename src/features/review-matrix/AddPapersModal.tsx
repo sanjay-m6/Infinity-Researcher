@@ -132,7 +132,7 @@ export const AddPapersModal: React.FC<AddPapersModalProps> = ({
                 No matching papers found
               </p>
               <p className="text-xs text-slate-400">
-                Discover and save papers from Search, IEEE Open Access, or import PDFs
+                Discover and save papers from Search or import PDFs
                 into your Library.
               </p>
             </div>

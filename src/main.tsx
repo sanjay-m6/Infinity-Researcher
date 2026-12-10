@@ -73,4 +73,7 @@ if (rootElement) {
       <App />
     </React.StrictMode>
   );
+  if (typeof window !== "undefined") {
+    (window as unknown as { __INFINITY_MOUNTED__?: boolean }).__INFINITY_MOUNTED__ = true;
+  }
 }

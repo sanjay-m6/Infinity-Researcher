@@ -12,6 +12,14 @@ import {
 import { AppIcon } from "../../../components/icons/AppIcon";
 import { Badge } from "../../../components/ui/Badge";
 import { Button } from "../../../components/ui/Button";
+import { isTauriEnvironment } from "../../../lib/tauri-bridge";
+import {
+  listProjectTasks,
+  createProjectTask,
+  updateProjectTaskStatus,
+  deleteProjectTask,
+  type TaskWithDetails,
+} from "../../../lib/desktop-api";
 
 export type TaskPriority = "high" | "medium" | "low";
 
@@ -23,36 +31,30 @@ export interface DashboardTaskItem {
   phase: string;
   dueDate?: string;
   createdAt: string;
+  isDbTask?: boolean;
 }
 
-const DEFAULT_STARTER_TASKS: DashboardTaskItem[] = [
-  {
-    id: "task_init_1",
-    title: "Formulate primary research hypothesis and project scope",
-    completed: false,
-    priority: "high",
-    phase: "Literature Review",
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: "task_init_2",
-    title: "Identify top 5 baseline papers and benchmark datasets in library",
-    completed: false,
-    priority: "medium",
-    phase: "Methodology",
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: "task_init_3",
-    title: "Extract methodology excerpts and equations into review matrix",
-    completed: true,
-    priority: "low",
-    phase: "Synthesis",
-    createdAt: new Date().toISOString(),
-  },
-];
-
 const STORAGE_KEY = "infinity_researcher_dashboard_tasks_v1";
+
+function mapDbTaskToDashboardItem(t: TaskWithDetails): DashboardTaskItem {
+  const pt = t.task;
+  const priority: TaskPriority =
+    pt.priority === "high" || pt.priority === "critical"
+      ? "high"
+      : pt.priority === "low"
+        ? "low"
+        : "medium";
+  return {
+    id: pt.id,
+    title: pt.title,
+    completed: pt.status === "completed",
+    priority,
+    phase: pt.phase ? pt.phase.replace(/_/g, " ") : "General",
+    dueDate: pt.due_date || undefined,
+    createdAt: pt.created_at,
+    isDbTask: true,
+  };
+}
 
 interface DashboardTasksModuleProps {
   onFocusInputRef?: (focusFn: () => void) => void;
@@ -61,17 +63,23 @@ interface DashboardTasksModuleProps {
 export const DashboardTasksModule: React.FC<DashboardTasksModuleProps> = ({
   onFocusInputRef,
 }) => {
+  const inTauri = isTauriEnvironment();
   const [tasks, setTasks] = useState<DashboardTaskItem[]>(() => {
+    if (inTauri) return [];
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) {
+          return parsed.filter(
+            (t: DashboardTaskItem) => !String(t?.id || "").startsWith("task_init_")
+          );
+        }
       }
     } catch {
-      // fallback
+      // ignore storage errors
     }
-    return DEFAULT_STARTER_TASKS;
+    return [];
   });
 
   const [filter, setFilter] = useState<"all" | "active" | "done">("all");
@@ -82,12 +90,31 @@ export const DashboardTasksModule: React.FC<DashboardTasksModuleProps> = ({
   const inputRef = React.useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
-    } catch {
-      // ignore
+    if (!inTauri) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+      } catch {
+        // ignore
+      }
     }
-  }, [tasks]);
+  }, [tasks, inTauri]);
+
+  useEffect(() => {
+    if (!inTauri) return;
+    let active = true;
+    listProjectTasks()
+      .then((dbTasks) => {
+        if (active && Array.isArray(dbTasks)) {
+          setTasks(dbTasks.map(mapDbTaskToDashboardItem));
+        }
+      })
+      .catch(() => {
+        // Leave empty if DB tasks cannot be loaded
+      });
+    return () => {
+      active = false;
+    };
+  }, [inTauri]);
 
   useEffect(() => {
     if (onFocusInputRef) {
@@ -98,24 +125,82 @@ export const DashboardTasksModule: React.FC<DashboardTasksModuleProps> = ({
     }
   }, [onFocusInputRef]);
 
-  const toggleTask = (id: string) => {
+  const toggleTask = async (id: string) => {
+    const target = tasks.find((t) => t.id === id);
+    if (!target) return;
+    const nextCompleted = !target.completed;
     setTasks((prev) =>
-      prev.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t))
+      prev.map((t) => (t.id === id ? { ...t, completed: nextCompleted } : t))
     );
+    if (inTauri && target.isDbTask) {
+      try {
+        await updateProjectTaskStatus(id, nextCompleted ? "completed" : "todo");
+      } catch {
+        setTasks((prev) =>
+          prev.map((t) => (t.id === id ? { ...t, completed: target.completed } : t))
+        );
+      }
+    }
   };
 
-  const deleteTask = (id: string) => {
+  const deleteTask = async (id: string) => {
+    const target = tasks.find((t) => t.id === id);
     setTasks((prev) => prev.filter((t) => t.id !== id));
+    if (inTauri && target?.isDbTask) {
+      try {
+        await deleteProjectTask(id);
+      } catch {
+        if (target) setTasks((prev) => [target, ...prev]);
+      }
+    }
   };
 
-  const clearCompleted = () => {
+  const clearCompleted = async () => {
+    const completed = tasks.filter((t) => t.completed);
     setTasks((prev) => prev.filter((t) => !t.completed));
+    if (inTauri) {
+      for (const task of completed) {
+        if (task.isDbTask) {
+          await deleteProjectTask(task.id).catch(() => { });
+        }
+      }
+    }
   };
 
-  const handleAddTask = (e?: React.FormEvent) => {
+  const handleAddTask = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     const trimmed = newTitle.trim();
     if (!trimmed) return;
+
+    setNewTitle("");
+    setIsAdding(false);
+
+    if (inTauri) {
+      try {
+        const created = await createProjectTask({
+          title: trimmed,
+          phase: newPhase.toLowerCase().replace(/\s+/g, "_"),
+          priority: newPriority,
+          status: "todo",
+        });
+        setTasks((prev) => [
+          {
+            id: created.id,
+            title: created.title,
+            completed: created.status === "completed",
+            priority: newPriority,
+            phase: newPhase,
+            dueDate: created.due_date || undefined,
+            createdAt: created.created_at,
+            isDbTask: true,
+          },
+          ...prev,
+        ]);
+        return;
+      } catch {
+        // Fall through to local task state if DB insert fails
+      }
+    }
 
     const newTask: DashboardTaskItem = {
       id: `task_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
@@ -127,8 +212,6 @@ export const DashboardTasksModule: React.FC<DashboardTasksModuleProps> = ({
     };
 
     setTasks((prev) => [newTask, ...prev]);
-    setNewTitle("");
-    setIsAdding(false);
   };
 
   const completedCount = tasks.filter((t) => t.completed).length;
@@ -176,33 +259,30 @@ export const DashboardTasksModule: React.FC<DashboardTasksModuleProps> = ({
             <button
               type="button"
               onClick={() => setFilter("all")}
-              className={`px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer ${
-                filter === "all"
+              className={`px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer ${filter === "all"
                   ? "bg-white dark:bg-white/10 text-slate-900 dark:text-white shadow-xs font-semibold"
                   : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
-              }`}
+                }`}
             >
               All
             </button>
             <button
               type="button"
               onClick={() => setFilter("active")}
-              className={`px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer ${
-                filter === "active"
+              className={`px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer ${filter === "active"
                   ? "bg-white dark:bg-white/10 text-slate-900 dark:text-white shadow-xs font-semibold"
                   : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
-              }`}
+                }`}
             >
               Active ({tasks.length - completedCount})
             </button>
             <button
               type="button"
               onClick={() => setFilter("done")}
-              className={`px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer ${
-                filter === "done"
+              className={`px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer ${filter === "done"
                   ? "bg-white dark:bg-white/10 text-slate-900 dark:text-white shadow-xs font-semibold"
                   : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
-              }`}
+                }`}
             >
               Done ({completedCount})
             </button>
@@ -303,15 +383,14 @@ export const DashboardTasksModule: React.FC<DashboardTasksModuleProps> = ({
                     key={p}
                     type="button"
                     onClick={() => setNewPriority(p)}
-                    className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider capitalize cursor-pointer border ${
-                      newPriority === p
+                    className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider capitalize cursor-pointer border ${newPriority === p
                         ? p === "high"
                           ? "bg-rose-500/20 text-rose-600 dark:text-rose-400 border-rose-500/30"
                           : p === "medium"
                             ? "bg-amber-500/20 text-amber-600 dark:text-amber-400 border-amber-500/30"
                             : "bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-white/20"
                         : "text-slate-400 border-transparent hover:border-slate-300"
-                    }`}
+                      }`}
                   >
                     {p}
                   </button>
@@ -326,11 +405,10 @@ export const DashboardTasksModule: React.FC<DashboardTasksModuleProps> = ({
                       key={ph}
                       type="button"
                       onClick={() => setNewPhase(ph)}
-                      className={`px-2 py-0.5 rounded text-[11px] cursor-pointer border ${
-                        newPhase === ph
+                      className={`px-2 py-0.5 rounded text-[11px] cursor-pointer border ${newPhase === ph
                           ? "bg-indigo-600 text-white border-indigo-600 font-medium"
                           : "text-slate-400 border-transparent hover:border-slate-300 dark:hover:border-slate-700"
-                      }`}
+                        }`}
                     >
                       {ph}
                     </button>
@@ -374,11 +452,10 @@ export const DashboardTasksModule: React.FC<DashboardTasksModuleProps> = ({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95 }}
                 transition={{ duration: 0.15 }}
-                className={`group flex items-center justify-between p-2.5 rounded-lg border transition-all ${
-                  task.completed
+                className={`group flex items-center justify-between p-2.5 rounded-lg border transition-all ${task.completed
                     ? "bg-slate-50/50 dark:bg-white/[0.01] border-slate-200/50 dark:border-white/[0.03] text-slate-400 dark:text-slate-500"
                     : "bg-white dark:bg-white/[0.03] border-slate-200/90 dark:border-white/[0.06] hover:border-indigo-400/50 dark:hover:border-indigo-500/30 text-slate-800 dark:text-slate-200 shadow-2xs"
-                }`}
+                  }`}
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   <button
@@ -396,9 +473,8 @@ export const DashboardTasksModule: React.FC<DashboardTasksModuleProps> = ({
 
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <p
-                      className={`text-xs font-medium truncate ${
-                        task.completed ? "line-through opacity-70" : ""
-                      }`}
+                      className={`text-xs font-medium truncate ${task.completed ? "line-through opacity-70" : ""
+                        }`}
                     >
                       {task.title}
                     </p>
@@ -409,13 +485,12 @@ export const DashboardTasksModule: React.FC<DashboardTasksModuleProps> = ({
                       </span>
                       <span>•</span>
                       <span
-                        className={`font-semibold uppercase tracking-wider text-[9px] ${
-                          task.priority === "high"
+                        className={`font-semibold uppercase tracking-wider text-[9px] ${task.priority === "high"
                             ? "text-rose-500 dark:text-rose-400"
                             : task.priority === "medium"
                               ? "text-amber-500 dark:text-amber-400"
                               : "text-slate-400"
-                        }`}
+                          }`}
                       >
                         {task.priority}
                       </span>

@@ -128,7 +128,10 @@ where
 
     let rel_resp = http
         .get(api_url)
-        .header("User-Agent", "InfinityResearcher/0.1.2")
+        .header(
+            "User-Agent",
+            concat!("InfinityResearcher/", env!("CARGO_PKG_VERSION")),
+        )
         .timeout(Duration::from_secs(20))
         .send()
         .await?;
@@ -159,7 +162,10 @@ where
 
     let dl_resp = http
         .get(&asset.browser_download_url)
-        .header("User-Agent", "InfinityResearcher/0.1.2")
+        .header(
+            "User-Agent",
+            concat!("InfinityResearcher/", env!("CARGO_PKG_VERSION")),
+        )
         .timeout(Duration::from_secs(300))
         .send()
         .await?;

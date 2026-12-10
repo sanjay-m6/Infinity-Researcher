@@ -331,7 +331,11 @@ impl WebSearchAdapter {
             .query(&[("q", query)])
             .header(
                 "User-Agent",
-                "InfinityResearcher/0.1.2 (desktop-research-assistant)",
+                concat!(
+                    "InfinityResearcher/",
+                    env!("CARGO_PKG_VERSION"),
+                    " (desktop-research-assistant)"
+                ),
             )
             .timeout(Duration::from_secs(10));
 

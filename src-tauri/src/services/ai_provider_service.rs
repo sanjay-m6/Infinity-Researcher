@@ -1,8 +1,9 @@
+use base64::{engine::general_purpose::STANDARD as BASE64, Engine};
 use reqwest::header::{AUTHORIZATION, CONTENT_TYPE};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Instant;
 use tracing::info;
@@ -434,8 +435,8 @@ impl AiProviderService {
             (provider, model_id, settings)
         };
 
-        let has_paper_data = rag_context.map(|c| !c.passages.is_empty()).unwrap_or(false);
-        Self::verify_privacy_guards(db, &provider, has_paper_data)?;
+        let contains_paper_data = rag_context.map(|c| !c.passages.is_empty()).unwrap_or(false);
+        Self::verify_privacy_guards(db, &provider, contains_paper_data)?;
 
         // Instant polite greeting response for casual greetings without sending to local LLM
         let prompt_alpha: String = input
@@ -565,6 +566,9 @@ impl AiProviderService {
             self.build_prompt_with_context(input, rag_context, &settings);
 
         let start = Instant::now();
+        let mut active_provider_id = provider.id.clone();
+        let mut active_model_id = model_id.clone();
+
         let generated_text = match provider.id.as_str() {
             "in_app_local" => {
                 let user_formatted = user_content.clone();
@@ -582,58 +586,27 @@ impl AiProviderService {
                 {
                     Ok(text) => text,
                     Err(e) => {
-                        // If in_app_local server is temporarily not reachable, check if a cloud provider has verified credentials
-                        let fallback_res = {
-                            if let Ok(conn) = db.lock() {
-                                let providers =
-                                    AiRepository::list_providers(&conn).unwrap_or_default();
-                                // Prefer verified cloud provider (like nvidia_nim) or actively healthy local server
-                                providers
-                                    .iter()
-                                    .find(|p| !p.is_local && self.is_provider_ready(p))
-                                    .or_else(|| {
-                                        providers.iter().find(|p| {
-                                            p.id != "in_app_local"
-                                                && p.last_health_status == "healthy"
-                                                && self.is_provider_ready(p)
-                                        })
-                                    })
-                                    .cloned()
-                            } else {
-                                None
-                            }
-                        };
-
-                        if let Some(fb) = fallback_res {
+                        // If in_app_local server is temporarily unreachable, pick an eligible
+                        // fallback provider AND strictly enforce privacy guards before outbound calls.
+                        if let Some(fb) =
+                            self.select_verified_fallback_provider(db, contains_paper_data)?
+                        {
+                            Self::verify_privacy_guards(db, &fb, contains_paper_data)?;
                             info!(
                                 fallback_provider = %fb.id,
-                                "In-App AI engine unreachable, falling back to secondary cloud provider"
+                                "In-App AI engine unreachable, falling back to verified secondary provider"
                             );
                             let fb_key = self.resolve_credential_for_provider(&fb);
-                            match fb.id.as_str() {
-                                "anthropic" => {
-                                    self.call_anthropic(
-                                        &fb.endpoint_url,
-                                        fb_key.as_deref(),
-                                        &fb.default_model,
-                                        &system_prompt,
-                                        &user_content,
-                                    )
-                                    .await?
-                                }
-                                _ => {
-                                    self.call_openai_compatible(
-                                        &fb.endpoint_url,
-                                        fb_key.as_deref(),
-                                        &fb.default_model,
-                                        &system_prompt,
-                                        &user_content,
-                                        fb.temperature,
-                                        fb.max_tokens,
-                                    )
-                                    .await?
-                                }
-                            }
+                            active_provider_id = fb.id.clone();
+                            active_model_id = fb.default_model.clone();
+                            self.dispatch_provider_call(
+                                &fb,
+                                fb_key.as_deref(),
+                                &fb.default_model,
+                                &system_prompt,
+                                &user_content,
+                            )
+                            .await?
                         } else {
                             // Check if local engine is actually active on port 11435
                             let is_listening = reqwest::Client::new()
@@ -659,34 +632,13 @@ impl AiProviderService {
                     }
                 }
             }
-            "ollama_local" => {
-                self.call_ollama(
-                    &provider.endpoint_url,
-                    &model_id,
-                    &system_prompt,
-                    &user_content,
-                )
-                .await?
-            }
-            "anthropic" => {
-                self.call_anthropic(
-                    &provider.endpoint_url,
-                    api_key.as_deref(),
-                    &model_id,
-                    &system_prompt,
-                    &user_content,
-                )
-                .await?
-            }
             _ => {
-                self.call_openai_compatible(
-                    &provider.endpoint_url,
+                self.dispatch_provider_call(
+                    &provider,
                     api_key.as_deref(),
                     &model_id,
                     &system_prompt,
                     &user_content,
-                    provider.temperature,
-                    provider.max_tokens,
                 )
                 .await?
             }
@@ -710,12 +662,282 @@ impl AiProviderService {
         Ok(GenerateResponseOutput {
             text: generated_text,
             citations,
-            provider_id: provider.id,
-            model_id,
+            provider_id: active_provider_id,
+            model_id: active_model_id,
             latency_ms,
-            is_grounded: has_paper_data,
+            is_grounded: contains_paper_data,
             warning,
         })
+    }
+
+    /// Generate an AI response with optional local image attachments (for figure/chart understanding).
+    /// Enforces the exact same `verify_privacy_guards` rules as `generate`, and falls back cleanly
+    /// to text-only `generate` if the selected provider/model does not accept multimodal image payloads.
+    pub async fn generate_with_images(
+        &self,
+        db: &Database,
+        input: &GenerateRequestInput,
+        rag_context: Option<&AiRagContext>,
+        image_paths: &[PathBuf],
+    ) -> Result<GenerateResponseOutput, AppError> {
+        if image_paths.is_empty() {
+            return self.generate(db, input, rag_context).await;
+        }
+
+        let encoded_images = Self::encode_image_paths(image_paths);
+        if encoded_images.is_empty() {
+            return self.generate(db, input, rag_context).await;
+        }
+
+        let (provider, model_id, settings) = {
+            let conn = db.lock()?;
+            let settings = AiRepository::get_ai_settings(&conn)
+                .map_err(|e| AppError::Database(e.to_string()))?;
+            let (provider, model_id) = self.resolve_provider_and_model(&conn, input)?;
+            (provider, model_id, settings)
+        };
+
+        let contains_paper_data = rag_context.map(|c| !c.passages.is_empty()).unwrap_or(false)
+            || input.paper_id.is_some();
+        Self::verify_privacy_guards(db, &provider, contains_paper_data)?;
+
+        let api_key = self.resolve_credential_for_provider(&provider);
+        let (system_prompt, user_content) =
+            self.build_prompt_with_context(input, rag_context, &settings);
+
+        let start = Instant::now();
+        let mut active_provider_id = provider.id.clone();
+        let mut active_model_id = model_id.clone();
+
+        let multimodal_result = match provider.id.as_str() {
+            "in_app_local" => {
+                match self
+                    .call_openai_compatible_with_images(
+                        &provider.endpoint_url,
+                        None,
+                        &model_id,
+                        &system_prompt,
+                        &user_content,
+                        0.7,
+                        provider.max_tokens.min(768).max(256),
+                        &encoded_images,
+                    )
+                    .await
+                {
+                    Ok(text) => Ok(text),
+                    Err(local_err) => {
+                        if let Some(fb) =
+                            self.select_verified_fallback_provider(db, contains_paper_data)?
+                        {
+                            Self::verify_privacy_guards(db, &fb, contains_paper_data)?;
+                            let fb_key = self.resolve_credential_for_provider(&fb);
+                            active_provider_id = fb.id.clone();
+                            active_model_id = fb.default_model.clone();
+                            self.dispatch_provider_call_with_images(
+                                &fb,
+                                fb_key.as_deref(),
+                                &fb.default_model,
+                                &system_prompt,
+                                &user_content,
+                                &encoded_images,
+                            )
+                            .await
+                        } else {
+                            Err(local_err)
+                        }
+                    }
+                }
+            }
+            _ => {
+                self.dispatch_provider_call_with_images(
+                    &provider,
+                    api_key.as_deref(),
+                    &model_id,
+                    &system_prompt,
+                    &user_content,
+                    &encoded_images,
+                )
+                .await
+            }
+        };
+
+        match multimodal_result {
+            Ok(generated_text) => {
+                let citations = rag_context
+                    .map(|ctx| ctx.passages.clone())
+                    .unwrap_or_default();
+                let warning = if rag_context.map(|c| !c.is_grounded).unwrap_or(false) {
+                    Some("Note: Response is not grounded in local paper text because no relevant passages were found.".into())
+                } else {
+                    None
+                };
+
+                Ok(GenerateResponseOutput {
+                    text: generated_text,
+                    citations,
+                    provider_id: active_provider_id,
+                    model_id: active_model_id,
+                    latency_ms: start.elapsed().as_millis() as i64,
+                    is_grounded: contains_paper_data,
+                    warning,
+                })
+            }
+            Err(err) => {
+                info!(
+                    error = %err,
+                    "Multimodal image call failed or unsupported by active model; falling back to text-grounded generation"
+                );
+                let mut res = self.generate(db, input, rag_context).await?;
+                if res.warning.is_none() {
+                    res.warning = Some(
+                        "Active AI model did not accept image attachments; explanation is grounded on extracted caption and PDF text.".into(),
+                    );
+                }
+                Ok(res)
+            }
+        }
+    }
+
+    fn encode_image_paths(image_paths: &[PathBuf]) -> Vec<(String, String)> {
+        image_paths
+            .iter()
+            .take(4)
+            .filter_map(|p| {
+                let bytes = fs::read(p).ok()?;
+                if bytes.is_empty() || bytes.len() > 8 * 1024 * 1024 {
+                    return None;
+                }
+                let mime = Self::guess_image_mime(p);
+                Some((mime.to_string(), BASE64.encode(bytes)))
+            })
+            .collect()
+    }
+
+    fn guess_image_mime(path: &Path) -> &'static str {
+        match path
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(|e| e.to_ascii_lowercase())
+            .as_deref()
+        {
+            Some("jpg") | Some("jpeg") => "image/jpeg",
+            Some("webp") => "image/webp",
+            _ => "image/png",
+        }
+    }
+
+    async fn dispatch_provider_call(
+        &self,
+        provider: &AiProvider,
+        api_key: Option<&str>,
+        model_id: &str,
+        system_prompt: &str,
+        user_content: &str,
+    ) -> Result<String, AppError> {
+        self.dispatch_provider_call_with_images(
+            provider,
+            api_key,
+            model_id,
+            system_prompt,
+            user_content,
+            &[],
+        )
+        .await
+    }
+
+    async fn dispatch_provider_call_with_images(
+        &self,
+        provider: &AiProvider,
+        api_key: Option<&str>,
+        model_id: &str,
+        system_prompt: &str,
+        user_content: &str,
+        images: &[(String, String)],
+    ) -> Result<String, AppError> {
+        match provider.id.as_str() {
+            "ollama_local" => {
+                self.call_ollama_with_images(
+                    &provider.endpoint_url,
+                    model_id,
+                    system_prompt,
+                    user_content,
+                    images,
+                )
+                .await
+            }
+            "anthropic" => {
+                self.call_anthropic_with_images(
+                    &provider.endpoint_url,
+                    api_key,
+                    model_id,
+                    system_prompt,
+                    user_content,
+                    images,
+                )
+                .await
+            }
+            _ => {
+                self.call_openai_compatible_with_images(
+                    &provider.endpoint_url,
+                    api_key,
+                    model_id,
+                    system_prompt,
+                    user_content,
+                    provider.temperature,
+                    provider.max_tokens,
+                    images,
+                )
+                .await
+            }
+        }
+    }
+
+    /// Selects a fallback provider when `in_app_local` is unreachable, ensuring every
+    /// candidate passes `verify_privacy_guards(db, candidate, contains_paper_data)`.
+    fn select_verified_fallback_provider(
+        &self,
+        db: &Database,
+        contains_paper_data: bool,
+    ) -> Result<Option<AiProvider>, AppError> {
+        let providers = {
+            let conn = db.lock()?;
+            AiRepository::list_providers(&conn).unwrap_or_default()
+        };
+
+        let mut first_privacy_err: Option<AppError> = None;
+
+        // First consider verified cloud providers that satisfy privacy guards
+        for candidate in providers
+            .iter()
+            .filter(|p| !p.is_local && self.is_provider_ready(p))
+        {
+            match Self::verify_privacy_guards(db, candidate, contains_paper_data) {
+                Ok(()) => return Ok(Some(candidate.clone())),
+                Err(err) => {
+                    if first_privacy_err.is_none() {
+                        first_privacy_err = Some(err);
+                    }
+                }
+            }
+        }
+
+        // Next consider actively healthy secondary local providers (e.g. ollama_local)
+        for candidate in providers.iter().filter(|p| {
+            p.id != "in_app_local"
+                && p.is_local
+                && p.last_health_status == "healthy"
+                && self.is_provider_ready(p)
+        }) {
+            if Self::verify_privacy_guards(db, candidate, contains_paper_data).is_ok() {
+                return Ok(Some(candidate.clone()));
+            }
+        }
+
+        if let Some(err) = first_privacy_err {
+            return Err(err);
+        }
+
+        Ok(None)
     }
 
     pub fn is_provider_ready(&self, provider: &AiProvider) -> bool {
@@ -1048,6 +1270,31 @@ impl AiProviderService {
         temperature: f64,
         max_tokens: i64,
     ) -> Result<String, AppError> {
+        self.call_openai_compatible_with_images(
+            base_url,
+            api_key,
+            model,
+            system_prompt,
+            user_prompt,
+            temperature,
+            max_tokens,
+            &[],
+        )
+        .await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    async fn call_openai_compatible_with_images(
+        &self,
+        base_url: &str,
+        api_key: Option<&str>,
+        model: &str,
+        system_prompt: &str,
+        user_prompt: &str,
+        temperature: f64,
+        max_tokens: i64,
+        images: &[(String, String)],
+    ) -> Result<String, AppError> {
         let endpoint = if base_url.ends_with("/chat/completions") {
             base_url.to_string()
         } else if base_url.ends_with("/v1") || base_url.ends_with("/v1/") {
@@ -1066,11 +1313,26 @@ impl AiProviderService {
             temperature
         };
 
+        let user_msg = if images.is_empty() {
+            json!(user_prompt)
+        } else {
+            let mut parts = vec![json!({ "type": "text", "text": user_prompt })];
+            for (mime, b64) in images {
+                parts.push(json!({
+                    "type": "image_url",
+                    "image_url": {
+                        "url": format!("data:{};base64,{}", mime, b64)
+                    }
+                }));
+            }
+            json!(parts)
+        };
+
         let mut body = json!({
             "model": model,
             "messages": [
                 { "role": "system", "content": system_prompt },
-                { "role": "user", "content": user_prompt }
+                { "role": "user", "content": user_msg }
             ],
             "temperature": effective_temp,
             "max_tokens": max_tokens,
@@ -1345,19 +1607,30 @@ impl AiProviderService {
         lines_cleaned.join("\n").trim().to_string()
     }
 
-    async fn call_ollama(
+    async fn call_ollama_with_images(
         &self,
         base_url: &str,
         model: &str,
         system_prompt: &str,
         user_prompt: &str,
+        images: &[(String, String)],
     ) -> Result<String, AppError> {
         let endpoint = format!("{}/api/chat", base_url.trim_end_matches('/'));
+        let user_msg = if images.is_empty() {
+            json!({ "role": "user", "content": user_prompt })
+        } else {
+            let b64_list: Vec<&str> = images.iter().map(|(_, b)| b.as_str()).collect();
+            json!({
+                "role": "user",
+                "content": user_prompt,
+                "images": b64_list
+            })
+        };
         let body = json!({
             "model": model,
             "messages": [
                 { "role": "system", "content": system_prompt },
-                { "role": "user", "content": user_prompt }
+                user_msg
             ],
             "stream": false
         });
@@ -1391,23 +1664,41 @@ impl AiProviderService {
         }
     }
 
-    async fn call_anthropic(
+    async fn call_anthropic_with_images(
         &self,
         base_url: &str,
         api_key: Option<&str>,
         model: &str,
         system_prompt: &str,
         user_prompt: &str,
+        images: &[(String, String)],
     ) -> Result<String, AppError> {
         let key =
             api_key.ok_or_else(|| AppError::Validation("Anthropic API key required".into()))?;
         let endpoint = format!("{}/v1/messages", base_url.trim_end_matches('/'));
+        let user_content = if images.is_empty() {
+            json!(user_prompt)
+        } else {
+            let mut blocks = Vec::new();
+            for (mime, b64) in images {
+                blocks.push(json!({
+                    "type": "image",
+                    "source": {
+                        "type": "base64",
+                        "media_type": mime,
+                        "data": b64
+                    }
+                }));
+            }
+            blocks.push(json!({ "type": "text", "text": user_prompt }));
+            json!(blocks)
+        };
         let body = json!({
             "model": model,
             "max_tokens": 4096,
             "system": system_prompt,
             "messages": [
-                { "role": "user", "content": user_prompt }
+                { "role": "user", "content": user_content }
             ]
         });
 
@@ -1577,5 +1868,139 @@ mod tests {
             res.is_err(),
             "Expected paid provider to be blocked by never_use_paid_apis"
         );
+    }
+
+    #[tokio::test]
+    async fn test_in_app_local_fallback_revalidates_privacy_guards() {
+        use wiremock::matchers::{method, path};
+        use wiremock::{Mock, MockServer, ResponseTemplate};
+
+        let db = Database::open_in_memory().unwrap();
+        let service = AiProviderService::new();
+
+        let local_failing_server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/v1/chat/completions"))
+            .respond_with(ResponseTemplate::new(503))
+            .mount(&local_failing_server)
+            .await;
+
+        let cloud_server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/v1/chat/completions"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "choices": [{
+                    "message": { "content": "Verified fallback answer." }
+                }]
+            })))
+            .mount(&cloud_server)
+            .await;
+
+        {
+            let conn = db.lock().unwrap();
+            conn.execute(
+                "UPDATE ai_providers SET endpoint_url = ?1 WHERE id = 'in_app_local'",
+                rusqlite::params![format!("{}/v1", local_failing_server.uri())],
+            )
+            .unwrap();
+            conn.execute(
+                "UPDATE ai_providers SET endpoint_url = ?1, is_enabled = 1 WHERE id = 'nvidia_nim'",
+                rusqlite::params![format!("{}/v1", cloud_server.uri())],
+            )
+            .unwrap();
+            // Force task routes to in_app_local so generate() picks in_app_local first
+            conn.execute(
+                "UPDATE ai_provider_task_routes SET provider_id = 'in_app_local', model_id = 'qwen'",
+                [],
+            )
+            .unwrap();
+        }
+
+        let paper_rag = AiRagContext {
+            query: "Summarize methods".to_string(),
+            scope: "paper".to_string(),
+            paper_id: Some("paper_1".to_string()),
+            passages: vec![AiChunkCitation {
+                chunk_id: "chunk_1".to_string(),
+                paper_id: "paper_1".to_string(),
+                paper_title: "Confidential Manuscript".to_string(),
+                page_number: 1,
+                section_heading: Some("Methods".to_string()),
+                snippet: "Proprietary dataset details.".to_string(),
+                score: 0.99,
+            }],
+            warnings: vec![],
+            is_grounded: true,
+        };
+
+        let input = GenerateRequestInput {
+            prompt: "Summarize the methodology section.".to_string(),
+            paper_id: Some("paper_1".to_string()),
+            task_type: Some("qa_citations".to_string()),
+            reading_mode: None,
+            rag_scope: None,
+            provider_override: None,
+            model_override: None,
+            audience_level: None,
+            system_instruction: None,
+            ui_context: None,
+        };
+
+        // 1. Default settings have cloud_paper_sharing_enabled = false:
+        // Fallback from unreachable in_app_local to cloud nvidia_nim MUST be blocked with zero requests sent.
+        let blocked_res = service.generate(&db, &input, Some(&paper_rag)).await;
+        assert!(
+            blocked_res.is_err(),
+            "Cloud fallback with paper data must be blocked when cloud sharing is disabled"
+        );
+        let err_msg = blocked_res.unwrap_err().to_string();
+        assert!(
+            err_msg.contains("Cloud paper context sharing is disabled"),
+            "Unexpected error message: {}",
+            err_msg
+        );
+        assert_eq!(
+            cloud_server.received_requests().await.unwrap().len(),
+            0,
+            "No outbound request may reach cloud fallback when privacy guard blocks it"
+        );
+
+        // 2. Enable local_only_mode: even without paper data, cloud fallback MUST be blocked.
+        {
+            let conn = db.lock().unwrap();
+            let mut settings = AiRepository::get_ai_settings(&conn).unwrap();
+            settings.local_only_mode = true;
+            settings.cloud_paper_sharing_enabled = true;
+            AiRepository::update_ai_settings(&conn, &settings).unwrap();
+        }
+
+        let local_only_res = service.generate(&db, &input, None).await;
+        assert!(
+            local_only_res.is_err(),
+            "Cloud fallback must be blocked when local_only_mode is enabled"
+        );
+        assert!(local_only_res
+            .unwrap_err()
+            .to_string()
+            .contains("Local-only mode is active"),);
+        assert_eq!(cloud_server.received_requests().await.unwrap().len(), 0);
+
+        // 3. Disable local_only_mode with cloud_paper_sharing_enabled = true:
+        // Cloud fallback is permitted after re-verifying privacy guards.
+        {
+            let conn = db.lock().unwrap();
+            let mut settings = AiRepository::get_ai_settings(&conn).unwrap();
+            settings.local_only_mode = false;
+            settings.cloud_paper_sharing_enabled = true;
+            AiRepository::update_ai_settings(&conn, &settings).unwrap();
+        }
+
+        let allowed_res = service
+            .generate(&db, &input, Some(&paper_rag))
+            .await
+            .expect("Permitted cloud fallback should succeed");
+        assert_eq!(allowed_res.provider_id, "nvidia_nim");
+        assert_eq!(allowed_res.text, "Verified fallback answer.");
+        assert_eq!(cloud_server.received_requests().await.unwrap().len(), 1);
     }
 }

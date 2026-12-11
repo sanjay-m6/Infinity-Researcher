@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AppProvider } from "../context/AppContext";
 import { AppShell } from "../components/layout/AppShell";
@@ -531,6 +531,27 @@ describe("Infinity Researcher — 3-Panel Literature Survey & Academic Workspace
     expect(
       screen.getByText(/features at 3 scales merge into one map/i)
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /AI Plain-Language Explanation/i })
+    ).toBeInTheDocument();
+
+    const zoomBtn = screen.getByRole("button", { name: /Zoom Figure 1/i });
+    await user.click(zoomBtn);
+
+    const dialogTitle = await screen.findByRole("heading", {
+      name: /Figure 1 \(Page 2\)/i,
+    });
+    expect(dialogTitle).toBeInTheDocument();
+
+    const closeZoomBtn = screen.getByRole("button", {
+      name: /Close zoomed visual/i,
+    });
+    await user.click(closeZoomBtn);
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("heading", { name: /Figure 1 \(Page 2\)/i })
+      ).not.toBeInTheDocument();
+    });
   });
 
   it("queries live multi-source discovery via startWebsiteSearchStream", async () => {
@@ -599,5 +620,408 @@ describe("Infinity Researcher — 3-Panel Literature Survey & Academic Workspace
 
     expect(screen.getByRole("button", { name: /Project \(0\)/i })).toBeInTheDocument();
     expect(screen.getByText(/Literature Survey Matrix is Empty/i)).toBeInTheDocument();
+  });
+
+  it("unwraps Tauri CommandError objects cleanly and wires Paper Writer AI engine selection + recovery CTA", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(tauriBridge, "isTauriEnvironment").mockReturnValue(true);
+    vi.spyOn(desktopApi, "literatureListPaperAssets").mockResolvedValue([]);
+    vi.spyOn(desktopApi, "literatureGetPaperExplanation").mockResolvedValue(null);
+    vi.spyOn(desktopApi, "listAiProviders").mockResolvedValue([
+      {
+        ...desktopApi.DEFAULT_AI_PROVIDERS[0],
+        id: "in_app_local",
+        display_name: "In-App Local AI Engine",
+        is_local: true,
+        is_enabled: true,
+      },
+      {
+        ...desktopApi.DEFAULT_AI_PROVIDERS[0],
+        id: "openai",
+        display_name: "OpenAI Cloud",
+        is_local: false,
+        is_enabled: true,
+      },
+    ]);
+
+    const testPaper = {
+      id: "p_ai_err_1",
+      title: "Contrastive Boundary Study",
+      authors: ["A. Researcher"],
+      publicationYear: 2025,
+      abstract: "Study on semi-supervised segmentation boundaries.",
+      venue: "IEEE",
+      hasFullText: true,
+      isOpenAccess: true,
+      extractionStatus: "extracted" as const,
+      tags: [],
+      documentHash: "hash_err_1",
+    };
+    localStorage.setItem("lit_workspace_papers", JSON.stringify([testPaper]));
+
+    const draftSpy = vi
+      .spyOn(desktopApi, "literatureDraftSectionWithAi")
+      .mockRejectedValueOnce({
+        code: "ERR_VALIDATION",
+        message: "Local AI Engine is offline on port 11435. Start Qwen GGUF or select another provider.",
+        retryable: false,
+      })
+      .mockResolvedValueOnce({
+        section_name: "Related Work & Critical Synthesis",
+        draft_markdown: "## Related Work & Critical Synthesis\nGrounded contrastive boundary synthesis.",
+        cited_paper_ids: ["p_ai_err_1"],
+        model_id: "gpt-4o",
+        is_grounded: true,
+        warning: null,
+      });
+
+    render(
+      <AppProvider>
+        <LiteratureWorkspaceView />
+      </AppProvider>
+    );
+
+    const writerTab = screen.getByRole("button", { name: /Paper Writer/i });
+    await user.click(writerTab);
+
+    const draftBtn = screen.getByRole("button", { name: /Draft Section with AI/i });
+    await user.click(draftBtn);
+
+    await waitFor(() => {
+      const errorMatches = screen.getAllByText(
+        /AI drafting failed: Local AI Engine is offline on port 11435/i
+      );
+      expect(errorMatches.length).toBeGreaterThan(0);
+    });
+    expect(screen.queryByText(/\[object Object\]/i)).not.toBeInTheDocument();
+    expect(
+      screen.getAllByRole("button", { name: /Open AI Privacy & Engine Settings/i }).length
+    ).toBeGreaterThan(0);
+
+    const engineSelect = screen.getByLabelText(/Paper Writer AI Engine/i);
+    await user.selectOptions(engineSelect, "openai");
+    await user.click(draftBtn);
+
+    await waitFor(() => {
+      expect(draftSpy).toHaveBeenLastCalledWith(
+        expect.any(String),
+        "Related Work & Critical Synthesis",
+        ["p_ai_err_1"],
+        expect.any(String),
+        "openai",
+        null
+      );
+      expect(
+        screen.getByText(/Grounded contrastive boundary synthesis/i)
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("shows Re-Crop PDF Visuals when assets lack crops and renders Figure, Table, and Equation images after cropping", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(tauriBridge, "isTauriEnvironment").mockReturnValue(true);
+    vi.spyOn(desktopApi, "literatureGetPaperExplanation").mockResolvedValue(null);
+    vi.spyOn(desktopApi, "listAiProviders").mockResolvedValue([]);
+    vi.spyOn(desktopApi, "literatureReadAssetImage").mockResolvedValue(
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+    );
+
+    const now = new Date().toISOString();
+    const uncroppedFigure = {
+      id: "asset_fig_1",
+      paper_id: "p_crop_1",
+      asset_type: "figure" as const,
+      label: "Figure 1",
+      title: "Figure 1",
+      caption: "Fig. 1. Contrastive pipeline overview.",
+      page_number: 1,
+      image_path: null,
+      table_data: null,
+      snippet_text: null,
+      surrounding_context: null,
+      ai_explanation: null,
+      ai_takeaways: [],
+      ai_model: null,
+      extraction_method: "ocr_caption",
+      created_at: now,
+      updated_at: now,
+    };
+
+    vi.spyOn(desktopApi, "literatureListPaperAssets").mockResolvedValue([uncroppedFigure]);
+    const extractSpy = vi
+      .spyOn(desktopApi, "literatureExtractPaperAssets")
+      .mockResolvedValue({
+        paper_id: "p_crop_1",
+        page_count: 4,
+        is_encrypted: false,
+        ocr_required: false,
+        extraction_method: "rust_lopdf+webview_crop",
+        indexed_chunks: 6,
+        figure_count: 1,
+        table_count: 1,
+        equation_count: 1,
+        warnings: [],
+        assets: [
+          {
+            ...uncroppedFigure,
+            image_path: "C:\\assets\\fig_1.png",
+            extraction_method: "rust_lopdf_cropped",
+          },
+          {
+            id: "asset_tbl_1",
+            paper_id: "p_crop_1",
+            asset_type: "table" as const,
+            label: "Table 1",
+            title: "Table 1",
+            caption: "Table 1. Quantitative Dice comparison.",
+            page_number: 4,
+            image_path: "C:\\assets\\tbl_1.png",
+            table_data: null,
+            snippet_text: null,
+            surrounding_context: null,
+            ai_explanation: null,
+            ai_takeaways: [],
+            ai_model: null,
+            extraction_method: "rust_lopdf_cropped",
+            created_at: now,
+            updated_at: now,
+          },
+          {
+            id: "asset_eq_1",
+            paper_id: "p_crop_1",
+            asset_type: "equation" as const,
+            label: "Equation (1)",
+            title: "Equation (1)",
+            caption: "Mathematical formulation on page 2.",
+            page_number: 2,
+            image_path: "C:\\assets\\eq_1.png",
+            table_data: null,
+            snippet_text: "L = L_sup + \\lambda L_con (1)",
+            surrounding_context: null,
+            ai_explanation: null,
+            ai_takeaways: [],
+            ai_model: null,
+            extraction_method: "ocr_equation_cropped",
+            created_at: now,
+            updated_at: now,
+          },
+        ],
+      });
+
+    localStorage.setItem(
+      "lit_workspace_papers",
+      JSON.stringify([
+        {
+          id: "p_crop_1",
+          title: "Semi-Supervised Cardiac Study",
+          authors: ["X. Zhao"],
+          publicationYear: 2022,
+          abstract: "Cross-level contrastive learning.",
+          venue: "IEEE",
+          hasFullText: true,
+          isOpenAccess: true,
+          extractionStatus: "extracted" as const,
+          tags: [],
+          documentHash: "hash_crop_1",
+        },
+      ])
+    );
+
+    render(<LiteratureWorkspaceView />);
+
+    const figuresTab = screen.getByRole("button", { name: /Figures & Tables/i });
+    await user.click(figuresTab);
+
+    const recropBtn = await screen.findByRole("button", { name: /Re-Crop PDF Visuals/i });
+    await user.click(recropBtn);
+
+    await waitFor(() => {
+      expect(extractSpy).toHaveBeenCalledWith("p_crop_1", true, false);
+      const imgs = screen.getAllByRole("img");
+      expect(imgs.length).toBe(3);
+    });
+  });
+
+  it("offers 1-click Enable Cloud Sharing & Retry + routes directly to AI Hub privacy tab when Figure explanation hits cloud context error", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(tauriBridge, "isTauriEnvironment").mockReturnValue(true);
+    vi.spyOn(desktopApi, "literatureGetPaperExplanation").mockResolvedValue(null);
+    vi.spyOn(desktopApi, "literatureReadAssetImage").mockResolvedValue("");
+    vi.spyOn(desktopApi, "listAiProviders").mockResolvedValue([
+      {
+        ...desktopApi.DEFAULT_AI_PROVIDERS[0],
+        id: "nvidia_nim",
+        display_name: "NVIDIA NIM Cloud",
+        is_local: false,
+        is_enabled: true,
+      },
+    ]);
+    vi.spyOn(desktopApi, "getAiSettings").mockResolvedValue({
+      local_only_mode: false,
+      never_use_paid_apis: true,
+      cloud_paper_sharing_enabled: false,
+      active_rag_scope: "paper",
+      default_audience_level: "researcher",
+      recommendations_diversity_weight: 0.35,
+    });
+    const updateSettingsSpy = vi
+      .spyOn(desktopApi, "updateAiSettings")
+      .mockResolvedValue(undefined);
+
+    const now = new Date().toISOString();
+    const fig5Asset = {
+      id: "asset_fig_5",
+      paper_id: "p_fig5_1",
+      asset_type: "figure" as const,
+      label: "Figure 5",
+      title: "Figure 5",
+      caption: "Fig. 5. Quantitative Dice curve across training steps.",
+      page_number: 5,
+      image_path: "C:\\assets\\fig_5.png",
+      table_data: null,
+      snippet_text: null,
+      surrounding_context: null,
+      ai_explanation: null,
+      ai_takeaways: [],
+      ai_model: null,
+      extraction_method: "rust_lopdf_cropped",
+      created_at: now,
+      updated_at: now,
+    };
+    vi.spyOn(desktopApi, "literatureListPaperAssets").mockResolvedValue([fig5Asset]);
+
+    const explainAssetSpy = vi
+      .spyOn(desktopApi, "literatureExplainAsset")
+      .mockRejectedValueOnce({
+        code: "ERR_VALIDATION",
+        message:
+          "Cloud paper context sharing is disabled in AI Settings. To query this cloud model with paper excerpts, enable 'Cloud paper context sharing' or switch to a local model (Ollama / LM Studio).",
+        retryable: false,
+      })
+      .mockResolvedValueOnce({
+        ...fig5Asset,
+        ai_explanation: "Figure 5 plots Dice score convergence over 200 training epochs.",
+        ai_takeaways: ["Dice improves by 3.1%", "Converges smoothly after epoch 120"],
+        ai_model: "nvidia/nemotron-3-ultra",
+      });
+
+    localStorage.setItem(
+      "lit_workspace_papers",
+      JSON.stringify([
+        {
+          id: "p_fig5_1",
+          title: "Boundary Consistency Segmentation",
+          authors: ["X. Zhao"],
+          publicationYear: 2022,
+          abstract: "Boundary loss study.",
+          venue: "IEEE",
+          hasFullText: true,
+          isOpenAccess: true,
+          extractionStatus: "extracted" as const,
+          tags: [],
+          documentHash: "hash_fig5",
+        },
+      ])
+    );
+
+    render(
+      <AppProvider>
+        <LiteratureWorkspaceView />
+      </AppProvider>
+    );
+
+    const figuresTab = screen.getByRole("button", { name: /Figures & Tables/i });
+    await user.click(figuresTab);
+
+    // Choose explicit engine in Figures & Tables selector
+    const figuresEngineSelect = await screen.findByLabelText(/Figures & Tables AI Engine/i);
+    await user.selectOptions(figuresEngineSelect, "nvidia_nim");
+
+    const explainBtn = await screen.findByRole("button", { name: /Explain with AI/i });
+    await user.click(explainBtn);
+
+    await waitFor(() => {
+      expect(explainAssetSpy).toHaveBeenCalledWith("asset_fig_5", "beginner", "nvidia_nim", null);
+      expect(
+        screen.getAllByText(/Failed to explain Figure 5: Cloud paper context sharing is disabled/i)
+          .length
+      ).toBeGreaterThan(0);
+    });
+
+    // Clicking Open AI Privacy & Engine Settings routes to ai_hub with privacy tab preselected
+    const settingsLinks = screen.getAllByRole("button", {
+      name: /Open AI Privacy & Engine Settings/i,
+    });
+    expect(settingsLinks.length).toBeGreaterThan(0);
+    await user.click(settingsLinks[0]);
+    expect(localStorage.getItem("ai_hub_active_tab")).toBe("privacy");
+
+    // 1-click consent enables cloud_paper_sharing_enabled and retries Figure 5 explanation
+    const consentButtons = screen.getAllByRole("button", {
+      name: /Enable Cloud Sharing & Retry/i,
+    });
+    await user.click(consentButtons[0]);
+
+    await waitFor(() => {
+      expect(updateSettingsSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ cloud_paper_sharing_enabled: true })
+      );
+      expect(explainAssetSpy).toHaveBeenCalledTimes(2);
+      expect(
+        screen.getByText(/Figure 5 plots Dice score convergence over 200 training epochs/i)
+      ).toBeInTheDocument();
+    });
+
+    // Verify semantic explanation card heading renders cleanly
+    expect(
+      screen.getByRole("heading", { name: /AI Plain-Language Explanation/i })
+    ).toBeInTheDocument();
+  });
+
+  it("exposes accessible depth toggles, semantic headings, and collapsible disclosures in Panel 3 AI Explain", async () => {
+    const user = userEvent.setup();
+    const paper = {
+      id: "paper_explain_a11y",
+      title: "Structured Clinical Note Alignment",
+      authors: ["R. Menon"],
+      publicationYear: 2025,
+      abstract: "Aligns radiology reports with pixel masks using contrastive pairs.",
+      venue: "MICCAI 2025",
+      hasFullText: true,
+      isOpenAccess: true,
+      extractionStatus: "extracted" as const,
+      tags: [],
+      documentHash: "hash_explain_a11y",
+    };
+    localStorage.setItem("lit_workspace_papers", JSON.stringify([paper]));
+
+    render(<LiteratureWorkspaceView />);
+
+    const panel3 = screen.getByRole("complementary", {
+      name: /Panel 3 Evidence and Details/i,
+    });
+    await user.click(within(panel3).getByRole("button", { name: /^AI Explain$/i }));
+
+    const simpleBtn = within(panel3).getByRole("button", { name: /Simple Terms/i });
+    const researcherBtn = within(panel3).getByRole("button", { name: /^Researcher$/i });
+    expect(simpleBtn).toHaveAttribute("aria-pressed", "true");
+    expect(researcherBtn).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(researcherBtn);
+    expect(researcherBtn).toHaveAttribute("aria-pressed", "true");
+    expect(simpleBtn).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(
+      within(panel3).getByRole("button", { name: /Explain Everything with AI/i })
+    );
+
+    expect(
+      within(panel3).getByRole("heading", { name: /Plain-Language Summary/i })
+    ).toBeInTheDocument();
+    expect(
+      within(panel3).getByRole("heading", { name: /Problem Solved/i })
+    ).toBeInTheDocument();
+    expect(within(panel3).getByText(/Limitations & Caveats/i)).toBeInTheDocument();
+    expect(within(panel3).getByText(/Practical Takeaway/i)).toBeInTheDocument();
   });
 });

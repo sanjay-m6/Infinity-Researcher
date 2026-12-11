@@ -7,6 +7,8 @@ use crate::domain::pdf_workspace::{
 };
 use crate::errors::CommandError;
 use crate::repositories::pdf_workspace_repo::PdfWorkspaceRepository;
+use crate::repositories::SettingsRepository;
+use crate::services::pdf_resolver::{ResolutionOptions, ResolverApiKeys};
 use crate::services::{DocumentService, PdfResolverService};
 use crate::state::AppState;
 
@@ -133,7 +135,10 @@ pub async fn read_paper_pdf(
 /// Extracts rich metadata and structural text from a local PDF without mutating library state
 #[tauri::command]
 pub async fn extract_pdf_metadata(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
     file_path: String,
+    run_ocr: Option<bool>,
 ) -> Result<crate::services::pdf_processor::ExtractedPdfMetadata, CommandError> {
     let clean_path = std::path::PathBuf::from(file_path.trim());
     if !clean_path.exists() || !clean_path.is_file() {
@@ -169,7 +174,17 @@ pub async fn extract_pdf_metadata(
         ));
     }
 
-    let meta = crate::services::pdf_processor::PdfProcessor::process_pdf_file(&clean_path);
+    let db_opt = state.database.as_deref();
+    let meta = crate::services::pdf_processor::PdfProcessor::process_pdf_file_with_ocr(
+        db_opt,
+        Some(&state.ocr_service),
+        Some(&state.ai_provider_service),
+        Some(&app),
+        &clean_path,
+        None,
+        run_ocr.unwrap_or(false),
+    )
+    .await;
     Ok(meta)
 }
 
@@ -186,14 +201,77 @@ pub async fn get_paper_pdf_info(
     PdfWorkspaceRepository::get_paper_pdf_info(&conn, &paper_id).map_err(Into::into)
 }
 
-/// Runs legal PDF resolution sequence across open-access providers and publisher metadata
+fn resolver_options(
+    db: &crate::database::Database,
+    force_refresh: bool,
+) -> Result<ResolutionOptions, CommandError> {
+    let conn = db
+        .lock()
+        .map_err(|e| CommandError::new("ERR_LOCK", e.to_string(), true))?;
+    let get_non_empty = |k: &str| {
+        SettingsRepository::get(&conn, k)
+            .ok()
+            .flatten()
+            .map(|v| v.trim().to_string())
+            .filter(|v| !v.is_empty())
+    };
+    Ok(ResolutionOptions {
+        force_refresh,
+        public_only: false,
+        excluded_urls: Default::default(),
+        api_keys: ResolverApiKeys {
+            openalex_api_key: get_non_empty("openalex_api_key"),
+            semantic_scholar_api_key: get_non_empty("semantic_scholar_api_key"),
+            core_api_key: get_non_empty("core_api_key"),
+            unpaywall_email: get_non_empty("unpaywall_email"),
+        },
+        institutional_proxy_url: get_non_empty("institutional_proxy_url"),
+    })
+}
+
+#[tauri::command]
+pub async fn verify_discovered_pdf(
+    state: State<'_, AppState>,
+    paper: crate::scrapers::query_search::DiscoveredSearchResult,
+) -> Result<PdfResolutionResult, CommandError> {
+    static SLOTS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(4);
+    let _slot = SLOTS
+        .acquire()
+        .await
+        .map_err(|e| CommandError::new("PDF_VERIFY", e.to_string(), true))?;
+    let mut options = resolver_options(state.db()?, true)?;
+    options.public_only = true;
+    options.institutional_proxy_url = None;
+    let context = crate::repositories::pdf_workspace_repo::PaperResolutionContext {
+        paper_id: paper.id,
+        title: paper.title,
+        authors: paper.authors,
+        publication_year: paper.publication_year,
+        canonical_doi: paper.canonical_doi,
+        primary_landing_url: Some(paper.landing_url),
+        pdf_url: paper.pdf_url.filter(|_| paper.is_open_access),
+        is_open_access: paper.is_open_access,
+        local_pdf_path: None,
+    };
+    tokio::time::timeout(
+        std::time::Duration::from_secs(45),
+        PdfResolverService::resolve_with_context(None, &state.http_client, context, options),
+    )
+    .await
+    .map_err(|_| CommandError::new("PDF_TIMEOUT", "Public PDF verification timed out", true))?
+    .map_err(Into::into)
+}
+
+/// Runs lawful 5-phase PDF resolution sequence across open-access providers and preprint repositories
 #[tauri::command]
 pub async fn resolve_paper_pdf(
     state: State<'_, AppState>,
     paper_id: String,
+    force_refresh: Option<bool>,
 ) -> Result<PdfResolutionResult, CommandError> {
     let db = state.db()?;
-    PdfResolverService::resolve_for_paper(db, &state.http_client, &paper_id)
+    let options = resolver_options(db, force_refresh.unwrap_or(false))?;
+    PdfResolverService::resolve_for_paper_with_options(db, &state.http_client, &paper_id, options)
         .await
         .map_err(Into::into)
 }

@@ -291,6 +291,7 @@ npm run tauri build
   * [Local Database & Schema](docs/architecture/local-database.md) · [Relational Data Model](docs/architecture/data-model.md)
   * [Foundation Architecture](docs/phase-2/foundation-architecture.md) · [Security Baseline](docs/phase-2/security-baseline.md)
 * **Connectors, AI & PDF Subsystems:**
+  * [Discover Page Architecture & Core Functions](docs/DISCOVER_PAGE_ARCHITECTURE.md) · [Discover Query Search](docs/discover-query-search.md)
   * [Academic Search Architecture](docs/academic-search-architecture.md) · [Source Connectors](docs/source-connectors.md)
   * [No-API Scraping Architecture](docs/NO_API_SCRAPING_ARCHITECTURE.md) · [Scraper Security](docs/SCRAPER_SECURITY.md)
   * [PDF Access & Reader](docs/PDF_ACCESS_AND_READER.md) · [AI Implementation Report](docs/ai/AI_IMPLEMENTATION_REPORT.md)

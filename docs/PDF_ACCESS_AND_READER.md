@@ -9,7 +9,7 @@ This document details the legal constraints, storage lifecycle, verification pip
 The application treats full-text documents with strict compliance:
 1. **No Brute-Forcing or URL Guessing**: The engine never generates speculative PDF URLs by incrementing IDs or guessing file paths.
 2. **Visible Document Discovery**: Only downloads PDFs linked directly from public article landing pages via visible anchor tags (`<a href="...pdf">`), accessible button roles, or official Highwire Press meta tags (`<meta name="citation_pdf_url" content="...">`).
-3. **Open-Access Only**: If an article requires institutional sign-in, subscription payment, or authentication, the scraper saves bibliographic metadata only and marks the document status as `restricted`.
+3. **Open-Access & Authorized Institutional Only**: If an article requires institutional sign-in, subscription payment, or authentication, the resolver exhaustively searches lawful preprint/IR mirrors (`arXiv`, `OpenAlex`, `CORE`, `HAL`, `Europe PMC`, `Semantic Scholar`, `Unpaywall`), marks status explicitly as `access_restricted` or `authentication_required`, and optionally generates a validated HTTPS institutional EZproxy/OpenURL launch link alongside a transparent **Checked Sources Trace** (documented in [access-required-fetch-algorithm.md](file:///c:/Infinity-Researcher/docs/fetch-engine/access-required-fetch-algorithm.md)).
 4. **No Gate Bypass**: The scraper does not bypass paywalls, replay private session tokens, or defeat bot challenges.
 
 ---

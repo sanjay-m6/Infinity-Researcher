@@ -22,19 +22,21 @@ use crate::domain::literature::{
     LiteratureExtractedNote, LiteratureGapSynthesisResult, LiteratureIngestPdfResult,
     LiteratureMatrixRow, LiteraturePaperExplanation, LiteratureResearchGap,
 };
+use crate::domain::ocr::OcrTextLine;
 use crate::domain::paper::{
     compute_clean_title_key, Author, Paper, EVIDENCE_USER_CONFIRMATION, OA_STATUS_USER_CONFIRMED,
     RETRIEVAL_LOCAL_IMPORT,
 };
 use crate::errors::AppError;
 use crate::repositories::{AiRepository, PaperRepository, PdfWorkspaceRepository};
+use crate::services::pdf_render::{crop_pdf_asset_region_from_page_image, VisualAssetCropKind};
 use crate::services::{AiProviderService, AiRagService, PdfProcessor, PythonEngineService};
 
 const MAX_EXTRACT_PAGES: usize = 30;
 const MAX_EXTRACT_ASSETS: usize = 24;
 const PYTHON_ASSET_TIMEOUT_SECS: u64 = 45;
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 struct PythonPageText {
     page_number: i64,
     text: String,
@@ -106,6 +108,27 @@ impl LiteratureAssetService {
         source_path: &Path,
         target_collection_id: Option<&str>,
     ) -> Result<LiteratureIngestPdfResult, AppError> {
+        Self::ingest_local_pdf_with_ocr(
+            db,
+            None,
+            None,
+            None,
+            library_dir,
+            source_path,
+            target_collection_id,
+        )
+        .await
+    }
+
+    pub async fn ingest_local_pdf_with_ocr(
+        db: &Database,
+        ocr_service: Option<&crate::services::OcrService>,
+        ai_service: Option<&AiProviderService>,
+        app_handle: Option<&tauri::AppHandle>,
+        library_dir: &Path,
+        source_path: &Path,
+        target_collection_id: Option<&str>,
+    ) -> Result<LiteratureIngestPdfResult, AppError> {
         if !source_path.is_file() {
             return Err(AppError::Validation(format!(
                 "Selected PDF file does not exist: {}",
@@ -135,7 +158,16 @@ impl LiteratureAssetService {
                     paper.collection_ids.push(col_id.to_string());
                 }
             }
-            let extraction = Self::extract_and_persist_assets(db, &paper.id, false).await?;
+            let extraction = Self::extract_and_persist_assets_with_ocr(
+                db,
+                ocr_service,
+                ai_service,
+                app_handle,
+                &paper.id,
+                false,
+                false,
+            )
+            .await?;
             return Ok(LiteratureIngestPdfResult {
                 paper,
                 extraction,
@@ -159,12 +191,16 @@ impl LiteratureAssetService {
             AppError::Storage(format!("Failed to copy PDF into library directory: {}", e))
         })?;
 
-        let pdf_meta = tokio::task::spawn_blocking({
-            let p = dest_path.clone();
-            move || PdfProcessor::process_pdf_file(&p)
-        })
-        .await
-        .map_err(|e| AppError::Internal(format!("PDF metadata task failed: {}", e)))?;
+        let pdf_meta = PdfProcessor::process_pdf_file_with_ocr(
+            Some(db),
+            ocr_service,
+            ai_service,
+            app_handle,
+            &dest_path,
+            Some(&paper_id),
+            false,
+        )
+        .await;
 
         let raw_stem = source_path
             .file_stem()
@@ -288,7 +324,16 @@ impl LiteratureAssetService {
             );
         }
 
-        let extraction = Self::extract_and_persist_assets(db, &paper_id, true).await?;
+        let extraction = Self::extract_and_persist_assets_with_ocr(
+            db,
+            ocr_service,
+            ai_service,
+            app_handle,
+            &paper_id,
+            true,
+            false,
+        )
+        .await?;
 
         Ok(LiteratureIngestPdfResult {
             paper,
@@ -304,6 +349,27 @@ impl LiteratureAssetService {
         paper_id: &str,
         force_reextract: bool,
     ) -> Result<LiteratureAssetExtractionReport, AppError> {
+        Self::extract_and_persist_assets_with_ocr(
+            db,
+            None,
+            None,
+            None,
+            paper_id,
+            force_reextract,
+            false,
+        )
+        .await
+    }
+
+    pub async fn extract_and_persist_assets_with_ocr(
+        db: &Database,
+        ocr_service: Option<&crate::services::OcrService>,
+        ai_service: Option<&AiProviderService>,
+        app_handle: Option<&tauri::AppHandle>,
+        paper_id: &str,
+        force_reextract: bool,
+        force_ocr: bool,
+    ) -> Result<LiteratureAssetExtractionReport, AppError> {
         let paper = {
             let conn = db.lock()?;
             PaperRepository::get_by_id(&conn, paper_id)
@@ -313,7 +379,11 @@ impl LiteratureAssetService {
 
         if !force_reextract {
             let existing_assets = Self::list_paper_assets(db, paper_id)?;
-            if !existing_assets.is_empty() {
+            let has_visual_or_headless = existing_assets.iter().any(|a| a.image_path.is_some())
+                || (app_handle.is_none()
+                    && !crate::services::pdf_render::is_pdfium_available()
+                    && !crate::services::pdf_render::is_pdftoppm_available());
+            if !existing_assets.is_empty() && has_visual_or_headless {
                 let indexed_chunks = {
                     let conn = db.lock()?;
                     AiRepository::count_chunks_for_paper(&conn, paper_id).unwrap_or(0) as usize
@@ -360,8 +430,10 @@ impl LiteratureAssetService {
         })?;
 
         // 1) Try Python PyMuPDF visual/table extractor first; fall back to pure-Rust extraction
-        let (report, method_used) = match Self::run_python_asset_extractor(&pdf_path, &out_dir)
-            .await
+        let (mut report, mut method_used) = match Self::run_python_asset_extractor(
+            &pdf_path, &out_dir,
+        )
+        .await
         {
             Ok(py_report) => (py_report, "python_pymupdf".to_string()),
             Err(py_err) => {
@@ -383,6 +455,190 @@ impl LiteratureAssetService {
                 (rust_report, "rust_lopdf_fallback".to_string())
             }
         };
+
+        // 1b) Global OCR recovery whenever scanned/low-text PDF pages are detected
+        if !report.is_encrypted
+            && (report.is_scanned || report.status == "ocr_required" || force_ocr)
+        {
+            if let (Some(ocr), Some(ai)) = (ocr_service, ai_service) {
+                let should_run = db
+                    .lock()
+                    .ok()
+                    .and_then(|conn| crate::repositories::OcrRepository::load_settings(&conn).ok())
+                    .map(|s| s.enabled && (s.auto_on_scanned || force_ocr))
+                    .unwrap_or(false);
+
+                if should_run {
+                    match ocr
+                        .run_ocr_on_file(
+                            db,
+                            ai,
+                            app_handle,
+                            &pdf_path,
+                            crate::services::OcrRunOptions {
+                                paper_id: Some(paper_id.to_string()),
+                                force_refresh: force_ocr,
+                                index_rag: true,
+                                ..Default::default()
+                            },
+                        )
+                        .await
+                    {
+                        Ok(ocr_doc) if !ocr_doc.full_text.trim().is_empty() => {
+                            report.pages = ocr_doc
+                                .pages
+                                .iter()
+                                .map(|p| PythonPageText {
+                                    page_number: p.page_number,
+                                    text: p.text.clone(),
+                                })
+                                .collect();
+                            if report.assets.is_empty() {
+                                report.assets =
+                                    Self::extract_assets_from_plain_pages(&report.pages);
+                            }
+                            report.is_scanned = false;
+                            report.status = "ok".to_string();
+                            method_used = format!("ocr_{}", ocr_doc.engine_used);
+                            report.warnings.push(format!(
+                                "OCR recovered {} scanned page(s) using {}.",
+                                ocr_doc.ocr_pages_count, ocr_doc.engine_used
+                            ));
+                        }
+                        Ok(ocr_doc) if !ocr_doc.warnings.is_empty() => {
+                            report.warnings.extend(ocr_doc.warnings);
+                        }
+                        Err(e) => {
+                            report
+                                .warnings
+                                .push(format!("Automatic OCR attempt skipped: {}", e));
+                        }
+                        _ => {}
+                    }
+                }
+            }
+        }
+
+        // 1c) Universal visual PDF cropper: render pages with layout coordinates via WebView/Pdfium/pdftoppm
+        // and crop authentic Figure, Table, and Equation PNGs whenever `image_path` is missing.
+        let needs_visual_crops = !report.is_encrypted
+            && (report.assets.iter().any(|a| a.image_path.is_none())
+                || (report.assets.is_empty() && report.page_count > 0));
+        if needs_visual_crops {
+            if let Some(ocr) = ocr_service {
+                let mut target_pages: Vec<u32> = report
+                    .assets
+                    .iter()
+                    .filter(|a| a.image_path.is_none() && a.page_number >= 1)
+                    .filter_map(|a| u32::try_from(a.page_number).ok())
+                    .collect();
+                if target_pages.is_empty() && report.page_count > 0 {
+                    let cap = u32::try_from(report.page_count.min(12)).unwrap_or(1);
+                    target_pages.extend(1..=cap);
+                }
+                target_pages.sort_unstable();
+                target_pages.dedup();
+
+                if !target_pages.is_empty() {
+                    let mut rendered_map = ocr
+                        .render_pages_with_layout(app_handle, &pdf_path, &target_pages, 220)
+                        .await;
+
+                    // Supplement empty layout lines from cached OCR DB rows when available
+                    let file_hash_opt = Self::validate_and_hash_pdf(&pdf_path).ok().map(|(_, h)| h);
+                    if let Some(ref fhash) = file_hash_opt {
+                        if let Ok(conn) = db.lock() {
+                            if let Ok(cached_ocr) =
+                                crate::repositories::OcrRepository::get_cached_pages_by_hash(
+                                    &conn, fhash,
+                                )
+                            {
+                                for cp in cached_ocr {
+                                    if let Some((_, lines)) = rendered_map.get_mut(&cp.page_number)
+                                    {
+                                        if lines.is_empty() && !cp.lines.is_empty() {
+                                            *lines = cp.lines;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Build clean layout-based assets if lopdf yielded none
+                    if report.assets.is_empty() && !rendered_map.is_empty() {
+                        let mut layout_pages: Vec<PythonPageText> = rendered_map
+                            .iter()
+                            .map(|(&p, (_, lines))| PythonPageText {
+                                page_number: p,
+                                text: lines
+                                    .iter()
+                                    .map(|l| l.text.as_str())
+                                    .collect::<Vec<_>>()
+                                    .join("\n"),
+                            })
+                            .filter(|pt| !pt.text.trim().is_empty())
+                            .collect();
+                        layout_pages.sort_by_key(|p| p.page_number);
+                        if !layout_pages.is_empty() {
+                            if report.pages.is_empty() {
+                                report.pages = layout_pages.clone();
+                            }
+                            report.assets = Self::extract_assets_from_plain_pages(&layout_pages);
+                        }
+                    }
+
+                    let mut cropped_any = 0usize;
+                    let total_assets = report.assets.len();
+                    for (idx, asset) in report.assets.iter_mut().enumerate() {
+                        if asset.image_path.is_some() {
+                            continue;
+                        }
+                        let page_num = i64::from(asset.page_number.max(1));
+                        let Some((page_img, lines)) = rendered_map.get(&page_num) else {
+                            continue;
+                        };
+                        let kind = match asset.asset_type.as_str() {
+                            "table" => VisualAssetCropKind::Table,
+                            "equation" => VisualAssetCropKind::Equation,
+                            _ => VisualAssetCropKind::Figure,
+                        };
+                        let Some(anchor) = Self::find_matching_anchor_line(asset, lines) else {
+                            continue;
+                        };
+                        let prefix = match kind {
+                            VisualAssetCropKind::Figure => "fig",
+                            VisualAssetCropKind::Table => "tbl",
+                            VisualAssetCropKind::Equation => "eq",
+                        };
+                        let out_file =
+                            out_dir.join(format!("{prefix}_vis_p{}_{}.png", page_num, idx + 1));
+                        if crop_pdf_asset_region_from_page_image(
+                            page_img, anchor, lines, kind, &out_file,
+                        )
+                        .unwrap_or(false)
+                        {
+                            asset.image_path = Some(out_file.to_string_lossy().to_string());
+                            if asset.extraction_method.starts_with("ocr") {
+                                asset.extraction_method = "ocr_visual_crop".to_string();
+                            } else if !asset.extraction_method.contains("pymupdf") {
+                                asset.extraction_method = "pdf_visual_crop".to_string();
+                            }
+                            cropped_any += 1;
+                        }
+                    }
+
+                    if cropped_any > 0 && cropped_any >= total_assets / 2 {
+                        report.warnings.retain(|w| {
+                            !w.contains("Visual figure image cropping requires Python PyMuPDF")
+                        });
+                        if !method_used.starts_with("ocr_") && !method_used.contains("pymupdf") {
+                            method_used = "pdf_visual_crop".to_string();
+                        }
+                    }
+                }
+            }
+        }
 
         // 2) Index page texts into RAG if not already indexed or if force_reextract
         let mut indexed_chunks = {
@@ -576,6 +832,27 @@ impl LiteratureAssetService {
         audience_level: &str,
         force_regenerate: bool,
     ) -> Result<LiteraturePaperExplanation, AppError> {
+        Self::explain_paper_comprehensive_with_provider(
+            db,
+            ai_service,
+            paper_id,
+            audience_level,
+            force_regenerate,
+            None,
+            None,
+        )
+        .await
+    }
+
+    pub async fn explain_paper_comprehensive_with_provider(
+        db: &Database,
+        ai_service: &AiProviderService,
+        paper_id: &str,
+        audience_level: &str,
+        force_regenerate: bool,
+        provider_override: Option<&str>,
+        model_override: Option<&str>,
+    ) -> Result<LiteraturePaperExplanation, AppError> {
         let level = Self::normalize_audience_level(audience_level);
 
         if !force_regenerate {
@@ -677,8 +954,8 @@ Rules:\n\
             audience_level: Some(level.clone()),
             reading_mode: Some("structured_json".to_string()),
             rag_scope: Some("paper".to_string()),
-            provider_override: None,
-            model_override: None,
+            provider_override: provider_override.map(str::to_string),
+            model_override: model_override.map(str::to_string),
             ui_context: Some("literature_workspace".to_string()),
         };
 
@@ -706,6 +983,18 @@ Rules:\n\
         ai_service: &AiProviderService,
         asset_id: &str,
         audience_level: &str,
+    ) -> Result<LiteratureExtractedAsset, AppError> {
+        Self::explain_asset_with_provider(db, ai_service, asset_id, audience_level, None, None)
+            .await
+    }
+
+    pub async fn explain_asset_with_provider(
+        db: &Database,
+        ai_service: &AiProviderService,
+        asset_id: &str,
+        audience_level: &str,
+        provider_override: Option<&str>,
+        model_override: Option<&str>,
     ) -> Result<LiteratureExtractedAsset, AppError> {
         let level = Self::normalize_audience_level(audience_level);
 
@@ -849,8 +1138,8 @@ Rules: State only facts visible in the image/table/caption/excerpts. Never inven
             audience_level: Some(level),
             reading_mode: Some("structured_json".to_string()),
             rag_scope: Some("paper".to_string()),
-            provider_override: None,
-            model_override: None,
+            provider_override: provider_override.map(str::to_string),
+            model_override: model_override.map(str::to_string),
             ui_context: Some("literature_workspace_figure".to_string()),
         };
 
@@ -905,6 +1194,20 @@ Rules: State only facts visible in the image/table/caption/excerpts. Never inven
         topic: &str,
         paper_ids: &[String],
     ) -> Result<LiteratureGapSynthesisResult, AppError> {
+        Self::synthesize_cross_paper_gaps_with_provider(
+            db, ai_service, topic, paper_ids, None, None,
+        )
+        .await
+    }
+
+    pub async fn synthesize_cross_paper_gaps_with_provider(
+        db: &Database,
+        ai_service: &AiProviderService,
+        topic: &str,
+        paper_ids: &[String],
+        provider_override: Option<&str>,
+        model_override: Option<&str>,
+    ) -> Result<LiteratureGapSynthesisResult, AppError> {
         if paper_ids.is_empty() {
             return Err(AppError::Validation(
                 "Select or add at least one paper in the collection before analyzing research gaps."
@@ -912,14 +1215,23 @@ Rules: State only facts visible in the image/table/caption/excerpts. Never inven
             ));
         }
 
-        let (cited_paper_ids, titles, passages) = {
+        let (mut cited_paper_ids, mut titles, mut passages) = {
             let conn = db.lock()?;
-            Self::collect_papers_passages(&conn, paper_ids, 3, 800)?
+            Self::collect_papers_passages(&conn, paper_ids, 3, 750)?
         };
 
         if passages.is_empty() {
+            Self::hydrate_missing_paper_chunks(db, paper_ids);
+            let conn = db.lock()?;
+            let refreshed = Self::collect_papers_passages(&conn, paper_ids, 3, 750)?;
+            cited_paper_ids = refreshed.0;
+            titles = refreshed.1;
+            passages = refreshed.2;
+        }
+
+        if passages.is_empty() {
             return Err(AppError::Validation(
-                "None of the active papers have extracted PDF text or abstracts yet.".into(),
+                "None of the active papers have extracted PDF text, OCR pages, or abstracts yet. Click 'Extract from PDF' first.".into(),
             ));
         }
 
@@ -962,8 +1274,8 @@ Rules: Output 2 to 5 grounded gaps. Never fabricate statistics or nonexistent cl
             audience_level: Some("researcher".to_string()),
             reading_mode: Some("structured_json".to_string()),
             rag_scope: Some("library".to_string()),
-            provider_override: None,
-            model_override: None,
+            provider_override: provider_override.map(str::to_string),
+            model_override: model_override.map(str::to_string),
             ui_context: Some("literature_workspace_gaps".to_string()),
         };
 
@@ -989,14 +1301,48 @@ Rules: Output 2 to 5 grounded gaps. Never fabricate statistics or nonexistent cl
         paper_ids: &[String],
         existing_notes: Option<&str>,
     ) -> Result<LiteratureDraftSectionResult, AppError> {
-        let (cited_paper_ids, titles_block, passages) = {
+        Self::draft_section_with_ai_with_provider(
+            db,
+            ai_service,
+            topic,
+            section_name,
+            paper_ids,
+            existing_notes,
+            None,
+            None,
+        )
+        .await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub async fn draft_section_with_ai_with_provider(
+        db: &Database,
+        ai_service: &AiProviderService,
+        topic: &str,
+        section_name: &str,
+        paper_ids: &[String],
+        existing_notes: Option<&str>,
+        provider_override: Option<&str>,
+        model_override: Option<&str>,
+    ) -> Result<LiteratureDraftSectionResult, AppError> {
+        let (mut cited_paper_ids, mut titles_block, mut passages) = {
             let conn = db.lock()?;
-            Self::collect_papers_passages(&conn, paper_ids, 2, 700)?
+            Self::collect_papers_passages(&conn, paper_ids, 2, 650)?
         };
 
         if passages.is_empty() {
+            Self::hydrate_missing_paper_chunks(db, paper_ids);
+            let conn = db.lock()?;
+            let refreshed = Self::collect_papers_passages(&conn, paper_ids, 2, 650)?;
+            cited_paper_ids = refreshed.0;
+            titles_block = refreshed.1;
+            passages = refreshed.2;
+        }
+
+        if passages.is_empty() {
             return Err(AppError::Validation(
-                "Add or upload at least one readable paper before drafting with AI.".into(),
+                "Add or extract readable PDF text or abstracts for at least one paper in the collection before drafting with AI."
+                    .into(),
             ));
         }
 
@@ -1039,8 +1385,8 @@ Rules:\n\
             audience_level: Some("researcher".to_string()),
             reading_mode: Some("academic_draft".to_string()),
             rag_scope: Some("library".to_string()),
-            provider_override: None,
-            model_override: None,
+            provider_override: provider_override.map(str::to_string),
+            model_override: model_override.map(str::to_string),
             ui_context: Some("literature_workspace_writer".to_string()),
         };
 
@@ -1202,12 +1548,15 @@ Rules:\n\
                 if let Some(cap) = fig_re.captures(l_clean) {
                     let num = cap.get(2).map(|m| m.as_str()).unwrap_or("?");
                     let label = format!("Figure {}", num);
+                    let clean_cap = Self::clean_pdf_caption(l_clean);
+                    let clean_title =
+                        Self::format_asset_title(&label, cap.get(3).map(|m| m.as_str()));
                     if seen_labels.insert((label.clone(), page_num as i32)) {
                         assets_out.push(PythonExtractedAsset {
                             asset_type: "figure".to_string(),
-                            label: Some(label.clone()),
-                            title: label,
-                            caption: l_clean.to_string(),
+                            label: Some(label),
+                            title: clean_title,
+                            caption: clean_cap,
                             page_number: page_num as i32,
                             image_path: None,
                             table_data: None,
@@ -1219,12 +1568,15 @@ Rules:\n\
                 } else if let Some(cap) = tbl_re.captures(l_clean) {
                     let num = cap.get(2).map(|m| m.as_str()).unwrap_or("?");
                     let label = format!("Table {}", num);
+                    let clean_cap = Self::clean_pdf_caption(l_clean);
+                    let clean_title =
+                        Self::format_asset_title(&label, cap.get(3).map(|m| m.as_str()));
                     if seen_labels.insert((label.clone(), page_num as i32)) {
                         assets_out.push(PythonExtractedAsset {
                             asset_type: "table".to_string(),
-                            label: Some(label.clone()),
-                            title: label,
-                            caption: l_clean.to_string(),
+                            label: Some(label),
+                            title: clean_title,
+                            caption: clean_cap,
                             page_number: page_num as i32,
                             image_path: None,
                             table_data: None,
@@ -1281,6 +1633,215 @@ Rules:\n\
             assets: assets_out,
             warnings,
         })
+    }
+
+    fn extract_assets_from_plain_pages(pages: &[PythonPageText]) -> Vec<PythonExtractedAsset> {
+        let fig_re = Regex::new(r"(?i)^(Fig(?:ure)?\.?\s*(\d+[a-z]?)\s*[:.\-–—]\s*(.+))$").unwrap();
+        let tbl_re = Regex::new(r"(?i)^(Tab(?:le)?\.?\s*(\d+[a-z]?)\s*[:.\-–—]\s*(.+))$").unwrap();
+        let eq_re = Regex::new(r"\((\d+(?:\.\d+)?)\)\s*$").unwrap();
+
+        let mut assets_out = Vec::new();
+        let mut seen_labels: HashSet<(String, i32)> = HashSet::new();
+
+        for page in pages {
+            if assets_out.len() >= MAX_EXTRACT_ASSETS {
+                break;
+            }
+            let trimmed = page.text.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            for line in trimmed.lines() {
+                if assets_out.len() >= MAX_EXTRACT_ASSETS {
+                    break;
+                }
+                let l_clean = line.trim();
+                if l_clean.is_empty() {
+                    continue;
+                }
+                if let Some(cap) = fig_re.captures(l_clean) {
+                    let num = cap.get(2).map(|m| m.as_str()).unwrap_or("?");
+                    let label = format!("Figure {}", num);
+                    let clean_cap = Self::clean_pdf_caption(l_clean);
+                    let clean_title =
+                        Self::format_asset_title(&label, cap.get(3).map(|m| m.as_str()));
+                    if seen_labels.insert((label.clone(), page.page_number as i32)) {
+                        assets_out.push(PythonExtractedAsset {
+                            asset_type: "figure".to_string(),
+                            label: Some(label),
+                            title: clean_title,
+                            caption: clean_cap,
+                            page_number: page.page_number as i32,
+                            image_path: None,
+                            table_data: None,
+                            snippet_text: None,
+                            surrounding_context: Self::surrounding_excerpt(trimmed, l_clean),
+                            extraction_method: "ocr_caption".to_string(),
+                        });
+                    }
+                } else if let Some(cap) = tbl_re.captures(l_clean) {
+                    let num = cap.get(2).map(|m| m.as_str()).unwrap_or("?");
+                    let label = format!("Table {}", num);
+                    let clean_cap = Self::clean_pdf_caption(l_clean);
+                    let clean_title =
+                        Self::format_asset_title(&label, cap.get(3).map(|m| m.as_str()));
+                    if seen_labels.insert((label.clone(), page.page_number as i32)) {
+                        assets_out.push(PythonExtractedAsset {
+                            asset_type: "table".to_string(),
+                            label: Some(label),
+                            title: clean_title,
+                            caption: clean_cap,
+                            page_number: page.page_number as i32,
+                            image_path: None,
+                            table_data: None,
+                            snippet_text: Self::surrounding_excerpt(trimmed, l_clean),
+                            surrounding_context: Self::surrounding_excerpt(trimmed, l_clean),
+                            extraction_method: "ocr_caption".to_string(),
+                        });
+                    }
+                } else if (l_clean.contains('=') || l_clean.contains('∑') || l_clean.contains('$'))
+                    && l_clean.len() >= 8
+                    && l_clean.len() <= 200
+                {
+                    if let Some(cap) = eq_re.captures(l_clean) {
+                        let eq_num = cap.get(1).map(|m| m.as_str()).unwrap_or("?");
+                        let label = format!("Eq. ({})", eq_num);
+                        if seen_labels.insert((label.clone(), page.page_number as i32)) {
+                            assets_out.push(PythonExtractedAsset {
+                                asset_type: "equation".to_string(),
+                                label: Some(label.clone()),
+                                title: format!("Equation ({})", eq_num),
+                                caption: format!(
+                                    "Mathematical formulation on page {}.",
+                                    page.page_number
+                                ),
+                                page_number: page.page_number as i32,
+                                image_path: None,
+                                table_data: None,
+                                snippet_text: Some(l_clean.to_string()),
+                                surrounding_context: Self::surrounding_excerpt(trimmed, l_clean),
+                                extraction_method: "ocr_equation".to_string(),
+                            });
+                        }
+                    }
+                }
+            }
+        }
+        assets_out
+    }
+
+    fn clean_pdf_caption(raw: &str) -> String {
+        let mut s = Regex::new(r"(\w)-\s+(\w)")
+            .map(|r| r.replace_all(raw.trim(), "$1$2").into_owned())
+            .unwrap_or_else(|_| raw.trim().to_string());
+        s = s.split_whitespace().collect::<Vec<_>>().join(" ");
+        for (pat, rep) in [
+            (" .", "."),
+            (" ,", ","),
+            (" :", ":"),
+            (" ;", ";"),
+            (" )", ")"),
+            ("( ", "("),
+        ] {
+            s = s.replace(pat, rep);
+        }
+        const MAX_CAP: usize = 320;
+        if s.chars().count() <= MAX_CAP {
+            return s;
+        }
+        let prefix: String = s.chars().take(MAX_CAP).collect();
+        if let Some(dot_idx) = prefix.rfind(". ") {
+            if dot_idx >= 48 {
+                return prefix[..=dot_idx].trim().to_string();
+            }
+        }
+        format!("{}...", prefix.trim_end())
+    }
+
+    fn format_asset_title(label: &str, suffix_opt: Option<&str>) -> String {
+        let _ = suffix_opt;
+        label.to_string()
+    }
+
+    fn find_matching_anchor_line<'a>(
+        asset: &PythonExtractedAsset,
+        lines: &'a [OcrTextLine],
+    ) -> Option<&'a OcrTextLine> {
+        if lines.is_empty() {
+            return None;
+        }
+        let label = asset.label.as_deref().unwrap_or(&asset.title);
+        let num_token = label
+            .split(|c: char| !c.is_ascii_alphanumeric() && c != '.')
+            .filter(|s| s.chars().any(|ch| ch.is_ascii_digit()))
+            .last()
+            .unwrap_or("");
+
+        match asset.asset_type.as_str() {
+            "figure" => {
+                let target_re = if !num_token.is_empty() {
+                    Regex::new(&format!(
+                        r"(?i)\bfig(?:ure)?\.?\s*{}\b",
+                        regex::escape(num_token)
+                    ))
+                    .ok()
+                } else {
+                    None
+                };
+                if let Some(re) = target_re {
+                    if let Some(found) = lines.iter().find(|l| re.is_match(&l.text)) {
+                        return Some(found);
+                    }
+                }
+            }
+            "table" => {
+                let target_re = if !num_token.is_empty() {
+                    Regex::new(&format!(
+                        r"(?i)\btab(?:le)?\.?\s*{}\b",
+                        regex::escape(num_token)
+                    ))
+                    .ok()
+                } else {
+                    None
+                };
+                if let Some(re) = target_re {
+                    if let Some(found) = lines.iter().find(|l| re.is_match(&l.text)) {
+                        return Some(found);
+                    }
+                }
+            }
+            "equation" => {
+                if !num_token.is_empty() {
+                    let needle = format!("({})", num_token);
+                    if let Some(found) = lines.iter().find(|l| {
+                        let t = l.text.trim();
+                        t.ends_with(&needle) || t.contains(&needle)
+                    }) {
+                        return Some(found);
+                    }
+                }
+                if let Some(ref snip) = asset.snippet_text {
+                    let probe: String = snip.chars().take(18).collect();
+                    if probe.len() >= 6 {
+                        if let Some(found) = lines.iter().find(|l| l.text.contains(&probe)) {
+                            return Some(found);
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+
+        let cap_probe: String = asset.caption.chars().take(28).collect();
+        if cap_probe.len() >= 8 {
+            if let Some(found) = lines
+                .iter()
+                .find(|l| l.text.to_lowercase().contains(&cap_probe.to_lowercase()))
+            {
+                return Some(found);
+            }
+        }
+        None
     }
 
     fn surrounding_excerpt(page_text: &str, needle: &str) -> Option<String> {
@@ -1476,15 +2037,45 @@ Rules:\n\
         }
     }
 
-    fn collect_papers_passages(
+    pub(crate) fn hydrate_missing_paper_chunks(db: &Database, paper_ids: &[String]) {
+        let paths: Vec<(String, String)> = {
+            let Ok(conn) = db.lock() else {
+                return;
+            };
+            paper_ids
+                .iter()
+                .take(6)
+                .filter_map(|pid| {
+                    PaperRepository::get_by_id(&conn, pid)
+                        .ok()
+                        .flatten()
+                        .and_then(|p| {
+                            p.local_pdf_path
+                                .filter(|s| !s.trim().is_empty())
+                                .map(|path| (p.id, path))
+                        })
+                })
+                .collect()
+        };
+        for (pid, path_str) in paths {
+            let p = PathBuf::from(&path_str);
+            if p.is_file() {
+                let _ = AiRagService::index_paper_pdf(db, &pid, &p);
+            }
+        }
+    }
+
+    pub(crate) fn collect_papers_passages(
         conn: &Connection,
         paper_ids: &[String],
         chunks_per_paper: usize,
         snippet_chars: usize,
     ) -> Result<(Vec<String>, Vec<String>, Vec<AiChunkCitation>), AppError> {
+        const MAX_TOTAL_PASSAGE_CHARS: usize = 5600;
         let mut passages = Vec::new();
         let mut cited_paper_ids = Vec::new();
         let mut titles = Vec::new();
+        let mut total_chars = 0usize;
 
         for pid in paper_ids.iter().take(10) {
             if let Some(paper) = PaperRepository::get_by_id(conn, pid)
@@ -1496,34 +2087,120 @@ Rules:\n\
                     .map(|y| y.to_string())
                     .unwrap_or_else(|| "n.d.".to_string());
                 titles.push(format!("- [{} ({})] {}", paper.title, year, paper.id));
+                let mut added_for_paper = 0usize;
+
                 if let Some(abs) = paper
                     .abstract_text
                     .as_deref()
                     .map(str::trim)
                     .filter(|s| !s.is_empty())
                 {
-                    passages.push(AiChunkCitation {
-                        chunk_id: format!("abs_{}", paper.id),
-                        paper_id: paper.id.clone(),
-                        paper_title: paper.title.clone(),
-                        page_number: 1,
-                        section_heading: Some("Abstract".to_string()),
-                        snippet: abs.chars().take(900).collect(),
-                        score: 0.9,
-                    });
+                    if total_chars < MAX_TOTAL_PASSAGE_CHARS {
+                        let snippet: String = abs.chars().take(700).collect();
+                        total_chars += snippet.len();
+                        added_for_paper += 1;
+                        passages.push(AiChunkCitation {
+                            chunk_id: format!("abs_{}", paper.id),
+                            paper_id: paper.id.clone(),
+                            paper_title: paper.title.clone(),
+                            page_number: 1,
+                            section_heading: Some("Abstract".to_string()),
+                            snippet,
+                            score: 0.9,
+                        });
+                    }
                 }
+
                 let chunks =
                     AiRepository::get_chunks_for_paper(conn, &paper.id).unwrap_or_default();
                 for chunk in chunks.into_iter().take(chunks_per_paper) {
+                    if total_chars >= MAX_TOTAL_PASSAGE_CHARS {
+                        break;
+                    }
+                    let snippet: String = chunk.content_text.chars().take(snippet_chars).collect();
+                    total_chars += snippet.len();
+                    added_for_paper += 1;
                     passages.push(AiChunkCitation {
                         chunk_id: chunk.id,
                         paper_id: paper.id.clone(),
                         paper_title: paper.title.clone(),
                         page_number: chunk.page_number,
                         section_heading: chunk.section_heading,
-                        snippet: chunk.content_text.chars().take(snippet_chars).collect(),
+                        snippet,
                         score: 0.85,
                     });
+                }
+
+                // Fallback 1: hydrate from cached OCR pages (`pdf_ocr_pages`) if RAG chunks were empty
+                if added_for_paper == 0 {
+                    if let Ok(ocr_pages) =
+                        crate::repositories::OcrRepository::get_cached_pages_by_paper(
+                            conn, &paper.id,
+                        )
+                    {
+                        for page in ocr_pages.into_iter().take(chunks_per_paper.max(2)) {
+                            let trimmed = page.text.trim();
+                            if trimmed.is_empty() || total_chars >= MAX_TOTAL_PASSAGE_CHARS {
+                                continue;
+                            }
+                            let snippet: String = trimmed.chars().take(snippet_chars).collect();
+                            total_chars += snippet.len();
+                            added_for_paper += 1;
+                            passages.push(AiChunkCitation {
+                                chunk_id: format!("ocr_{}_{}", paper.id, page.page_number),
+                                paper_id: paper.id.clone(),
+                                paper_title: paper.title.clone(),
+                                page_number: page.page_number,
+                                section_heading: Some(format!("OCR Page {}", page.page_number)),
+                                snippet,
+                                score: 0.8,
+                            });
+                        }
+                    }
+                }
+
+                // Fallback 2: hydrate from persisted asset captions / surrounding context
+                if added_for_paper == 0 {
+                    if let Ok(mut stmt) = conn.prepare(
+                        "SELECT title, page_number, caption, surrounding_context
+                         FROM literature_extracted_assets
+                         WHERE paper_id = ?1
+                         ORDER BY page_number ASC
+                         LIMIT 3",
+                    ) {
+                        if let Ok(rows) = stmt.query_map([&paper.id], |r| {
+                            Ok((
+                                r.get::<_, String>(0)?,
+                                r.get::<_, i64>(1)?,
+                                r.get::<_, String>(2)?,
+                                r.get::<_, Option<String>>(3)?,
+                            ))
+                        }) {
+                            for (idx, row) in rows.flatten().enumerate() {
+                                if total_chars >= MAX_TOTAL_PASSAGE_CHARS {
+                                    break;
+                                }
+                                let body = row
+                                    .3
+                                    .filter(|s| !s.trim().is_empty())
+                                    .unwrap_or_else(|| row.2.clone());
+                                let snippet: String = body.chars().take(snippet_chars).collect();
+                                if snippet.trim().is_empty() {
+                                    continue;
+                                }
+                                total_chars += snippet.len();
+                                passages.push(AiChunkCitation {
+                                    chunk_id: format!("asset_ctx_{}_{}", paper.id, idx),
+                                    paper_id: paper.id.clone(),
+                                    paper_title: paper.title.clone(),
+                                    page_number: row.1,
+                                    section_heading: Some(row.0),
+                                    snippet,
+                                    score: 0.72,
+                                });
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1587,7 +2264,7 @@ Rules:\n\
         }
     }
 
-    fn extract_json_object(raw: &str) -> Option<Value> {
+    pub(crate) fn extract_json_object(raw: &str) -> Option<Value> {
         let cleaned = raw
             .trim()
             .trim_start_matches("```json")
@@ -1604,10 +2281,19 @@ Rules:\n\
                 }
             }
         }
+        // Recover JSON objects missing a single trailing closing brace after an array/string
+        if let Some(start) = cleaned.find('{') {
+            let candidate = cleaned[start..].trim().trim_end_matches(',').trim();
+            if !candidate.ends_with('}') {
+                if let Ok(v) = serde_json::from_str::<Value>(&format!("{}}}", candidate)) {
+                    return Some(v);
+                }
+            }
+        }
         None
     }
 
-    fn str_field(val: &Value, key: &str, fallback: &str) -> String {
+    pub(crate) fn str_field(val: &Value, key: &str, fallback: &str) -> String {
         val.get(key)
             .and_then(|v| v.as_str())
             .map(str::trim)
@@ -2038,5 +2724,150 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(fetched.simple_summary, "Plain summary");
+    }
+
+    #[test]
+    fn test_clean_pdf_caption_trims_glued_body_paragraphs() {
+        let noisy = "Fig. 1 . The motivation and the core idea of this paper. We apply contrastive learning or consistency constraint between features auto- matically across views. A classical method for involving in unlabeled images is the self-labeling algorithm which keeps repeating multiple paragraphs of body text well past the caption boundary.";
+        let cleaned = LiteratureAssetService::clean_pdf_caption(noisy);
+        assert!(cleaned.starts_with("Fig. 1."));
+        assert!(cleaned.contains("automatically"));
+        assert!(cleaned.len() <= 325);
+        assert!(!cleaned.contains("repeating multiple paragraphs"));
+    }
+
+    #[test]
+    fn test_collect_papers_passages_hydrates_from_ocr_pages_and_captions() {
+        let db = Database::open_in_memory().unwrap();
+        let now = Utc::now().to_rfc3339();
+        {
+            let conn = db.lock().unwrap();
+            conn.execute(
+                "INSERT INTO papers (id, title, clean_title_key, language, citation_count, reference_count, is_open_access, has_file, metadata_confidence, is_saved, created_at, updated_at)
+                 VALUES ('p_ocr', 'Scanned Neural Study', 'scanned_neural_study', 'en', 0, 0, 1, 1, 'pdf_extracted', 1, ?1, ?1)",
+                params![now],
+            ).unwrap();
+            let ocr_page = crate::domain::ocr::OcrPageResult {
+                page_number: 1,
+                text: "Section 1 Introduction: Contrastive consistency improves boundary recall by 4.2%."
+                    .to_string(),
+                word_count: 10,
+                char_count: 81,
+                confidence: Some(0.95),
+                ocr_engine: "winrt_ocr".to_string(),
+                language_tag: "en-US".to_string(),
+                lines: Vec::new(),
+                image_width: None,
+                image_height: None,
+                from_cache: false,
+            };
+            crate::repositories::OcrRepository::upsert_page(
+                &conn,
+                "hash_ocr_p",
+                Some("p_ocr"),
+                &ocr_page,
+            )
+            .unwrap();
+
+            let conn_ref = &*conn;
+            let (cited, _, passages) = LiteratureAssetService::collect_papers_passages(
+                conn_ref,
+                &["p_ocr".to_string()],
+                2,
+                650,
+            )
+            .unwrap();
+            assert_eq!(cited, vec!["p_ocr"]);
+            assert_eq!(passages.len(), 1);
+            assert!(passages[0].snippet.contains("Contrastive consistency"));
+        }
+    }
+
+    #[tokio::test]
+    async fn test_explain_asset_with_provider_forwards_override_and_enforces_privacy() {
+        use wiremock::matchers::{method, path};
+        use wiremock::{Mock, MockServer, ResponseTemplate};
+
+        let db = Database::open_in_memory().unwrap();
+        let service = AiProviderService::new();
+        let now = Utc::now().to_rfc3339();
+
+        let cloud_server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/v1/chat/completions"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "choices": [{
+                    "message": {
+                        "content": "{\"explanation\":\"Figure 5 compares boundary recall across epochs.\",\"takeaways\":[\"Recall reaches 91.2%\",\"Margin converges fast\"]}"
+                    }
+                }]
+            })))
+            .mount(&cloud_server)
+            .await;
+
+        {
+            let conn = db.lock().unwrap();
+            conn.execute(
+                "INSERT INTO papers (id, title, clean_title_key, language, citation_count, reference_count, is_open_access, has_file, metadata_confidence, is_saved, created_at, updated_at)
+                 VALUES ('p_fig5', 'Boundary Recall Paper', 'boundary_recall_paper', 'en', 0, 0, 1, 1, 'pdf_extracted', 1, ?1, ?1)",
+                params![now],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO literature_extracted_assets (id, paper_id, asset_type, label, title, caption, page_number, ai_takeaways_json, extraction_method, created_at, updated_at)
+                 VALUES ('asset_fig5', 'p_fig5', 'figure', 'Figure 5', 'Figure 5', 'Fig. 5. Boundary recall curve.', 4, '[]', 'ocr_caption', ?1, ?1)",
+                params![now],
+            )
+            .unwrap();
+            conn.execute(
+                "UPDATE ai_providers SET endpoint_url = ?1, is_enabled = 1 WHERE id = 'nvidia_nim'",
+                rusqlite::params![format!("{}/v1", cloud_server.uri())],
+            )
+            .unwrap();
+        }
+
+        // Default cloud_paper_sharing_enabled = false rejects explicit nvidia_nim override
+        let blocked = LiteratureAssetService::explain_asset_with_provider(
+            &db,
+            &service,
+            "asset_fig5",
+            "beginner",
+            Some("nvidia_nim"),
+            None,
+        )
+        .await
+        .unwrap_err()
+        .to_string();
+        assert!(
+            blocked.contains("Cloud paper context sharing is disabled"),
+            "Unexpected error: {}",
+            blocked
+        );
+        assert_eq!(cloud_server.received_requests().await.unwrap().len(), 0);
+
+        // Once consented, explain_asset_with_provider honors explicit nvidia_nim override and persists
+        {
+            let conn = db.lock().unwrap();
+            let mut settings = AiRepository::get_ai_settings(&conn).unwrap();
+            settings.cloud_paper_sharing_enabled = true;
+            AiRepository::update_ai_settings(&conn, &settings).unwrap();
+        }
+
+        let updated = LiteratureAssetService::explain_asset_with_provider(
+            &db,
+            &service,
+            "asset_fig5",
+            "beginner",
+            Some("nvidia_nim"),
+            None,
+        )
+        .await
+        .expect("Permitted nvidia_nim override should explain Figure 5");
+        assert_eq!(
+            updated.ai_explanation.as_deref(),
+            Some("Figure 5 compares boundary recall across epochs.")
+        );
+        assert_eq!(updated.ai_takeaways.len(), 2);
+        assert_eq!(cloud_server.received_requests().await.unwrap().len(), 1);
     }
 }

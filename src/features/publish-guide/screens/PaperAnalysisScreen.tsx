@@ -7,6 +7,7 @@ import {
   FileText,
   Layers,
   Ruler,
+  ScanText,
   Sparkles,
   Upload,
   XCircle,
@@ -20,19 +21,23 @@ import { formatShortDateTime } from "../publishGuideFormatters";
 interface PaperAnalysisScreenProps {
   analysis: ManuscriptAnalysis | null;
   isRecommending: boolean;
+  isRunningOcr?: boolean;
   hasSelectedVenue: boolean;
   onFindSuitablePublications: (analysisId: string) => void;
   onCheckReadiness: () => void;
   onTriggerUpload: () => void;
+  onRunOcr?: (analysisId: string) => void;
 }
 
 export const PaperAnalysisScreen: React.FC<PaperAnalysisScreenProps> = ({
   analysis,
   isRecommending,
+  isRunningOcr = false,
   hasSelectedVenue,
   onFindSuitablePublications,
   onCheckReadiness,
   onTriggerUpload,
+  onRunOcr,
 }) => {
   if (!analysis) {
     return (
@@ -99,20 +104,35 @@ export const PaperAnalysisScreen: React.FC<PaperAnalysisScreenProps> = ({
       {analysis.requires_ocr && (
         <div
           role="alert"
-          className="rounded-2xl border border-rose-300 dark:border-rose-700/80 bg-rose-50 dark:bg-rose-950/40 p-4 flex items-start gap-3 text-xs text-rose-900 dark:text-rose-200"
+          className="rounded-2xl border border-rose-300 dark:border-rose-700/80 bg-rose-50 dark:bg-rose-950/40 p-4 flex flex-wrap items-start justify-between gap-3 text-xs text-rose-900 dark:text-rose-200"
         >
-          <AlertTriangle className="w-5 h-5 shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
-          <div className="space-y-1">
-            <p className="font-semibold text-sm">
-              OCR Required — Scanned / Image-Only PDF Detected
-            </p>
-            <p>
-              Almost no selectable text could be extracted from{" "}
-              <span className="font-mono">{analysis.file_name}</span>. Missing fields
-              remain blank rather than fabricated. Run OCR on this PDF before relying on
-              automated compliance checks.
-            </p>
+          <div className="flex items-start gap-3 flex-1 min-w-[240px]">
+            <AlertTriangle className="w-5 h-5 shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
+            <div className="space-y-1">
+              <p className="font-semibold text-sm">
+                OCR Required — Scanned / Image-Only PDF Detected
+              </p>
+              <p>
+                Almost no selectable text could be extracted from{" "}
+                <span className="font-mono">{analysis.file_name}</span>. Missing fields
+                remain blank rather than fabricated. Run OCR on this PDF before relying on
+                automated compliance checks.
+              </p>
+            </div>
           </div>
+          {onRunOcr && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              isLoading={isRunningOcr}
+              onClick={() => onRunOcr(analysis.id)}
+              className="shrink-0 bg-white dark:bg-slate-900 border-rose-300 dark:border-rose-700 text-rose-800 dark:text-rose-200"
+            >
+              <ScanText className="w-3.5 h-3.5 mr-1.5" />
+              {isRunningOcr ? "Running OCR..." : "Run Hybrid OCR & Re-Analyze"}
+            </Button>
+          )}
         </div>
       )}
 

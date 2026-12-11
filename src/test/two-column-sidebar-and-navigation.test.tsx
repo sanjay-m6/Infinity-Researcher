@@ -38,8 +38,8 @@ describe("Sidebar 03 — Two-Column Sidebar & Clean Navigation Suite", () => {
     expect(screen.getByRole("button", { name: /Discover Papers/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /My Library/i })).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /Research Assistant/i })
-    ).toBeInTheDocument();
+      screen.queryByRole("button", { name: /^Research Assistant$/i })
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Paper Comparison/i })).toBeInTheDocument();
   });
 

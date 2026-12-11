@@ -31,6 +31,8 @@ pub struct DownloadManager {
     cancel_senders: Arc<RwLock<HashMap<String, watch::Sender<bool>>>>,
     domain_rate_limiter: Arc<Mutex<HashMap<String, tokio::time::Instant>>>,
     app_handle: Arc<RwLock<Option<tauri::AppHandle>>>,
+    ocr_service: Arc<RwLock<Option<Arc<crate::services::OcrService>>>>,
+    ai_service: Arc<RwLock<Option<Arc<crate::services::AiProviderService>>>>,
 }
 
 impl DownloadManager {
@@ -67,7 +69,19 @@ impl DownloadManager {
             cancel_senders: Arc::new(RwLock::new(HashMap::new())),
             domain_rate_limiter: Arc::new(Mutex::new(HashMap::new())),
             app_handle: Arc::new(RwLock::new(None)),
+            ocr_service: Arc::new(RwLock::new(None)),
+            ai_service: Arc::new(RwLock::new(None)),
         }
+    }
+
+    /// Attaches global OCR & AI services for post-download metadata/identity recovery on scanned PDFs.
+    pub async fn set_ocr_context(
+        &self,
+        ocr: Arc<crate::services::OcrService>,
+        ai: Arc<crate::services::AiProviderService>,
+    ) {
+        *self.ocr_service.write().await = Some(ocr);
+        *self.ai_service.write().await = Some(ai);
     }
 
     /// Sets the Tauri AppHandle for streaming real-time download events to the UI
@@ -192,6 +206,8 @@ impl DownloadManager {
         let cancel_senders_clone = self.cancel_senders.clone();
         let domain_rate_limiter_clone = self.domain_rate_limiter.clone();
         let app_handle_clone = self.app_handle.clone();
+        let ocr_service_clone = self.ocr_service.clone();
+        let ai_service_clone = self.ai_service.clone();
         let mut job_clone = job.clone();
 
         tokio::spawn(async move {
@@ -203,6 +219,8 @@ impl DownloadManager {
                 cancel_senders_clone,
                 domain_rate_limiter_clone,
                 app_handle_clone,
+                ocr_service_clone,
+                ai_service_clone,
                 &mut job_clone,
                 cancel_rx,
             )
@@ -477,6 +495,7 @@ impl DownloadManager {
     // Internal Download Worker Execution
     // ------------------------------------------------------------------------
 
+    #[allow(clippy::too_many_arguments)]
     async fn run_download_task(
         db_opt: Option<Arc<Database>>,
         client: reqwest::Client,
@@ -485,6 +504,8 @@ impl DownloadManager {
         cancel_senders: Arc<RwLock<HashMap<String, watch::Sender<bool>>>>,
         domain_rate_limiter: Arc<Mutex<HashMap<String, tokio::time::Instant>>>,
         app_handle: Arc<RwLock<Option<tauri::AppHandle>>>,
+        ocr_service: Arc<RwLock<Option<Arc<crate::services::OcrService>>>>,
+        ai_service: Arc<RwLock<Option<Arc<crate::services::AiProviderService>>>>,
         job: &mut DownloadJob,
         mut cancel_rx: watch::Receiver<bool>,
     ) {
@@ -526,153 +547,258 @@ impl DownloadManager {
         let temp_filename = format!(".tmp_{}.part", job.id);
         let temp_path = storage_dir.join(&temp_filename);
 
-        let mut result = Self::execute_stream_download(
-            &client,
-            job,
-            &temp_path,
-            &mut cancel_rx,
-            &db_opt,
-            &domain_rate_limiter,
-            &app_handle,
-        )
-        .await;
-
-        // If primary stream failed and user hasn't cancelled, fall back to alternative discovered candidates
-        if result.is_err() && !*cancel_rx.borrow() {
-            let alt_candidates: Vec<(String, String)> = if let Some(ref db) = db_opt {
-                if let Ok(conn) = db.lock() {
-                    PdfWorkspaceRepository::get_pdf_candidates(&conn, &job.paper_id)
-                        .unwrap_or_default()
-                        .into_iter()
-                        .filter(|c| c.url != job.url)
-                        .map(|c| (c.url, c.provider_id))
-                        .collect()
-                } else {
-                    Vec::new()
-                }
+        // Fetch ranked alternative candidates upfront (verified OA first, excluding restricted/failed URLs)
+        let alt_candidates: Vec<(String, String)> = if let Some(ref db) = db_opt {
+            if let Ok(conn) = db.lock() {
+                PdfWorkspaceRepository::get_ranked_download_candidates(&conn, &job.paper_id)
+                    .unwrap_or_default()
+                    .into_iter()
+                    .filter(|c| c.url != job.url && (job.source_id != "verified_public_pdf" || c.access_status == crate::domain::pdf_workspace::PdfAvailabilityStatus::VerifiedOpenAccess))
+                    .take(4)
+                    .map(|c| (c.url, c.provider_id))
+                    .collect()
             } else {
                 Vec::new()
-            };
+            }
+        } else {
+            Vec::new()
+        };
 
-            for (alt_url, alt_provider) in alt_candidates {
-                if *cancel_rx.borrow() {
-                    break;
-                }
-                let _ = fs::remove_file(&temp_path);
-                job.stage_message = format!(
-                    "Primary source failed. Falling back to alternative mirror ({})",
-                    alt_provider
+        // Load expected publication metadata once for identity verification across all candidate attempts
+        let (expected_title, expected_doi, expected_authors) = if let Some(ref db) = db_opt {
+            if let Ok(conn) = db.lock() {
+                let info: std::result::Result<(String, Option<String>), _> = conn.query_row(
+                    "SELECT title, canonical_doi FROM papers WHERE id = ?1",
+                    [&job.paper_id],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
                 );
-                job.url = alt_url;
-                job.updated_at = Utc::now().to_rfc3339();
-                Self::persist_job_update(&db_opt, job);
-                Self::emit_event(&app_handle, "paper:download_progress", job);
+                let (t, d) = info.unwrap_or_else(|_| (job.paper_title.clone(), None));
+                let mut authors = Vec::new();
+                if let Ok(mut stmt) = conn.prepare(
+                    "SELECT a.full_name FROM paper_authors pa JOIN authors a ON pa.author_id = a.id WHERE pa.paper_id = ?1 ORDER BY pa.author_order",
+                ) {
+                    if let Ok(rows) = stmt.query_map([&job.paper_id], |r| r.get::<_, String>(0)) {
+                        for a in rows.flatten() {
+                            authors.push(a);
+                        }
+                    }
+                }
+                (t, d, authors)
+            } else {
+                (job.paper_title.clone(), None, Vec::new())
+            }
+        } else {
+            (job.paper_title.clone(), None, Vec::new())
+        };
 
-                result = Self::execute_stream_download(
-                    &client,
-                    job,
-                    &temp_path,
-                    &mut cancel_rx,
-                    &db_opt,
-                    &domain_rate_limiter,
-                    &app_handle,
-                )
-                .await;
+        let mut trial_queue = Vec::with_capacity(1 + alt_candidates.len());
+        trial_queue.push((job.url.clone(), job.source_id.clone()));
+        trial_queue.extend(alt_candidates);
 
-                if result.is_ok() {
-                    info!(paper_id = %job.paper_id, provider = %alt_provider, "Download succeeded via alternative candidate mirror");
-                    break;
+        let mut last_error: Option<(String, String)> = None;
+        let mut verified_outcome: Option<(
+            String,
+            u64,
+            crate::services::pdf_processor::ExtractedPdfMetadata,
+        )> = None;
+
+        let mut attempted = std::collections::HashSet::new();
+        let mut recover_public_copy = job.source_id == "verified_public_pdf";
+        let mut candidates = trial_queue.into_iter();
+        loop {
+            if candidates.len() == 0 && recover_public_copy && !*cancel_rx.borrow() {
+                recover_public_copy = false;
+                if let Some(db) = db_opt.as_ref() {
+                    let recovered =
+                        crate::services::PdfResolverService::resolve_for_paper_with_options(
+                            db,
+                            &client,
+                            &job.paper_id,
+                            crate::services::pdf_resolver::ResolutionOptions {
+                                force_refresh: true,
+                                public_only: true,
+                                excluded_urls: attempted.clone(),
+                                ..Default::default()
+                            },
+                        )
+                        .await;
+                    if let Ok(result) = recovered {
+                        candidates = result.candidates.into_iter()
+                            .filter(|c| c.access_status == crate::domain::pdf_workspace::PdfAvailabilityStatus::VerifiedOpenAccess)
+                            .map(|c| (c.url, c.provider_id)).collect::<Vec<_>>().into_iter();
+                    }
                 }
             }
+            let Some((candidate_url, candidate_provider)) = candidates.next() else {
+                break;
+            };
+            if !attempted.insert(candidate_url.clone()) {
+                continue;
+            }
+            let idx = attempted.len() - 1;
+            if *cancel_rx.borrow() {
+                last_error = Some((
+                    "cancelled".to_string(),
+                    "Download cancelled by user".to_string(),
+                ));
+                break;
+            }
+
+            if idx > 0 {
+                let _ = fs::remove_file(&temp_path);
+                job.status = "downloading".to_string();
+                job.stage_message = format!(
+                    "Primary source unavailable. Trying verified mirror ({})...",
+                    candidate_provider
+                );
+                job.url = candidate_url.clone();
+                job.updated_at = Utc::now().to_rfc3339();
+                Self::persist_job_update(&db_opt, job);
+                Self::emit_event(&app_handle, "paper:download_progress", job);
+            }
+
+            let stream_res = Self::execute_stream_download(
+                &client,
+                job,
+                &temp_path,
+                &mut cancel_rx,
+                &db_opt,
+                &domain_rate_limiter,
+                &app_handle,
+            )
+            .await;
+
+            let (sha256, byte_count) = match stream_res {
+                Ok(pair) => pair,
+                Err(e) => {
+                    let _ = fs::remove_file(&temp_path);
+                    let err_str = e.to_string();
+                    if *cancel_rx.borrow() || err_str.contains("Download cancelled") {
+                        last_error = Some(("cancelled".to_string(), err_str));
+                        break;
+                    }
+                    let cat = if err_str.contains("anti-SSRF") || err_str.contains("private host") {
+                        "anti_ssrf"
+                    } else if err_str.contains("HTML paywall")
+                        || err_str.contains("non-PDF content")
+                    {
+                        "html_paywall"
+                    } else if err_str.contains("HTTP 401")
+                        || err_str.contains("HTTP 403")
+                        || err_str.contains("publisher-protected")
+                    {
+                        "access_restricted"
+                    } else if err_str.contains("exceeded maximum size")
+                        || err_str.contains("exceeds maximum allowed")
+                    {
+                        "size_limit"
+                    } else if err_str.contains("Storage error") {
+                        "storage"
+                    } else {
+                        "network"
+                    };
+                    last_error = Some((cat.to_string(), err_str));
+                    continue;
+                }
+            };
+
+            // Transition to validating
+            job.status = "validating".to_string();
+            job.stage_message = "Verifying PDF signature and structure...".to_string();
+            job.speed_bps = Some(0);
+            job.updated_at = Utc::now().to_rfc3339();
+            Self::persist_job_update(&db_opt, job);
+            Self::emit_event(&app_handle, "paper:download_progress", job);
+
+            if byte_count < 1024 {
+                let _ = fs::remove_file(&temp_path);
+                last_error = Some((
+                    "corrupt_pdf".to_string(),
+                    "Downloaded payload failed minimum 1KB PDF size requirement".to_string(),
+                ));
+                continue;
+            }
+
+            let mut meta = if let (Some(db), Some(ocr), Some(ai)) = (
+                db_opt.as_deref(),
+                ocr_service.read().await.clone(),
+                ai_service.read().await.clone(),
+            ) {
+                let app_opt = app_handle.read().await.clone();
+                let mut quick = PdfProcessor::process_pdf_file(&temp_path);
+                if quick.is_scanned && !quick.is_encrypted {
+                    quick = PdfProcessor::process_pdf_file_with_ocr(
+                        Some(db),
+                        Some(&ocr),
+                        Some(&ai),
+                        app_opt.as_ref(),
+                        &temp_path,
+                        Some(&job.paper_id),
+                        false,
+                    )
+                    .await;
+                }
+                quick
+            } else {
+                PdfProcessor::process_pdf_file(&temp_path)
+            };
+            if meta.status == "corrupt" {
+                let _ = fs::remove_file(&temp_path);
+                last_error = Some((
+                    "corrupt_pdf".to_string(),
+                    "Downloaded file failed PDF structural verification".to_string(),
+                ));
+                continue;
+            }
+
+            // Transition to verifying_identity
+            job.status = "verifying_identity".to_string();
+            job.stage_message =
+                "Verifying document identity against publication metadata...".to_string();
+            job.updated_at = Utc::now().to_rfc3339();
+            Self::persist_job_update(&db_opt, job);
+            Self::emit_event(&app_handle, "paper:download_progress", job);
+
+            let _ = PdfProcessor::reconcile_identity(
+                &mut meta,
+                &expected_title,
+                &expected_authors,
+                expected_doi.as_deref(),
+            );
+
+            if meta.identity_status == "wrong_document" {
+                let _ = fs::remove_file(&temp_path);
+                let reason = meta
+                    .reconciliation_notes
+                    .clone()
+                    .unwrap_or_else(|| "wrong document".to_string());
+                warn!(paper_id = %job.paper_id, url = %job.url, reason = %reason, "Rejected wrong document candidate");
+                last_error = Some((
+                    "wrong_document".to_string(),
+                    format!("Identity mismatch: {}", reason),
+                ));
+                continue;
+            }
+
+            if meta.identity_status == "invalid_pdf" || meta.identity_status == "encrypted_pdf" {
+                let _ = fs::remove_file(&temp_path);
+                let reason = meta
+                    .reconciliation_notes
+                    .clone()
+                    .unwrap_or_else(|| meta.identity_status.clone());
+                last_error = Some((meta.identity_status.clone(), reason));
+                continue;
+            }
+
+            verified_outcome = Some((sha256, byte_count, meta));
+            if idx > 0 {
+                info!(paper_id = %job.paper_id, provider = %candidate_provider, "Download succeeded via ranked fallback candidate");
+            }
+            break;
         }
 
-        match result {
-            Ok((sha256, byte_count)) => {
-                // Transition to validating
-                job.status = "validating".to_string();
-                job.stage_message = "Verifying PDF signature and structure...".to_string();
-                job.speed_bps = Some(0);
-                job.updated_at = Utc::now().to_rfc3339();
-                Self::persist_job_update(&db_opt, job);
-                Self::emit_event(&app_handle, "paper:download_progress", job);
-
-                // Reject trivially small files (< 1024 bytes)
-                if byte_count < 1024 {
-                    let _ = fs::remove_file(&temp_path);
-                    job.status = "failed".to_string();
-                    job.stage_message =
-                        "File too small (< 1KB) to be a valid academic paper".to_string();
-                    job.error_message =
-                        Some("Downloaded payload failed minimum PDF size requirements".to_string());
-                    job.error_category = Some("corrupt_pdf".to_string());
-                    job.completed_at = Some(Utc::now().to_rfc3339());
-                    job.updated_at = Utc::now().to_rfc3339();
-                    Self::persist_job_update(&db_opt, job);
-                    Self::emit_event(&app_handle, "paper:download_failed", job);
-                    return;
-                }
-
-                // Verify magic bytes & parse structural PDF metadata
-                let mut meta = PdfProcessor::process_pdf_file(&temp_path);
-                if meta.status == "corrupt" {
-                    let _ = fs::remove_file(&temp_path);
-                    job.status = "failed".to_string();
-                    job.stage_message =
-                        "File corrupted: failed PDF structural verification".to_string();
-                    job.error_message =
-                        Some("Downloaded file failed PDF header and body validation".to_string());
-                    job.error_category = Some("corrupt_pdf".to_string());
-                    job.completed_at = Some(Utc::now().to_rfc3339());
-                    job.updated_at = Utc::now().to_rfc3339();
-                    Self::persist_job_update(&db_opt, job);
-                    Self::emit_event(&app_handle, "paper:download_failed", job);
-                    return;
-                }
-
-                // Transition to verifying_identity
-                job.status = "verifying_identity".to_string();
-                job.stage_message =
-                    "Verifying document identity against publication metadata...".to_string();
-                job.updated_at = Utc::now().to_rfc3339();
-                Self::persist_job_update(&db_opt, job);
-                Self::emit_event(&app_handle, "paper:download_progress", job);
-
-                // Fetch expected paper attributes for identity reconciliation
-                let (expected_title, expected_doi, expected_authors) = if let Some(ref db) = db_opt
-                {
-                    if let Ok(conn) = db.lock() {
-                        let info: std::result::Result<(String, Option<String>), _> = conn
-                            .query_row(
-                                "SELECT title, canonical_doi FROM papers WHERE id = ?1",
-                                [&job.paper_id],
-                                |r| Ok((r.get(0)?, r.get(1)?)),
-                            );
-                        let (t, d) = info.unwrap_or_else(|_| (job.paper_title.clone(), None));
-                        let mut authors = Vec::new();
-                        if let Ok(mut stmt) = conn.prepare(
-                            "SELECT a.name FROM paper_authors pa JOIN authors a ON pa.author_id = a.id WHERE pa.paper_id = ?1 ORDER BY pa.position"
-                        ) {
-                            if let Ok(rows) = stmt.query_map([&job.paper_id], |r| r.get::<_, String>(0)) {
-                                for a in rows.flatten() {
-                                    authors.push(a);
-                                }
-                            }
-                        }
-                        (t, d, authors)
-                    } else {
-                        (job.paper_title.clone(), None, Vec::new())
-                    }
-                } else {
-                    (job.paper_title.clone(), None, Vec::new())
-                };
-
-                let _ = PdfProcessor::reconcile_identity(
-                    &mut meta,
-                    &expected_title,
-                    &expected_authors,
-                    expected_doi.as_deref(),
-                );
-
+        match verified_outcome {
+            Some((sha256, byte_count, meta)) => {
                 job.version_type = meta
                     .version_type
                     .clone()
@@ -680,42 +806,6 @@ impl DownloadManager {
                 job.identity_status = Some(meta.identity_status.clone());
                 job.identity_score = Some(meta.identity_score);
                 job.identity_notes = meta.reconciliation_notes.clone();
-
-                // Check identity status rejection criteria
-                if meta.identity_status == "wrong_document" {
-                    let _ = fs::remove_file(&temp_path);
-                    job.status = "failed".to_string();
-                    job.stage_message =
-                        "Wrong document: extracted PDF content does not match requested publication".to_string();
-                    job.error_message = Some(format!(
-                        "Identity mismatch: {}",
-                        meta.reconciliation_notes
-                            .as_deref()
-                            .unwrap_or("wrong document")
-                    ));
-                    job.error_category = Some("wrong_document".to_string());
-                    job.completed_at = Some(Utc::now().to_rfc3339());
-                    job.updated_at = Utc::now().to_rfc3339();
-                    Self::persist_job_update(&db_opt, job);
-                    Self::emit_event(&app_handle, "paper:download_failed", job);
-                    warn!(paper_id = %job.paper_id, "Rejected wrong document download");
-                    return;
-                }
-
-                if meta.identity_status == "invalid_pdf" || meta.identity_status == "encrypted_pdf"
-                {
-                    let _ = fs::remove_file(&temp_path);
-                    job.status = "failed".to_string();
-                    job.stage_message =
-                        format!("Document verification rejected: {}", meta.identity_status);
-                    job.error_message = meta.reconciliation_notes.clone();
-                    job.error_category = Some(meta.identity_status.clone());
-                    job.completed_at = Some(Utc::now().to_rfc3339());
-                    job.updated_at = Utc::now().to_rfc3339();
-                    Self::persist_job_update(&db_opt, job);
-                    Self::emit_event(&app_handle, "paper:download_failed", job);
-                    return;
-                }
 
                 // Canonical destination path: <storage_dir>/<paper_id>.pdf
                 let final_filename = format!("{}.pdf", job.paper_id);
@@ -781,44 +871,44 @@ impl DownloadManager {
                 Self::emit_event(&app_handle, "paper:download_completed", job);
                 info!(paper_id = %job.paper_id, "PDF download completed and verified successfully");
             }
-            Err(e) => {
+            None => {
                 let _ = fs::remove_file(&temp_path);
-                let err_str = e.to_string();
+                let (category, err_str) = last_error.unwrap_or_else(|| {
+                    (
+                        "network".to_string(),
+                        "All PDF sources exhausted".to_string(),
+                    )
+                });
                 job.speed_bps = Some(0);
                 job.completed_at = Some(Utc::now().to_rfc3339());
-                if *cancel_rx.borrow() || err_str.contains("Download cancelled") {
+                if category == "cancelled" || *cancel_rx.borrow() {
                     job.status = "cancelled".to_string();
                     job.stage_message = "Download cancelled by user".to_string();
                     job.error_category = Some("cancelled".to_string());
                     Self::emit_event(&app_handle, "paper:download_cancelled", job);
                 } else {
-                    let category =
-                        if err_str.contains("anti-SSRF") || err_str.contains("private host") {
-                            "anti_ssrf"
-                        } else if err_str.contains("HTML paywall")
-                            || err_str.contains("non-PDF content")
-                        {
-                            "html_paywall"
-                        } else if err_str.contains("exceeded maximum size")
-                            || err_str.contains("exceeds maximum allowed")
-                        {
-                            "size_limit"
-                        } else if err_str.contains("corrupt") || err_str.contains("header") {
-                            "corrupt_pdf"
-                        } else if err_str.contains("Storage error") {
-                            "storage"
-                        } else {
-                            "network"
-                        };
+                    if let Some(ref db) = db_opt {
+                        if matches!(
+                            category.as_str(),
+                            "access_restricted" | "html_paywall" | "wrong_document"
+                        ) {
+                            if let Ok(conn) = db.lock() {
+                                let _ = PdfWorkspaceRepository::invalidate_retrieval_state(
+                                    &conn,
+                                    &job.paper_id,
+                                );
+                            }
+                        }
+                    }
                     job.status = "failed".to_string();
-                    job.stage_message = format!("Download failed: {}", e);
-                    job.error_message = Some(err_str);
-                    job.error_category = Some(category.to_string());
+                    job.stage_message = format!("Download failed: {}", err_str);
+                    job.error_message = Some(err_str.clone());
+                    job.error_category = Some(category);
                     Self::emit_event(&app_handle, "paper:download_failed", job);
                 }
                 job.updated_at = Utc::now().to_rfc3339();
                 Self::persist_job_update(&db_opt, job);
-                warn!(paper_id = %job.paper_id, error = %e, "PDF download task failed");
+                warn!(paper_id = %job.paper_id, error = %err_str, "PDF download task failed");
             }
         }
 

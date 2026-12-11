@@ -22,7 +22,7 @@ import {
   NOVELTY_DISCLAIMER,
 } from "../../lib/ai/paperUnderstandingEngine";
 import type { CandidateChunk } from "../../lib/ai/evidenceValidator";
-import { getPaperRagChunks } from "../../lib/desktop-api";
+import { getPaperRagChunks, getErrorMessage } from "../../lib/desktop-api";
 import { useApp } from "../../context/AppContext";
 import { AITypingIndicator } from "../../components/loading";
 
@@ -122,7 +122,7 @@ export const MultiPaperComparisonPanel: React.FC<MultiPaperComparisonPanelProps>
       setComparisonData(res);
       showToast("Multi-paper comparison synthesis complete.", "success");
     } catch (e: unknown) {
-      setErrorMessage(e instanceof Error ? e.message : "Failed to compare papers.");
+      setErrorMessage(getErrorMessage(e, "Failed to compare papers."));
     } finally {
       setIsLoading(false);
     }
@@ -142,7 +142,7 @@ export const MultiPaperComparisonPanel: React.FC<MultiPaperComparisonPanelProps>
       showToast("Research gap analysis complete.", "success");
     } catch (e: unknown) {
       setErrorMessage(
-        e instanceof Error ? e.message : "Failed to analyze research gaps."
+        getErrorMessage(e, "Failed to analyze research gaps.")
       );
     } finally {
       setIsLoading(false);
@@ -349,14 +349,15 @@ export const MultiPaperComparisonPanel: React.FC<MultiPaperComparisonPanelProps>
           ) : (
             <div className="space-y-4">
               {/* High-level Synthesized Takeaway Card */}
-              <div className="bg-gradient-to-br from-indigo-50/50 to-purple-50/50 dark:from-indigo-950/20 dark:to-purple-950/20 border border-indigo-200 dark:border-indigo-800/60 rounded-2xl p-5 shadow-xs">
-                <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300 mb-1.5">
-                  <Sparkles className="w-3.5 h-3.5" /> High-Level Comparative Takeaway
-                </div>
-                <p className="text-xs leading-relaxed text-slate-800 dark:text-slate-200 font-medium">
+              <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-l-[3px] border-l-primary rounded-xl p-5 shadow-2xs space-y-2">
+                <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-900 dark:text-slate-100">
+                  <Sparkles className="w-3.5 h-3.5 text-primary" />
+                  <span>High-Level Comparative Takeaway</span>
+                </h3>
+                <p className="text-[13px] leading-relaxed text-slate-800 dark:text-slate-200">
                   {comparisonData.synthesized_takeaway}
                 </p>
-              </div>
+              </section>
 
               {/* Dimensions Accordion / Cards */}
               <div className="space-y-4">

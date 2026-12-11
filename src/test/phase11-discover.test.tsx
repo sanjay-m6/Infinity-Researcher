@@ -14,6 +14,7 @@ describe("Phase 11: Discover Papers Modernization Test Suite", () => {
   beforeEach(() => {
     localStorage.clear();
     discoverSessionStore.clearAll();
+    discoverSessionStore.setState({ quickFilter: "all" });
     vi.restoreAllMocks();
   });
 
@@ -51,6 +52,44 @@ describe("Phase 11: Discover Papers Modernization Test Suite", () => {
         expect.any(Function),
         expect.any(String)
       );
+    });
+
+    it.each(["rust", "python"] as const)("verifies public copies before publishing %s results", async (engine) => {
+      discoverSessionStore.clearAll();
+      discoverSessionStore.setState({ activeEngine: engine });
+      const user = userEvent.setup();
+      const inputPaper = {
+        id: "restricted", title: "Repository mirror fixture", source_id: "ieee_xplore",
+        source_name: "IEEE Xplore", landing_url: "https://example.org/article",
+        canonical_doi: "10.1234/example", authors: ["C. Author"], is_open_access: false,
+        subject_tags: [], content_type: "article", relevance_score: 1,
+      } as DiscoveredSearchResult;
+      const save = vi.spyOn(desktopApi, "importDiscoveredSearchResult");
+      const stream = vi.spyOn(desktopApi, engine === "python" ? "startPythonSearchStream" : "startWebsiteSearchStream")
+        .mockImplementation(async (_q, emit, id) => {
+          for (const paper of [inputPaper, inputPaper, { ...inputPaper, id: "private", canonical_doi: "10.1234/private" }]) {
+            emit({ type: "paper_found", session_id: id!, source_id: paper.source_id, paper });
+          }
+          return () => {};
+        });
+      const verify = vi.spyOn(desktopApi, "verifyDiscoveredPdf").mockImplementation(async (paper) => ({
+        paper_id: paper.id, status: "open_access_available", from_cache: false, evidence: [],
+        candidates: [{
+          access_status: paper.id === "private" ? "verified_authorized_access" : "verified_open_access",
+          url: "https://repository.example/paper.pdf", version_type: "accepted_manuscript",
+        } as desktopApi.PdfCandidate],
+      }));
+      render(<AppProvider><DiscoverView /></AppProvider>);
+      expect(screen.getByRole("button", { name: "Open PDFs only" })).toHaveAttribute("aria-pressed", "true");
+      await user.type(screen.getByRole("textbox", { name: /Search research papers/i }), "segmentation{Enter}");
+      await waitFor(() => expect(discoverSessionStore.getState().discoveredResults).toHaveLength(1));
+      expect(stream.mock.calls[0][0].open_access_only).toBe(false);
+      expect(verify).toHaveBeenCalledTimes(2);
+      expect(discoverSessionStore.getState().discoveredResults[0]).toMatchObject({
+        id: "restricted", pdf_url: "https://repository.example/paper.pdf",
+        version_type: "accepted_manuscript", publisher_reported_oa: false, verified_public_pdf: true,
+      });
+      expect(save).not.toHaveBeenCalled();
     });
 
     it("clears search query and resets discovery state on clear button click", async () => {
@@ -225,7 +264,18 @@ describe("Phase 11: Discover Papers Modernization Test Suite", () => {
       expect(screen.getByText(/Results \(3\)/i)).toBeInTheDocument();
 
       // Click "OA" quick filter pill
-      const oaBtn = screen.getByRole("button", { name: /^OA$/i });
+      const records = discoverSessionStore.getState().discoveredResults;
+      vi.spyOn(desktopApi, "startWebsiteSearchStream").mockImplementation(async (_query, emit, id) => {
+        for (const paper of records) emit({ type: "paper_found", session_id: id!, source_id: paper.source_id, paper });
+        return () => {};
+      });
+      vi.spyOn(desktopApi, "verifyDiscoveredPdf").mockImplementation(async (paper) => ({
+        paper_id: paper.id, status: "verified_open_access", evidence: [], from_cache: false,
+        candidates: paper.pdf_url ? [{
+          url: paper.pdf_url, access_status: "verified_open_access",
+        } as desktopApi.PdfCandidate] : [],
+      }));
+      const oaBtn = screen.getByRole("button", { name: /^Open PDFs only$/i });
       await user.click(oaBtn);
 
       // Only 2 open-access papers should be listed (p2, p3)
@@ -456,6 +506,7 @@ describe("Phase 11: Discover Papers Modernization Test Suite", () => {
         discoveredResults: [
           {
             id: "nerf_01",
+            verified_public_pdf: true,
             title: "NeRF: Representing Scenes as Neural Radiance Fields",
             authors: ["Ben Mildenhall"],
             publication_year: 2020,
@@ -762,6 +813,78 @@ describe("Phase 11: Discover Papers Modernization Test Suite", () => {
       });
       // Still not added to workspace until offline PDF finishes downloading
       expect(getLiteratureWorkspacePapers()).toHaveLength(0);
+    });
+
+    it("surfaces Checked Sources Trace and Open via Institutional Proxy when Resolve OA Mirrors returns access_restricted", async () => {
+      const user = userEvent.setup();
+      vi.spyOn(desktopApi, "importDiscoveredSearchResult").mockResolvedValue({
+        id: "db_ieee_restricted",
+        title: "CIBCL Cardiac Segmentation",
+      } as unknown as Awaited<ReturnType<typeof desktopApi.importDiscoveredSearchResult>>);
+      const resolveSpy = vi
+        .spyOn(desktopApi, "resolvePaperPdf")
+        .mockResolvedValue({
+          paper_id: "db_ieee_restricted",
+          status: "access_restricted",
+          best_url: null,
+          candidates: [],
+          evidence: ["Unpaywall returned no OA location", "arXiv title check returned 0 matches"],
+          attempted_sources: [
+            {
+              provider_id: "unpaywall",
+              outcome: "miss",
+              latency_ms: 42,
+              detail: "No matching open-access PDF links returned",
+            },
+            {
+              provider_id: "arxiv_title",
+              outcome: "miss",
+              latency_ms: 68,
+              detail: "No matching open-access PDF links returned",
+            },
+          ],
+          institutional_access_url:
+            "https://ezproxy.university.edu/login?url=https%3A%2F%2Fieeexplore.ieee.org%2Fdocument%2F999",
+          from_cache: false,
+        });
+
+      discoverSessionStore.setState({
+        discoveredResults: [
+          {
+            id: "ieee_locked_1",
+            title: "CIBCL Cardiac Segmentation",
+            authors: ["Xiaona Yan", "Cong Yang"],
+            publication_year: 2025,
+            canonical_doi: "10.1109/ICICML.2025.999",
+            landing_url: "https://ieeexplore.ieee.org/document/999",
+            pdf_url: null,
+            source_id: "ieee_xplore",
+            source_name: "IEEE Xplore",
+            content_type: "conference_paper",
+            is_open_access: false,
+            subject_tags: ["Medical Imaging"],
+            relevance_score: 0.95,
+          } as DiscoveredSearchResult,
+        ],
+        selectedPaperId: "websearch_ieee_locked_1",
+      });
+
+      render(
+        <AppProvider>
+          <DiscoverView />
+        </AppProvider>
+      );
+
+      const resolveBtn = screen.getByRole("button", { name: /Resolve OA Mirrors/i });
+      await user.click(resolveBtn);
+
+      await waitFor(() => {
+        expect(resolveSpy).toHaveBeenCalledWith("db_ieee_restricted", true);
+        expect(
+          screen.getByRole("button", { name: /Open via Institutional Proxy/i })
+        ).toBeInTheDocument();
+        expect(screen.getByText(/Checked Sources Trace \(2\)/i)).toBeInTheDocument();
+      });
     });
   });
 });

@@ -175,7 +175,8 @@ describe("Phase 9 — Dashboard Modernization Suite", () => {
   });
 
   describe("3.1. Dashboard Header & Quick Actions", () => {
-    it("renders page title and description", () => {
+    it("submits a trimmed research query from the dashboard header", async () => {
+      const user = userEvent.setup();
       render(
         <AppProvider
           initialPapers={mockPapers}
@@ -184,15 +185,18 @@ describe("Phase 9 — Dashboard Modernization Suite", () => {
           initialActivity={mockActivity}
         >
           <DashboardView />
+          <ContextStateInspector />
         </AppProvider>
       );
 
       expect(
         screen.getByRole("heading", { level: 1, name: "Scholarly Workspace" })
       ).toBeInTheDocument();
-      expect(
-        screen.getByText(/Local-first academic research workbench/i)
-      ).toBeInTheDocument();
+      const input = screen.getByRole("searchbox", { name: "Research query" });
+      expect(screen.getByRole("button", { name: "Search" })).toBeDisabled();
+      await user.type(input, "  graph models  {Enter}");
+      expect(screen.getByTestId("global-search-query").textContent).toBe("graph models");
+      expect(screen.getByTestId("current-section")).toHaveTextContent("discover");
     });
 
     it("triggers command palette when Quick Find button is clicked", async () => {

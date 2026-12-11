@@ -89,10 +89,43 @@ pub async fn extract_package_from_path(
     provider_id: Option<String>,
     model_id: Option<String>,
 ) -> Result<ExtractedManuscriptPackage, CommandError> {
-    let (analysis, raw_text) =
-        PaperAnalyzerService::extract_file_analysis_and_text(file_path, true)
-            .await
-            .map_err(map_app_err)?;
+    extract_package_from_path_with_ocr(
+        db,
+        ai_service,
+        None,
+        None,
+        file_path,
+        extract_concepts_with_ai_flag,
+        provider_id,
+        model_id,
+        false,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn extract_package_from_path_with_ocr(
+    db: &Database,
+    ai_service: &AiProviderService,
+    ocr_service: Option<&crate::services::OcrService>,
+    app_handle: Option<&tauri::AppHandle>,
+    file_path: &str,
+    extract_concepts_with_ai_flag: bool,
+    provider_id: Option<String>,
+    model_id: Option<String>,
+    force_ocr: bool,
+) -> Result<ExtractedManuscriptPackage, CommandError> {
+    let (analysis, raw_text) = PaperAnalyzerService::extract_file_analysis_and_text_with_ocr(
+        Some(db),
+        ocr_service,
+        Some(ai_service),
+        app_handle,
+        file_path,
+        true,
+        force_ocr,
+    )
+    .await
+    .map_err(map_app_err)?;
 
     let mut pkg = build_package_from_analysis(&analysis, raw_text);
 
@@ -125,6 +158,34 @@ pub async fn extract_package_from_bytes(
     extract_concepts_with_ai_flag: bool,
     provider_id: Option<String>,
     model_id: Option<String>,
+) -> Result<ExtractedManuscriptPackage, CommandError> {
+    extract_package_from_bytes_with_ocr(
+        db,
+        ai_service,
+        None,
+        None,
+        file_name,
+        base64_content,
+        extract_concepts_with_ai_flag,
+        provider_id,
+        model_id,
+        false,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn extract_package_from_bytes_with_ocr(
+    db: &Database,
+    ai_service: &AiProviderService,
+    ocr_service: Option<&crate::services::OcrService>,
+    app_handle: Option<&tauri::AppHandle>,
+    file_name: &str,
+    base64_content: &str,
+    extract_concepts_with_ai_flag: bool,
+    provider_id: Option<String>,
+    model_id: Option<String>,
+    force_ocr: bool,
 ) -> Result<ExtractedManuscriptPackage, CommandError> {
     let safe_name = sanitize_file_name(file_name);
     let ext = Path::new(&safe_name)
@@ -199,13 +260,16 @@ pub async fn extract_package_from_bytes(
     }
 
     let temp_path_str = temp.path().to_string_lossy().to_string();
-    let mut pkg = extract_package_from_path(
+    let mut pkg = extract_package_from_path_with_ocr(
         db,
         ai_service,
+        ocr_service,
+        app_handle,
         &temp_path_str,
         extract_concepts_with_ai_flag,
         provider_id,
         model_id,
+        force_ocr,
     )
     .await?;
     pkg.file_name = safe_name;

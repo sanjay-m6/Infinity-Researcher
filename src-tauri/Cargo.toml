@@ -1,6 +1,6 @@
 [package]
 name = "infinity-researcher"
-version = "0.2.0"
+version = "0.2.1"
 description = "Infinity Researcher — An AI-powered research workspace, created by Sanjay."
 authors = ["Sanjay <Infinity Web Technology>"]
 edition = "2021"
@@ -62,6 +62,15 @@ wiremock = "0.6"
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.56"
+windows = { version = "0.58", features = [
+  "Foundation",
+  "Foundation_Collections",
+  "Globalization",
+  "Graphics_Imaging",
+  "Media_Ocr",
+  "Storage_Streams",
+  "Win32_System_WinRT",
+] }
 
 [profile.release]
 codegen-units = 1

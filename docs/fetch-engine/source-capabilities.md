@@ -11,7 +11,9 @@ The academic source connector registry maintains capability metadata, rate limit
 | **arXiv** | Physical Sciences / CS | arXiv ID | Yes | No | No (100% OA) | 3.0 | None |
 | **Europe PMC** | Life Sciences / Medicine | PMCID / PMID / DOI | Yes | Yes | Yes | 5.0 | None |
 | **Semantic Scholar** | General Scholarly | S2 Paper ID / DOI | Yes | Yes | Yes | 1.0 (Public) | Optional API Key |
-| **Unpaywall** | OA Resolver | DOI | Yes (DOI only) | No | No | 10.0 | Polite Email |
+| **Unpaywall** | OA Resolver | DOI | Yes (DOI only) | No | No | 10.0 | Optional Polite Email |
+| **CORE** | Institutional Repositories | CORE ID / Title / DOI | Partial | Yes | Yes | 5.0 | Optional API Key (Bearer) |
+| **HAL Open Archive** | Preprints / Institutional OA | HAL ID / Title | Partial | Yes | Yes | 5.0 | None |
 
 ---
 

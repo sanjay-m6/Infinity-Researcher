@@ -11,13 +11,15 @@ import {
   ExternalLink,
   Shield,
   Sparkles,
+  ScanText,
 } from "lucide-react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useProjectWorkspace } from "../ProjectWorkspaceContext";
 import { LiteraturePaper, ExtractionStatus } from "../types";
 import { Button } from "../../../components/ui/Button";
+import { WorkspaceAiNoticeAlert } from "./WorkspaceAiNoticeAlert";
 import { startWebsiteSearchStream } from "../../../lib/desktop-api";
-import { isTauriEnvironment } from "../../../lib/tauri-bridge";
+import { getErrorMessage, isTauriEnvironment } from "../../../lib/tauri-bridge";
 
 export const Panel1Collection: React.FC = () => {
   const {
@@ -37,12 +39,12 @@ export const Panel1Collection: React.FC = () => {
     reviewPaperWithAi,
     explainPaperWithAi,
     isExplainingPaper,
+    extractAssetsForPaper,
+    isExtractingAssets,
     ingestLocalPdfPaths,
     isUploadingPdfs,
     importLibraryPapers,
     appPapersCount,
-    workspaceNotice,
-    clearWorkspaceNotice,
   } = useProjectWorkspace();
 
   const [activeMode, setActiveMode] = useState<"collection" | "discovery">("collection");
@@ -163,7 +165,7 @@ export const Panel1Collection: React.FC = () => {
         updatePaperStatus(
           selectedPaperId || "",
           "failed",
-          err instanceof Error ? err.message : String(err)
+          getErrorMessage(err, "Failed to open PDF selection dialog.")
         );
       }
       return;
@@ -371,23 +373,7 @@ export const Panel1Collection: React.FC = () => {
         )}
 
         {/* Workspace Extraction / AI Notice Banner */}
-        {workspaceNotice && (
-          <div
-            className={`px-2.5 py-1.5 rounded-lg text-[11px] flex items-start justify-between gap-2 border ${workspaceNotice.type === "error"
-                ? "bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300"
-                : "bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
-              }`}
-          >
-            <span className="leading-snug">{workspaceNotice.text}</span>
-            <button
-              type="button"
-              onClick={clearWorkspaceNotice}
-              className="text-[10px] underline shrink-0 opacity-75 hover:opacity-100"
-            >
-              Dismiss
-            </button>
-          </div>
-        )}
+        <WorkspaceAiNoticeAlert compact />
 
         {/* Tag Filters (Collection Mode) */}
         {activeMode === "collection" && allTags.length > 0 && (
@@ -480,6 +466,22 @@ export const Panel1Collection: React.FC = () => {
                     </div>
 
                     <div className="flex items-center gap-1">
+                      {paper.extractionStatus === "ocr_required" && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            selectPaper(paper.id);
+                            void extractAssetsForPaper(paper.id, true, true);
+                          }}
+                          disabled={isExtractingAssets}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-amber-50 hover:bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 dark:text-amber-300 border border-amber-300 dark:border-amber-700 transition-colors cursor-pointer disabled:opacity-50"
+                          title="Run Hybrid PDF OCR and re-extract figures, tables & text"
+                        >
+                          <ScanText className="w-2.5 h-2.5" />
+                          Run OCR
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={(e) => {

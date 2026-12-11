@@ -42,6 +42,10 @@ fn create_sample_extracted_metadata(
         identity_status: "unknown".to_string(),
         reconciliation_notes: None,
         version_type: None,
+        ocr_applied: false,
+        ocr_engine_used: None,
+        ocr_confidence: None,
+        ocr_pages_count: 0,
     }
 }
 

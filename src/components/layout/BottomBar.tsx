@@ -20,6 +20,8 @@ export const BottomBar: React.FC = () => {
   const {
     papers,
     jobs,
+    activeOcrJobs,
+    cancelGlobalOcrJob,
     backendHealth,
     readingPaper,
     theme,
@@ -32,6 +34,7 @@ export const BottomBar: React.FC = () => {
 
   const savedPapersCount = papers.filter((p) => p.isSaved).length;
   const activeJobs = jobs.filter((j) => j.status === "running" || j.status === "queued");
+  const activeOcrList = Object.values(activeOcrJobs || {});
 
   const toggleTheme = (e?: React.MouseEvent) => {
     if (theme === "dark") setTheme("light", e);
@@ -93,6 +96,28 @@ export const BottomBar: React.FC = () => {
             </>
           )}
         </div>
+
+        {activeOcrList.length > 0 && (
+          <>
+            <span className="text-slate-300 dark:text-slate-700 hidden sm:inline">|</span>
+            <div
+              className="hidden sm:flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400 font-medium"
+              title={`OCR running: ${activeOcrList[0].file_name}`}
+            >
+              <RefreshCw className="w-3 h-3 animate-spin" />
+              <span className="truncate max-w-[160px]">
+                OCR {activeOcrList[0].completed_pages}/{Math.max(1, activeOcrList[0].total_pages)} p.
+              </span>
+              <button
+                type="button"
+                onClick={() => void cancelGlobalOcrJob(activeOcrList[0].job_id)}
+                className="text-[10px] underline hover:text-rose-500 cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </>
+        )}
       </div>
 
       {/* Center: Reading Indicator or Hotkey Hint */}

@@ -22,6 +22,7 @@ import type {
   TexEngineInfo,
   TexCompileResult,
 } from "../../../lib/desktop-api/types";
+import { getErrorMessage } from "../../../lib/tauri-bridge";
 
 export interface TexCompilerPaneProps {
   initialDraftText?: string;
@@ -161,7 +162,7 @@ export const TexCompilerPane: React.FC<TexCompilerPaneProps> = ({
         setShowLog(true);
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = getErrorMessage(err, "LaTeX compilation failed");
       setCompileError(msg);
     } finally {
       setIsCompiling(false);
@@ -186,7 +187,7 @@ export const TexCompilerPane: React.FC<TexCompilerPaneProps> = ({
       await refreshEngine();
       onShowToast?.("Built-in Tectonic TeX compiler installed.", "success");
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = getErrorMessage(err, "Failed to install TeX engine");
       onShowToast?.(`Failed to install TeX engine: ${msg}`, "error");
     } finally {
       setIsInstallingEngine(false);

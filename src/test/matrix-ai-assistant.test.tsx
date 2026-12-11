@@ -328,6 +328,28 @@ describe("Literature Review Matrix — Dedicated AI Research Assistant & Side-by
     const saveNoteButtons = await screen.findAllByTitle("Save response as research note");
     await user.click(saveNoteButtons[0]);
     expect(desktopApi.saveNote).toHaveBeenCalled();
+
+    // Click Draft Proposal button routes directly to Ideas & Proposal Studio
+    const draftProposalButtons = await screen.findAllByTitle(
+      "Open in Research Idea & Proposal Studio"
+    );
+    await user.click(draftProposalButtons[0]);
+    expect(
+      screen.getByRole("tab", { name: /Ideas & Proposal Studio/i })
+    ).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("displays genuine field metadata rather than fake hardcoded section/table strings in EvidenceDetailsPanel", async () => {
+    const user = userEvent.setup();
+    render(<ReviewMatrixView />);
+
+    const cell = await screen.findByText(/Achieves 28% lower transaction latency/i);
+    await user.click(cell);
+
+    expect(await screen.findByText("Field Key")).toBeInTheDocument();
+    expect(screen.getByText("main_findings")).toBeInTheDocument();
+    expect(screen.queryByText("5.2 Experimental Results")).not.toBeInTheDocument();
+    expect(screen.queryByText("Figure 6")).not.toBeInTheDocument();
   });
 
   it("clears conversation history when user confirms clear dialog", async () => {

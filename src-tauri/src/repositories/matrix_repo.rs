@@ -78,6 +78,10 @@ impl MatrixRepository {
     }
 
     pub fn delete_workspace(conn: &Connection, id: &str) -> Result<()> {
+        conn.execute(
+            "DELETE FROM evidence_copilot_sessions WHERE workspace_id = ?1",
+            params![id],
+        )?;
         conn.execute("DELETE FROM matrix_workspaces WHERE id = ?1", params![id])?;
         Ok(())
     }
@@ -370,5 +374,262 @@ impl MatrixRepository {
             params![session_id],
         )?;
         Ok(())
+    }
+
+    pub fn rename_workspace(
+        conn: &Connection,
+        workspace_id: &str,
+        title: &str,
+        description: Option<&str>,
+    ) -> Result<()> {
+        conn.execute(
+            "UPDATE matrix_workspaces
+             SET title = ?2, description = COALESCE(?3, description), updated_at = datetime('now')
+             WHERE id = ?1",
+            params![workspace_id, title, description],
+        )?;
+        Ok(())
+    }
+
+    // -----------------------------------------------------------------------
+    // Matrix Technical Comparison Reports
+    // -----------------------------------------------------------------------
+
+    pub fn save_technical_report(
+        conn: &Connection,
+        report: &MatrixTechnicalSynthesis,
+    ) -> Result<()> {
+        let paper_ids_json =
+            serde_json::to_string(&report.paper_ids).unwrap_or_else(|_| "[]".to_string());
+        let arch_json =
+            serde_json::to_string(&report.architecture_matrix).unwrap_or_else(|_| "[]".to_string());
+        let bench_json =
+            serde_json::to_string(&report.benchmark_rows).unwrap_or_else(|_| "[]".to_string());
+        let tradeoffs_json =
+            serde_json::to_string(&report.tradeoffs).unwrap_or_else(|_| "[]".to_string());
+        let consensus_json =
+            serde_json::to_string(&report.consensus_points).unwrap_or_else(|_| "[]".to_string());
+        let divergence_json =
+            serde_json::to_string(&report.divergence_points).unwrap_or_else(|_| "[]".to_string());
+
+        conn.execute(
+            "INSERT INTO matrix_technical_reports (
+                id, workspace_id, paper_ids_json, focus_topic, executive_summary,
+                architecture_matrix_json, benchmark_rows_json, tradeoffs_json,
+                consensus_points_json, divergence_points_json, model_id,
+                is_ai_generated, created_at, updated_at
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
+             ON CONFLICT(id) DO UPDATE SET
+                paper_ids_json = excluded.paper_ids_json,
+                focus_topic = excluded.focus_topic,
+                executive_summary = excluded.executive_summary,
+                architecture_matrix_json = excluded.architecture_matrix_json,
+                benchmark_rows_json = excluded.benchmark_rows_json,
+                tradeoffs_json = excluded.tradeoffs_json,
+                consensus_points_json = excluded.consensus_points_json,
+                divergence_points_json = excluded.divergence_points_json,
+                model_id = excluded.model_id,
+                is_ai_generated = excluded.is_ai_generated,
+                updated_at = excluded.updated_at",
+            params![
+                report.id,
+                report.workspace_id,
+                paper_ids_json,
+                report.focus_topic,
+                report.executive_summary,
+                arch_json,
+                bench_json,
+                tradeoffs_json,
+                consensus_json,
+                divergence_json,
+                report.model_id,
+                if report.is_ai_generated { 1i64 } else { 0i64 },
+                report.created_at,
+                report.updated_at,
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn get_latest_technical_report(
+        conn: &Connection,
+        workspace_id: &str,
+    ) -> Result<Option<MatrixTechnicalSynthesis>> {
+        let mut stmt = conn.prepare(
+            "SELECT id, workspace_id, paper_ids_json, focus_topic, executive_summary,
+                    architecture_matrix_json, benchmark_rows_json, tradeoffs_json,
+                    consensus_points_json, divergence_points_json, model_id,
+                    is_ai_generated, created_at, updated_at
+             FROM matrix_technical_reports
+             WHERE workspace_id = ?1
+             ORDER BY updated_at DESC
+             LIMIT 1",
+        )?;
+
+        let mut rows = stmt.query(params![workspace_id])?;
+        if let Some(row) = rows.next()? {
+            let paper_ids_raw: String = row.get(2)?;
+            let arch_raw: String = row.get(5)?;
+            let bench_raw: String = row.get(6)?;
+            let tradeoffs_raw: String = row.get(7)?;
+            let consensus_raw: String = row.get(8)?;
+            let divergence_raw: String = row.get(9)?;
+            let is_ai_int: i64 = row.get(11)?;
+
+            Ok(Some(MatrixTechnicalSynthesis {
+                id: row.get(0)?,
+                workspace_id: row.get(1)?,
+                paper_ids: serde_json::from_str(&paper_ids_raw).unwrap_or_default(),
+                focus_topic: row.get(3)?,
+                executive_summary: row.get(4)?,
+                architecture_matrix: serde_json::from_str(&arch_raw).unwrap_or_default(),
+                benchmark_rows: serde_json::from_str(&bench_raw).unwrap_or_default(),
+                tradeoffs: serde_json::from_str(&tradeoffs_raw).unwrap_or_default(),
+                consensus_points: serde_json::from_str(&consensus_raw).unwrap_or_default(),
+                divergence_points: serde_json::from_str(&divergence_raw).unwrap_or_default(),
+                model_id: row.get(10)?,
+                is_ai_generated: is_ai_int != 0,
+                created_at: row.get(12)?,
+                updated_at: row.get(13)?,
+            }))
+        } else {
+            Ok(None)
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Matrix Research Proposals & Ideas
+    // -----------------------------------------------------------------------
+
+    pub fn save_proposal(conn: &Connection, proposal: &MatrixResearchProposal) -> Result<()> {
+        let baseline_json =
+            serde_json::to_string(&proposal.baseline_plan).unwrap_or_else(|_| "[]".to_string());
+        let metrics_json = serde_json::to_string(&proposal.evaluation_metrics)
+            .unwrap_or_else(|_| "[]".to_string());
+        let cited_json =
+            serde_json::to_string(&proposal.cited_paper_ids).unwrap_or_else(|_| "[]".to_string());
+
+        conn.execute(
+            "INSERT INTO matrix_proposals (
+                id, workspace_id, title, focus_angle, target_venue,
+                problem_statement, hypothesis, proposed_methodology,
+                baseline_plan_json, evaluation_metrics_json, expected_outcomes,
+                risks_and_novelty_caveats, source_gap_summary, cited_paper_ids_json,
+                proposal_markdown, status, model_id, created_at, updated_at
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)
+             ON CONFLICT(id) DO UPDATE SET
+                title = excluded.title,
+                focus_angle = excluded.focus_angle,
+                target_venue = excluded.target_venue,
+                problem_statement = excluded.problem_statement,
+                hypothesis = excluded.hypothesis,
+                proposed_methodology = excluded.proposed_methodology,
+                baseline_plan_json = excluded.baseline_plan_json,
+                evaluation_metrics_json = excluded.evaluation_metrics_json,
+                expected_outcomes = excluded.expected_outcomes,
+                risks_and_novelty_caveats = excluded.risks_and_novelty_caveats,
+                source_gap_summary = excluded.source_gap_summary,
+                cited_paper_ids_json = excluded.cited_paper_ids_json,
+                proposal_markdown = excluded.proposal_markdown,
+                status = excluded.status,
+                model_id = excluded.model_id,
+                updated_at = excluded.updated_at",
+            params![
+                proposal.id,
+                proposal.workspace_id,
+                proposal.title,
+                proposal.focus_angle,
+                proposal.target_venue,
+                proposal.problem_statement,
+                proposal.hypothesis,
+                proposal.proposed_methodology,
+                baseline_json,
+                metrics_json,
+                proposal.expected_outcomes,
+                proposal.risks_and_novelty_caveats,
+                proposal.source_gap_summary,
+                cited_json,
+                proposal.proposal_markdown,
+                proposal.status,
+                proposal.model_id,
+                proposal.created_at,
+                proposal.updated_at,
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn get_proposal(conn: &Connection, id: &str) -> Result<Option<MatrixResearchProposal>> {
+        let mut stmt = conn.prepare(
+            "SELECT id, workspace_id, title, focus_angle, target_venue,
+                    problem_statement, hypothesis, proposed_methodology,
+                    baseline_plan_json, evaluation_metrics_json, expected_outcomes,
+                    risks_and_novelty_caveats, source_gap_summary, cited_paper_ids_json,
+                    proposal_markdown, status, model_id, created_at, updated_at
+             FROM matrix_proposals
+             WHERE id = ?1",
+        )?;
+
+        let mut rows = stmt.query(params![id])?;
+        if let Some(row) = rows.next()? {
+            Ok(Some(Self::map_proposal_row(row)?))
+        } else {
+            Ok(None)
+        }
+    }
+
+    pub fn list_proposals(
+        conn: &Connection,
+        workspace_id: &str,
+    ) -> Result<Vec<MatrixResearchProposal>> {
+        let mut stmt = conn.prepare(
+            "SELECT id, workspace_id, title, focus_angle, target_venue,
+                    problem_statement, hypothesis, proposed_methodology,
+                    baseline_plan_json, evaluation_metrics_json, expected_outcomes,
+                    risks_and_novelty_caveats, source_gap_summary, cited_paper_ids_json,
+                    proposal_markdown, status, model_id, created_at, updated_at
+             FROM matrix_proposals
+             WHERE workspace_id = ?1
+             ORDER BY updated_at DESC",
+        )?;
+
+        let rows = stmt.query_map(params![workspace_id], Self::map_proposal_row)?;
+        let mut list = Vec::new();
+        for r in rows {
+            list.push(r?);
+        }
+        Ok(list)
+    }
+
+    pub fn delete_proposal(conn: &Connection, id: &str) -> Result<()> {
+        conn.execute("DELETE FROM matrix_proposals WHERE id = ?1", params![id])?;
+        Ok(())
+    }
+
+    fn map_proposal_row(row: &rusqlite::Row<'_>) -> Result<MatrixResearchProposal> {
+        let baseline_raw: String = row.get(8)?;
+        let metrics_raw: String = row.get(9)?;
+        let cited_raw: String = row.get(13)?;
+        Ok(MatrixResearchProposal {
+            id: row.get(0)?,
+            workspace_id: row.get(1)?,
+            title: row.get(2)?,
+            focus_angle: row.get(3)?,
+            target_venue: row.get(4)?,
+            problem_statement: row.get(5)?,
+            hypothesis: row.get(6)?,
+            proposed_methodology: row.get(7)?,
+            baseline_plan: serde_json::from_str(&baseline_raw).unwrap_or_default(),
+            evaluation_metrics: serde_json::from_str(&metrics_raw).unwrap_or_default(),
+            expected_outcomes: row.get(10)?,
+            risks_and_novelty_caveats: row.get(11)?,
+            source_gap_summary: row.get(12)?,
+            cited_paper_ids: serde_json::from_str(&cited_raw).unwrap_or_default(),
+            proposal_markdown: row.get(14)?,
+            status: row.get(15)?,
+            model_id: row.get(16)?,
+            created_at: row.get(17)?,
+            updated_at: row.get(18)?,
+        })
     }
 }

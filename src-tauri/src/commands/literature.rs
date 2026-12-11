@@ -13,6 +13,7 @@ use crate::state::AppState;
 /// figures, tables, and equations directly from the PDF.
 #[tauri::command]
 pub async fn literature_ingest_pdf_file(
+    app: tauri::AppHandle,
     state: State<'_, AppState>,
     file_path: String,
     target_collection_id: Option<String>,
@@ -22,8 +23,11 @@ pub async fn literature_ingest_pdf_file(
         let cfg = state.config.read().await;
         cfg.default_library_dir.clone()
     };
-    LiteratureAssetService::ingest_local_pdf(
+    LiteratureAssetService::ingest_local_pdf_with_ocr(
         &db,
+        Some(&state.ocr_service),
+        Some(&state.ai_provider_service),
+        Some(&app),
         &library_dir,
         &PathBuf::from(file_path.trim()),
         target_collection_id.as_deref(),
@@ -35,15 +39,21 @@ pub async fn literature_ingest_pdf_file(
 /// Extracts (or refreshes) real figures, tables, equations, and page text from a paper's PDF.
 #[tauri::command]
 pub async fn literature_extract_paper_assets(
+    app: tauri::AppHandle,
     state: State<'_, AppState>,
     paper_id: String,
     force_reextract: Option<bool>,
+    force_ocr: Option<bool>,
 ) -> Result<LiteratureAssetExtractionReport, CommandError> {
     let db = state.db()?;
-    LiteratureAssetService::extract_and_persist_assets(
+    LiteratureAssetService::extract_and_persist_assets_with_ocr(
         &db,
+        Some(&state.ocr_service),
+        Some(&state.ai_provider_service),
+        Some(&app),
         &paper_id,
         force_reextract.unwrap_or(false),
+        force_ocr.unwrap_or(false),
     )
     .await
     .map_err(Into::into)
@@ -89,15 +99,19 @@ pub async fn literature_explain_paper_comprehensive(
     paper_id: String,
     audience_level: Option<String>,
     force_regenerate: Option<bool>,
+    provider_override: Option<String>,
+    model_override: Option<String>,
 ) -> Result<LiteraturePaperExplanation, CommandError> {
     let db = state.db()?;
     let level = audience_level.as_deref().unwrap_or("beginner");
-    LiteratureAssetService::explain_paper_comprehensive(
+    LiteratureAssetService::explain_paper_comprehensive_with_provider(
         &db,
         &state.ai_provider_service,
         &paper_id,
         level,
         force_regenerate.unwrap_or(false),
+        provider_override.as_deref(),
+        model_override.as_deref(),
     )
     .await
     .map_err(Into::into)
@@ -110,12 +124,21 @@ pub async fn literature_explain_asset(
     state: State<'_, AppState>,
     asset_id: String,
     audience_level: Option<String>,
+    provider_override: Option<String>,
+    model_override: Option<String>,
 ) -> Result<LiteratureExtractedAsset, CommandError> {
     let db = state.db()?;
     let level = audience_level.as_deref().unwrap_or("beginner");
-    LiteratureAssetService::explain_asset(&db, &state.ai_provider_service, &asset_id, level)
-        .await
-        .map_err(Into::into)
+    LiteratureAssetService::explain_asset_with_provider(
+        &db,
+        &state.ai_provider_service,
+        &asset_id,
+        level,
+        provider_override.as_deref(),
+        model_override.as_deref(),
+    )
+    .await
+    .map_err(Into::into)
 }
 
 /// Synthesizes cross-paper research gaps directly from analyzed collection papers.
@@ -124,13 +147,17 @@ pub async fn literature_synthesize_cross_paper_gaps(
     state: State<'_, AppState>,
     topic: String,
     paper_ids: Vec<String>,
+    provider_override: Option<String>,
+    model_override: Option<String>,
 ) -> Result<LiteratureGapSynthesisResult, CommandError> {
     let db = state.db()?;
-    LiteratureAssetService::synthesize_cross_paper_gaps(
+    LiteratureAssetService::synthesize_cross_paper_gaps_with_provider(
         &db,
         &state.ai_provider_service,
         &topic,
         &paper_ids,
+        provider_override.as_deref(),
+        model_override.as_deref(),
     )
     .await
     .map_err(Into::into)
@@ -144,15 +171,19 @@ pub async fn literature_draft_section_with_ai(
     section_name: String,
     paper_ids: Vec<String>,
     existing_notes: Option<String>,
+    provider_override: Option<String>,
+    model_override: Option<String>,
 ) -> Result<LiteratureDraftSectionResult, CommandError> {
     let db = state.db()?;
-    LiteratureAssetService::draft_section_with_ai(
+    LiteratureAssetService::draft_section_with_ai_with_provider(
         &db,
         &state.ai_provider_service,
         &topic,
         &section_name,
         &paper_ids,
         existing_notes.as_deref(),
+        provider_override.as_deref(),
+        model_override.as_deref(),
     )
     .await
     .map_err(Into::into)

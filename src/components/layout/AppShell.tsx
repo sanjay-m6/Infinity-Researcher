@@ -14,6 +14,7 @@ import { OnboardingWizard } from "../../features/onboarding/OnboardingWizard";
 import { FeedbackCenterModal } from "../../features/feedback/FeedbackCenterModal";
 import { PaperDetailDrawer } from "../../features/paper-details/PaperDetailDrawer";
 import { DesktopLifecycleHost } from "./DesktopLifecycleHost";
+import { GlobalOcrHost } from "../ocr/GlobalOcrHost";
 import { ErrorBoundary } from "../ui/ErrorBoundary";
 import { GlobalAiChatDrawer } from "../chat/GlobalAiChatDrawer";
 
@@ -53,6 +54,8 @@ export const AppShell: React.FC = () => {
   const {
     isLocked,
     activeSection,
+    setActiveSection,
+    papers,
     readingPaper,
     setReadingPaper,
     isAboutModalOpen,
@@ -64,6 +67,7 @@ export const AppShell: React.FC = () => {
     isFeedbackCenterOpen,
     setIsFeedbackCenterOpen,
     feedbackCategory,
+    showToast,
   } = useApp();
   const [hasVisitedDiscover, setHasVisitedDiscover] = useState(
     activeSection === "discover"
@@ -107,7 +111,46 @@ export const AppShell: React.FC = () => {
         return <LibraryView />;
       case "paper_comparison":
       case "review_matrix":
-        return <ReviewMatrixView />;
+        return (
+          <ReviewMatrixView
+            onNotify={showToast}
+            onNavigateToDiscoverPdf={(paperId, pageNumber) => {
+              const found = papers.find((p) => p.id === paperId);
+              if (found) {
+                setReadingPaper({
+                  id: found.id,
+                  title: found.title,
+                  sourceUrl: found.pdfUrl || found.landingUrl,
+                  targetPage: pageNumber,
+                });
+              } else {
+                setReadingPaper({
+                  id: paperId,
+                  title: "Paper Document",
+                  targetPage: pageNumber,
+                });
+              }
+            }}
+            onSendProposalToOrchestra={(title, markdown) => {
+              try {
+                localStorage.setItem(
+                  "paper_orchestra_proposal_handoff_v1",
+                  JSON.stringify({ title, markdown })
+                );
+              } catch {
+                // ignore storage quota errors
+              }
+              setHasVisitedPaperOrchestra(true);
+              setActiveSection("paper_orchestra");
+              window.dispatchEvent(
+                new CustomEvent("paper-orchestra:load-proposal", {
+                  detail: { title, markdown },
+                })
+              );
+              showToast(`Loaded "${title}" into Paper Synthesis studio`, "success");
+            }}
+          />
+        );
       case "research_assistant":
       case "ai_models":
       case "ai_hub":
@@ -292,6 +335,7 @@ export const AppShell: React.FC = () => {
                   paperId={readingPaper.id}
                   paperTitle={readingPaper.title}
                   sourceUrl={readingPaper.sourceUrl}
+                  targetPage={readingPaper.targetPage}
                   onClose={() => setReadingPaper(null)}
                 />
               </Suspense>
@@ -331,6 +375,9 @@ export const AppShell: React.FC = () => {
 
       {/* Desktop Close Alert & System Tray Event Host */}
       <DesktopLifecycleHost />
+
+      {/* Global Hybrid PDF OCR Canvas Bridge & Telemetry Host */}
+      <GlobalOcrHost />
 
       {/* Lock Screen Overlay */}
       {isLocked && <LockScreenView />}

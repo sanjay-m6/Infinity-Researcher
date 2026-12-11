@@ -19,7 +19,6 @@ import {
   FolderOpen,
   CheckSquare,
   Wrench,
-  FileText,
   Clock,
   Cpu,
   Settings,
@@ -161,11 +160,6 @@ export const Sidebar: React.FC = () => {
               const savedCount = papers.filter((p) => p.isSaved).length;
               return savedCount > 0 ? savedCount : undefined;
             })(),
-          },
-          {
-            id: "research_assistant",
-            label: "Research Assistant",
-            icon: FileText,
           },
           {
             id: "paper_comparison",

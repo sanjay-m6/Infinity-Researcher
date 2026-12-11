@@ -17,41 +17,33 @@ When a user requests full-text PDF retrieval for a paper:
 sequenceDiagram
     participant UI as Discover / Library
     participant Resolver as PdfResolverService
+    participant Cache as retrieval_state / doi_cache
     participant Local as Local Storage
-    participant Unpaywall as Unpaywall API
-    participant OpenAlex as OpenAlex OA
-    participant EPMC as Europe PMC
-    participant Canon as Canonical Preprint Routes
-    participant Landing as Publisher Landing Page
-    
-    UI->>Resolver: resolve_with_metadata(paper_id, doi, landing_url)
-    Resolver->>Local: Step 1: Check existing local file
+    participant P1 as Phase 1: Identifier APIs (Unpaywall/OA/EPMC/S2/CR)
+    participant P2 as Phase 2: Author+Title Mirrors (arXiv/OA/CORE/HAL/S2/EPMC)
+    participant Verifier as CandidateVerifier (Range + Hop SSRF)
+
+    UI->>Resolver: resolve_paper_pdf(paper_id, force_refresh)
+    Resolver->>Local: Phase 0A: Check existing local file
     alt Local PDF exists & valid
-        Local-->>Resolver: File ready (SHA-256 match)
+        Local-->>Resolver: Downloaded (SHA-256 match)
     else No local file
-        Resolver->>Unpaywall: Step 2: Query Unpaywall DOI API
-        alt Unpaywall returns best_oa_location
-            Unpaywall-->>Resolver: Verified OA candidate (Version: VoR / AAM)
-        end
-        Resolver->>OpenAlex: Step 3: Query OpenAlex OA Locations
-        alt OpenAlex returns repository locations
-            OpenAlex-->>Resolver: Alternative repository candidates
-        end
-        Resolver->>EPMC: Step 4: Query Europe PMC REST API
-        alt Europe PMC has PMCID & OA
-            EPMC-->>Resolver: PMC PDF render candidate
-        end
-        Resolver->>Canon: Step 5: Generate deterministic canonical routes (arXiv, bioRxiv, PLOS)
-        alt Pattern matched
-            Canon-->>Resolver: Canonical candidate
-        end
-        Resolver->>Landing: Step 6: Inspect citation_pdf_url meta tag
-        alt Open Access tag found
-            Landing-->>Resolver: Direct meta PDF candidate
+        Resolver->>Cache: Phase 0B: Check retrieval_state TTL (unless force_refresh)
+        alt Cache hit & unexpired
+            Cache-->>Resolver: Cached PdfResolutionResult (from_cache: true)
+        else Cache miss / refresh requested
+            Resolver->>P1: Phase 1: Parallel DOI / arXiv / PMCID fan-out
+            P1-->>Verifier: Probe top candidates (Range 0-4KB + %PDF-)
+            alt Early exit verified >= 75%
+                Verifier-->>Resolver: Short-circuit Phase 2
+            else No verified %PDF- stream yet
+                Resolver->>P2: Phase 2: Concurrent Author+Title+Year recovery
+                P2-->>Verifier: Bibliographic corroboration & Range probe
+            end
+            Resolver->>Cache: Phase 3/4: Replace candidates + save retrieval_state
         end
     end
-    Resolver->>Resolver: Step 7: Verify candidate %PDF- signatures
-    Resolver-->>UI: PdfResolutionResult (Candidates + Evidence)
+    Resolver-->>UI: PdfResolutionResult (Status + Trace + Institutional Proxy URL)
 ```
 
 ---
@@ -80,11 +72,12 @@ sequenceDiagram
 
 ---
 
-## 4. Explaining Paywalled Papers to Users
+## 4. Explaining & Recovering Paywalled Papers
+
+See the full specification in [access-required-fetch-algorithm.md](file:///c:/Infinity-Researcher/docs/fetch-engine/access-required-fetch-algorithm.md).
 
 When all checked open-access sources indicate that no legitimate free copy exists:
-- The UI transitions status to **Publisher Access Required**.
-- The paper card provides a direct link to the publisher's official landing page (`https://doi.org/{doi}`).
-- Explains that institutional login or library interlibrary loan (ILL) may be required.
+- Verification rejects returning broken paywall URLs as `best_url` and classifies honest status (`access_restricted` for HTTP 403/paywall, `authentication_required` for login/Shibboleth/CAPTCHA).
+- The UI renders an expandable **Checked Sources Trace**, quick preprint search, one-click **Open via Institutional Proxy** (when an HTTPS EZproxy/OpenURL prefix is configured in Settings), and manual **Import or Link Downloaded PDF**.
 - Prevents false-positive downloads and avoids cluttering user storage with error pages.
 

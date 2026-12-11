@@ -1,7 +1,7 @@
 use rusqlite::{Connection, Result};
 use tracing::info;
 
-pub const CURRENT_SCHEMA_VERSION: i32 = 21;
+pub const CURRENT_SCHEMA_VERSION: i32 = 23;
 
 const MIGRATION_0001: &str = include_str!("../../migrations/0001_initial_schema.sql");
 const MIGRATION_0002: &str = include_str!("../../migrations/0002_website_scraping_engine.sql");
@@ -33,6 +33,8 @@ const MIGRATION_0019: &str =
     include_str!("../../migrations/0019_mark_downloaded_unmerged_papers_saved.sql");
 const MIGRATION_0020: &str = include_str!("../../migrations/0020_publish_guide.sql");
 const MIGRATION_0021: &str = include_str!("../../migrations/0021_literature_extracted_assets.sql");
+const MIGRATION_0022: &str = include_str!("../../migrations/0022_global_pdf_ocr.sql");
+const MIGRATION_0023: &str = include_str!("../../migrations/0023_matrix_ai_proposals.sql");
 
 pub fn run_migrations(conn: &mut Connection) -> Result<()> {
     // Ensure migrations tracking table exists
@@ -311,6 +313,30 @@ pub fn run_migrations(conn: &mut Connection) -> Result<()> {
         info!("Migration 0021 applied successfully");
     }
 
+    if current < 22 {
+        info!("Applying migration 0022: Global PDF OCR cache, job history & settings");
+        let tx = conn.transaction()?;
+        tx.execute_batch(MIGRATION_0022)?;
+        tx.execute(
+            "INSERT INTO schema_migrations (version, name, applied_at) VALUES (?1, ?2, datetime('now'))",
+            (22, "0022_global_pdf_ocr"),
+        )?;
+        tx.commit()?;
+        info!("Migration 0022 applied successfully");
+    }
+
+    if current < 23 {
+        info!("Applying migration 0023: Matrix Technical Comparison & Research Proposals");
+        let tx = conn.transaction()?;
+        tx.execute_batch(MIGRATION_0023)?;
+        tx.execute(
+            "INSERT INTO schema_migrations (version, name, applied_at) VALUES (?1, ?2, datetime('now'))",
+            (23, "0023_matrix_ai_proposals"),
+        )?;
+        tx.commit()?;
+        info!("Migration 0023 applied successfully");
+    }
+
     Ok(())
 }
 
@@ -336,9 +362,9 @@ mod tests {
         run_migrations(&mut conn).expect("run_migrations failed");
 
         let version = get_schema_version(&conn).expect("get_schema_version failed");
-        assert_eq!(version, 21);
+        assert_eq!(version, 23);
 
-        // Verify key tables exist including AI, Integrity, Matrix, Retrieval State, Auth, Saved Searches, Projects/Tasks, and Publish Guide
+        // Verify key tables exist including AI, Integrity, Matrix, Proposals, Retrieval State, Auth, Saved Searches, Projects/Tasks, Publish Guide, and Global OCR
         let count: i64 = conn
             .query_row(
                 "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN (
@@ -354,6 +380,7 @@ mod tests {
                     'similarity_runs', 'similarity_matches', 'ai_signal_runs', 'ai_signal_segments',
                     'writing_sessions', 'writing_revisions', 'model_registry',
                     'matrix_workspaces', 'matrix_workspace_papers', 'matrix_extractions',
+                    'matrix_technical_reports', 'matrix_proposals',
                     'evidence_copilot_sessions', 'evidence_copilot_messages',
                     'saved_integrity_reports', 'integrity_report_findings', 'citation_audits',
                     'readability_reports', 'analysis_jobs', 'doi_cache',
@@ -363,13 +390,14 @@ mod tests {
                     'publish_venues', 'publish_manuscript_analyses', 'publish_guideline_versions',
                     'publish_guideline_chunks', 'publish_venue_monitors', 'publish_notifications',
                     'publish_compliance_reports', 'publish_guidance_sessions', 'publish_guidance_messages',
-                    'literature_extracted_assets', 'literature_paper_explanations'
+                    'literature_extracted_assets', 'literature_paper_explanations',
+                    'pdf_ocr_pages', 'ocr_jobs'
                 )",
                 [],
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(count, 75);
+        assert_eq!(count, 79);
 
         // Verify doc_text_fts, ai_chunks_fts, and publish_guideline_chunks_fts virtual tables exist
         let fts_count: i64 = conn
@@ -415,6 +443,6 @@ mod tests {
 
         // Idempotency check: running again must succeed without error
         run_migrations(&mut conn).expect("second run_migrations must be idempotent");
-        assert_eq!(get_schema_version(&conn).unwrap(), 21);
+        assert_eq!(get_schema_version(&conn).unwrap(), 23);
     }
 }

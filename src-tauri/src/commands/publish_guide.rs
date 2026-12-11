@@ -50,20 +50,25 @@ pub async fn publish_guide_seed_directory_venues(
 
 #[tauri::command]
 pub async fn publish_guide_analyze_manuscript(
+    app: tauri::AppHandle,
     state: State<'_, AppState>,
     file_path: Option<String>,
     paper_id: Option<String>,
     project_id: Option<String>,
     use_ai_enrichment: bool,
+    force_ocr: Option<bool>,
 ) -> Result<ManuscriptAnalysis, CommandError> {
     let db = require_db(&state)?;
-    PaperAnalyzerService::analyze_manuscript(
+    PaperAnalyzerService::analyze_manuscript_with_ocr(
         db,
         &state.ai_provider_service,
+        Some(&state.ocr_service),
+        Some(&app),
         file_path,
         paper_id,
         project_id,
         use_ai_enrichment,
+        force_ocr.unwrap_or(false),
     )
     .await
     .map_err(map_publish_err)

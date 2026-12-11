@@ -14,6 +14,7 @@ import {
   saveCitationAuditDb,
   ingestDocumentContent,
   isTauriEnvironment,
+  getErrorMessage,
   verifyCitationsLive,
   type CitationVerifyResult,
 } from "../../lib/desktop-api";
@@ -84,7 +85,7 @@ export const CitationCheckerWorkspaceView: React.FC = () => {
         showToast("Live Crossref & OpenAlex verification completed.", "success");
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = getErrorMessage(err, "Live verification error.");
       showToast(`Live verification error: ${msg}`, "error");
     } finally {
       setIsVerifyingLive(false);
@@ -411,16 +412,16 @@ export const CitationCheckerWorkspaceView: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left Column (5 Cols): Manuscript Editor / Viewer */}
         <div className="lg:col-span-5 flex flex-col bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
-          <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-indigo-500" />
-              <span className="font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+          <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-2 h-2 rounded-full bg-indigo-500 shrink-0" />
+              <span className="font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider shrink-0">
                 Document Text
               </span>
-              <span className="text-slate-400 font-mono text-[11px]">({fileName})</span>
+              <span className="text-slate-400 font-mono text-[11px] truncate">({fileName})</span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
               {/* Load Paper from Library dropdown */}
               {papers.length > 0 && (
                 <select
@@ -436,7 +437,7 @@ export const CitationCheckerWorkspaceView: React.FC = () => {
                     }
                   }}
                   defaultValue=""
-                  className="text-[10px] px-2 py-0.5 rounded bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
+                  className="max-w-[180px] min-w-0 truncate text-[10px] px-2 py-0.5 rounded bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
                 >
                   <option value="" disabled>
                     Load Library Paper...

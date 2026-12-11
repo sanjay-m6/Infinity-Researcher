@@ -1,82 +1,49 @@
-# Discover Research Papers: Query-Based Search & Advanced Filters
+# Discover Papers Query Search & Filtering
 
-## Overview
-
-The **Discover** module in Research Paper Scraper has been upgraded to a **query-first research discovery engine**. Instead of requiring users to manually locate and paste a seed URL, researchers can now enter natural-language research topics, authors, or keywords directly (e.g. `machine learning for medical image segmentation`).
-
-The application automatically queries supported, policy-verified academic websites over normal public HTML search pages, extracts structured metadata, provides comprehensive multi-attribute filtering, and integrates directly with the three-pane workspace (Results, Embedded PDF Reader, and Details/Notes).
+> **Updated Reference**: For the complete frontend + backend system architecture, Mermaid data-flow diagrams, 5-phase PDF resolution & access-required pipeline, atomic download manager, grounded AI/RAG Paper Assistant, and IPC tables for the **Discover Papers** page, see **[DISCOVER_PAGE_ARCHITECTURE.md](file:///c:/Infinity-Researcher/docs/DISCOVER_PAGE_ARCHITECTURE.md)**.
 
 ---
 
-## Key Principles & Compliance
+## 1. Overview
 
-1. **Strictly No Academic API Keys or API Calls**:
-   - Zero reliance on Crossref, OpenAlex, Semantic Scholar, arXiv APIs, or publisher internal/hidden JSON endpoints.
-   - All queries navigate ordinary public HTML search listings using transparent User-Agents (`ResearchPaperScraper/1.0 (+https://github.com/academic-scraper)`).
-
-2. **Compliance & Policy Verification**:
-   - Automated keyword searching is enabled **only** for academic websites whose public terms and `robots.txt` permit automated exploration at conservative request rates.
-   - Restricted websites (e.g. Google Scholar, IEEE Xplore) are clearly identified with status badges and explanations, rather than falsified.
-   - For restricted sites like IEEE, manual workflows (e.g., BibTeX import, DOI lookup, and local OA PDF attachment) are provided.
-
-3. **Anti-SSRF & Network Safety**:
-   - All HTTP requests pass through `UrlGuard`, blocking loopback (`127.0.0.1`), private subnets (`10.0.0.0/8`, `192.168.0.0/16`, `172.16.0.0/12`), link-local (`169.254.0.0/16`), and non-public IPs.
-   - Redirect chains are bounded (maximum 4 hops) and re-validated at every hop.
-   - Body streaming is capped at 10 MB per response to prevent resource exhaustion.
-
----
-
-## User Workflow
-
-### 1. Natural Language & Keyword Search
-- **Primary Search Bar**: Located prominently at the top of the Discover workspace.
-- **Example Queries**:
-  - `machine learning for medical image segmentation`
-  - `renewable energy forecasting using neural networks`
-  - `large language models in software engineering`
-  - `"federated learning" AND healthcare`
-- **Actions**:
-  - Press <kbd>Enter</kbd> or click **Search** to execute concurrent requests across selected sources.
-  - Click **Clear (X)** to reset query.
-  - Click **Cancel** during an active search to abort in-flight requests cleanly.
-  - Recent searches are persisted locally in `localStorage` with a 1-click re-search and clear history option.
-
-### 2. Multi-Select Source Picker
-- Filter searches across specific repositories or choose **All Enabled Sources**.
-- Real-time badges indicate source policy status:
-  - `Policy Checked` (arXiv, bioRxiv, medRxiv, PLOS, Nature Scientific Reports, PMC).
-  - `Manual Only` (IEEE Xplore: terms prohibit automated crawling).
-  - `Disabled` (Google Scholar: terms strictly forbid automated access and utilize CAPTCHAs).
-
-### 3. Advanced Filtering & Sorting
-A responsive, collapsible filter panel enables targeted refinement:
-- **Publication Year**: From/To numeric year inputs, plus quick ranges: `Last 1 yr`, `Last 3 yrs`, `Last 5 yrs`, `Last 10 yrs`, and `All`.
-- **Content Type**: `All`, `Preprint`, `Journal Article`, `Review`, `Conference Paper`.
-- **Access Status**: `All`, `Confirmed Open Access`, `PDF Available`.
-- **Author**: Text search matching displayed author names.
-- **Venue & Subject**: Matches repository tags or journal venues.
-- **Sorting**:
-  - `Best Match` (source relevance score / query matching).
-  - `Newest First` (descending publication year/date).
-  - `Oldest First` (ascending publication year/date).
-  - `Title A–Z` & `Author A–Z`.
-- **Active Filter Chips**: Quickly inspect active filters with a single **Clear All** button.
-
-### 4. Relocated URL Inspection & Crawl Tools
-- Normal keyword research no longer requires or displays seed URLs.
-- For repository administrators or manual URL troubleshooting, the URL tool is relocated to a collapsible section:
-  **"Advanced: Inspect / Crawl a Permitted Website URL"**.
-- Contains seed presets (`bioRxiv Recent`, `PLOS ONE`, `Nature Scientific Reports`, `arXiv CS List`), `Inspect Page`, and `Start Crawl` background jobs.
+The **Discover Papers** page ([`DiscoverView.tsx`](file:///c:/Infinity-Researcher/src/features/discover/DiscoverView.tsx)) implements a live, local-first academic search workflow combining:
+- **Dual Streaming Search Backends**:
+  - **Rust Native Engine** (`WebsiteSearchEngine`): Parallel `JoinSet` + `Semaphore(4)` over 9 registered source entries (`arxiv`, `biorxiv`, `medrxiv`, `plos`, `nature_srep`, `pmc`, `ieee_xplore`, `acm_dl`, `google_scholar`) with `35s` per-source timeout, `45s` overall job deadline, and `UrlGuard` anti-SSRF validation.
+  - **Python Sidecar Engine** (`PythonEngineService` -> `ScrapySearchEngine`): Versioned JSON Lines subprocess bridge (`PROTOCOL_VERSION = "1.0.0"`) over 12 registered adapters (`arxiv`, `biorxiv`, `medrxiv`, `pubmed`/`pmc`, `plos`, `nature_srep`, `ieee_xplore`, `semantic_scholar`, `openalex`, `core_api`, `acm_dl`, `google_scholar`) with a `25.0s` worker timeout.
+- **Structured Search DSL & Capability-Aware Planner**:
+  - [`parseStructuredQuery`](file:///c:/Infinity-Researcher/src/lib/search/queryParser.ts) parses `title:`, `author:`, `year:` (`2024`, `2020..2024`, `>=2020`, `<=2024`), `doi:`, `source:`, `type:`, `open_access:`/`oa:`, `venue:`, and `peer_reviewed:`.
+  - [`createSearchPlan`](file:///c:/Infinity-Researcher/src/lib/search/searchPlanner.ts) strips query DSL tokens before dispatching clean keywords upstream while preserving exact predicates for in-memory verification (`satisfiesClientPostFilters`).
+- **Live Deduplication, Ranking & Public PDF Verification**:
+  - [`isDuplicatePaper`](file:///c:/Infinity-Researcher/src/lib/search/deduplicationEngine.ts) and [`mergeDuplicateRecords`](file:///c:/Infinity-Researcher/src/lib/search/deduplicationEngine.ts) match across sources by ID, normalized DOI, and normalized title (`>= 15` chars within `±1` year).
+  - [`compareRankedPapers`](file:///c:/Infinity-Researcher/src/lib/search/rankingEngine.ts) orders merged results alongside sort options (`best_match`, `newest`, `oldest`, `title_az`, `author_az`, `citations`).
+  - **Open PDFs only** (`quickFilter === "oa"`) runs [`verify_discovered_pdf`](file:///c:/Infinity-Researcher/src-tauri/src/commands/documents.rs) in parallel (4 frontend slots, backend `Semaphore::const_new(4)`, 45s timeout) so only verified `%PDF-` open-access copies are surfaced.
+- **IEEE Xplore & Access-Required Compliance**:
+  - Dedicated `IEEE only` mode selects `ieee_xplore` on the Rust engine and lazily enriches selected `10.1109/*` papers via [`get_ieee_reading_details`](file:///c:/Infinity-Researcher/src-tauri/src/commands/ieee.rs) (OpenAlex API) without HTML scraping.
+  - Closed or institutional records automatically transition into the **5-Phase `PdfResolverService` OA Mirror Recovery** and HTTPS **Institutional Proxy** flow.
 
 ---
 
-## Three-Pane Workspace Integration
+## 2. Architecture Flow Summary
 
-- **Left Pane (Discovered Papers)**:
-  - Scannable cards showing Title, Authors, Year, Venue, Source badge (e.g. `arXiv`, `PLOS`), Access badge (`OA`, `Access not verified`), and Download status.
-- **Center Pane (PDF Reader & Retrieval)**:
-  - Displays embedded PDF reader when a local document is downloaded.
-  - Displays a truthful retrieval state when not downloaded: shows discovered direct PDF link with a **Download Full-Text PDF** action button.
-  - If no direct PDF link is exposed on the webpage, provides an **Open Source Page** button. Never renders fabricated PDF previews.
-- **Right Pane (Details & Persistent Notes)**:
-  - Verified metadata, DOI copy button, full abstract, landing page link, **Save to Library** action, **Add to Collection** selector, and persistent SQLite research notes.
+```mermaid
+flowchart LR
+    Query["User Query + DSL Filters + Sources"] --> Plan["createSearchPlan (Frontend)"]
+    Plan --> Choice{"Active Scraping Engine"}
+    Choice -->|Rust Native| Rust["WebsiteSearchEngine (start_website_search_stream)"]
+    Choice -->|Python Engine| Py["PythonEngineService (start_python_search_stream)"]
+    Rust --> Bus["Tauri Event Bus: search_stream_{sessionId}"]
+    Py --> Bus
+    Bus --> Merge["unifiedPapers Merge + isDuplicatePaper + satisfiesClientPostFilters"]
+    Merge -->|"quickFilter == oa"| Verify["verify_discovered_pdf (%PDF- Check)"]
+    Merge --> View["Left Results List & Center EmbeddedPdfViewer"]
+    Verify --> View
+```
+
+---
+
+## 3. Related Files
+
+- [Full Discover Page Architecture & Core Functions (`DISCOVER_PAGE_ARCHITECTURE.md`)](file:///c:/Infinity-Researcher/docs/DISCOVER_PAGE_ARCHITECTURE.md)
+- [Access-Required Fetch Algorithm (`access-required-fetch-algorithm.md`)](file:///c:/Infinity-Researcher/docs/fetch-engine/access-required-fetch-algorithm.md)
+- [IEEE Open Access Workflow (`IEEE_OPEN_ACCESS_WORKFLOW.md`)](file:///c:/Infinity-Researcher/docs/IEEE_OPEN_ACCESS_WORKFLOW.md)
+- [Academic Search Architecture (`academic-search-architecture.md`)](file:///c:/Infinity-Researcher/docs/academic-search-architecture.md)

@@ -101,4 +101,20 @@ describe("AI Workspace, Multi-Provider & RAG Knowledge (Part L)", () => {
     expect(screen.getByText("Abstention Rate")).toBeInTheDocument();
     expect(screen.getByText("Injection Neutralization")).toBeInTheDocument();
   });
+
+  it("deep-links cleanly via ai-hub:select-tab custom event directly onto Privacy & Storage", async () => {
+    localStorage.clear();
+    render(
+      <AppProvider>
+        <AiHubView />
+      </AppProvider>
+    );
+
+    expect(screen.getByText("AI Provider Catalog & Routing")).toBeInTheDocument();
+
+    fireEvent(window, new CustomEvent("ai-hub:select-tab", { detail: "privacy" }));
+
+    expect(await screen.findByText("Backend-Enforced Privacy Boundaries")).toBeInTheDocument();
+    expect(screen.getByText("Cloud Paper Context Sharing")).toBeInTheDocument();
+  });
 });

@@ -189,6 +189,41 @@ export const AiHubView: React.FC = () => {
     } catch {}
   }, [activeTab]);
 
+  // Synchronize tab deep-links & AI settings changes from other workspaces (e.g. Literature Workspace)
+  useEffect(() => {
+    const validTabs: AiHubTab[] = [
+      "providers",
+      "chat",
+      "understanding",
+      "comparison",
+      "recommendations",
+      "indexing",
+      "finetuning",
+      "evaluations",
+      "privacy",
+    ];
+    const onSelectTab = (evt: Event) => {
+      const target = (evt as CustomEvent<AiHubTab>).detail;
+      if (target && validTabs.includes(target)) {
+        setActiveTab(target);
+      }
+    };
+    const onSettingsUpdated = (evt: Event) => {
+      const updated = (evt as CustomEvent<AiSettings>).detail;
+      if (updated) {
+        setSettings(updated);
+      } else {
+        void loadSettings();
+      }
+    };
+    window.addEventListener("ai-hub:select-tab", onSelectTab);
+    window.addEventListener("ai-settings:updated", onSettingsUpdated);
+    return () => {
+      window.removeEventListener("ai-hub:select-tab", onSelectTab);
+      window.removeEventListener("ai-settings:updated", onSettingsUpdated);
+    };
+  }, []);
+
   // Providers & Settings state
   const [providers, setProviders] = useState<AiProvider[]>(DEFAULT_AI_PROVIDERS);
   const [taskRoutes, setTaskRoutes] =

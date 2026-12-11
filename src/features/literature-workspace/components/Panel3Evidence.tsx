@@ -18,12 +18,16 @@ import {
   FileSearch,
   Hash,
   X,
-  Sparkles,
   RefreshCw,
+  ScanText,
+  Layers,
+  Lightbulb,
+  BarChart3,
 } from "lucide-react";
 import { useProjectWorkspace } from "../ProjectWorkspaceContext";
 import { SourceEvidenceItem, LiteraturePaper, ExplanationAudienceLevel } from "../types";
 import { EmbeddedPdfViewer } from "../../../components/pdf-viewer/EmbeddedPdfViewer";
+import { WorkspaceAiNoticeAlert } from "./WorkspaceAiNoticeAlert";
 
 export const Panel3Evidence: React.FC = () => {
   const {
@@ -52,6 +56,9 @@ export const Panel3Evidence: React.FC = () => {
     assetImageUrls,
     explainingAssetId,
     explainAssetWithAi,
+    extractAssetsForPaper,
+    isExtractingAssets,
+    workspaceNotice,
   } = useProjectWorkspace();
 
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -170,14 +177,14 @@ export const Panel3Evidence: React.FC = () => {
           onClick={() => setPanel3Tab("ai_explain")}
           className={`py-2 px-1 text-center border-b-2 flex items-center justify-center gap-1 transition-colors ${
             panel3Tab === "ai_explain"
-              ? "border-blue-600 text-blue-700 dark:border-blue-400 dark:text-blue-300 font-medium"
+              ? "border-primary text-primary font-medium"
               : "border-transparent text-text-muted hover:text-text"
           }`}
           title="Explain Everything with AI (Simple Terms / Researcher / Technical)"
         >
-          <Sparkles className="w-3.5 h-3.5" />
+          <Lightbulb className="w-3.5 h-3.5" strokeWidth={1.75} />
           <span>AI Explain</span>
-          {activeExplanation && <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />}
+          {activeExplanation && <span className="w-1.5 h-1.5 rounded-full bg-primary" />}
         </button>
 
         <button
@@ -232,12 +239,25 @@ export const Panel3Evidence: React.FC = () => {
         {/* ================================================================= */}
         {panel3Tab === "ai_explain" && (
           <div className="space-y-4">
+            {workspaceNotice && workspaceNotice.type === "error" && (
+              <WorkspaceAiNoticeAlert compact />
+            )}
+
             {/* Audience Depth Selector */}
-            <div className="space-y-2">
+            <section className="rounded-lg border border-border bg-surface p-3 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-text">
-                  Explanation Depth
-                </span>
+                <div>
+                  <h2 className="text-[13px] font-semibold text-text leading-tight">
+                    Explanation Depth
+                  </h2>
+                  <p className="text-xs text-text-muted mt-0.5">
+                    {audienceLevel === "beginner"
+                      ? "Plain analogy & intuition"
+                      : audienceLevel === "researcher"
+                        ? "Core method, baselines & evidence"
+                        : "Formal assumptions, math & bounds"}
+                  </p>
+                </div>
                 {selectedPaper && (
                   <button
                     type="button"
@@ -245,23 +265,28 @@ export const Panel3Evidence: React.FC = () => {
                     onClick={() =>
                       explainPaperWithAi(selectedPaper.id, audienceLevel, true)
                     }
-                    className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-md bg-primary hover:bg-primary-hover text-primary-foreground transition-colors disabled:opacity-50 cursor-pointer shrink-0"
                   >
-                    {isExplainingPaper ? (
-                      <RefreshCw className="w-3 h-3 animate-spin" />
-                    ) : (
-                      <Sparkles className="w-3 h-3" />
-                    )}
-                    {isExplainingPaper
-                      ? "Explaining..."
-                      : activeExplanation
-                        ? "Regenerate"
-                        : "Explain Paper"}
+                    <RefreshCw
+                      className={`w-3.5 h-3.5 ${isExplainingPaper ? "animate-spin" : ""}`}
+                      strokeWidth={1.75}
+                    />
+                    <span>
+                      {isExplainingPaper
+                        ? "Explaining..."
+                        : activeExplanation
+                          ? "Regenerate"
+                          : "Explain Paper"}
+                    </span>
                   </button>
                 )}
               </div>
 
-              <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-surface-subtle border border-border text-[11px]">
+              <div
+                role="group"
+                aria-label="Explanation Depth"
+                className="grid grid-cols-3 gap-1 p-1 rounded-md bg-surface-subtle border border-border text-xs"
+              >
                 {(
                   [
                     { id: "beginner", label: "Simple Terms" },
@@ -272,109 +297,218 @@ export const Panel3Evidence: React.FC = () => {
                   <button
                     key={lvl.id}
                     type="button"
+                    aria-pressed={audienceLevel === lvl.id}
                     onClick={() => setAudienceLevel(lvl.id)}
-                    className={`py-1 px-2 rounded-md font-medium transition-colors cursor-pointer ${
+                    className={`py-1.5 px-2 rounded text-center font-medium transition-colors cursor-pointer ${
                       audienceLevel === lvl.id
                         ? "bg-surface text-text shadow-2xs border border-border"
-                        : "text-text-muted hover:text-text"
+                        : "text-text-muted hover:text-text border border-transparent"
                     }`}
                   >
                     {lvl.label}
                   </button>
                 ))}
               </div>
-            </div>
+            </section>
 
             {!selectedPaper ? (
-              <div className="p-6 text-center rounded-lg border border-dashed border-border text-xs text-text-muted">
-                Select or upload a paper in Panel 1 to generate an AI explanation.
+              <div className="p-5 rounded-lg border border-dashed border-border text-xs text-text-muted leading-relaxed">
+                Select or upload a paper in Panel 1 to generate a structured AI explanation.
               </div>
             ) : !activeExplanation ? (
-              <div className="p-5 rounded-lg border border-border bg-surface-subtle space-y-3 text-center">
-                <Sparkles className="w-6 h-6 mx-auto text-blue-500 opacity-80" />
-                <p className="text-xs text-text-muted leading-relaxed">
-                  Get a complete, grounded breakdown of{" "}
-                  <strong className="text-text">{selectedPaper.title}</strong>{" "}
-                  tailored to{" "}
-                  <strong>
-                    {audienceLevel === "beginner"
-                      ? "Simple Terms"
-                      : audienceLevel === "researcher"
-                        ? "Researcher"
-                        : "Technical"}
-                  </strong>
-                  .
-                </p>
+              <section className="rounded-lg border border-border bg-surface p-4 space-y-3">
+                <div className="space-y-1">
+                  <h3 className="text-[13px] font-semibold text-text">
+                    Structured Paper Breakdown
+                  </h3>
+                  <p className="text-xs text-text-muted leading-relaxed">
+                    Generate a grounded walkthrough of{" "}
+                    <span className="font-medium text-text">{selectedPaper.title}</span>{" "}
+                    in{" "}
+                    <span className="font-medium text-text">
+                      {audienceLevel === "beginner"
+                        ? "Simple Terms"
+                        : audienceLevel === "researcher"
+                          ? "Researcher"
+                          : "Technical"}
+                    </span>{" "}
+                    mode.
+                  </p>
+                </div>
+
+                <ul className="space-y-1.5 text-xs text-text-muted border-t border-border-subtle pt-2.5">
+                  <li className="flex items-center gap-2">
+                    <BookOpen className="w-3.5 h-3.5 text-text-muted shrink-0" strokeWidth={1.5} />
+                    <span>Executive summary &amp; motivation</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Layers className="w-3.5 h-3.5 text-text-muted shrink-0" strokeWidth={1.5} />
+                    <span>Step-by-step methodology &amp; mechanism</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <BarChart3 className="w-3.5 h-3.5 text-text-muted shrink-0" strokeWidth={1.5} />
+                    <span>Key findings, caveats &amp; practical takeaway</span>
+                  </li>
+                </ul>
+
                 <button
                   type="button"
                   disabled={isExplainingPaper}
                   onClick={() =>
                     explainPaperWithAi(selectedPaper.id, audienceLevel, false)
                   }
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50"
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium bg-primary hover:bg-primary-hover text-primary-foreground transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   {isExplainingPaper ? (
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} />
                   ) : (
-                    <Sparkles className="w-3.5 h-3.5" />
+                    <Lightbulb className="w-3.5 h-3.5" strokeWidth={1.75} />
                   )}
-                  {isExplainingPaper
-                    ? "Analyzing PDF & Generating..."
-                    : "Explain Everything with AI"}
+                  <span>
+                    {isExplainingPaper
+                      ? "Analyzing PDF & Generating..."
+                      : "Explain Everything with AI"}
+                  </span>
                 </button>
-              </div>
+              </section>
             ) : (
               <div className="space-y-3">
                 {activeExplanation.warning && (
-                  <div className="p-2.5 rounded-md border border-amber-300/60 bg-amber-50/70 dark:bg-amber-950/30 text-[11px] text-amber-800 dark:text-amber-300">
-                    {activeExplanation.warning}
+                  <div className="flex items-start gap-2 p-2.5 rounded-md border border-warning/40 bg-warning-muted text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" strokeWidth={1.75} />
+                    <span>{activeExplanation.warning}</span>
                   </div>
                 )}
 
-                {[
-                  {
-                    heading: "Plain-Language Summary",
-                    body: activeExplanation.simpleSummary,
-                  },
-                  {
-                    heading: "Problem Solved",
-                    body: activeExplanation.problemStatement,
-                  },
-                  {
-                    heading: "How It Works (Methodology)",
-                    body: activeExplanation.methodologyExplained,
-                  },
-                  {
-                    heading: "Key Findings & Results",
-                    body: activeExplanation.findingsExplained,
-                  },
-                  {
-                    heading: "Limitations & Caveats",
-                    body: activeExplanation.limitationsExplained,
-                  },
-                  {
-                    heading: "Practical Takeaway",
-                    body: activeExplanation.realWorldTakeaway,
-                  },
-                ].map((block) => (
-                  <div
-                    key={block.heading}
-                    className="p-3 rounded-lg border border-border bg-surface space-y-1 shadow-2xs"
-                  >
-                    <span className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 uppercase tracking-wide">
-                      {block.heading}
-                    </span>
-                    <p className="text-xs text-text leading-relaxed whitespace-pre-wrap">
-                      {block.body}
+                {/* Executive Lead */}
+                <section className="rounded-lg border border-border border-l-[3px] border-l-primary bg-surface p-3.5 space-y-2 shadow-2xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-[13px] font-semibold text-text flex items-center gap-1.5">
+                      <BookOpen className="w-3.5 h-3.5 text-primary" strokeWidth={1.75} />
+                      <span>Plain-Language Summary</span>
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        copyToClipboard(
+                          activeExplanation.simpleSummary,
+                          "explain-summary"
+                        )
+                      }
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium text-text-muted hover:text-text hover:bg-surface-hover transition-colors cursor-pointer"
+                      aria-label="Copy plain-language summary"
+                    >
+                      {copiedId === "explain-summary" ? (
+                        <Check className="w-3 h-3 text-success" />
+                      ) : (
+                        <Copy className="w-3 h-3" />
+                      )}
+                      <span>{copiedId === "explain-summary" ? "Copied" : "Copy"}</span>
+                    </button>
+                  </div>
+                  <p className="text-[13px] text-text leading-relaxed whitespace-pre-wrap">
+                    {activeExplanation.simpleSummary}
+                  </p>
+                </section>
+
+                {/* Core Problem & Methodology Flow */}
+                <div className="rounded-lg border border-border bg-surface divide-y divide-border shadow-2xs">
+                  <section className="p-3.5 space-y-1.5">
+                    <h3 className="text-xs font-semibold text-text flex items-center gap-1.5">
+                      <Layers className="w-3.5 h-3.5 text-text-muted" strokeWidth={1.75} />
+                      <span>Problem Solved</span>
+                    </h3>
+                    <p className="text-[13px] text-text leading-relaxed whitespace-pre-wrap">
+                      {activeExplanation.problemStatement}
                     </p>
-                  </div>
-                ))}
+                  </section>
 
-                {activeExplanation.modelId && (
-                  <div className="text-[10px] font-mono text-text-muted text-right">
-                    Generated by {activeExplanation.modelId}
-                  </div>
-                )}
+                  <section className="p-3.5 space-y-1.5">
+                    <h3 className="text-xs font-semibold text-text">
+                      How It Works (Methodology)
+                    </h3>
+                    <p className="text-[13px] text-text leading-relaxed whitespace-pre-wrap">
+                      {activeExplanation.methodologyExplained}
+                    </p>
+                  </section>
+                </div>
+
+                {/* Key Findings */}
+                <section className="rounded-lg border border-border bg-surface p-3.5 space-y-1.5 shadow-2xs">
+                  <h3 className="text-xs font-semibold text-text flex items-center gap-1.5">
+                    <BarChart3 className="w-3.5 h-3.5 text-text-muted" strokeWidth={1.75} />
+                    <span>Key Findings &amp; Results</span>
+                  </h3>
+                  <p className="text-[13px] text-text leading-relaxed whitespace-pre-wrap tabular-nums">
+                    {activeExplanation.findingsExplained}
+                  </p>
+                </section>
+
+                {/* Progressive Disclosures (Limitations & Takeaway) */}
+                <div className="rounded-lg border border-border bg-surface divide-y divide-border shadow-2xs overflow-hidden">
+                  <details className="editorial-disclosure" open>
+                    <summary className="flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold text-text hover:bg-surface-hover transition-colors select-none">
+                      <ChevronRight
+                        className="disclosure-chevron w-3.5 h-3.5 text-text-muted shrink-0"
+                        strokeWidth={1.75}
+                      />
+                      <span>Limitations &amp; Caveats</span>
+                    </summary>
+                    <div className="px-3.5 pb-3 pt-0.5">
+                      <p className="text-[13px] text-text leading-relaxed whitespace-pre-wrap">
+                        {activeExplanation.limitationsExplained}
+                      </p>
+                    </div>
+                  </details>
+
+                  <details className="editorial-disclosure" open>
+                    <summary className="flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold text-text hover:bg-surface-hover transition-colors select-none">
+                      <ChevronRight
+                        className="disclosure-chevron w-3.5 h-3.5 text-text-muted shrink-0"
+                        strokeWidth={1.75}
+                      />
+                      <span>Practical Takeaway</span>
+                    </summary>
+                    <div className="px-3.5 pb-3 pt-0.5">
+                      <p className="text-[13px] text-text leading-relaxed whitespace-pre-wrap">
+                        {activeExplanation.realWorldTakeaway}
+                      </p>
+                    </div>
+                  </details>
+                </div>
+
+                {/* Model Provenance & Export */}
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <span className="text-xs font-mono tabular-nums text-text-muted truncate">
+                    {activeExplanation.modelId
+                      ? `Generated by ${activeExplanation.modelId}`
+                      : "Grounded synthesis"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      copyToClipboard(
+                        [
+                          `## Plain-Language Summary\n${activeExplanation.simpleSummary}`,
+                          `## Problem Solved\n${activeExplanation.problemStatement}`,
+                          `## How It Works (Methodology)\n${activeExplanation.methodologyExplained}`,
+                          `## Key Findings & Results\n${activeExplanation.findingsExplained}`,
+                          `## Limitations & Caveats\n${activeExplanation.limitationsExplained}`,
+                          `## Practical Takeaway\n${activeExplanation.realWorldTakeaway}`,
+                        ].join("\n\n"),
+                        "explain-full"
+                      )
+                    }
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium border border-border bg-surface hover:bg-surface-hover text-text-muted hover:text-text transition-colors cursor-pointer shrink-0"
+                  >
+                    {copiedId === "explain-full" ? (
+                      <Check className="w-3 h-3 text-success" />
+                    ) : (
+                      <Copy className="w-3 h-3" />
+                    )}
+                    <span>{copiedId === "explain-full" ? "Copied" : "Copy All"}</span>
+                  </button>
+                </div>
               </div>
             )}
 
@@ -384,37 +518,59 @@ export const Panel3Evidence: React.FC = () => {
                 const chosen = assets.find((a) => a.id === selectedAssetId);
                 if (!chosen) return null;
                 const imgSrc = chosen.imageDataUrl || assetImageUrls[chosen.id];
+                const assetTypeLabel =
+                  chosen.assetType.charAt(0).toUpperCase() + chosen.assetType.slice(1);
                 return (
-                  <div className="p-3 rounded-lg border border-border bg-surface-subtle space-y-2">
+                  <section className="rounded-lg border border-border bg-surface p-3.5 space-y-2.5 shadow-2xs">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-text">
+                      <h3 className="text-xs font-semibold text-text truncate">
                         Selected {chosen.assetType}: {chosen.title} (p.{" "}
-                        {chosen.pageNumber})
-                      </span>
+                        <span className="tabular-nums">{chosen.pageNumber}</span>)
+                      </h3>
                       <button
                         type="button"
                         disabled={explainingAssetId === chosen.id}
                         onClick={() => explainAssetWithAi(chosen.id)}
-                        className="text-[10px] font-medium px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-700 text-white"
+                        className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-md bg-primary hover:bg-primary-hover text-primary-foreground transition-colors disabled:opacity-50 cursor-pointer shrink-0"
                       >
-                        {explainingAssetId === chosen.id
-                          ? "Explaining..."
-                          : "Explain Asset"}
+                        <span>
+                          {explainingAssetId === chosen.id
+                            ? "Explaining..."
+                            : chosen.aiExplanation
+                              ? `Re-Explain ${assetTypeLabel}`
+                              : "Explain Asset"}
+                        </span>
                       </button>
                     </div>
                     {imgSrc && (
-                      <img
-                        src={imgSrc}
-                        alt={chosen.caption}
-                        className="w-full max-h-40 object-contain rounded border border-border bg-surface"
-                      />
+                      <div className="rounded-md border border-border bg-white p-1.5">
+                        <img
+                          src={imgSrc}
+                          alt={chosen.caption || chosen.title}
+                          className="w-full max-h-40 object-contain"
+                        />
+                      </div>
                     )}
-                    {chosen.aiExplanation && (
-                      <p className="text-xs text-text leading-relaxed">
-                        {chosen.aiExplanation}
+                    {chosen.caption && (
+                      <p className="text-xs text-text-muted leading-relaxed">
+                        {chosen.caption}
                       </p>
                     )}
-                  </div>
+                    {chosen.aiExplanation && (
+                      <div className="pt-2 border-t border-border-subtle space-y-1.5">
+                        <p className="text-[13px] text-text leading-relaxed">
+                          {chosen.aiExplanation}
+                        </p>
+                        {chosen.aiTakeaways && chosen.aiTakeaways.length > 0 && (
+                          <ul className="list-disc pl-4 space-y-1 text-xs text-text-muted leading-relaxed">
+                            {chosen.aiTakeaways.map((tk, idx) => (
+                              <li key={idx}>{tk}</li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    )}
+                  </section>
                 );
               })()}
           </div>
@@ -747,9 +903,28 @@ export const Panel3Evidence: React.FC = () => {
                   </div>
 
                   {selectedPaper.extractionWarning && (
-                    <div className="p-2 rounded bg-amber-500/10 border border-amber-500/20 text-xs text-amber-700 dark:text-amber-300 flex items-start gap-2">
-                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                      <span>{selectedPaper.extractionWarning}</span>
+                    <div className="p-2 rounded bg-amber-500/10 border border-amber-500/20 text-xs text-amber-700 dark:text-amber-300 space-y-2">
+                      <div className="flex items-start gap-2">
+                        <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                        <span>{selectedPaper.extractionWarning}</span>
+                      </div>
+                      {selectedPaper.extractionStatus === "ocr_required" && (
+                        <button
+                          type="button"
+                          disabled={isExtractingAssets}
+                          onClick={() =>
+                            void extractAssetsForPaper(selectedPaper.id, true, true)
+                          }
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-amber-100 hover:bg-amber-200 dark:bg-amber-900/60 dark:hover:bg-amber-800/70 text-amber-900 dark:text-amber-100 border border-amber-300 dark:border-amber-700 transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                          <ScanText className="w-3.5 h-3.5" />
+                          <span>
+                            {isExtractingAssets
+                              ? "Running Hybrid OCR..."
+                              : "Run Hybrid OCR & Re-Extract"}
+                          </span>
+                        </button>
+                      )}
                     </div>
                   )}
 

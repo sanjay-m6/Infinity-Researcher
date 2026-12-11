@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   TableProperties,
   GitCompare,
@@ -12,10 +12,13 @@ import {
   RefreshCw,
   Maximize2,
   X,
+  ScanText,
+  BookOpen,
 } from "lucide-react";
 import { useProjectWorkspace } from "../ProjectWorkspaceContext";
 import { Button } from "../../../components/ui/Button";
 import { Badge } from "../../../components/ui/Badge";
+import { WorkspaceAiNoticeAlert } from "./WorkspaceAiNoticeAlert";
 
 export const Panel2Workspace: React.FC = () => {
   const {
@@ -56,12 +59,17 @@ export const Panel2Workspace: React.FC = () => {
     explainAllAssetsForPaper,
     reviewAllPapersWithAi,
     isAiReviewingAll,
+    workspaceNotice,
+    selectedAiProviderId,
+    setSelectedAiProviderId,
+    aiProviders,
   } = useProjectWorkspace();
 
   const [assetTypeFilter, setAssetTypeFilter] = useState<"all" | "figure" | "table" | "equation">("all");
   const [assetScope, setAssetScope] = useState<"selected" | "all">("selected");
   const [draftSectionTitle, setDraftSectionTitle] = useState<string>("Related Work & Critical Synthesis");
   const [zoomedAssetId, setZoomedAssetId] = useState<string | null>(null);
+  const lightboxDialogRef = useRef<HTMLDialogElement | null>(null);
 
   const visibleAssets = useMemo(() => {
     return assets.filter((a) => {
@@ -79,6 +87,30 @@ export const Panel2Workspace: React.FC = () => {
     () => assets.find((a) => a.id === zoomedAssetId) || null,
     [assets, zoomedAssetId]
   );
+
+  const zoomedImgSrc = zoomedAsset
+    ? zoomedAsset.imageDataUrl || assetImageUrls[zoomedAsset.id]
+    : undefined;
+
+  useEffect(() => {
+    const dialog = lightboxDialogRef.current;
+    if (!dialog) return;
+    if (zoomedAsset && zoomedImgSrc) {
+      if (!dialog.open) {
+        if (typeof dialog.showModal === "function") {
+          dialog.showModal();
+        } else {
+          dialog.setAttribute("open", "");
+        }
+      }
+    } else if (dialog.open || dialog.hasAttribute("open")) {
+      if (typeof dialog.close === "function") {
+        dialog.close();
+      } else {
+        dialog.removeAttribute("open");
+      }
+    }
+  }, [zoomedAsset, zoomedImgSrc]);
 
   const activeSection = sections.find((s) => s.id === activeSectionId) || sections[0];
 
@@ -609,6 +641,7 @@ export const Panel2Workspace: React.FC = () => {
 
               <div className="flex flex-wrap items-center gap-1.5 text-xs">
                 <select
+                  aria-label="Draft section type"
                   value={draftSectionTitle}
                   onChange={(e) => setDraftSectionTitle(e.target.value)}
                   className="h-7 px-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200"
@@ -618,11 +651,34 @@ export const Panel2Workspace: React.FC = () => {
                   <option value="Identified Research Gaps">Identified Research Gaps</option>
                   <option value="Introduction & Motivation">Introduction</option>
                 </select>
+                {aiProviders.length > 0 && (
+                  <select
+                    aria-label="Paper Writer AI Engine"
+                    value={selectedAiProviderId}
+                    onChange={(e) => setSelectedAiProviderId(e.target.value)}
+                    className="h-7 px-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200 max-w-[175px]"
+                    title="Select AI engine for drafting"
+                  >
+                    <option value="auto">AI Engine: Auto</option>
+                    {aiProviders
+                      .filter((p) => p.is_enabled)
+                      .map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.display_name} ({p.default_model})
+                        </option>
+                      ))}
+                  </select>
+                )}
                 <Button
                   variant="primary"
                   size="sm"
                   disabled={isDraftingSection || papers.length === 0}
-                  onClick={() => draftSectionWithAi(draftSectionTitle)}
+                  onClick={() =>
+                    void draftSectionWithAi(
+                      draftSectionTitle,
+                      selectedAiProviderId === "auto" ? null : selectedAiProviderId
+                    )
+                  }
                   className="h-7 text-xs px-2.5"
                 >
                   {isDraftingSection ? (
@@ -648,6 +704,10 @@ export const Panel2Workspace: React.FC = () => {
                 ))}
               </div>
             </div>
+
+            {workspaceNotice && workspaceNotice.type === "error" && (
+              <WorkspaceAiNoticeAlert />
+            )}
 
             {/* Manuscript Editor Card */}
             {activeSection ? (
@@ -812,6 +872,48 @@ export const Panel2Workspace: React.FC = () => {
                       )}
                       {isExtractingAssets ? "Extracting PDF..." : "Extract from PDF"}
                     </Button>
+                    {visibleAssets.some((a) => !a.imagePath) && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={isExtractingAssets}
+                        onClick={() => extractAssetsForPaper(selectedPaper.id, true)}
+                        className="h-7 text-xs px-2.5 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200 bg-amber-50/70 dark:bg-amber-950/30"
+                        title="Render PDF pages and crop visual images for Figures, Tables, and Equations"
+                      >
+                        <ImageIcon className="w-3 h-3 mr-1.5" />
+                        {isExtractingAssets ? "Cropping..." : "Re-Crop PDF Visuals"}
+                      </Button>
+                    )}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={isExtractingAssets}
+                      onClick={() => extractAssetsForPaper(selectedPaper.id, true, true)}
+                      className="h-7 text-xs px-2.5"
+                      title="Run Hybrid PDF OCR and extract figures, tables & equations"
+                    >
+                      <ScanText className="w-3 h-3 mr-1.5 text-cyan-600" />
+                      {isExtractingAssets ? "Running OCR..." : "Run OCR & Extract"}
+                    </Button>
+                    {aiProviders.length > 0 && (
+                      <select
+                        aria-label="Figures & Tables AI Engine"
+                        value={selectedAiProviderId}
+                        onChange={(e) => setSelectedAiProviderId(e.target.value)}
+                        className="h-7 px-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200 max-w-[175px]"
+                        title="Select AI engine for explaining figures, tables, and equations"
+                      >
+                        <option value="auto">AI Engine: Auto</option>
+                        {aiProviders
+                          .filter((p) => p.is_enabled)
+                          .map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.display_name} ({p.default_model})
+                            </option>
+                          ))}
+                      </select>
+                    )}
                     <Button
                       variant="primary"
                       size="sm"
@@ -820,9 +922,9 @@ export const Panel2Workspace: React.FC = () => {
                       className="h-7 text-xs px-2.5"
                     >
                       {isExplainingAllAssets ? (
-                        <RefreshCw className="w-3 h-3 mr-1.5 animate-spin" />
+                        <RefreshCw className="w-3.5 h-3.5 mr-1.5 animate-spin" strokeWidth={1.75} />
                       ) : (
-                        <Sparkles className="w-3 h-3 mr-1.5" />
+                        <BookOpen className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.75} />
                       )}
                       {isExplainingAllAssets ? "Explaining..." : "Explain All with AI"}
                     </Button>
@@ -831,15 +933,20 @@ export const Panel2Workspace: React.FC = () => {
               </div>
             </div>
 
+            {workspaceNotice && workspaceNotice.type === "error" && (
+              <WorkspaceAiNoticeAlert />
+            )}
+
             {/* Filter & Scope Controls */}
             <div className="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 text-xs">
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1" role="group" aria-label="Filter visual asset type">
                 {(["all", "figure", "table", "equation"] as const).map((t) => (
                   <button
                     key={t}
                     type="button"
+                    aria-pressed={assetTypeFilter === t}
                     onClick={() => setAssetTypeFilter(t)}
-                    className={`px-2 py-0.5 rounded-md capitalize font-medium transition-colors cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-md capitalize font-medium transition-colors cursor-pointer ${
                       assetTypeFilter === t
                         ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
                         : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
@@ -849,25 +956,27 @@ export const Panel2Workspace: React.FC = () => {
                   </button>
                 ))}
               </div>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1" role="group" aria-label="Asset paper scope">
                 <button
                   type="button"
+                  aria-pressed={assetScope === "selected"}
                   onClick={() => setAssetScope("selected")}
-                  className={`px-2 py-0.5 rounded-md font-medium ${
+                  className={`px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer ${
                     assetScope === "selected"
                       ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100"
-                      : "text-slate-500"
+                      : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
                   }`}
                 >
                   Selected Paper
                 </button>
                 <button
                   type="button"
+                  aria-pressed={assetScope === "all"}
                   onClick={() => setAssetScope("all")}
-                  className={`px-2 py-0.5 rounded-md font-medium ${
+                  className={`px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer ${
                     assetScope === "all"
                       ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100"
-                      : "text-slate-500"
+                      : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
                   }`}
                 >
                   All Papers
@@ -889,188 +998,249 @@ export const Panel2Workspace: React.FC = () => {
                 {visibleAssets.map((asset) => {
                   const imgSrc = asset.imageDataUrl || assetImageUrls[asset.id];
                   const isExplainingThis = explainingAssetId === asset.id;
+                  const typeLabel =
+                    asset.assetType.charAt(0).toUpperCase() + asset.assetType.slice(1);
                   return (
-                    <div
+                    <article
                       key={asset.id}
                       onClick={() => selectAsset(asset.id)}
-                      className={`bg-white dark:bg-slate-900 rounded-xl border p-4 space-y-3 shadow-xs transition-colors ${
+                      className={`bg-white dark:bg-slate-900 rounded-xl border p-4 space-y-3 shadow-xs transition-colors flex flex-col justify-between ${
                         selectedAssetId === asset.id
-                          ? "border-blue-500 ring-1 ring-blue-500/40"
+                          ? "border-primary ring-1 ring-primary/35"
                           : "border-slate-200 dark:border-slate-800"
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <Badge
-                            variant="outline"
-                            size="sm"
-                            className="uppercase text-[9px] font-mono shrink-0"
-                          >
-                            {asset.assetType}
-                          </Badge>
-                          <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
-                            {asset.title}
-                          </span>
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Badge
+                              variant="outline"
+                              size="sm"
+                              className="text-xs font-medium shrink-0"
+                            >
+                              {typeLabel}
+                            </Badge>
+                            <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100 truncate">
+                              {asset.title}
+                            </h3>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <Badge
+                              variant="outline"
+                              size="sm"
+                              className="font-mono tabular-nums text-xs"
+                            >
+                              p. {asset.pageNumber}
+                            </Badge>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void explainAssetWithAi(asset.id);
+                              }}
+                              disabled={isExplainingThis}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 transition-colors cursor-pointer disabled:opacity-50"
+                            >
+                              {isExplainingThis ? (
+                                <RefreshCw className="w-3 h-3 animate-spin" strokeWidth={1.75} />
+                              ) : (
+                                <BookOpen className="w-3 h-3" strokeWidth={1.75} />
+                              )}
+                              <span>
+                                {isExplainingThis
+                                  ? "Explaining..."
+                                  : asset.aiExplanation
+                                    ? "Re-Explain"
+                                    : "Explain with AI"}
+                              </span>
+                            </button>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <Badge
-                            variant="outline"
-                            size="sm"
-                            className="font-mono tabular-nums text-[10px]"
-                          >
-                            p. {asset.pageNumber}
-                          </Badge>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              void explainAssetWithAi(asset.id);
-                            }}
-                            disabled={isExplainingThis}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-blue-50 hover:bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:hover:bg-blue-900/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800 transition-colors"
-                          >
-                            {isExplainingThis ? (
-                              <RefreshCw className="w-2.5 h-2.5 animate-spin" />
-                            ) : (
-                              <Sparkles className="w-2.5 h-2.5" />
-                            )}
-                            {isExplainingThis
-                              ? "Explaining..."
-                              : asset.aiExplanation
-                                ? "Re-Explain"
-                                : "Explain with AI"}
-                          </button>
-                        </div>
-                      </div>
 
-                      {imgSrc && (
-                        <div className="relative group rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
-                          <img
-                            src={imgSrc}
-                            alt={asset.caption || asset.title}
-                            className="w-full max-h-64 object-contain mx-auto"
-                          />
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setZoomedAssetId(asset.id);
-                            }}
-                            title="Zoom extracted figure"
-                            className="absolute top-2 right-2 p-1.5 rounded-md bg-slate-900/75 text-white opacity-0 group-hover:opacity-100 transition-opacity"
-                          >
-                            <Maximize2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      )}
+                        {imgSrc && (
+                          <div className="relative group rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 bg-white p-2 shadow-2xs">
+                            <img
+                              src={imgSrc}
+                              alt={asset.caption || asset.title}
+                              className="w-full max-h-72 object-contain mx-auto"
+                            />
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setZoomedAssetId(asset.id);
+                              }}
+                              aria-label={`Zoom ${asset.title}`}
+                              title="Zoom extracted visual"
+                              className="absolute top-2 right-2 p-1.5 rounded-md bg-slate-900/80 text-white opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
+                            >
+                              <Maximize2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                            </button>
+                          </div>
+                        )}
 
-                      {asset.tableData && asset.tableData.length > 0 ? (
-                        <div className="overflow-x-auto rounded-md border border-slate-200 dark:border-slate-800 text-[11px]">
-                          <table className="w-full text-left font-mono tabular-nums">
-                            <tbody>
-                              {asset.tableData.slice(0, 12).map((row, rIdx) => (
-                                <tr
-                                  key={rIdx}
-                                  className={
-                                    rIdx === 0
-                                      ? "bg-slate-100 dark:bg-slate-800 font-medium"
-                                      : ""
-                                  }
-                                >
-                                  {row.map((cell, cIdx) => (
-                                    <td
+                        {asset.tableData && asset.tableData.length > 0 ? (
+                          <div className="overflow-x-auto rounded-md border border-slate-200 dark:border-slate-800 text-xs">
+                            <table className="w-full text-left font-mono tabular-nums">
+                              <thead>
+                                <tr className="bg-slate-100 dark:bg-slate-800 font-semibold text-slate-900 dark:text-slate-100">
+                                  {asset.tableData[0].map((cell, cIdx) => (
+                                    <th
                                       key={cIdx}
-                                      className="p-1.5 border border-slate-200 dark:border-slate-700"
+                                      scope="col"
+                                      className="p-2 border border-slate-200 dark:border-slate-700"
                                     >
                                       {cell}
-                                    </td>
+                                    </th>
                                   ))}
                                 </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      ) : (
-                        !imgSrc &&
-                        asset.contentSnippet && (
-                          <div className="p-3 rounded-lg bg-slate-100 dark:bg-slate-800/60 font-mono text-xs text-slate-700 dark:text-slate-300 overflow-x-auto">
-                            {asset.contentSnippet}
+                              </thead>
+                              <tbody>
+                                {asset.tableData.slice(1, 12).map((row, rIdx) => (
+                                  <tr
+                                    key={rIdx}
+                                    className="hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                                  >
+                                    {row.map((cell, cIdx) => (
+                                      <td
+                                        key={cIdx}
+                                        className="p-2 border border-slate-200 dark:border-slate-700"
+                                      >
+                                        {cell}
+                                      </td>
+                                    ))}
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
                           </div>
-                        )
-                      )}
+                        ) : (
+                          !imgSrc &&
+                          asset.contentSnippet && (
+                            <div className="p-3 rounded-lg bg-slate-100 dark:bg-slate-800/60 font-mono text-xs text-slate-700 dark:text-slate-300 overflow-x-auto">
+                              {asset.contentSnippet}
+                            </div>
+                          )
+                        )}
 
-                      <p className="text-[11px] text-slate-600 dark:text-slate-400 italic leading-relaxed">
-                        {asset.caption}
-                      </p>
+                        <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed select-text">
+                          {asset.caption}
+                        </p>
 
-                      {asset.aiExplanation && (
-                        <div className="p-3 rounded-lg bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-900/60 space-y-1.5">
-                          <div className="flex items-center justify-between text-[10px] font-semibold text-blue-700 dark:text-blue-300">
-                            <span className="inline-flex items-center gap-1">
-                              <Sparkles className="w-3 h-3" />
-                              AI Plain-Language Explanation
-                            </span>
-                            {asset.aiModel && (
-                              <span className="font-mono font-normal opacity-80">
-                                {asset.aiModel}
-                              </span>
+                        {asset.aiExplanation && (
+                          <div className="p-3.5 rounded-lg bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 border-l-[3px] border-l-primary space-y-2 select-text">
+                            <div className="flex items-center justify-between gap-2">
+                              <h4 className="text-xs font-semibold text-slate-900 dark:text-slate-100 inline-flex items-center gap-1.5">
+                                <BookOpen className="w-3.5 h-3.5 text-primary shrink-0" strokeWidth={1.75} />
+                                <span>AI Plain-Language Explanation</span>
+                              </h4>
+                              {asset.aiModel && (
+                                <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 truncate">
+                                  {asset.aiModel}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[13px] text-slate-800 dark:text-slate-200 leading-relaxed">
+                              {asset.aiExplanation}
+                            </p>
+                            {asset.aiTakeaways && asset.aiTakeaways.length > 0 && (
+                              <ul className="list-disc pl-4 space-y-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                                {asset.aiTakeaways.map((tk, i) => (
+                                  <li key={i}>{tk}</li>
+                                ))}
+                              </ul>
                             )}
                           </div>
-                          <p className="text-xs text-slate-800 dark:text-slate-200 leading-relaxed">
-                            {asset.aiExplanation}
-                          </p>
-                          {asset.aiTakeaways && asset.aiTakeaways.length > 0 && (
-                            <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-slate-700 dark:text-slate-300">
-                              {asset.aiTakeaways.map((tk, i) => (
-                                <li key={i}>{tk}</li>
-                              ))}
-                            </ul>
-                          )}
-                        </div>
-                      )}
+                        )}
+                      </div>
 
-                      <div className="pt-1 text-[10px] text-slate-400 border-t border-slate-100 dark:border-slate-800">
+                      <div className="pt-2 text-xs text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800">
                         {asset.attributionNotice}
                       </div>
-                    </div>
+                    </article>
                   );
                 })}
               </div>
             )}
 
-            {/* Full-size Image Lightbox Modal */}
-            {zoomedAsset && (zoomedAsset.imageDataUrl || assetImageUrls[zoomedAsset.id]) && (
-              <div
-                className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6"
-                onClick={() => setZoomedAssetId(null)}
-              >
-                <div
-                  className="bg-white dark:bg-slate-900 rounded-xl max-w-4xl w-full max-h-[90vh] overflow-auto p-4 space-y-3"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                      {zoomedAsset.title} (Page {zoomedAsset.pageNumber})
-                    </span>
+            {/* Full-size Native Top-Layer Lightbox Dialog */}
+            <dialog
+              ref={lightboxDialogRef}
+              aria-labelledby="lightbox-asset-title"
+              onClose={() => setZoomedAssetId(null)}
+              onClick={(e) => {
+                if (e.target === lightboxDialogRef.current) {
+                  setZoomedAssetId(null);
+                }
+              }}
+              className="max-w-4xl w-[calc(100vw-2rem)] max-h-[90vh] rounded-xl shadow-2xl overflow-hidden"
+            >
+              {zoomedAsset && zoomedImgSrc && (
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl max-h-[90vh] overflow-y-auto p-5 space-y-4">
+                  <div className="flex items-start justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+                    <div>
+                      <h2
+                        id="lightbox-asset-title"
+                        className="text-sm font-semibold text-slate-900 dark:text-slate-100"
+                      >
+                        {zoomedAsset.title} (Page{" "}
+                        <span className="tabular-nums">{zoomedAsset.pageNumber}</span>)
+                      </h2>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 capitalize">
+                        Extracted {zoomedAsset.assetType} inspection
+                      </p>
+                    </div>
                     <button
                       type="button"
+                      autoFocus
+                      aria-label="Close zoomed visual"
                       onClick={() => setZoomedAssetId(null)}
-                      className="p-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800"
+                      className="p-1.5 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                     >
-                      <X className="w-4 h-4" />
+                      <X className="w-4 h-4" strokeWidth={1.75} />
                     </button>
                   </div>
-                  <img
-                    src={zoomedAsset.imageDataUrl || assetImageUrls[zoomedAsset.id]}
-                    alt={zoomedAsset.caption}
-                    className="w-full object-contain rounded-lg"
-                  />
-                  <p className="text-xs text-slate-600 dark:text-slate-400 italic">
+
+                  <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white p-3">
+                    <img
+                      src={zoomedImgSrc}
+                      alt={zoomedAsset.caption || zoomedAsset.title}
+                      className="w-full max-h-[60vh] object-contain mx-auto rounded"
+                    />
+                  </div>
+
+                  <p className="text-[13px] text-slate-700 dark:text-slate-300 leading-relaxed select-text">
                     {zoomedAsset.caption}
                   </p>
+
+                  {zoomedAsset.aiExplanation && (
+                    <section className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 border-l-[3px] border-l-primary space-y-2 select-text">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100 inline-flex items-center gap-1.5">
+                          <BookOpen className="w-3.5 h-3.5 text-primary" strokeWidth={1.75} />
+                          <span>AI Plain-Language Explanation</span>
+                        </h3>
+                        {zoomedAsset.aiModel && (
+                          <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                            {zoomedAsset.aiModel}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[13px] text-slate-800 dark:text-slate-200 leading-relaxed">
+                        {zoomedAsset.aiExplanation}
+                      </p>
+                      {zoomedAsset.aiTakeaways && zoomedAsset.aiTakeaways.length > 0 && (
+                        <ul className="list-disc pl-4 space-y-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                          {zoomedAsset.aiTakeaways.map((tk, i) => (
+                            <li key={i}>{tk}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </section>
+                  )}
                 </div>
-              </div>
-            )}
+              )}
+            </dialog>
           </div>
         )}
       </div>

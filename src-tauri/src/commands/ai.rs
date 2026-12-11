@@ -234,6 +234,7 @@ pub async fn update_ai_settings(
 
 #[tauri::command]
 pub async fn index_paper_for_rag(
+    app: tauri::AppHandle,
     state: State<'_, AppState>,
     paper_id: String,
 ) -> Result<usize, CommandError> {
@@ -263,7 +264,15 @@ pub async fn index_paper_for_rag(
     if let Some(ref path_str) = pdf_path {
         let path = PathBuf::from(path_str);
         if path.exists() {
-            let chunks = AiRagService::index_paper_pdf(db, &paper_id, &path)?;
+            let chunks = AiRagService::index_paper_pdf_with_ocr(
+                db,
+                &state.ocr_service,
+                &state.ai_provider_service,
+                Some(&app),
+                &paper_id,
+                &path,
+            )
+            .await?;
             return Ok(chunks);
         }
     }

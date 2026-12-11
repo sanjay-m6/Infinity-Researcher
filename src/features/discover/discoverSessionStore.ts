@@ -91,7 +91,7 @@ const defaultSessionState: DiscoverSessionState = {
   filterVenue: "all",
   filterPeerReviewedOnly: false,
   sortBy: "best_match",
-  quickFilter: "all",
+  quickFilter: "oa",
   textFilter: "",
   limitPerSource: 50,
 
@@ -108,6 +108,9 @@ let memoryState: DiscoverSessionState = (() => {
       return {
         ...defaultSessionState,
         ...parsed,
+        quickFilter: parsed.accessModeVersion === 1 ? parsed.quickFilter : "oa",
+        discoveredResults: parsed.accessModeVersion === 1 ? parsed.discoveredResults : [],
+        filterAccessStatus: parsed.filterAccessStatus === "pdf_available" ? "pdf_available" : "all",
         // Active stream flag shouldn't be resumed in searching state on fresh startup
         isSearching: false,
         targetPdfPage: undefined,
@@ -158,7 +161,7 @@ function persistState() {
       chatHistoryByPaper: memoryState.chatHistoryByPaper,
       insightsByPaper: memoryState.insightsByPaper,
     };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...toSave, accessModeVersion: 1 }));
   } catch (e) {
     console.warn("Failed to persist discover session state:", e);
   }

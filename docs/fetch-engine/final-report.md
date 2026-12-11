@@ -113,6 +113,7 @@ The complete documentation suite for the modernized retrieval framework is maint
 15. [benchmark-results.md](file:///d:/Paper/docs/fetch-engine/benchmark-results.md) — Quantitative performance and retrieval accuracy evaluations.
 16. [test-report.md](file:///d:/Paper/docs/fetch-engine/test-report.md) — Comprehensive unit, integration, and validation test report.
 17. [final-report.md](file:///d:/Paper/docs/fetch-engine/final-report.md) — Executive architectural and engineering summary (this document).
+18. [access-required-fetch-algorithm.md](file:///c:/Infinity-Researcher/docs/fetch-engine/access-required-fetch-algorithm.md) — Upgraded 5-phase fetch & Access-Required recovery algorithm specification.
 
 ---
 

@@ -109,6 +109,15 @@ pub async fn upsert_matrix_extraction(
 }
 
 #[tauri::command]
+pub async fn delete_matrix_extraction(
+    state: State<'_, AppState>,
+    extraction_id: String,
+) -> Result<(), CommandError> {
+    let db = state.db()?;
+    MatrixService::delete_extraction(db, &extraction_id).map_err(Into::into)
+}
+
+#[tauri::command]
 pub async fn extract_matrix_fields(
     state: State<'_, AppState>,
     workspace_id: String,
@@ -197,9 +206,11 @@ pub async fn ask_evidence_copilot(
     scope: Option<String>,
     selected_paper_ids: Option<Vec<String>>,
     selected_cell_json: Option<String>,
+    provider_override: Option<String>,
+    model_override: Option<String>,
 ) -> Result<EvidenceCopilotMessage, CommandError> {
     let db = state.db()?;
-    let (msg, _evidence) = MatrixService::ask_copilot(
+    let (msg, _evidence) = MatrixService::ask_copilot_with_ai(
         db,
         &session_id,
         &question,
@@ -208,6 +219,159 @@ pub async fn ask_evidence_copilot(
         scope.as_deref(),
         selected_paper_ids.as_deref(),
         selected_cell_json.as_deref(),
-    )?;
+        provider_override,
+        model_override,
+    )
+    .await?;
     Ok(msg)
+}
+
+#[tauri::command]
+pub async fn rename_matrix_workspace(
+    state: State<'_, AppState>,
+    workspace_id: String,
+    title: String,
+    description: Option<String>,
+) -> Result<(), CommandError> {
+    let db = state.db()?;
+    let conn = db.lock()?;
+    MatrixRepository::rename_workspace(&conn, &workspace_id, &title, description.as_deref())
+        .map_err(Into::into)
+}
+
+#[tauri::command]
+pub async fn ai_extract_matrix_fields(
+    state: State<'_, AppState>,
+    workspace_id: String,
+    paper_id: String,
+    overwrite_verified: Option<bool>,
+    provider_override: Option<String>,
+    model_override: Option<String>,
+) -> Result<AiMatrixExtractionReport, CommandError> {
+    let db = state.db()?;
+    MatrixService::ai_extract_fields_for_paper(
+        db,
+        &workspace_id,
+        &paper_id,
+        overwrite_verified.unwrap_or(false),
+        provider_override,
+        model_override,
+    )
+    .await
+    .map_err(Into::into)
+}
+
+#[tauri::command]
+pub async fn generate_technical_comparison(
+    state: State<'_, AppState>,
+    workspace_id: String,
+    paper_ids: Vec<String>,
+    focus_topic: Option<String>,
+    provider_override: Option<String>,
+    model_override: Option<String>,
+) -> Result<MatrixTechnicalSynthesis, CommandError> {
+    let db = state.db()?;
+    MatrixService::generate_technical_comparison(
+        db,
+        &workspace_id,
+        paper_ids,
+        focus_topic,
+        provider_override,
+        model_override,
+    )
+    .await
+    .map_err(Into::into)
+}
+
+#[tauri::command]
+pub async fn get_latest_technical_comparison(
+    state: State<'_, AppState>,
+    workspace_id: String,
+) -> Result<Option<MatrixTechnicalSynthesis>, CommandError> {
+    let db = state.db()?;
+    let conn = db.lock()?;
+    MatrixRepository::get_latest_technical_report(&conn, &workspace_id).map_err(Into::into)
+}
+
+#[tauri::command]
+pub async fn list_matrix_proposals(
+    state: State<'_, AppState>,
+    workspace_id: String,
+) -> Result<Vec<MatrixResearchProposal>, CommandError> {
+    let db = state.db()?;
+    let conn = db.lock()?;
+    MatrixRepository::list_proposals(&conn, &workspace_id).map_err(Into::into)
+}
+
+#[tauri::command]
+pub async fn generate_matrix_proposal(
+    state: State<'_, AppState>,
+    workspace_id: String,
+    paper_ids: Vec<String>,
+    focus_angle: Option<String>,
+    target_venue: Option<String>,
+    provider_override: Option<String>,
+    model_override: Option<String>,
+) -> Result<MatrixResearchProposal, CommandError> {
+    let db = state.db()?;
+    MatrixService::generate_proposal_from_matrix(
+        db,
+        &workspace_id,
+        paper_ids,
+        focus_angle,
+        target_venue,
+        provider_override,
+        model_override,
+    )
+    .await
+    .map_err(Into::into)
+}
+
+#[tauri::command]
+pub async fn refine_matrix_proposal(
+    state: State<'_, AppState>,
+    proposal_id: String,
+    instruction: String,
+    provider_override: Option<String>,
+    model_override: Option<String>,
+) -> Result<MatrixResearchProposal, CommandError> {
+    let db = state.db()?;
+    MatrixService::refine_proposal_with_ai(
+        db,
+        &proposal_id,
+        &instruction,
+        provider_override,
+        model_override,
+    )
+    .await
+    .map_err(Into::into)
+}
+
+#[tauri::command]
+pub async fn upsert_matrix_proposal(
+    state: State<'_, AppState>,
+    mut proposal: MatrixResearchProposal,
+) -> Result<MatrixResearchProposal, CommandError> {
+    let db = state.db()?;
+    let conn = db.lock()?;
+    if proposal.id.is_empty() {
+        proposal.id = Uuid::new_v4().to_string();
+    }
+    let now = chrono::Utc::now().to_rfc3339();
+    if proposal.created_at.is_empty() {
+        proposal.created_at = now.clone();
+    }
+    proposal.updated_at = now;
+    MatrixRepository::save_proposal(&conn, &proposal)?;
+    Ok(proposal)
+}
+
+#[tauri::command]
+pub async fn delete_matrix_proposal(
+    state: State<'_, AppState>,
+    proposal_id: String,
+) -> Result<(), CommandError> {
+    let db = state.db()?;
+    let conn = db.lock()?;
+    MatrixRepository::delete_proposal(&conn, &proposal_id).map_err(Into::into)
 }

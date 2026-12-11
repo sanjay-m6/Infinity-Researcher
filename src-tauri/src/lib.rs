@@ -55,6 +55,8 @@ pub fn run() {
 
             let state = AppState::new(crate::config::AppConfig::default(), Some(database.clone()));
             let dm = state.download_manager.clone();
+            let ocr_svc = state.ocr_service.clone();
+            let ai_svc = state.ai_provider_service.clone();
             let app_handle = app.handle().clone();
             let poller_ai = state.ai_provider_service.clone();
             let poller_robots = state.publish_guide_robots_cache.clone();
@@ -63,6 +65,7 @@ pub fn run() {
             let dm_app_handle = app_handle.clone();
             tauri::async_runtime::block_on(async move {
                 dm.set_app_handle(dm_app_handle).await;
+                dm.set_ocr_context(ocr_svc, ai_svc).await;
             });
             crate::services::publish_guide::GuidelineMonitorService::start_background_poller(
                 database,
@@ -232,6 +235,7 @@ pub fn run() {
             open_paper_document,
             read_paper_pdf,
             get_paper_pdf_info,
+            verify_discovered_pdf,
             resolve_paper_pdf,
             enqueue_pdf_download,
             enqueue_bulk_pdf_downloads,
@@ -303,12 +307,22 @@ pub fn run() {
             list_matrix_workspaces,
             get_matrix_workspace_detail,
             create_matrix_workspace,
+            rename_matrix_workspace,
             update_matrix_columns,
             delete_matrix_workspace,
             add_paper_to_matrix,
             remove_paper_from_matrix,
             upsert_matrix_extraction,
+            delete_matrix_extraction,
             extract_matrix_fields,
+            ai_extract_matrix_fields,
+            generate_technical_comparison,
+            get_latest_technical_comparison,
+            list_matrix_proposals,
+            generate_matrix_proposal,
+            refine_matrix_proposal,
+            upsert_matrix_proposal,
+            delete_matrix_proposal,
             export_matrix_csv,
             create_evidence_copilot_session,
             list_evidence_copilot_sessions,
@@ -449,6 +463,21 @@ pub fn run() {
             literature_explain_asset,
             literature_synthesize_cross_paper_gaps,
             literature_draft_section_with_ai,
+            ocr_get_settings,
+            ocr_save_settings,
+            ocr_get_capabilities,
+            ocr_run_paper,
+            ocr_run_file,
+            ocr_run_page_images,
+            ocr_submit_rendered_pages,
+            ocr_read_render_source_bytes,
+            ocr_get_paper_pages,
+            ocr_run_library_batch,
+            ocr_list_candidates,
+            ocr_cancel_job,
+            ocr_list_jobs,
+            ocr_clear_cache,
+            ocr_cache_metrics,
         ])
         .build(tauri::generate_context!())
         .expect("Failed to build Tauri desktop application")
@@ -456,6 +485,7 @@ pub fn run() {
             if let tauri::RunEvent::Exit = event {
                 if let Some(state) = app_handle.try_state::<AppState>() {
                     state.publish_guide_poller_cancel.cancel();
+                    state.ocr_service.cancel_all_sync();
                 }
                 if let Some(ai_state) = app_handle.try_state::<crate::ai_engine::LocalAiState>() {
                     let mut guard = ai_state

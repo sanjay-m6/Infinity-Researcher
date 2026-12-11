@@ -72,102 +72,70 @@
         color: var(--foreground, #0f172a);
       }
       #ir-boot-splash {
-        height: 100%;
-        width: 100%;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        padding: 24px;
+        --paper: #171c20;
+        --ink: #f4f1eb;
+        --muted: #b2babd;
+        --rule: #465156;
+        --accent: #80c7c1;
+        display: grid;
+        place-items: center;
         box-sizing: border-box;
-        background:
-          radial-gradient(circle at 50% 42%, rgba(99, 102, 241, 0.14), transparent 58%),
-          #070b12;
-        color: #f8fafc;
-        user-select: none;
+        height: 100%;
+        padding: 24px;
+        background: var(--paper);
+        color: var(--ink);
         -webkit-app-region: drag;
       }
       html.light #ir-boot-splash {
-        background:
-          radial-gradient(circle at 50% 42%, rgba(79, 70, 229, 0.1), transparent 58%),
-          #f8fafc;
-        color: #0f172a;
+        --paper: #f8f7f3;
+        --ink: #202b2e;
+        --muted: #546164;
+        --rule: #c9cfca;
+        --accent: #307572;
       }
       .ir-boot-card {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        text-align: center;
-        max-width: 340px;
-        width: 100%;
+        width: min(100%, 380px);
+        animation: ir-boot-enter 360ms ease-out both;
       }
       .ir-boot-mark {
-        width: 56px;
-        height: 56px;
-        border-radius: 16px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(56, 189, 248, 0.14));
-        border: 1px solid rgba(99, 102, 241, 0.35);
-        box-shadow: 0 14px 36px -12px rgba(79, 70, 229, 0.45);
-        margin-bottom: 16px;
-        font-size: 24px;
-        font-weight: 800;
-        letter-spacing: -0.04em;
-        color: #818cf8;
-      }
-      html.light .ir-boot-mark {
-        color: #4f46e5;
-        background: linear-gradient(135deg, rgba(79, 70, 229, 0.12), rgba(56, 189, 248, 0.1));
-        border-color: rgba(79, 70, 229, 0.25);
+        display: block;
+        width: 72px;
+        height: 72px;
+        margin-bottom: 24px;
+        object-fit: contain;
       }
       .ir-boot-title {
         margin: 0;
-        font-size: 18px;
-        font-weight: 700;
-        letter-spacing: -0.02em;
+        font: 500 clamp(32px, 7vw, 48px)/1.08 Georgia, Cambria, serif;
+        letter-spacing: -0.045em;
       }
-      .ir-boot-subtitle {
-        margin: 5px 0 20px;
-        font-size: 12px;
-        color: #94a3b8;
+      .ir-boot-subtitle, .ir-boot-status {
+        color: var(--muted);
+        line-height: 1.5;
       }
-      html.light .ir-boot-subtitle {
-        color: #475569;
-      }
+      .ir-boot-subtitle { margin: 8px 0 32px; font-size: 15px; }
+      .ir-boot-status { margin: 12px 0 0; font-size: 13px; }
       .ir-boot-track {
-        width: 220px;
-        height: 4px;
-        border-radius: 999px;
+        height: 2px;
         overflow: hidden;
-        background: rgba(148, 163, 184, 0.18);
+        background: var(--rule);
       }
       .ir-boot-bar {
-        width: 42%;
+        width: 32%;
         height: 100%;
-        border-radius: 999px;
-        background: linear-gradient(90deg, #4f46e5, #06b6d4);
-        animation: ir-boot-slide 1.25s ease-in-out infinite;
+        background: var(--accent);
+        animation: ir-boot-scan 1.6s ease-in-out infinite alternate;
       }
-      .ir-boot-status {
-        margin: 12px 0 0;
-        font-size: 11px;
-        color: #64748b;
+      @keyframes ir-boot-enter {
+        from { opacity: 0.6; transform: translateY(6px); }
+        to { opacity: 1; transform: translateY(0); }
       }
-      @keyframes ir-boot-slide {
-        0% {
-          transform: translateX(-110%);
-        }
-        100% {
-          transform: translateX(270%);
-        }
+      @keyframes ir-boot-scan {
+        from { transform: translateX(0); }
+        to { transform: translateX(212%); }
       }
       @media (prefers-reduced-motion: reduce) {
-        .ir-boot-bar {
-          animation: none;
-          width: 65%;
-        }
+        .ir-boot-card, .ir-boot-bar { animation: none; }
       }
     </style>
   </head>
@@ -177,13 +145,13 @@
     <div id="root">
       <div id="ir-boot-splash" role="status" aria-live="polite" aria-label="Loading Infinity Researcher">
         <div class="ir-boot-card">
-          <div class="ir-boot-mark" aria-hidden="true">IR</div>
+          <img class="ir-boot-mark" src="/application.png" alt="" width="72" height="72" />
           <h1 class="ir-boot-title">Infinity Researcher</h1>
           <p class="ir-boot-subtitle">Discover. Understand. Research.</p>
           <div class="ir-boot-track" aria-hidden="true">
             <div class="ir-boot-bar"></div>
           </div>
-          <p class="ir-boot-status">Initializing local research workspace...</p>
+          <p class="ir-boot-status">Opening your workspace&hellip;</p>
         </div>
       </div>
     </div>
@@ -246,7 +214,7 @@
             var msg =
               (e && e.error && e.error.message) ||
               (e && e.message) ||
-              (e && e.target && e.target.src
+              (e && e.target instanceof HTMLScriptElement && e.target.src
                 ? "Failed to load module: " + e.target.src
                 : "");
             if (msg) {

@@ -82,6 +82,33 @@ impl PdfAvailabilityStatus {
             Self::FileCorrupt => "File Corrupted",
         }
     }
+
+    /// Parses a persisted snake_case database status into a typed [`PdfAvailabilityStatus`].
+    pub fn from_db_str(status: &str) -> Self {
+        match status {
+            "open_access_available" => Self::OpenAccessAvailable,
+            "verified_open_access" => Self::VerifiedOpenAccess,
+            "verified_authorized_access" => Self::VerifiedAuthorizedAccess,
+            "download_queued" => Self::DownloadQueued,
+            "downloading" => Self::Downloading,
+            "downloaded" => Self::Downloaded,
+            "metadata_only" => Self::MetadataOnly,
+            "public_metadata_only" => Self::PublicMetadataOnly,
+            "landing_page_only" => Self::LandingPageOnly,
+            "restricted_or_subscription" => Self::RestrictedOrSubscription,
+            "access_restricted" => Self::AccessRestricted,
+            "authentication_required" => Self::AuthenticationRequired,
+            "source_unverified" => Self::SourceUnverified,
+            "blocked_by_policy" => Self::BlockedByPolicy,
+            "failed_retryable" => Self::FailedRetryable,
+            "failed_permanent" => Self::FailedPermanent,
+            "retrieval_failed" => Self::RetrievalFailed,
+            "local_file_missing" => Self::LocalFileMissing,
+            "file_corrupt" => Self::FileCorrupt,
+            "not_found" => Self::NotFound,
+            _ => Self::Unknown,
+        }
+    }
 }
 
 /// Durable Download Queue Job
@@ -139,6 +166,15 @@ pub struct PdfCandidate {
     pub created_at: String,
 }
 
+/// Per-provider attempt diagnostic captured during PDF mirror resolution.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SourceAttemptDiagnostic {
+    pub provider_id: String,
+    pub outcome: String, // "hit" | "miss" | "restricted" | "error" | "skipped"
+    pub latency_ms: u64,
+    pub detail: String,
+}
+
 /// Comprehensive outcome of a PDF resolution sequence
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PdfResolutionResult {
@@ -149,6 +185,12 @@ pub struct PdfResolutionResult {
     pub evidence: Vec<String>,
     pub local_file_path: Option<String>,
     pub sha256_hash: Option<String>,
+    #[serde(default)]
+    pub attempted_sources: Vec<SourceAttemptDiagnostic>,
+    #[serde(default)]
+    pub institutional_access_url: Option<String>,
+    #[serde(default)]
+    pub from_cache: bool,
 }
 
 /// Persistent user reader state for embedded PDF viewer

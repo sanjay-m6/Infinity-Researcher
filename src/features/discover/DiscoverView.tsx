@@ -19,6 +19,7 @@ import {
   enqueuePdfDownload,
   listPdfDownloadJobs,
   resolvePaperPdf,
+  verifyDiscoveredPdf,
   openExternalSafeUrl,
   getNotesForPaper,
   saveNote,
@@ -36,6 +37,7 @@ import {
   importDiscoveredSearchResult,
   DbNote,
   DownloadJob,
+  PdfResolutionResult,
   getScrapingEngineDiagnostics,
   EngineDiagnostics,
   checkAcademicProviderHealth,
@@ -48,6 +50,8 @@ import {
   SourceSearchStatus,
   SearchStreamEvent,
   addPaperToMatrix,
+  ocrRunPaper,
+  ocrRunFile,
   getErrorMessage,
 } from "../../lib/desktop-api";
 import {
@@ -61,6 +65,7 @@ import {
   Info,
   Bookmark,
   Cloud,
+  ScanText,
   Unlock,
   ExternalLink,
   Copy,
@@ -114,6 +119,8 @@ import {
 
 // Unified item representation for the three-pane workspace
 export interface UnifiedDiscoverPaper {
+  publisher_reported_oa?: boolean;
+  verified_public_pdf?: boolean;
   id: string;
   paper_id?: string | null;
   title: string;
@@ -335,6 +342,7 @@ export const DiscoverView: React.FC = () => {
   );
   const [isCheckingHealth, setIsCheckingHealth] = useState(false);
   const [isEnrichingMetadata, setIsEnrichingMetadata] = useState(false);
+  const [isRunningDiscoverOcr, setIsRunningDiscoverOcr] = useState(false);
 
   const handleOpenDiagnostics = async () => {
     setIsDiagnosticsOpen(true);
@@ -498,9 +506,12 @@ export const DiscoverView: React.FC = () => {
   }, []);
 
   // Active Download Jobs tracking
+  const verifiedDownloadIds = React.useRef(new Map<string, string>());
   const [downloadJobs, setDownloadJobs] = useState<DownloadJob[]>([]);
 
   // Streaming search cancellation & session isolation refs
+  const [pendingChecks, setPendingChecks] = useState(0);
+  const [checkFailed, setCheckFailed] = useState(false);
   const currentSearchSessionRef = React.useRef<string | null>(null);
   const cancelStreamFnRef = React.useRef<(() => void) | null>(null);
 
@@ -611,6 +622,10 @@ export const DiscoverView: React.FC = () => {
   const [newNoteText, setNewNoteText] = useState<string>("");
   const [isSavingNote, setIsSavingNote] = useState<boolean>(false);
   const [copiedDoi, setCopiedDoi] = useState<boolean>(false);
+  const [resolutionByPaperId, setResolutionByPaperId] = useState<
+    Record<string, PdfResolutionResult>
+  >({});
+  const [isResolvingPdf, setIsResolvingPdf] = useState<boolean>(false);
 
   // Paper Import & Metadata Edit Modal state
   const [isImportModalOpen, setIsImportModalOpen] = useState<boolean>(false);
@@ -811,6 +826,7 @@ export const DiscoverView: React.FC = () => {
   // Clean up streaming event listener on unmount
   useEffect(() => {
     return () => {
+      currentSearchSessionRef.current = null;
       if (cancelStreamFnRef.current) {
         cancelStreamFnRef.current();
         cancelStreamFnRef.current = null;
@@ -865,10 +881,23 @@ export const DiscoverView: React.FC = () => {
         });
         const u3 = await listen<DownloadJob>("paper:download_completed", (evt) => {
           updateJobInState(evt.payload);
+          const resultId = verifiedDownloadIds.current.get(evt.payload.paper_id);
+          if (resultId) {
+            setDiscoveredResults(prev => prev.map(p => `websearch_${p.id}` === resultId
+              ? { ...p, pdf_url: evt.payload.url, version_type: evt.payload.version_type ?? p.version_type } : p));
+            verifiedDownloadIds.current.delete(evt.payload.paper_id);
+          }
           void refreshDatabase();
         });
         const u4 = await listen<DownloadJob>("paper:download_failed", (evt) => {
           updateJobInState(evt.payload);
+          const job = evt.payload;
+          const resultId = verifiedDownloadIds.current.get(job.paper_id);
+          if (resultId && ["html_paywall", "access_restricted", "wrong_document", "corrupt_pdf"].includes(job.error_category ?? "")) {
+            setDiscoveredResults(prev => prev.filter(p => `websearch_${p.id}` !== resultId || !p.verified_public_pdf));
+            verifiedDownloadIds.current.delete(job.paper_id);
+            showToast("The public PDF could no longer be verified. Try searching again for another copy.", "warning");
+          }
           setPendingWorkspacePaperIds((prev) => {
             if (!prev[evt.payload.paper_id]) return prev;
             const next = { ...prev };
@@ -963,6 +992,8 @@ export const DiscoverView: React.FC = () => {
         is_downloaded: Boolean(libMatch?.localPdfPath),
         local_pdf_path: libMatch?.localPdfPath || null,
         is_open_access: r.is_open_access,
+        verified_public_pdf: r.verified_public_pdf,
+        publisher_reported_oa: r.publisher_reported_oa ?? r.is_open_access,
         source_name: r.source_name,
         source_id: r.source_id,
         content_type: r.content_type,
@@ -1044,7 +1075,7 @@ export const DiscoverView: React.FC = () => {
 
     const list = unifiedPapers.filter((p) => {
       // Quick filter tabs
-      if (quickFilter === "oa" && !p.is_open_access) return false;
+      if (quickFilter === "oa" && !p.verified_public_pdf) return false;
       if (quickFilter === "downloaded" && !p.is_downloaded) return false;
 
       // Advanced Access Status: PDF available
@@ -1189,7 +1220,7 @@ export const DiscoverView: React.FC = () => {
     retrySourcesOnly?: string[],
     isLoadMore = false,
     customLimit?: number,
-    forceOpenAccess = false
+    publicOnly = quickFilter === "oa"
   ) => {
     const q = (queryToSearch ?? searchQuery).trim();
     if (!q) {
@@ -1227,6 +1258,8 @@ export const DiscoverView: React.FC = () => {
 
     const sessionId = `search_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
     currentSearchSessionRef.current = sessionId;
+    setPendingChecks(0);
+    setCheckFailed(false);
     setActiveJobId(sessionId);
     setSubmittedQuery(q);
 
@@ -1284,6 +1317,63 @@ export const DiscoverView: React.FC = () => {
       return Array.from(nextMap.values());
     });
 
+    const publish = (paper: DiscoveredSearchResult) => {
+      setDiscoveredResults((prev) => {
+        const duplicateIndex = prev.findIndex((p) =>
+          isDuplicatePaper(p, paper)
+        );
+
+        if (duplicateIndex >= 0) {
+          const copy = [...prev];
+          copy[duplicateIndex] = mergeDuplicateRecords(
+            copy[duplicateIndex],
+            paper
+          );
+          return copy;
+        }
+
+        return [paper, ...prev];
+      });
+
+      // Select first paper if none currently selected
+      setSelectedPaperId((curr) => curr || `websearch_${paper.id}`);
+    };
+    const queue: DiscoveredSearchResult[] = [];
+    const seen = new Set<string>();
+    let running = 0;
+    const drain = () => {
+      while (running < 4 && queue.length && currentSearchSessionRef.current === sessionId) {
+        const paper = queue.shift()!;
+        running++;
+        void verifyDiscoveredPdf(paper).then((result) => {
+          if (currentSearchSessionRef.current !== sessionId) return;
+          const copy = result.candidates.find((candidate) => candidate.access_status === "verified_open_access");
+          if (copy) {
+            publish({ ...paper, pdf_url: copy.url, version_type: copy.version_type ?? undefined,
+              publisher_reported_oa: paper.is_open_access, is_open_access: true, verified_public_pdf: true });
+          } else if (result.attempted_sources?.some((source) => ["error", "timeout"].includes(source.outcome))) {
+            setCheckFailed(true);
+          }
+        }).catch(() => {
+          if (currentSearchSessionRef.current === sessionId) setCheckFailed(true);
+        }).finally(() => {
+          running--;
+          if (currentSearchSessionRef.current !== sessionId) return;
+          setPendingChecks((count) => count - 1);
+          drain();
+        });
+      }
+    };
+    const enqueueVerification = (paper: DiscoveredSearchResult) => {
+      const identity = (paper.canonical_doi || paper.title).trim().toLowerCase();
+      const key = JSON.stringify([identity, paper.pdf_url || paper.landing_url, paper.is_open_access]);
+      if (seen.has(key)) return;
+      seen.add(key);
+      queue.push(paper);
+      setPendingChecks((count) => count + 1);
+      drain();
+    };
+
     try {
       const effectiveLimit = customLimit || limitPerSource;
       const searchFn =
@@ -1297,11 +1387,8 @@ export const DiscoverView: React.FC = () => {
           content_type:
             searchPlan.sourceFilters.content_type ||
             (filterContentType !== "all" ? filterContentType : null),
-          open_access_only:
-            forceOpenAccess ||
-            searchPlan.sourceFilters.open_access_only ||
-            filterAccessStatus === "open_access" ||
-            quickFilter === "oa",
+          // Search metadata broadly so a closed publisher record can resolve to a public copy.
+          open_access_only: false,
           author: searchPlan.sourceFilters.author || filterAuthor.trim() || null,
           limit_per_source: effectiveLimit,
         },
@@ -1362,28 +1449,12 @@ export const DiscoverView: React.FC = () => {
               break;
             }
             case "paper_found": {
-              setDiscoveredResults((prev) => {
-                const duplicateIndex = prev.findIndex((p) =>
-                  isDuplicatePaper(p, event.paper)
-                );
-
-                if (duplicateIndex >= 0) {
-                  const copy = [...prev];
-                  copy[duplicateIndex] = mergeDuplicateRecords(
-                    copy[duplicateIndex],
-                    event.paper
-                  );
-                  return copy;
-                }
-
-                return [event.paper, ...prev];
-              });
-
-              // Select first paper if none currently selected
-              setSelectedPaperId((curr) => curr || `websearch_${event.paper.id}`);
+              if (publicOnly) enqueueVerification(event.paper);
+              else publish(event.paper);
               break;
             }
             case "paper_updated": {
+              if (publicOnly) { enqueueVerification(event.paper); break; }
               setDiscoveredResults((prev) =>
                 prev.map((p) => (p.id === event.paper.id ? { ...p, ...event.paper } : p))
               );
@@ -1445,6 +1516,7 @@ export const DiscoverView: React.FC = () => {
             case "search_no_results":
             case "search_cancelled":
             case "search_timed_out": {
+              if (event.type === "search_timed_out") setCheckFailed(true);
               setIsSearching(false);
               break;
             }
@@ -1473,8 +1545,11 @@ export const DiscoverView: React.FC = () => {
         sessionId
       );
 
-      cancelStreamFnRef.current = unlisten;
+      if (currentSearchSessionRef.current === sessionId) cancelStreamFnRef.current = unlisten;
+      else unlisten();
     } catch (e: unknown) {
+      if (currentSearchSessionRef.current !== sessionId) return;
+      setCheckFailed(true);
       setIsSearching(false);
       const msg = getErrorMessage(e, "Search failed unexpectedly.");
       showToast(`Search failed: ${msg}`, "error");
@@ -1482,6 +1557,7 @@ export const DiscoverView: React.FC = () => {
   };
 
   const handleCancelSearch = () => {
+    setPendingChecks(0);
     if (cancelStreamFnRef.current) {
       cancelStreamFnRef.current();
       cancelStreamFnRef.current = null;
@@ -1503,6 +1579,13 @@ export const DiscoverView: React.FC = () => {
       )
     );
     showToast("Search cancelled.", "info");
+  };
+
+  const changeMode = (mode: typeof quickFilter) => {
+    if (mode === quickFilter) return;
+    setQuickFilter(mode);
+    setFilterAccessStatus("all");
+    if (submittedQuery) void handleExecuteSearch(submittedQuery, undefined, false, undefined, mode === "oa");
   };
 
   const handleRetryFailedSources = () => {
@@ -1532,6 +1615,7 @@ export const DiscoverView: React.FC = () => {
   };
 
   const handleClearSearch = () => {
+    if (currentSearchSessionRef.current) handleCancelSearch();
     setSearchQuery("");
     setSubmittedQuery("");
     setActiveJobId(null);
@@ -1580,7 +1664,6 @@ export const DiscoverView: React.FC = () => {
     setFilterVenue("all");
     setFilterPeerReviewedOnly(false);
     setSortBy("best_match");
-    setQuickFilter("all");
     setTextFilter("");
   };
 
@@ -1670,11 +1753,13 @@ export const DiscoverView: React.FC = () => {
         await refreshDatabase();
       }
 
+      if (paper.verified_public_pdf) verifiedDownloadIds.current.set(validPaperId, paper.id);
       await enqueuePdfDownload({
         paper_id: validPaperId,
         paper_title: paper.title,
         url: pdfUrl,
-        source_id: paper.source_id || "website_search",
+        version_type: paper.version_type,
+        source_id: paper.verified_public_pdf ? "verified_public_pdf" : paper.source_id || "website_search",
       });
       showToast(`Enqueued PDF download for "${paper.title}"`, "success");
       await loadDownloads();
@@ -1805,6 +1890,7 @@ export const DiscoverView: React.FC = () => {
   };
 
   const handleResolvePdf = async (paper: UnifiedDiscoverPaper) => {
+    setIsResolvingPdf(true);
     try {
       let validPaperId = paper.paper_id || paper.id;
       if (validPaperId.startsWith("websearch_") || !paper.is_imported) {
@@ -1819,14 +1905,33 @@ export const DiscoverView: React.FC = () => {
         await refreshDatabase();
       }
 
-      showToast("Resolving alternative Open Access PDF locations...", "info");
-      const res = await resolvePaperPdf(validPaperId);
-      if (res.best_url) {
-        showToast("Resolved Open Access PDF candidate!", "success");
+      showToast("Searching open-access mirrors & preprint repositories...", "info");
+      const res = await resolvePaperPdf(validPaperId, true);
+      setResolutionByPaperId((prev) => ({
+        ...prev,
+        [paper.id]: res,
+        [validPaperId]: res,
+      }));
+
+      const isDownloadable =
+        Boolean(res.best_url) &&
+        res.candidates.some(c => c.url === res.best_url && c.access_status === "verified_open_access");
+
+      if (res.best_url && isDownloadable) {
+        const bestCand = res.candidates.find((c) => c.url === res.best_url) || res.candidates[0];
+        const providerNote = bestCand?.provider_id
+          ? ` via ${bestCand.provider_id.replace(/_/g, " ")}`
+          : "";
+        showToast(`Verified Open Access copy${providerNote}!`, "success");
         setDiscoveredResults((prev) =>
           prev.map((item) =>
             item.id === paper.id || `websearch_${item.id}` === paper.id
-              ? { ...item, pdf_url: res.best_url || item.pdf_url }
+              ? {
+                  ...item,
+                  pdf_url: res.best_url || item.pdf_url,
+                  verified_public_pdf: true,
+                  is_open_access: true,
+                }
               : item
           )
         );
@@ -1834,17 +1939,29 @@ export const DiscoverView: React.FC = () => {
           ...paper,
           paper_id: validPaperId,
           is_imported: true,
+          is_open_access: true,
           pdf_url: res.best_url,
+          verified_public_pdf: true,
+          version_type: bestCand?.version_type || paper.version_type,
         });
       } else {
+        const checkedCount = res.attempted_sources?.length || res.evidence.length || 0;
+        const label =
+          res.status === "authentication_required"
+            ? "Institutional Sign-In / Auth Required"
+            : res.status === "access_restricted"
+              ? "Publisher Access Restricted"
+              : "No Open Access PDF Verified";
         showToast(
-          "No alternative Open Access PDF candidate resolved for this DOI/URL.",
+          `${label} across ${checkedCount} source check(s). Inspect the resolution trace or use institutional access.`,
           "info"
         );
       }
     } catch (e: unknown) {
       const msg = getErrorMessage(e, "Could not resolve Open Access PDF.");
       showToast(`Resolution error: ${msg}`, "error");
+    } finally {
+      setIsResolvingPdf(false);
     }
   };
 
@@ -2581,7 +2698,7 @@ export const DiscoverView: React.FC = () => {
                       className="w-full px-2 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
                     >
                       <option value="all">All Access</option>
-                      <option value="open_access">Confirmed Open Access</option>
+                      
                       <option value="pdf_available">PDF Link Available</option>
                     </select>
                   </div>
@@ -2742,27 +2859,27 @@ export const DiscoverView: React.FC = () => {
                       <div className="flex items-center gap-1 text-[10px]">
                         <button
                           type="button"
-                          onClick={() => setQuickFilter("all")}
+                          onClick={() => changeMode("all")} aria-pressed={quickFilter === "all"}
                           className={`px-2 py-0.5 rounded font-semibold transition-colors ${quickFilter === "all"
                               ? "bg-indigo-600 text-white"
                               : "text-slate-500 hover:bg-slate-200/60 dark:hover:bg-slate-800"
                             }`}
                         >
-                          All
+                          All papers
                         </button>
                         <button
                           type="button"
-                          onClick={() => setQuickFilter("oa")}
+                          onClick={() => changeMode("oa")} aria-pressed={quickFilter === "oa"}
                           className={`px-2 py-0.5 rounded font-semibold transition-colors ${quickFilter === "oa"
                               ? "bg-indigo-600 text-white"
                               : "text-slate-500 hover:bg-slate-200/60 dark:hover:bg-slate-800"
                             }`}
                         >
-                          OA
+                          Open PDFs only
                         </button>
                         <button
                           type="button"
-                          onClick={() => setQuickFilter("downloaded")}
+                          onClick={() => changeMode("downloaded")} aria-pressed={quickFilter === "downloaded"}
                           className={`px-2 py-0.5 rounded font-semibold transition-colors ${quickFilter === "downloaded"
                               ? "bg-indigo-600 text-white"
                               : "text-slate-500 hover:bg-slate-200/60 dark:hover:bg-slate-800"
@@ -2821,7 +2938,15 @@ export const DiscoverView: React.FC = () => {
                     </div>
                   )}
 
-                  {!isSearching && sourceStatuses.length > 0 && (
+                  {pendingChecks > 0 && <div role="status">Checking public PDFs? ({pendingChecks}) <button type="button" onClick={handleCancelSearch}>Cancel checks</button></div>}
+                  {!isSearching && !pendingChecks && submittedQuery && quickFilter === "oa" && !discoveredResults.length && (
+                    <div role="status" className="p-2 text-xs">
+                      {checkFailed || sourceStatuses.some(s => ["timeout","failed","rate_limited"].includes(s.status))
+                        ? "Some sources could not be checked." : "No public PDF verified."}
+                      <button type="button" className="ml-2 underline" onClick={() => changeMode("all")}>Search all papers</button>
+                    </div>
+                  )}
+                  {!isSearching && pendingChecks === 0 && sourceStatuses.length > 0 && (
                     <div className="flex items-center justify-between p-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-[11px] text-slate-600 dark:text-slate-300">
                       <span className="truncate">
                         {discoveredResults.length} paper
@@ -2860,7 +2985,7 @@ export const DiscoverView: React.FC = () => {
                         const shortName = st.source_name.split(" ")[0];
                         let chipStyle =
                           "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700";
-                        let statusLabel = `${st.results_count} found`;
+                        let statusLabel = `${quickFilter === "oa" ? discoveredResults.filter(p => p.source_id === st.source_id).length : st.results_count} found`;
                         let icon: React.ReactNode = null;
 
                         if (st.status === "searching" || st.status === "queued") {
@@ -2873,7 +2998,6 @@ export const DiscoverView: React.FC = () => {
                         } else if (st.status === "completed") {
                           chipStyle =
                             "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800";
-                          statusLabel = `${st.results_count} found`;
                           icon = <Check className="w-2.5 h-2.5 text-emerald-600" />;
                         } else if (st.status === "no_results") {
                           chipStyle =
@@ -2931,7 +3055,7 @@ export const DiscoverView: React.FC = () => {
                 {/* Scrollable Discovered Paper Cards */}
                 <div className="flex-1 overflow-y-auto p-2 space-y-2">
                   {/* Empty state when no papers match */}
-                  {filteredPapers.length === 0 && !isSearching && (
+                  {filteredPapers.length === 0 && !isSearching && !pendingChecks && (
                     <div className="p-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/40 text-center">
                       <EmptyState
                         icon={<Search className="w-7 h-7 text-slate-400" />}
@@ -3201,6 +3325,17 @@ export const DiscoverView: React.FC = () => {
                         abstractText={selectedPaper.abstract_text}
                         isDownloaded={Boolean(selectedPaper.is_downloaded)}
                         hideRightPanel={true}
+                        institutionalAccessUrl={
+                          (
+                            resolutionByPaperId[selectedPaper.paper_id || selectedPaper.id] ||
+                            resolutionByPaperId[selectedPaper.id]
+                          )?.institutional_access_url
+                        }
+                        resolutionResult={
+                          resolutionByPaperId[selectedPaper.paper_id || selectedPaper.id] ||
+                          resolutionByPaperId[selectedPaper.id] ||
+                          null
+                        }
                         onSaveOffline={() => handleDownloadPdf(selectedPaper)}
                         isSavingOffline={Boolean(activePaperDownload)}
                         onResolveAgain={() => handleResolvePdf(selectedPaper)}
@@ -3274,7 +3409,8 @@ export const DiscoverView: React.FC = () => {
                           <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
                             <div className="flex flex-wrap items-center gap-2">
                               <SourceBadge sourceName={selectedPaper.source_name} size="md" />
-                              {selectedPaper.is_open_access ? (
+                              {selectedPaper.verified_public_pdf && <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">Verified public PDF</span>}
+                              {(selectedPaper.publisher_reported_oa ?? selectedPaper.is_open_access) ? (
                                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                                   <Unlock className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                                   <span>{selectedPaper.license_name || "Open Access"}</span>
@@ -3358,11 +3494,58 @@ export const DiscoverView: React.FC = () => {
                               <Button
                                 variant="outline"
                                 size="sm"
+                                isLoading={isResolvingPdf}
+                                disabled={isResolvingPdf}
                                 onClick={() => handleResolvePdf(selectedPaper)}
                                 className="text-xs font-semibold px-4 py-2 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/40"
                               >
-                                <Globe className="w-3.5 h-3.5 mr-1.5" />
-                                Resolve OA Mirrors
+                                <Globe className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+                                {isResolvingPdf ? "Checking OA Mirrors..." : "Resolve OA Mirrors"}
+                              </Button>
+
+                              {(
+                                resolutionByPaperId[selectedPaper.paper_id || selectedPaper.id] ||
+                                resolutionByPaperId[selectedPaper.id]
+                              )?.institutional_access_url && (
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => {
+                                    const proxyUrl = (
+                                      resolutionByPaperId[selectedPaper.paper_id || selectedPaper.id] ||
+                                      resolutionByPaperId[selectedPaper.id]
+                                    )?.institutional_access_url;
+                                    if (proxyUrl) {
+                                      void openExternalSafeUrl(proxyUrl).catch((err) =>
+                                        showToast(
+                                          getErrorMessage(err, "Could not open institutional proxy URL."),
+                                          "error"
+                                        )
+                                      );
+                                    }
+                                  }}
+                                  className="text-xs font-semibold px-4 py-2 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800 hover:bg-amber-50 dark:hover:bg-amber-950/40"
+                                >
+                                  <Key className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+                                  Open via Institutional Proxy
+                                </Button>
+                              )}
+
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => {
+                                  const q = encodeURIComponent(selectedPaper.title);
+                                  void openExternalSafeUrl(
+                                    `https://arxiv.org/search/?query=${q}&searchtype=title`
+                                  ).catch(() => {});
+                                }}
+                                className="text-xs font-medium px-3 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                              >
+                                <Search className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+                                Search Preprint
                               </Button>
 
                               <Button
@@ -3423,30 +3606,97 @@ export const DiscoverView: React.FC = () => {
                             )}
                           </div>
 
-                          {/* Publisher Access Guidance */}
-                          <div className="p-5 rounded-2xl bg-amber-500/5 dark:bg-amber-400/5 border border-amber-500/20 flex items-start gap-3.5">
-                            <div className="p-2 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5">
-                              <ShieldAlert className="w-5 h-5" />
-                            </div>
-                            <div className="space-y-1 text-xs">
-                              <h4 className="font-bold text-slate-800 dark:text-slate-200">
-                                {selectedPaper.source_name.toLowerCase().includes("ieee")
-                                  ? "IEEE Xplore article"
-                                  : "No Direct PDF Stream Available"}
-                              </h4>
-                              <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
-                                {selectedPaper.source_name.toLowerCase().includes("ieee")
-                                  ? "A direct PDF is unavailable for this record. Check the publisher page for institutional access, search for an open copy, or import your PDF."
-                                  : `${selectedPaper.source_name} provides article metadata and abstract on its public page, but does not expose an unauthenticated direct PDF stream link.`}
-                              </p>
-                            </div>
-                          </div>
+                          {/* Publisher Access Guidance & Resolution Trace */}
+                          {(() => {
+                            const activeRes =
+                              resolutionByPaperId[selectedPaper.paper_id || selectedPaper.id] ||
+                              resolutionByPaperId[selectedPaper.id];
+                            const hasDiag =
+                              activeRes &&
+                              ((activeRes.attempted_sources && activeRes.attempted_sources.length > 0) ||
+                                activeRes.evidence.length > 0);
+                            return (
+                              <div className="p-5 rounded-2xl bg-amber-500/5 dark:bg-amber-400/5 border border-amber-500/20 flex items-start gap-3.5">
+                                <div className="p-2 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5">
+                                  <ShieldAlert className="w-5 h-5" aria-hidden="true" />
+                                </div>
+                                <div className="flex-1 min-w-0 space-y-2 text-xs">
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <h4 className="font-bold text-slate-800 dark:text-slate-200">
+                                      {activeRes?.status === "authentication_required"
+                                        ? "Authentication / Institutional Login Required"
+                                        : activeRes?.status === "access_restricted"
+                                          ? "Publisher Access Restricted (No Free OA Mirror Found)"
+                                          : selectedPaper.source_name.toLowerCase().includes("ieee")
+                                            ? "IEEE Xplore article"
+                                            : "No Direct PDF Stream Available"}
+                                    </h4>
+                                    {activeRes?.from_cache && (
+                                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                                        cached
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
+                                    {activeRes && !activeRes.best_url
+                                      ? "Checked Unpaywall, OpenAlex, arXiv, Europe PMC, Semantic Scholar, Crossref, CORE, and HAL for lawful preprints or author manuscripts. Use your Institutional Proxy in Settings, open the publisher page in your browser, or import a downloaded copy."
+                                      : selectedPaper.source_name.toLowerCase().includes("ieee")
+                                        ? "A direct PDF is unavailable for this record. Click Resolve OA Mirrors to scan arXiv and institutional repositories by author/title, check institutional access, or import your PDF."
+                                        : `${selectedPaper.source_name} provides article metadata and abstract on its public page, but does not expose an unauthenticated direct PDF stream link.`}
+                                  </p>
+                                  {hasDiag && (
+                                    <details className="pt-1.5 rounded-xl border border-amber-500/20 bg-white/70 dark:bg-slate-900/60 p-3">
+                                      <summary className="cursor-pointer font-semibold text-slate-700 dark:text-slate-200 select-none">
+                                        Checked Sources Trace ({activeRes.attempted_sources?.length ?? activeRes.evidence.length})
+                                      </summary>
+                                      <div className="mt-2.5 space-y-1.5">
+                                        {activeRes.attempted_sources && activeRes.attempted_sources.length > 0 ? (
+                                          activeRes.attempted_sources.map((src, idx) => (
+                                            <div
+                                              key={`${src.provider_id}-${idx}`}
+                                              className="flex flex-wrap items-center justify-between gap-2 py-1 border-b border-slate-100 dark:border-slate-800 last:border-0"
+                                            >
+                                              <div className="min-w-0 flex-1">
+                                                <span className="font-mono text-[11px] font-semibold text-slate-800 dark:text-slate-200">
+                                                  {src.provider_id}
+                                                </span>
+                                                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                                  {src.detail}
+                                                </p>
+                                              </div>
+                                              <span
+                                                className={`text-[10px] font-mono px-1.5 py-0.5 rounded shrink-0 ${
+                                                  src.outcome === "hit"
+                                                    ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                                                    : src.outcome === "restricted"
+                                                      ? "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300"
+                                                      : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
+                                                }`}
+                                              >
+                                                {src.outcome} · {src.latency_ms}ms
+                                              </span>
+                                            </div>
+                                          ))
+                                        ) : (
+                                          <ul className="space-y-1 text-[11px] text-slate-600 dark:text-slate-300 list-disc pl-4">
+                                            {activeRes.evidence.map((line, idx) => (
+                                              <li key={idx}>{line}</li>
+                                            ))}
+                                          </ul>
+                                        )}
+                                      </div>
+                                    </details>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })()}
                         </div>
                       </div>
                     )}
                   </div>
                 </div>
-              ) : isSearching ? (
+              ) : isSearching || pendingChecks > 0 ? (
                 <div className="flex-1 flex flex-col p-6 space-y-5 overflow-y-auto">
                   {/* Status Banner */}
                   <div className="flex items-center justify-between p-3.5 rounded-xl border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/70 dark:bg-indigo-950/40">
@@ -3521,10 +3771,10 @@ export const DiscoverView: React.FC = () => {
                   </div>
                   <div className="space-y-1.5">
                     <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                      No Papers Found
+                      {quickFilter === "oa" ? "No public PDF verified" : "No Papers Found"}
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                      No papers were returned for &ldquo;{submittedQuery}&rdquo;.
+                      {quickFilter === "oa" ? "No verified public PDF is available for" : "No papers were returned for"} &ldquo;{submittedQuery}&rdquo;.
                       {sourceStatuses.some(
                         (s) => s.status === "failed" || s.status === "blocked"
                       )
@@ -3842,7 +4092,7 @@ export const DiscoverView: React.FC = () => {
                                 );
                               } catch (err) {
                                 showToast(
-                                  "Could not add to matrix: " + String(err),
+                                  "Could not add to matrix: " + getErrorMessage(err),
                                   "error"
                                 );
                               }
@@ -3985,6 +4235,54 @@ export const DiscoverView: React.FC = () => {
                                   : "Not Downloaded"}
                               </span>
                             </div>
+
+                            {selectedPaper.is_downloaded &&
+                              (selectedPaper.paper_id || selectedPaper.local_pdf_path) && (
+                                <div className="pt-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      setIsRunningDiscoverOcr(true);
+                                      try {
+                                        const res = selectedPaper.paper_id
+                                          ? await ocrRunPaper({
+                                              paperId: selectedPaper.paper_id,
+                                              indexRag: true,
+                                            })
+                                          : await ocrRunFile({
+                                              filePath: selectedPaper.local_pdf_path || "",
+                                              indexRag: true,
+                                            });
+                                        showToast(
+                                          `OCR finished (${res.ocr_pages_count} scanned + ${res.native_pages_count} native pages via ${res.engine_used}).`,
+                                          "success"
+                                        );
+                                        await refreshDatabase();
+                                      } catch (err) {
+                                        showToast(
+                                          getErrorMessage(err, "Failed to run Hybrid OCR"),
+                                          "error"
+                                        );
+                                      } finally {
+                                        setIsRunningDiscoverOcr(false);
+                                      }
+                                    }}
+                                    disabled={isRunningDiscoverOcr}
+                                    className="w-full flex items-center justify-center gap-1.5 py-1.5 px-3 text-xs font-medium rounded-lg bg-cyan-50 hover:bg-cyan-100 dark:bg-cyan-950/40 dark:hover:bg-cyan-900/50 text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800/60 transition-colors cursor-pointer disabled:opacity-50"
+                                  >
+                                    {isRunningDiscoverOcr ? (
+                                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                    ) : (
+                                      <ScanText className="w-3.5 h-3.5" />
+                                    )}
+                                    <span>
+                                      {isRunningDiscoverOcr
+                                        ? "Running Hybrid OCR..."
+                                        : "Run Hybrid PDF OCR & Index"}
+                                    </span>
+                                  </button>
+                                </div>
+                              )}
 
                             {selectedPaper.license_name && (
                               <div className="flex justify-between py-1 border-b border-slate-50 dark:border-slate-800/40">
@@ -4652,7 +4950,7 @@ export const DiscoverView: React.FC = () => {
                                     )}
                                     {cap.supports_open_access_filter && (
                                       <span className="px-1 py-0.5 rounded text-[9px] bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">
-                                        OA
+                                        Open PDFs only
                                       </span>
                                     )}
                                     {cap.supports_pdf_discovery && (

@@ -61,6 +61,9 @@ import type {
   EvidenceCopilotSession,
   EvidenceCopilotMessage,
   MatrixWorkspaceDetail,
+  AiMatrixExtractionReport,
+  MatrixTechnicalSynthesis,
+  MatrixResearchProposal,
   IngestedDocumentMeta,
   AnalysisJob,
   SavedIntegrityReportDb,
@@ -588,8 +591,18 @@ export async function getPaperPdfInfo(paperId: string): Promise<PaperPdfInfo> {
   return invokeCommand<PaperPdfInfo>("get_paper_pdf_info", { paperId });
 }
 
-export async function resolvePaperPdf(paperId: string): Promise<PdfResolutionResult> {
-  return invokeCommand<PdfResolutionResult>("resolve_paper_pdf", { paperId });
+export function verifyDiscoveredPdf(paper: DiscoveredSearchResult): Promise<PdfResolutionResult> {
+  return invokeCommand("verify_discovered_pdf", { paper });
+}
+
+export async function resolvePaperPdf(
+  paperId: string,
+  forceRefresh?: boolean
+): Promise<PdfResolutionResult> {
+  return invokeCommand<PdfResolutionResult>("resolve_paper_pdf", {
+    paperId,
+    forceRefresh: forceRefresh ?? false,
+  });
 }
 
 export async function enqueuePdfDownload(
@@ -665,10 +678,12 @@ export async function importLocalOaPdf(
 }
 
 export async function extractPdfMetadata(
-  filePath: string
+  filePath: string,
+  runOcr?: boolean
 ): Promise<ExtractedPdfMetadata> {
   return invokeCommand<ExtractedPdfMetadata>("extract_pdf_metadata", {
     filePath,
+    runOcr: runOcr ?? false,
   });
 }
 
@@ -1789,7 +1804,65 @@ export async function getAiSettings(): Promise<AiSettings> {
 }
 
 export async function updateAiSettings(settings: AiSettings): Promise<void> {
-  return invokeCommand<void>("update_ai_settings", { settings });
+  await invokeCommand<void>("update_ai_settings", { settings });
+  if (typeof window !== "undefined") {
+    try {
+      window.dispatchEvent(new CustomEvent("ai-settings:updated", { detail: settings }));
+    } catch {
+      // ignore custom event failures in restricted environments
+    }
+  }
+}
+
+export type AiHubDestinationTab =
+  | "providers"
+  | "chat"
+  | "understanding"
+  | "comparison"
+  | "recommendations"
+  | "indexing"
+  | "finetuning"
+  | "evaluations"
+  | "privacy";
+
+export function resolveAiHubTargetTab(reasonText: string): "privacy" | "providers" {
+  return /(cloud paper|local-only|never use paid|privacy)/i.test(reasonText)
+    ? "privacy"
+    : "providers";
+}
+
+export function navigateToAiSettings(
+  setActiveSection: ((section: import("../../types/domain").NavSection) => void) | undefined,
+  reasonOrTab = ""
+): void {
+  const validTabs: AiHubDestinationTab[] = [
+    "providers",
+    "chat",
+    "understanding",
+    "comparison",
+    "recommendations",
+    "indexing",
+    "finetuning",
+    "evaluations",
+    "privacy",
+  ];
+  const targetTab: AiHubDestinationTab = validTabs.includes(reasonOrTab as AiHubDestinationTab)
+    ? (reasonOrTab as AiHubDestinationTab)
+    : resolveAiHubTargetTab(reasonOrTab);
+
+  if (typeof window !== "undefined") {
+    try {
+      localStorage.setItem("ai_hub_active_tab", targetTab);
+    } catch {
+      // ignore storage errors
+    }
+    try {
+      window.dispatchEvent(new CustomEvent("ai-hub:select-tab", { detail: targetTab }));
+    } catch {
+      // ignore custom event failures
+    }
+  }
+  setActiveSection?.("ai_hub");
 }
 
 export async function indexPaperForRag(paperId: string): Promise<number> {
@@ -2250,6 +2323,10 @@ export async function upsertMatrixExtraction(
   return invokeCommand<MatrixExtraction>("upsert_matrix_extraction", { extraction });
 }
 
+export async function deleteMatrixExtraction(extractionId: string): Promise<void> {
+  return invokeCommand<void>("delete_matrix_extraction", { extractionId });
+}
+
 export async function extractMatrixFields(
   workspaceId: string,
   paperId: string
@@ -2309,7 +2386,9 @@ export async function askEvidenceCopilot(
   targetPaperId?: string | null,
   scope?: string | null,
   selectedPaperIds?: string[] | null,
-  selectedCellJson?: string | null
+  selectedCellJson?: string | null,
+  providerOverride?: string | null,
+  modelOverride?: string | null
 ): Promise<EvidenceCopilotMessage> {
   return invokeCommand<EvidenceCopilotMessage>("ask_evidence_copilot", {
     sessionId,
@@ -2319,7 +2398,116 @@ export async function askEvidenceCopilot(
     scope: scope ?? null,
     selectedPaperIds: selectedPaperIds ?? null,
     selectedCellJson: selectedCellJson ?? null,
+    providerOverride: providerOverride ?? null,
+    modelOverride: modelOverride ?? null,
   });
+}
+
+export async function renameMatrixWorkspace(
+  workspaceId: string,
+  title: string,
+  description?: string | null
+): Promise<void> {
+  return invokeCommand<void>("rename_matrix_workspace", {
+    workspaceId,
+    title,
+    description: description ?? null,
+  });
+}
+
+export async function aiExtractMatrixFields(
+  workspaceId: string,
+  paperId: string,
+  overwriteVerified = false,
+  providerOverride?: string | null,
+  modelOverride?: string | null
+): Promise<AiMatrixExtractionReport> {
+  return invokeCommand<AiMatrixExtractionReport>("ai_extract_matrix_fields", {
+    workspaceId,
+    paperId,
+    overwriteVerified,
+    providerOverride: providerOverride ?? null,
+    modelOverride: modelOverride ?? null,
+  });
+}
+
+export async function generateTechnicalComparison(
+  workspaceId: string,
+  paperIds: string[],
+  focusTopic?: string | null,
+  providerOverride?: string | null,
+  modelOverride?: string | null
+): Promise<MatrixTechnicalSynthesis> {
+  return invokeCommand<MatrixTechnicalSynthesis>("generate_technical_comparison", {
+    workspaceId,
+    paperIds,
+    focusTopic: focusTopic ?? null,
+    providerOverride: providerOverride ?? null,
+    modelOverride: modelOverride ?? null,
+  });
+}
+
+export async function getLatestTechnicalComparison(
+  workspaceId: string
+): Promise<MatrixTechnicalSynthesis | null> {
+  if (!isTauriEnvironment()) return null;
+  return invokeCommand<MatrixTechnicalSynthesis | null>(
+    "get_latest_technical_comparison",
+    { workspaceId }
+  );
+}
+
+export async function listMatrixProposals(
+  workspaceId: string
+): Promise<MatrixResearchProposal[]> {
+  if (!isTauriEnvironment()) return [];
+  return invokeCommand<MatrixResearchProposal[]>("list_matrix_proposals", {
+    workspaceId,
+  });
+}
+
+export async function generateMatrixProposal(
+  workspaceId: string,
+  paperIds: string[],
+  focusAngle?: string | null,
+  targetVenue?: string | null,
+  providerOverride?: string | null,
+  modelOverride?: string | null
+): Promise<MatrixResearchProposal> {
+  return invokeCommand<MatrixResearchProposal>("generate_matrix_proposal", {
+    workspaceId,
+    paperIds,
+    focusAngle: focusAngle ?? null,
+    targetVenue: targetVenue ?? null,
+    providerOverride: providerOverride ?? null,
+    modelOverride: modelOverride ?? null,
+  });
+}
+
+export async function refineMatrixProposal(
+  proposalId: string,
+  instruction: string,
+  providerOverride?: string | null,
+  modelOverride?: string | null
+): Promise<MatrixResearchProposal> {
+  return invokeCommand<MatrixResearchProposal>("refine_matrix_proposal", {
+    proposalId,
+    instruction,
+    providerOverride: providerOverride ?? null,
+    modelOverride: modelOverride ?? null,
+  });
+}
+
+export async function upsertMatrixProposal(
+  proposal: MatrixResearchProposal
+): Promise<MatrixResearchProposal> {
+  return invokeCommand<MatrixResearchProposal>("upsert_matrix_proposal", {
+    proposal,
+  });
+}
+
+export async function deleteMatrixProposal(proposalId: string): Promise<void> {
+  return invokeCommand<void>("delete_matrix_proposal", { proposalId });
 }
 
 // ---------------------------------------------------------------------------
@@ -3237,6 +3425,7 @@ export async function getAiEngineStatus(): Promise<LocalAiStatus> {
 export * from "./auth";
 export * from "./types";
 export * from "./paperOrchestra";
+export * from "./ocr";
 export * from "./publishGuide";
 
 export async function getAppPlatform(): Promise<AppPlatformInfo> {
@@ -3329,7 +3518,8 @@ export async function literatureIngestPdfFile(
 
 export async function literatureExtractPaperAssets(
   paperId: string,
-  forceReextract = false
+  forceReextract = false,
+  forceOcr = false
 ): Promise<import("./types").LiteratureAssetExtractionReport> {
   if (!isTauriEnvironment()) {
     return {
@@ -3348,7 +3538,7 @@ export async function literatureExtractPaperAssets(
   }
   return invokeCommand<import("./types").LiteratureAssetExtractionReport>(
     "literature_extract_paper_assets",
-    { paperId, forceReextract }
+    { paperId, forceReextract, forceOcr }
   );
 }
 
@@ -3383,40 +3573,62 @@ export async function literatureGetPaperExplanation(
 export async function literatureExplainPaperComprehensive(
   paperId: string,
   audienceLevel: "beginner" | "researcher" | "expert" = "beginner",
-  forceRegenerate = false
+  forceRegenerate = false,
+  providerOverride?: string | null,
+  modelOverride?: string | null
 ): Promise<import("./types").LiteraturePaperExplanation> {
   if (!isTauriEnvironment()) {
     throw new Error("AI explanation requires the Tauri desktop runtime.");
   }
   return invokeCommand<import("./types").LiteraturePaperExplanation>(
     "literature_explain_paper_comprehensive",
-    { paperId, audienceLevel, forceRegenerate }
+    {
+      paperId,
+      audienceLevel,
+      forceRegenerate,
+      providerOverride: providerOverride ?? null,
+      modelOverride: modelOverride ?? null,
+    }
   );
 }
 
 export async function literatureExplainAsset(
   assetId: string,
-  audienceLevel: "beginner" | "researcher" | "expert" = "beginner"
+  audienceLevel: "beginner" | "researcher" | "expert" = "beginner",
+  providerOverride?: string | null,
+  modelOverride?: string | null
 ): Promise<import("./types").LiteratureExtractedAsset> {
   if (!isTauriEnvironment()) {
     throw new Error("AI figure explanation requires the Tauri desktop runtime.");
   }
   return invokeCommand<import("./types").LiteratureExtractedAsset>(
     "literature_explain_asset",
-    { assetId, audienceLevel }
+    {
+      assetId,
+      audienceLevel,
+      providerOverride: providerOverride ?? null,
+      modelOverride: modelOverride ?? null,
+    }
   );
 }
 
 export async function literatureSynthesizeCrossPaperGaps(
   topic: string,
-  paperIds: string[]
+  paperIds: string[],
+  providerOverride?: string | null,
+  modelOverride?: string | null
 ): Promise<import("./types").LiteratureGapSynthesisResult> {
   if (!isTauriEnvironment()) {
     throw new Error("Cross-paper gap synthesis requires the Tauri desktop runtime.");
   }
   return invokeCommand<import("./types").LiteratureGapSynthesisResult>(
     "literature_synthesize_cross_paper_gaps",
-    { topic, paperIds }
+    {
+      topic,
+      paperIds,
+      providerOverride: providerOverride ?? null,
+      modelOverride: modelOverride ?? null,
+    }
   );
 }
 
@@ -3424,14 +3636,23 @@ export async function literatureDraftSectionWithAi(
   topic: string,
   sectionName: string,
   paperIds: string[],
-  existingNotes?: string
+  existingNotes?: string,
+  providerOverride?: string | null,
+  modelOverride?: string | null
 ): Promise<import("./types").LiteratureDraftSectionResult> {
   if (!isTauriEnvironment()) {
     throw new Error("AI section drafting requires the Tauri desktop runtime.");
   }
   return invokeCommand<import("./types").LiteratureDraftSectionResult>(
     "literature_draft_section_with_ai",
-    { topic, sectionName, paperIds, existingNotes: existingNotes ?? null }
+    {
+      topic,
+      sectionName,
+      paperIds,
+      existingNotes: existingNotes ?? null,
+      providerOverride: providerOverride ?? null,
+      modelOverride: modelOverride ?? null,
+    }
   );
 }
 
@@ -3624,7 +3845,8 @@ export async function extractManuscriptPackage(
   filePath: string,
   extractConceptsWithAi = false,
   providerId?: string | null,
-  modelId?: string | null
+  modelId?: string | null,
+  forceOcr = false
 ): Promise<ExtractedManuscriptPackage> {
   if (!isTauriEnvironment()) {
     throw new Error(
@@ -3636,6 +3858,7 @@ export async function extractManuscriptPackage(
     extractConceptsWithAiFlag: extractConceptsWithAi,
     providerId: providerId ?? null,
     modelId: modelId ?? null,
+    forceOcr,
   });
 }
 
@@ -3644,7 +3867,8 @@ export async function extractManuscriptPackageFromBytes(
   base64Content: string,
   extractConceptsWithAi = false,
   providerId?: string | null,
-  modelId?: string | null
+  modelId?: string | null,
+  forceOcr = false
 ): Promise<ExtractedManuscriptPackage> {
   if (!isTauriEnvironment()) {
     throw new Error(
@@ -3659,6 +3883,7 @@ export async function extractManuscriptPackageFromBytes(
       extractConceptsWithAiFlag: extractConceptsWithAi,
       providerId: providerId ?? null,
       modelId: modelId ?? null,
+      forceOcr,
     }
   );
 }

@@ -15,11 +15,13 @@ import {
   Check,
   Download,
   RefreshCw,
+  ScanText,
 } from "lucide-react";
 import {
   getPaperPdfInfo,
   resolvePaperPdf,
   enqueuePdfDownload,
+  ocrRunPaper,
   getErrorMessage,
 } from "../../lib/desktop-api";
 import { PaperPdfInfo } from "../../lib/desktop-api/types";
@@ -34,6 +36,7 @@ export const PaperDetailDrawer: React.FC = () => {
     toggleSavePaper,
     addPaperToCollection,
     removePaperFromCollection,
+    runGlobalPaperOcr,
     showToast,
   } = useApp();
 
@@ -42,6 +45,7 @@ export const PaperDetailDrawer: React.FC = () => {
   const [pdfInfo, setPdfInfo] = useState<PaperPdfInfo | null>(null);
   const [isResolving, setIsResolving] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [isRunningOcr, setIsRunningOcr] = useState(false);
 
   useEffect(() => {
     if (!selectedPaperId) {
@@ -131,6 +135,26 @@ export const PaperDetailDrawer: React.FC = () => {
   const hasLocalPdf = Boolean(
     pdfInfo?.has_local_file || paper.documentStatus === "available"
   );
+
+  const handleRunOcr = async () => {
+    if (!paper) return;
+    setIsRunningOcr(true);
+    try {
+      const res = runGlobalPaperOcr
+        ? await runGlobalPaperOcr(paper.id)
+        : await ocrRunPaper({ paperId: paper.id });
+      if (res && !runGlobalPaperOcr) {
+        showToast(
+          `OCR extracted ${res.ocr_pages_count} page(s) (${res.rag_chunks_indexed} RAG chunks indexed).`,
+          "success"
+        );
+      }
+    } catch (e: unknown) {
+      showToast(getErrorMessage(e, "Failed to run PDF OCR"), "error");
+    } finally {
+      setIsRunningOcr(false);
+    }
+  };
 
   return (
     <Drawer
@@ -332,21 +356,36 @@ export const PaperDetailDrawer: React.FC = () => {
         {/* Actions Bar */}
         <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-2.5">
           {hasLocalPdf ? (
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => {
-                setReadingPaper({
-                  id: paper.id,
-                  title: paper.title,
-                  sourceUrl: paper.landingUrl,
-                });
-              }}
-              className="text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-medium shadow-sm"
-            >
-              <BookOpen className="w-3.5 h-3.5 mr-1.5" />
-              Read PDF (Embedded)
-            </Button>
+            <>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  setReadingPaper({
+                    id: paper.id,
+                    title: paper.title,
+                    sourceUrl: paper.landingUrl,
+                  });
+                }}
+                className="text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-medium shadow-sm"
+              >
+                <BookOpen className="w-3.5 h-3.5 mr-1.5" />
+                Read PDF (Embedded)
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={isRunningOcr}
+                onClick={() => void handleRunOcr()}
+                className="text-xs"
+                title="Run Hybrid PDF OCR on local PDF to extract text & index for AI search"
+              >
+                <ScanText
+                  className={`w-3.5 h-3.5 mr-1.5 ${isRunningOcr ? "animate-pulse text-cyan-500" : ""}`}
+                />
+                {isRunningOcr ? "Running OCR..." : "Run OCR"}
+              </Button>
+            </>
           ) : (
             <>
               {pdfInfo?.download_url || paper.pdfUrl ? (

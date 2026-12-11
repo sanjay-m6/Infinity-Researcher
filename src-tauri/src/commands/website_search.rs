@@ -27,26 +27,37 @@ async fn try_recover_open_access_pdf(
         "Initiating universal Open Access preprint & repository recovery"
     );
 
-    let resolution = PdfResolverService::resolve_with_metadata(
+    let context = crate::repositories::pdf_workspace_repo::PaperResolutionContext {
+        paper_id: "transient_stream_recovery".into(),
+        title: title.unwrap_or_default().to_owned(),
+        canonical_doi: doi.map(str::to_owned),
+        primary_landing_url: Some(failed_url.to_owned()),
+        pdf_url: None,
+        local_pdf_path: None,
+        is_open_access: false,
+        authors: Vec::new(),
+        publication_year: None,
+    };
+    let resolution = PdfResolverService::resolve_with_context(
         None,
         client,
-        "transient_stream_recovery",
-        title.unwrap_or(""),
-        doi,
-        Some(failed_url),
-        None,
-        None,
-        false,
+        context,
+        crate::services::pdf_resolver::ResolutionOptions {
+            public_only: true,
+            excluded_urls: [failed_url.to_owned()].into_iter().collect(),
+            ..Default::default()
+        },
     )
     .await
     .ok()?;
 
     let mut trial_urls = Vec::new();
-    if let Some(ref best) = resolution.best_url {
-        trial_urls.push(best.clone());
-    }
     for c in &resolution.candidates {
-        if !trial_urls.contains(&c.url) {
+        let is_viable = matches!(
+            c.access_status,
+            crate::domain::pdf_workspace::PdfAvailabilityStatus::VerifiedOpenAccess
+        );
+        if is_viable && !trial_urls.contains(&c.url) {
             trial_urls.push(c.url.clone());
         }
     }

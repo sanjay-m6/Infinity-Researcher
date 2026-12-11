@@ -22,6 +22,7 @@ pub mod matrix_service;
 pub mod metadata_normalizer;
 pub mod note_service;
 pub mod notifier;
+pub mod ocr_service;
 pub mod paper_merger;
 pub mod paper_service;
 pub mod parsers;
@@ -66,6 +67,7 @@ pub use publish_guide::{
 };
 
 pub use note_service::NoteService;
+pub use ocr_service::{inspect_pdf_pages, OcrRunOptions, OcrService};
 pub use paper_merger::PaperMerger;
 pub use paper_service::PaperService;
 pub use pdf_processor::PdfProcessor;

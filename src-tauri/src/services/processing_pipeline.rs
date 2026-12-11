@@ -271,7 +271,33 @@ impl ProcessingPipeline {
                     continue;
                 }
 
-                let pdf_meta = PdfProcessor::process_pdf_file(&valid_path);
+                let mut pdf_meta = PdfProcessor::process_pdf_file(&valid_path);
+                if pdf_meta.is_scanned {
+                    if let Some(ref hash_val) = hash_opt {
+                        if let Ok(cached_pages) =
+                            crate::repositories::OcrRepository::get_cached_pages_by_hash(
+                                conn, hash_val,
+                            )
+                        {
+                            if !cached_pages.is_empty() {
+                                let merged = cached_pages
+                                    .iter()
+                                    .map(|p| p.text.trim())
+                                    .filter(|t| !t.is_empty())
+                                    .collect::<Vec<_>>()
+                                    .join("\n\n");
+                                if !merged.trim().is_empty() {
+                                    pdf_meta.status = "verified".to_string();
+                                    pdf_meta.is_scanned = false;
+                                    pdf_meta.text_preview =
+                                        Some(merged.chars().take(2000).collect());
+                                    pdf_meta.full_text = Some(merged.chars().take(50000).collect());
+                                    PdfProcessor::enrich_metadata_from_text(&merged, &mut pdf_meta);
+                                }
+                            }
+                        }
+                    }
+                }
 
                 let file_name = valid_path
                     .file_name()

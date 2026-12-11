@@ -53,7 +53,38 @@ def _union_rects(rects: List[Any], fitz_mod: Any) -> Optional[Any]:
 
 
 def _clean_text(s: str) -> str:
-    return re.sub(r"\s+", " ", (s or "")).strip()
+    cleaned = re.sub(r"(\w)-\s+(\w)", r"\1\2", s or "")
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    cleaned = re.sub(r"\s+([.,;:)\]])", r"\1", cleaned)
+    cleaned = re.sub(r"([(\[])\s+", r"\1", cleaned)
+    return cleaned
+
+
+def _clean_caption(s: str, max_len: int = 360) -> str:
+    cleaned = _clean_text(s)
+    if len(cleaned) <= max_len:
+        return cleaned
+    # Cut cleanly at the last sentence boundary before max_len
+    window = cleaned[:max_len]
+    last_dot = max(window.rfind(". "), window.rfind("! "), window.rfind("? "))
+    if last_dot >= 60:
+        return window[: last_dot + 1].strip()
+    return f"{window.rstrip()}..."
+
+
+def _column_x_bounds(rect: Any, page_rect: Any) -> Tuple[float, float]:
+    width = float(page_rect.width)
+    margin = 16.0
+    if rect is None or width <= 0:
+        return (page_rect.x0 + margin, page_rect.x1 - margin)
+    spans_center = rect.x0 < page_rect.x0 + width * 0.44 and rect.x1 > page_rect.x0 + width * 0.56
+    if spans_center or rect.width > width * 0.52:
+        return (page_rect.x0 + margin, page_rect.x1 - margin)
+    center_x = (rect.x0 + rect.x1) * 0.5
+    mid = page_rect.x0 + width * 0.5
+    if center_x <= mid:
+        return (page_rect.x0 + margin, mid + 6.0)
+    return (mid - 6.0, page_rect.x1 - margin)
 
 
 def _extract_surrounding_context(page_text: str, needle: str, window: int = 500) -> str:
@@ -199,40 +230,41 @@ def extract_pdf_assets(
 
                 fig_num = m_fig.group(1)
                 fig_label = f"Figure {fig_num}"
-                caption = b_text[:700]
+                caption = _clean_caption(b_text, 380)
 
                 # Locate graphic rects immediately above or near this caption
+                col_x0, col_x1 = _column_x_bounds(b_rect, page_rect)
                 column_same_side = [
                     gr
                     for gr in graphic_rects
                     if gr.y1 <= b_rect.y0 + 18
                     and gr.y0 >= max(0, b_rect.y0 - page_rect.height * 0.62)
-                    and gr.x1 >= b_rect.x0 - 60
-                    and gr.x0 <= b_rect.x1 + 60
+                    and gr.x1 >= col_x0 - 20
+                    and gr.x0 <= col_x1 + 20
                 ]
                 region = _union_rects(column_same_side, fitz)
-                if region is not None and region.width >= 60 and region.height >= 45:
+                if region is not None and region.width >= 50 and region.height >= 40:
                     crop = fitz.Rect(
-                        max(page_rect.x0, region.x0 - 12),
-                        max(page_rect.y0, region.y0 - 12),
-                        min(page_rect.x1, max(region.x1, b_rect.x1) + 12),
-                        min(page_rect.y1, b_rect.y0 - 2 if b_rect.y0 > region.y0 + 25 else region.y1 + 10),
+                        max(col_x0, min(region.x0, b_rect.x0) - 8),
+                        max(page_rect.y0, region.y0 - 8),
+                        min(col_x1, max(region.x1, b_rect.x1) + 8),
+                        min(page_rect.y1, b_rect.y0 - 2 if b_rect.y0 > region.y0 + 25 else region.y1 + 8),
                     )
                 else:
-                    # Fallback: generous visual slice directly above the caption
-                    top_y = max(page_rect.y0 + 24, b_rect.y0 - page_rect.height * 0.36)
+                    # Generous visual slice directly above the caption within the active column
+                    top_y = max(page_rect.y0 + 20, b_rect.y0 - page_rect.height * 0.34)
                     crop = fitz.Rect(
-                        max(page_rect.x0 + 18, b_rect.x0 - 24),
+                        col_x0,
                         top_y,
-                        min(page_rect.x1 - 18, max(b_rect.x1 + 24, b_rect.x0 + page_rect.width * 0.42)),
-                        max(top_y + 60, b_rect.y0 + 2),
+                        col_x1,
+                        max(top_y + 60, b_rect.y0 - 2),
                     )
 
                 seen_fig_rects_by_page.setdefault(page_num, []).append(crop)
                 file_name = f"fig_p{page_num}_{len(assets_out) + 1}.png"
                 img_out_path = out_dir / file_name
                 try:
-                    pix = page.get_pixmap(dpi=180, clip=crop, alpha=False)
+                    pix = page.get_pixmap(dpi=220, clip=crop, alpha=False)
                     pix.save(str(img_out_path))
                 except Exception:
                     continue
@@ -241,7 +273,7 @@ def extract_pdf_assets(
                     {
                         "asset_type": "figure",
                         "label": fig_label,
-                        "title": fig_label if not m_fig.group(2) else f"{fig_label}: {m_fig.group(2)[:72]}",
+                        "title": fig_label if not m_fig.group(2) else f"{fig_label}: {_clean_caption(m_fig.group(2), 72)}",
                         "caption": caption,
                         "page_number": page_num,
                         "image_path": str(img_out_path),
@@ -323,13 +355,35 @@ def extract_pdf_assets(
                             dist = abs(c_rect.y1 - t_bbox.y0)
                             if dist < best_dist and dist < 140:
                                 best_dist = dist
-                                cap_match = (c_text, m_t)
-                        if cap_match and cap_match[1]:
-                            t_label = f"Table {cap_match[1].group(1)}"
-                            t_cap = cap_match[0][:700]
+                                cap_match = (c_rect, c_text, m_t)
+                        if cap_match and cap_match[2]:
+                            t_label = f"Table {cap_match[2].group(1)}"
+                            t_cap = _clean_caption(cap_match[1], 360)
+                            t_crop = fitz.Rect(
+                                max(page_rect.x0 + 8, min(t_bbox.x0, cap_match[0].x0) - 8),
+                                max(page_rect.y0 + 8, min(t_bbox.y0, cap_match[0].y0) - 6),
+                                min(page_rect.x1 - 8, max(t_bbox.x1, cap_match[0].x1) + 8),
+                                min(page_rect.y1 - 8, t_bbox.y1 + 10),
+                            )
                         else:
                             t_label = f"Table (p. {page_num}.{t_idx + 1})"
                             t_cap = f"Structured table extracted from page {page_num}."
+                            t_crop = fitz.Rect(
+                                max(page_rect.x0 + 8, t_bbox.x0 - 8),
+                                max(page_rect.y0 + 8, t_bbox.y0 - 6),
+                                min(page_rect.x1 - 8, t_bbox.x1 + 8),
+                                min(page_rect.y1 - 8, t_bbox.y1 + 10),
+                            )
+
+                        tbl_img_path = None
+                        try:
+                            tbl_file = out_dir / f"tbl_p{page_num}_{len(assets_out) + 1}.png"
+                            pix = page.get_pixmap(dpi=220, clip=t_crop, alpha=False)
+                            pix.save(str(tbl_file))
+                            tbl_img_path = str(tbl_file)
+                        except Exception:
+                            tbl_img_path = None
+
                         assets_out.append(
                             {
                                 "asset_type": "table",
@@ -337,7 +391,7 @@ def extract_pdf_assets(
                                 "title": t_label,
                                 "caption": t_cap,
                                 "page_number": page_num,
-                                "image_path": None,
+                                "image_path": tbl_img_path,
                                 "table_data": clean_rows,
                                 "snippet_text": "\n".join([" | ".join(r) for r in clean_rows[:6]]),
                                 "surrounding_context": _extract_surrounding_context(page_text, t_label),
@@ -347,28 +401,43 @@ def extract_pdf_assets(
                 except Exception:
                     pass
 
-            # Caption-only table fallback if find_tables found none for a Table X caption
+            # Caption-only table visual crop fallback if find_tables found none for a Table X caption
             if extracted_tables_count == 0 and len(assets_out) < max_assets:
-                for _, c_text, m_t in table_captions:
+                for c_rect, c_text, m_t in table_captions:
                     if len(assets_out) >= max_assets or not m_t:
                         break
                     t_label = f"Table {m_t.group(1)}"
+                    col_x0, col_x1 = _column_x_bounds(c_rect, page_rect)
+                    tbl_crop = fitz.Rect(
+                        col_x0,
+                        max(page_rect.y0 + 8, c_rect.y0 - 6),
+                        col_x1,
+                        min(page_rect.y1 - 18, c_rect.y1 + page_rect.height * 0.28),
+                    )
+                    tbl_img_path = None
+                    try:
+                        tbl_file = out_dir / f"tbl_cap_p{page_num}_{len(assets_out) + 1}.png"
+                        pix = page.get_pixmap(dpi=220, clip=tbl_crop, alpha=False)
+                        pix.save(str(tbl_file))
+                        tbl_img_path = str(tbl_file)
+                    except Exception:
+                        tbl_img_path = None
                     assets_out.append(
                         {
                             "asset_type": "table",
                             "label": t_label,
-                            "title": f"{t_label}: {m_t.group(2)[:72]}" if m_t.group(2) else t_label,
-                            "caption": c_text[:700],
+                            "title": f"{t_label}: {_clean_caption(m_t.group(2), 72)}" if m_t.group(2) else t_label,
+                            "caption": _clean_caption(c_text, 360),
                             "page_number": page_num,
-                            "image_path": None,
+                            "image_path": tbl_img_path,
                             "table_data": None,
-                            "snippet_text": c_text[:400],
+                            "snippet_text": _clean_caption(c_text, 360),
                             "surrounding_context": _extract_surrounding_context(page_text, t_label),
                             "extraction_method": "pymupdf_table_caption",
                         }
                     )
 
-            # 4) Numbered Equations
+            # 4) Numbered Equations (cropped directly from PDF math line region)
             if len(assets_out) < max_assets:
                 for line in page_text.splitlines():
                     if len(assets_out) >= max_assets:
@@ -381,6 +450,28 @@ def extract_pdf_assets(
                         eq_num = (m_eq.group(1) or m_eq.group(2)) if m_eq else "?"
                         eq_label = f"Eq. ({eq_num})"
                         if not any(a["label"] == eq_label and a["page_number"] == page_num for a in assets_out):
+                            eq_img_path = None
+                            try:
+                                tag_needle = f"({eq_num})"
+                                hits = page.search_for(tag_needle)
+                                if not hits:
+                                    hits = page.search_for(l_clean[:24])
+                                if hits:
+                                    hr = fitz.Rect(hits[-1])
+                                    col_x0, col_x1 = _column_x_bounds(hr, page_rect)
+                                    eq_crop = fitz.Rect(
+                                        col_x0,
+                                        max(page_rect.y0 + 8, hr.y0 - 22),
+                                        col_x1,
+                                        min(page_rect.y1 - 8, hr.y1 + 22),
+                                    )
+                                    eq_file = out_dir / f"eq_p{page_num}_{len(assets_out) + 1}.png"
+                                    pix = page.get_pixmap(dpi=240, clip=eq_crop, alpha=False)
+                                    pix.save(str(eq_file))
+                                    eq_img_path = str(eq_file)
+                            except Exception:
+                                eq_img_path = None
+
                             assets_out.append(
                                 {
                                     "asset_type": "equation",
@@ -388,11 +479,11 @@ def extract_pdf_assets(
                                     "title": f"Equation ({eq_num})",
                                     "caption": f"Mathematical formulation on page {page_num}.",
                                     "page_number": page_num,
-                                    "image_path": None,
+                                    "image_path": eq_img_path,
                                     "table_data": None,
                                     "snippet_text": l_clean,
                                     "surrounding_context": _extract_surrounding_context(page_text, l_clean[:24]),
-                                    "extraction_method": "pymupdf_equation_text",
+                                    "extraction_method": "pymupdf_equation_crop" if eq_img_path else "pymupdf_equation_text",
                                 }
                             )
 

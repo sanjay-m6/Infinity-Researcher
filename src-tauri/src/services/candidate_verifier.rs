@@ -7,12 +7,37 @@
 //! 4. Fast binary fingerprinting (SHA-256 of first 4KB & %PDF- signature check)
 //! 5. Title consistency fuzzy matching against expected bibliographic record
 
-use reqwest::header::{CONTENT_TYPE, LOCATION};
+use reqwest::header::{CONTENT_TYPE, LOCATION, RANGE};
 use sha2::{Digest, Sha256};
 use std::collections::HashSet;
+use std::sync::OnceLock;
 use std::time::Duration;
 
+use crate::domain::pdf_workspace::PdfAvailabilityStatus;
 use crate::scrapers::url_guard::UrlGuard;
+
+static STRICT_PROBE_CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
+
+fn strict_probe_client() -> &'static reqwest::Client {
+    STRICT_PROBE_CLIENT.get_or_init(|| {
+        reqwest::Client::builder()
+            .connect_timeout(Duration::from_secs(6))
+            .timeout(Duration::from_secs(10))
+            .pool_max_idle_per_host(8)
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .unwrap_or_default()
+    })
+}
+
+/// Classification of the HTTP / content probe outcome for candidate PDFs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProbeRestrictionClass {
+    None,
+    AccessRestricted,
+    AuthenticationRequired,
+    NotPdfOrCorrupt,
+}
 
 /// Verification outcome for a candidate retrieval URL
 #[derive(Debug, Clone)]
@@ -21,14 +46,63 @@ pub struct VerificationReport {
     pub original_url: String,
     pub final_url: String,
     pub redirect_history: Vec<String>,
+    pub http_status: Option<u16>,
     pub content_type: Option<String>,
     pub content_length: Option<u64>,
     pub is_html_login_challenge: bool,
+    pub restriction_class: ProbeRestrictionClass,
     pub has_pdf_signature: bool,
     pub fingerprint_sha256_4kb: Option<String>,
     pub title_similarity: Option<f64>,
     pub score: f64,
     pub rejection_reason: Option<String>,
+}
+
+impl VerificationReport {
+    fn failed(
+        start_url: &str,
+        final_url: String,
+        redirect_history: Vec<String>,
+        http_status: Option<u16>,
+        restriction_class: ProbeRestrictionClass,
+        rejection_reason: String,
+    ) -> Self {
+        Self {
+            is_valid: false,
+            original_url: start_url.to_string(),
+            final_url,
+            redirect_history,
+            http_status,
+            content_type: None,
+            content_length: None,
+            is_html_login_challenge: matches!(
+                restriction_class,
+                ProbeRestrictionClass::AccessRestricted
+                    | ProbeRestrictionClass::AuthenticationRequired
+            ),
+            restriction_class,
+            has_pdf_signature: false,
+            fingerprint_sha256_4kb: None,
+            title_similarity: None,
+            score: 0.0,
+            rejection_reason: Some(rejection_reason),
+        }
+    }
+
+    /// Maps the probe outcome cleanly to a persistent [`PdfAvailabilityStatus`].
+    pub fn to_availability_status(&self) -> PdfAvailabilityStatus {
+        if self.is_valid && self.has_pdf_signature {
+            PdfAvailabilityStatus::VerifiedOpenAccess
+        } else {
+            match self.restriction_class {
+                ProbeRestrictionClass::AuthenticationRequired => {
+                    PdfAvailabilityStatus::AuthenticationRequired
+                }
+                ProbeRestrictionClass::AccessRestricted => PdfAvailabilityStatus::AccessRestricted,
+                _ => PdfAvailabilityStatus::LandingPageOnly,
+            }
+        }
+    }
 }
 
 pub struct CandidateVerifier;
@@ -134,21 +208,121 @@ impl CandidateVerifier {
     }
 
     /// Detects if an HTML or text chunk represents a login, CAPTCHA, or access restriction page.
-    pub fn is_login_or_challenge_page(body: &str) -> bool {
+    pub fn classify_html_restriction(body: &str) -> ProbeRestrictionClass {
         let lower = body.to_lowercase();
-        lower.contains("<input type=\"password\"")
+        let is_auth_gate = lower.contains("<input type=\"password\"")
             || lower.contains("type='password'")
             || lower.contains("challenge-platform")
             || lower.contains("cf-chl-")
             || lower.contains("cf-turnstile")
             || lower.contains("recaptcha")
             || lower.contains("hcaptcha")
-            || lower.contains("<title>access denied")
             || lower.contains("<title>login")
             || lower.contains("<title>sign in")
             || lower.contains("id=\"shibboleth\"")
+            || lower.contains("shibboleth")
+            || lower.contains("openathens")
             || lower.contains("institutional login")
-            || (lower.contains("login") && lower.contains("<form") && lower.contains("password"))
+            || lower.contains("sign in via institution")
+            || (lower.contains("login") && lower.contains("<form") && lower.contains("password"));
+
+        if is_auth_gate {
+            return ProbeRestrictionClass::AuthenticationRequired;
+        }
+
+        let is_paywall = lower.contains("<title>access denied")
+            || lower.contains("purchase this article")
+            || lower.contains("buy this article")
+            || lower.contains("subscribe to read")
+            || lower.contains("rent or buy")
+            || lower.contains("get access to the full version")
+            || lower.contains("institutional subscription")
+            || lower.contains("requires subscription");
+
+        if is_paywall {
+            ProbeRestrictionClass::AccessRestricted
+        } else {
+            ProbeRestrictionClass::NotPdfOrCorrupt
+        }
+    }
+
+    /// Detects if an HTML or text chunk represents a login, CAPTCHA, or access restriction page.
+    pub fn is_login_or_challenge_page(body: &str) -> bool {
+        matches!(
+            Self::classify_html_restriction(body),
+            ProbeRestrictionClass::AuthenticationRequired | ProbeRestrictionClass::AccessRestricted
+        )
+    }
+
+    /// Extracts normalized author surnames (lowercased, minimum 3 characters) from full author names.
+    pub fn extract_author_surnames(authors: &[String]) -> HashSet<String> {
+        authors
+            .iter()
+            .filter_map(|raw| {
+                let trimmed = raw.trim();
+                if trimmed.is_empty() {
+                    return None;
+                }
+                let surname = if let Some((last, _)) = trimmed.split_once(',') {
+                    last.trim()
+                } else {
+                    trimmed.split_whitespace().last().unwrap_or("")
+                };
+                let cleaned: String = surname
+                    .to_lowercase()
+                    .chars()
+                    .filter(|c| c.is_alphanumeric())
+                    .collect();
+                (cleaned.len() >= 3).then_some(cleaned)
+            })
+            .collect()
+    }
+
+    /// Computes normalized bibliographic similarity (`0.0..=1.0`) combining title match,
+    /// optional author surname corroboration, and optional year proximity.
+    pub fn compute_bibliographic_similarity(
+        target_title: &str,
+        candidate_title: &str,
+        target_authors: &[String],
+        candidate_authors: &[String],
+        target_year: Option<i32>,
+        candidate_year: Option<i32>,
+    ) -> f64 {
+        let title_sim = Self::compute_title_similarity(target_title, candidate_title);
+        if title_sim < 0.45 {
+            return title_sim * 0.5;
+        }
+
+        let mut weight_sum = 0.70_f64;
+        let mut weighted = title_sim * 0.70_f64;
+
+        let target_surnames = Self::extract_author_surnames(target_authors);
+        let cand_surnames = Self::extract_author_surnames(candidate_authors);
+        if !target_surnames.is_empty() && !cand_surnames.is_empty() {
+            let shared = target_surnames.intersection(&cand_surnames).count();
+            let denom = target_surnames.len().min(cand_surnames.len()).max(1);
+            let author_overlap = (shared as f64 / denom as f64).clamp(0.0, 1.0);
+            // If expected authors are known and none overlap, strongly penalize homonym titles
+            if shared == 0 && title_sim < 0.96 {
+                return title_sim * 0.35;
+            }
+            weighted += author_overlap * 0.20;
+            weight_sum += 0.20;
+        }
+
+        if let (Some(y1), Some(y2)) = (target_year, candidate_year) {
+            let diff = (y1 - y2).abs();
+            let year_score = match diff {
+                0..=1 => 1.0,
+                2 => 0.75,
+                3..=4 => 0.35,
+                _ => 0.0,
+            };
+            weighted += year_score * 0.10;
+            weight_sum += 0.10;
+        }
+
+        (weighted / weight_sum).clamp(0.0, 1.0)
     }
 
     /// Computes token set similarity ratio (0.0 to 1.0) between two title strings.
@@ -191,13 +365,14 @@ impl CandidateVerifier {
             .collect()
     }
 
-    /// Verifies candidate URL with manual redirect tracking, anti-SSRF, headers check, and 4KB signature test.
+    /// Verifies candidate URL with manual redirect tracking, anti-SSRF, ranged headers check, and 4KB signature test.
     pub async fn verify_candidate(
-        client: &reqwest::Client,
+        _client: &reqwest::Client,
         start_url: &str,
         expected_title: Option<&str>,
         candidate_title: Option<&str>,
     ) -> VerificationReport {
+        let probe_client = strict_probe_client();
         let mut current_url = start_url.to_string();
         let mut redirect_history = Vec::new();
         let mut visited = HashSet::new();
@@ -207,80 +382,64 @@ impl CandidateVerifier {
             let parsed_url = match UrlGuard::validate_url(&current_url) {
                 Ok(u) => u,
                 Err(e) => {
-                    return VerificationReport {
-                        is_valid: false,
-                        original_url: start_url.to_string(),
-                        final_url: current_url,
+                    return VerificationReport::failed(
+                        start_url,
+                        current_url,
                         redirect_history,
-                        content_type: None,
-                        content_length: None,
-                        is_html_login_challenge: false,
-                        has_pdf_signature: false,
-                        fingerprint_sha256_4kb: None,
-                        title_similarity: None,
-                        score: 0.0,
-                        rejection_reason: Some(format!("URL failed security validation: {}", e)),
-                    };
+                        None,
+                        ProbeRestrictionClass::NotPdfOrCorrupt,
+                        format!("URL failed security validation: {}", e),
+                    );
                 }
             };
 
             if visited.contains(parsed_url.as_str()) {
-                return VerificationReport {
-                    is_valid: false,
-                    original_url: start_url.to_string(),
-                    final_url: current_url,
+                return VerificationReport::failed(
+                    start_url,
+                    current_url,
                     redirect_history,
-                    content_type: None,
-                    content_length: None,
-                    is_html_login_challenge: false,
-                    has_pdf_signature: false,
-                    fingerprint_sha256_4kb: None,
-                    title_similarity: None,
-                    score: 0.0,
-                    rejection_reason: Some("Detected HTTP redirect loop".to_string()),
-                };
+                    None,
+                    ProbeRestrictionClass::NotPdfOrCorrupt,
+                    "Detected HTTP redirect loop".to_string(),
+                );
             }
             visited.insert(parsed_url.as_str().to_string());
 
-            let head_resp = client
+            let head_resp = probe_client
                 .get(parsed_url.as_str())
                 .timeout(Duration::from_secs(8))
                 .header(
                     "User-Agent",
-                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) InfinityResearcher/1.0",
+                    "InfinityResearcher/0.2.0 (Scholarly OA Resolver; mailto:research@infinityresearcher.org)",
                 )
                 .header(
                     "Accept",
                     "application/pdf,application/octet-stream;q=0.9,*/*;q=0.8",
                 )
+                .header(RANGE, "bytes=0-4095")
                 .send()
                 .await;
 
             let resp = match head_resp {
                 Ok(r) => r,
                 Err(e) => {
-                    return VerificationReport {
-                        is_valid: false,
-                        original_url: start_url.to_string(),
-                        final_url: current_url,
+                    return VerificationReport::failed(
+                        start_url,
+                        current_url,
                         redirect_history,
-                        content_type: None,
-                        content_length: None,
-                        is_html_login_challenge: false,
-                        has_pdf_signature: false,
-                        fingerprint_sha256_4kb: None,
-                        title_similarity: None,
-                        score: 0.0,
-                        rejection_reason: Some(format!("HTTP request failed: {}", e)),
-                    };
+                        None,
+                        ProbeRestrictionClass::NotPdfOrCorrupt,
+                        format!("HTTP request failed: {}", e),
+                    );
                 }
             };
 
             let status = resp.status();
+            let status_code = Some(status.as_u16());
             let final_resp_url = resp.url().as_str().to_string();
             if final_resp_url != current_url {
                 redirect_history.push(current_url.clone());
-                current_url = final_resp_url.clone();
+                current_url = final_resp_url;
             }
 
             if status.is_redirection() {
@@ -288,23 +447,14 @@ impl CandidateVerifier {
                     let next_url = match UrlGuard::resolve_link(&parsed_url, loc_val) {
                         Some(u) => u,
                         None => {
-                            return VerificationReport {
-                                is_valid: false,
-                                original_url: start_url.to_string(),
-                                final_url: current_url,
+                            return VerificationReport::failed(
+                                start_url,
+                                current_url,
                                 redirect_history,
-                                content_type: None,
-                                content_length: None,
-                                is_html_login_challenge: false,
-                                has_pdf_signature: false,
-                                fingerprint_sha256_4kb: None,
-                                title_similarity: None,
-                                score: 0.0,
-                                rejection_reason: Some(format!(
-                                    "Unresolvable redirect location: {}",
-                                    loc_val
-                                )),
-                            };
+                                status_code,
+                                ProbeRestrictionClass::NotPdfOrCorrupt,
+                                format!("Unresolvable redirect location: {}", loc_val),
+                            );
                         }
                     };
                     redirect_history.push(current_url);
@@ -313,21 +463,20 @@ impl CandidateVerifier {
                 }
             }
 
-            if !status.is_success() {
-                return VerificationReport {
-                    is_valid: false,
-                    original_url: start_url.to_string(),
-                    final_url: current_url,
-                    redirect_history,
-                    content_type: None,
-                    content_length: None,
-                    is_html_login_challenge: status.as_u16() == 401 || status.as_u16() == 403,
-                    has_pdf_signature: false,
-                    fingerprint_sha256_4kb: None,
-                    title_similarity: None,
-                    score: 0.0,
-                    rejection_reason: Some(format!("Server returned HTTP {}", status)),
+            if !status.is_success() && status.as_u16() != 206 {
+                let r_class = match status.as_u16() {
+                    401 | 407 => ProbeRestrictionClass::AuthenticationRequired,
+                    402 | 403 | 451 => ProbeRestrictionClass::AccessRestricted,
+                    _ => ProbeRestrictionClass::NotPdfOrCorrupt,
                 };
+                return VerificationReport::failed(
+                    start_url,
+                    current_url,
+                    redirect_history,
+                    status_code,
+                    r_class,
+                    format!("Server returned HTTP {}", status),
+                );
             }
 
             // Headers inspection
@@ -349,25 +498,35 @@ impl CandidateVerifier {
                 }
             }
 
-            // Check if HTML text / login challenge
+            // Check if HTML text / login / paywall challenge
             let sample_str = String::from_utf8_lossy(&sample_bytes);
-            let is_login = Self::is_login_or_challenge_page(&sample_str);
+            let html_class = Self::classify_html_restriction(&sample_str);
 
-            if is_login {
+            if matches!(
+                html_class,
+                ProbeRestrictionClass::AuthenticationRequired
+                    | ProbeRestrictionClass::AccessRestricted
+            ) {
                 return VerificationReport {
                     is_valid: false,
                     original_url: start_url.to_string(),
                     final_url: current_url,
                     redirect_history,
+                    http_status: status_code,
                     content_type,
                     content_length,
                     is_html_login_challenge: true,
+                    restriction_class: html_class,
                     has_pdf_signature: false,
                     fingerprint_sha256_4kb: None,
                     title_similarity: None,
                     score: 0.0,
                     rejection_reason: Some(
-                        "Detected HTML authentication or CAPTCHA challenge".to_string(),
+                        if html_class == ProbeRestrictionClass::AuthenticationRequired {
+                            "Detected HTML institutional login or CAPTCHA challenge".to_string()
+                        } else {
+                            "Detected HTML publisher paywall or subscription barrier".to_string()
+                        },
                     ),
                 };
             }
@@ -380,9 +539,11 @@ impl CandidateVerifier {
                         original_url: start_url.to_string(),
                         final_url: current_url,
                         redirect_history,
+                        http_status: status_code,
                         content_type: Some(ct.clone()),
                         content_length,
                         is_html_login_challenge: false,
+                        restriction_class: ProbeRestrictionClass::NotPdfOrCorrupt,
                         has_pdf_signature: false,
                         fingerprint_sha256_4kb: None,
                         title_similarity: None,
@@ -402,9 +563,11 @@ impl CandidateVerifier {
                     original_url: start_url.to_string(),
                     final_url: current_url,
                     redirect_history,
+                    http_status: status_code,
                     content_type,
                     content_length,
                     is_html_login_challenge: false,
+                    restriction_class: ProbeRestrictionClass::NotPdfOrCorrupt,
                     has_pdf_signature: false,
                     fingerprint_sha256_4kb: None,
                     title_similarity: None,
@@ -437,9 +600,11 @@ impl CandidateVerifier {
                         original_url: start_url.to_string(),
                         final_url: current_url,
                         redirect_history,
+                        http_status: status_code,
                         content_type,
                         content_length,
                         is_html_login_challenge: false,
+                        restriction_class: ProbeRestrictionClass::NotPdfOrCorrupt,
                         has_pdf_signature: true,
                         fingerprint_sha256_4kb: Some(fingerprint),
                         title_similarity: Some(score),
@@ -465,9 +630,11 @@ impl CandidateVerifier {
                 original_url: start_url.to_string(),
                 final_url: current_url,
                 redirect_history,
+                http_status: status_code,
                 content_type,
                 content_length,
                 is_html_login_challenge: false,
+                restriction_class: ProbeRestrictionClass::None,
                 has_pdf_signature: true,
                 fingerprint_sha256_4kb: Some(fingerprint),
                 title_similarity: sim_score,
@@ -476,20 +643,14 @@ impl CandidateVerifier {
             };
         }
 
-        VerificationReport {
-            is_valid: false,
-            original_url: start_url.to_string(),
-            final_url: current_url,
+        VerificationReport::failed(
+            start_url,
+            current_url,
             redirect_history,
-            content_type: None,
-            content_length: None,
-            is_html_login_challenge: false,
-            has_pdf_signature: false,
-            fingerprint_sha256_4kb: None,
-            title_similarity: None,
-            score: 0.0,
-            rejection_reason: Some("Exceeded maximum redirect hops limit".to_string()),
-        }
+            None,
+            ProbeRestrictionClass::NotPdfOrCorrupt,
+            "Exceeded maximum redirect hops limit".to_string(),
+        )
     }
 }
 
@@ -581,5 +742,47 @@ mod tests {
             true,
         );
         assert_eq!(login_score, 0.0);
+    }
+
+    #[test]
+    fn test_classify_html_restriction_and_bibliographic_score() {
+        let shib =
+            "<html><head><title>Sign In</title></head><body>Shibboleth OpenAthens</body></html>";
+        assert_eq!(
+            CandidateVerifier::classify_html_restriction(shib),
+            ProbeRestrictionClass::AuthenticationRequired
+        );
+
+        let paywall = "<html><body><h1>Purchase this article</h1><p>Institutional subscription required.</p></body></html>";
+        assert_eq!(
+            CandidateVerifier::classify_html_restriction(paywall),
+            ProbeRestrictionClass::AccessRestricted
+        );
+
+        let authors_match = vec!["Xiaona Yan".to_string(), "Cong Yang".to_string()];
+        let authors_other = vec!["Alice Smith".to_string(), "Bob Jones".to_string()];
+
+        let matched = CandidateVerifier::compute_bibliographic_similarity(
+            "CIBCL: A Causal-Intervention-Based Contrastive Learning Framework for 3D Cross-Modality Cardiac Medical Image Segmentation",
+            "CIBCL: A Causal-Intervention-Based Contrastive Learning Framework for 3D Cross-Modality Cardiac Medical Image Segmentation",
+            &authors_match,
+            &["X. Yan".to_string(), "C. Yang".to_string()],
+            Some(2025),
+            Some(2024),
+        );
+        assert!(matched >= 0.90, "expected >= 0.90, got {matched}");
+
+        let mismatched_authors = CandidateVerifier::compute_bibliographic_similarity(
+            "Contrastive Learning Framework for Cardiac Segmentation",
+            "Contrastive Learning Framework for Cardiac Segmentation Methods",
+            &authors_match,
+            &authors_other,
+            Some(2025),
+            Some(2020),
+        );
+        assert!(
+            mismatched_authors < 0.45,
+            "homonym mismatch must be penalized, got {mismatched_authors}"
+        );
     }
 }

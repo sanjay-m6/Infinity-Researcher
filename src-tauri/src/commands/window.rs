@@ -54,11 +54,13 @@ pub async fn collect_active_background_tasks(app: &AppHandle) -> ActiveBackgroun
     let mut active_downloads = 0usize;
     let mut active_pipelines = 0usize;
     let mut active_crawls = 0usize;
+    let mut active_ocr = 0usize;
 
     if let Some(state) = app.try_state::<AppState>() {
         active_downloads = state.download_manager.active_download_count().await;
         active_pipelines = state.paper_orchestra.active_runs.read().await.len();
         active_crawls = state.crawl_engine.active_crawl_count().await;
+        active_ocr = state.ocr_service.active_job_count().await;
     }
 
     let local_ai_running = if let Some(ai_state) = app.try_state::<LocalAiState>() {
@@ -97,6 +99,14 @@ pub async fn collect_active_background_tasks(app: &AppHandle) -> ActiveBackgroun
             if active_crawls == 1 { "" } else { "s" }
         ));
     }
+    if active_ocr > 0 {
+        descriptions.push(format!(
+            "{} active PDF OCR job{}",
+            active_ocr,
+            if active_ocr == 1 { "" } else { "s" }
+        ));
+    }
+    active_pipelines += active_ocr;
     if local_ai_running {
         descriptions.push("Local AI inference engine running in background".to_string());
     }

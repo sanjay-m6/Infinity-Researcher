@@ -13,6 +13,7 @@ import {
   FileDown,
   Trash2,
   FileCode2,
+  ChevronDown,
 } from "lucide-react";
 import {
   WritingToolType,
@@ -37,6 +38,7 @@ import { TokenGuardBanner } from "./components/TokenGuardBanner";
 import { RevisionHistoryDrawer } from "./components/RevisionHistoryDrawer";
 import { PrivacyConfirmationModal } from "./components/PrivacyConfirmationModal";
 import { AttributionNoticeBanner } from "./components/AttributionNoticeBanner";
+import { getErrorMessage } from "../../lib/tauri-bridge";
 import { TexCompilerPane } from "./components/TexCompilerPane";
 import { AiConfigurationRequiredAlert } from "../ai-tools/components/AiConfigurationRequiredAlert";
 import { AiToolsModelSelector } from "../ai-tools/components/AiToolsModelSelector";
@@ -463,7 +465,7 @@ export const AcademicWritingWorkspaceView: React.FC<
       if (err instanceof AiEngineNotConfiguredError) {
         showToast(err.message, "error");
       } else {
-        const msg = err instanceof Error ? err.message : String(err);
+        const msg = getErrorMessage(err, "Rewriting error.");
         showToast(`Rewriting error: ${msg}`, "error");
       }
     } finally {
@@ -764,13 +766,13 @@ export const AcademicWritingWorkspaceView: React.FC<
       ) : (
         <>
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs space-y-4">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-4 min-w-0">
               {/* Mode Selector */}
-              <div className="flex-1 space-y-1.5">
+              <div className="min-w-0 space-y-2">
                 <span className="text-[11px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider block">
                   Rewriting Mode ({modeOptions.length} available)
                 </span>
-                <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto pr-1">
+                <div className="flex flex-wrap gap-1.5 min-w-0">
                   {modeOptions.map((mode) => {
                     const isSelected = selectedModeId === mode.id;
                     return (
@@ -801,8 +803,18 @@ export const AcademicWritingWorkspaceView: React.FC<
               </div>
 
               {/* AI Provider & Execution Controls */}
-              <div className="flex flex-wrap items-end gap-3 shrink-0">
-                <div className="min-w-[320px]">
+              <div
+                className={`pt-4 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 items-end gap-3 min-w-0 ${
+                  venues.length > 0
+                    ? "md:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)_auto]"
+                    : "md:grid-cols-[minmax(0,1fr)_auto]"
+                }`}
+              >
+                <div
+                  className={
+                    venues.length > 0 ? "min-w-0 md:col-span-2 lg:col-span-1" : "min-w-0"
+                  }
+                >
                   <AiToolsModelSelector
                     readiness={readiness}
                     providerId={selectedProviderId}
@@ -814,32 +826,35 @@ export const AcademicWritingWorkspaceView: React.FC<
                 </div>
 
                 {venues.length > 0 && (
-                  <div className="space-y-1.5 min-w-[190px]">
+                  <div className="min-w-0 space-y-1.5">
                     <span className="text-[11px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider block">
                       Target Venue Rules
                     </span>
-                    <select
-                      aria-label="Target Venue Rules"
-                      value={selectedVenueId}
-                      disabled={isProcessing}
-                      onChange={(e) => void handleVenueChange(e.target.value)}
-                      className="w-full text-xs font-medium px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 focus:outline-hidden cursor-pointer"
-                    >
+                    <div className="relative min-w-0">
+                      <select
+                        aria-label="Target Venue Rules"
+                        value={selectedVenueId}
+                        disabled={isProcessing}
+                        onChange={(e) => void handleVenueChange(e.target.value)}
+                        className="w-full min-w-0 h-9 appearance-none truncate text-xs font-medium pl-3 pr-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/40 cursor-pointer disabled:opacity-50"
+                      >
                       <option value="">General Academic Style</option>
                       {venues.map((v) => (
                         <option key={v.id} value={v.id}>
                           {v.name}
                         </option>
                       ))}
-                    </select>
+                      </select>
+                      <ChevronDown
+                        aria-hidden="true"
+                        className="pointer-events-none w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2"
+                      />
+                    </div>
                   </div>
                 )}
 
                 {/* Run Button */}
-                <div className="space-y-1">
-                  <span className="text-[11px] uppercase font-bold text-transparent select-none block">
-                    Action
-                  </span>
+                <div className="shrink-0">
                   <Button
                     variant="primary"
                     size="md"
@@ -851,7 +866,7 @@ export const AcademicWritingWorkspaceView: React.FC<
                         ? "Configure an API key or install/start a Local LLM first"
                         : "Run AI Rewriter"
                     }
-                    className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 h-9 shadow-sm"
+                    className="w-full md:w-auto bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 h-9 shadow-sm whitespace-nowrap"
                   >
                     <Sparkles className="w-4 h-4 mr-1.5" />
                     <span>Run Rewriter</span>

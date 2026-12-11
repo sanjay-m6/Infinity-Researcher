@@ -572,61 +572,73 @@ impl AiProviderService {
         let generated_text = match provider.id.as_str() {
             "in_app_local" => {
                 let user_formatted = user_content.clone();
-                match self
-                    .call_openai_compatible(
+                let fast_listening = self.probe_local_openai_models(&provider.endpoint_url).await;
+
+                let local_cap = if matches!(
+                    input.task_type.as_deref(),
+                    Some(
+                        "literature_draft_section" | "literature_explain_paper" | "literature_gaps"
+                    )
+                ) {
+                    1536
+                } else {
+                    512
+                };
+
+                let attempt = if fast_listening {
+                    self.call_openai_compatible(
                         &provider.endpoint_url,
                         None,
                         &model_id,
                         &system_prompt,
                         &user_formatted,
                         0.7,
-                        provider.max_tokens.min(512).max(128),
+                        provider.max_tokens.min(local_cap).max(256),
                     )
                     .await
-                {
+                } else {
+                    Err(AppError::Network(
+                        "In-App Local AI server is not running on port 11435".to_string(),
+                    ))
+                };
+
+                match attempt {
                     Ok(text) => text,
                     Err(e) => {
-                        // If in_app_local server is temporarily unreachable, pick an eligible
-                        // fallback provider AND strictly enforce privacy guards before outbound calls.
-                        if let Some(fb) =
-                            self.select_verified_fallback_provider(db, contains_paper_data)?
-                        {
-                            Self::verify_privacy_guards(db, &fb, contains_paper_data)?;
-                            info!(
-                                fallback_provider = %fb.id,
-                                "In-App AI engine unreachable, falling back to verified secondary provider"
-                            );
-                            let fb_key = self.resolve_credential_for_provider(&fb);
-                            active_provider_id = fb.id.clone();
-                            active_model_id = fb.default_model.clone();
-                            self.dispatch_provider_call(
-                                &fb,
-                                fb_key.as_deref(),
-                                &fb.default_model,
-                                &system_prompt,
-                                &user_content,
-                            )
-                            .await?
-                        } else {
-                            // Check if local engine is actually active on port 11435
-                            let is_listening = reqwest::Client::new()
-                                .get("http://127.0.0.1:11435/v1/models")
-                                .timeout(std::time::Duration::from_millis(1000))
-                                .send()
-                                .await
-                                .map(|r| r.status().is_success())
-                                .unwrap_or(false);
-
-                            if is_listening {
-                                return Err(AppError::Validation(format!(
-                                    "Local AI Engine generation timed out or model is busy. Please try a more specific question. (Details: {})",
-                                    e
-                                )));
-                            } else {
-                                return Err(AppError::Validation(format!(
-                                    "Local AI Engine is offline on port 11435. Please click 'Start Engine' in the Tools Hub to activate your local model. (Details: {})",
-                                    e
-                                )));
+                        // If in_app_local server is unreachable, pick an eligible
+                        // fallback provider AND enforce privacy guards before outbound calls.
+                        match self.select_verified_fallback_provider(db, contains_paper_data) {
+                            Ok(Some(fb)) => {
+                                Self::verify_privacy_guards(db, &fb, contains_paper_data)?;
+                                info!(
+                                    fallback_provider = %fb.id,
+                                    "In-App AI engine unavailable, falling back to verified secondary provider"
+                                );
+                                let fb_key = self.resolve_credential_for_provider(&fb);
+                                active_provider_id = fb.id.clone();
+                                active_model_id = fb.default_model.clone();
+                                self.dispatch_provider_call(
+                                    &fb,
+                                    fb_key.as_deref(),
+                                    &fb.default_model,
+                                    &system_prompt,
+                                    &user_content,
+                                )
+                                .await?
+                            }
+                            Err(privacy_err) => {
+                                return Err(Self::format_local_fallback_error(
+                                    fast_listening,
+                                    Some(privacy_err),
+                                    &e,
+                                ));
+                            }
+                            Ok(None) => {
+                                return Err(Self::format_local_fallback_error(
+                                    fast_listening,
+                                    None,
+                                    &e,
+                                ));
                             }
                         }
                     }
@@ -711,39 +723,54 @@ impl AiProviderService {
 
         let multimodal_result = match provider.id.as_str() {
             "in_app_local" => {
-                match self
-                    .call_openai_compatible_with_images(
+                let fast_listening = self.probe_local_openai_models(&provider.endpoint_url).await;
+                let attempt = if fast_listening {
+                    self.call_openai_compatible_with_images(
                         &provider.endpoint_url,
                         None,
                         &model_id,
                         &system_prompt,
                         &user_content,
                         0.7,
-                        provider.max_tokens.min(768).max(256),
+                        provider.max_tokens.min(1024).max(256),
                         &encoded_images,
                     )
                     .await
-                {
+                } else {
+                    Err(AppError::Network(
+                        "In-App Local AI server is not running on port 11435".to_string(),
+                    ))
+                };
+
+                match attempt {
                     Ok(text) => Ok(text),
                     Err(local_err) => {
-                        if let Some(fb) =
-                            self.select_verified_fallback_provider(db, contains_paper_data)?
-                        {
-                            Self::verify_privacy_guards(db, &fb, contains_paper_data)?;
-                            let fb_key = self.resolve_credential_for_provider(&fb);
-                            active_provider_id = fb.id.clone();
-                            active_model_id = fb.default_model.clone();
-                            self.dispatch_provider_call_with_images(
-                                &fb,
-                                fb_key.as_deref(),
-                                &fb.default_model,
-                                &system_prompt,
-                                &user_content,
-                                &encoded_images,
-                            )
-                            .await
-                        } else {
-                            Err(local_err)
+                        match self.select_verified_fallback_provider(db, contains_paper_data) {
+                            Ok(Some(fb)) => {
+                                Self::verify_privacy_guards(db, &fb, contains_paper_data)?;
+                                let fb_key = self.resolve_credential_for_provider(&fb);
+                                active_provider_id = fb.id.clone();
+                                active_model_id = fb.default_model.clone();
+                                self.dispatch_provider_call_with_images(
+                                    &fb,
+                                    fb_key.as_deref(),
+                                    &fb.default_model,
+                                    &system_prompt,
+                                    &user_content,
+                                    &encoded_images,
+                                )
+                                .await
+                            }
+                            Err(privacy_err) => Err(Self::format_local_fallback_error(
+                                fast_listening,
+                                Some(privacy_err),
+                                &local_err,
+                            )),
+                            Ok(None) => Err(Self::format_local_fallback_error(
+                                fast_listening,
+                                None,
+                                &local_err,
+                            )),
                         }
                     }
                 }
@@ -782,6 +809,7 @@ impl AiProviderService {
                     warning,
                 })
             }
+            Err(err @ AppError::Validation(_)) => Err(err),
             Err(err) => {
                 info!(
                     error = %err,
@@ -892,6 +920,55 @@ impl AiProviderService {
         }
     }
 
+    /// Probes an OpenAI-compatible local endpoint (`/v1/models`) with a fast 400ms timeout
+    /// so offline local ports fail immediately instead of stalling on generation requests.
+    async fn probe_local_openai_models(&self, endpoint_url: &str) -> bool {
+        let trimmed = endpoint_url
+            .trim_end_matches('/')
+            .trim_end_matches("/chat/completions")
+            .trim_end_matches('/');
+        let models_probe_url = if trimmed.ends_with("/v1") {
+            format!("{}/models", trimmed)
+        } else {
+            format!("{}/v1/models", trimmed)
+        };
+        self.client
+            .get(&models_probe_url)
+            .timeout(std::time::Duration::from_millis(400))
+            .send()
+            .await
+            .map(|r| r.status().is_success())
+            .unwrap_or(false)
+    }
+
+    /// Formats clear, actionable recovery guidance when `in_app_local` is unavailable or blocked.
+    fn format_local_fallback_error(
+        fast_listening: bool,
+        privacy_err: Option<AppError>,
+        local_err: &AppError,
+    ) -> AppError {
+        if let Some(err) = privacy_err {
+            if fast_listening {
+                return err;
+            }
+            return AppError::Validation(format!(
+                "Local AI Engine is offline on port 11435, and cloud fallback could not run: {}. Start Local Engine in AI Hub or enable Cloud Paper Context Sharing in AI Settings.",
+                err
+            ));
+        }
+        if fast_listening {
+            AppError::Validation(format!(
+                "Local AI Engine generation timed out or model is busy. Please try a shorter prompt or select another provider. (Details: {})",
+                local_err
+            ))
+        } else {
+            AppError::Validation(format!(
+                "Local AI Engine is offline on port 11435. Please click 'Start Engine' in AI Hub to activate your local model, or select another configured provider. (Details: {})",
+                local_err
+            ))
+        }
+    }
+
     /// Selects a fallback provider when `in_app_local` is unreachable, ensuring every
     /// candidate passes `verify_privacy_guards(db, candidate, contains_paper_data)`.
     fn select_verified_fallback_provider(
@@ -962,6 +1039,30 @@ impl AiProviderService {
     ) -> Result<(AiProvider, String), AppError> {
         // 1. If user gave explicit override (e.g. from Discover or Chat model selector):
         if let Some(pid) = &input.provider_override {
+            if let Some(provider) = AiRepository::get_provider(conn, pid)
+                .map_err(|e| AppError::Database(e.to_string()))?
+            {
+                let explicit_local_ok = provider.is_enabled && provider.is_local;
+                if !explicit_local_ok && !self.is_provider_ready(&provider) {
+                    return Err(AppError::Validation(format!(
+                        "Provider '{}' is not currently ready or missing a configured API key. Please check AI Hub Providers or select NVIDIA NIM / In-App Engine.",
+                        provider.display_name
+                    )));
+                }
+                let default_for_pid = if !provider.default_model.trim().is_empty() {
+                    provider.default_model.as_str()
+                } else if provider.id == "nvidia_nim" {
+                    "nvidia/nemotron-3-ultra-550b-a55b"
+                } else {
+                    provider.default_model.as_str()
+                };
+                let model = input
+                    .model_override
+                    .clone()
+                    .unwrap_or_else(|| default_for_pid.to_string());
+                return Ok((provider, model));
+            }
+
             if pid == "nvidia_nim" {
                 let default_nim = AiProvider {
                     id: "nvidia_nim".to_string(),
@@ -995,27 +1096,6 @@ impl AiProviderService {
                     .clone()
                     .unwrap_or_else(|| "nvidia/nemotron-3-ultra-550b-a55b".to_string());
                 return Ok((default_nim, model));
-            }
-
-            if let Some(provider) = AiRepository::get_provider(conn, pid)
-                .map_err(|e| AppError::Database(e.to_string()))?
-            {
-                if !self.is_provider_ready(&provider) {
-                    return Err(AppError::Validation(format!(
-                        "Provider '{}' is not currently ready or missing a configured API key. Please check AI Diagnostics or select NVIDIA NIM / In-App Engine.",
-                        provider.display_name
-                    )));
-                }
-                let default_for_pid = if provider.id == "nvidia_nim" {
-                    "nvidia/nemotron-3-ultra-550b-a55b"
-                } else {
-                    provider.default_model.as_str()
-                };
-                let model = input
-                    .model_override
-                    .clone()
-                    .unwrap_or_else(|| default_for_pid.to_string());
-                return Ok((provider, model));
             }
         }
 
@@ -2001,6 +2081,100 @@ mod tests {
             .expect("Permitted cloud fallback should succeed");
         assert_eq!(allowed_res.provider_id, "nvidia_nim");
         assert_eq!(allowed_res.text, "Verified fallback answer.");
+        assert_eq!(cloud_server.received_requests().await.unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn test_generate_with_images_respects_privacy_guards_and_falls_back_cleanly() {
+        use wiremock::matchers::{method, path};
+        use wiremock::{Mock, MockServer, ResponseTemplate};
+
+        let db = Database::open_in_memory().unwrap();
+        let service = AiProviderService::new();
+
+        let cloud_server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/v1/chat/completions"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "choices": [{
+                    "message": { "content": "Figure 5 illustrates the boundary loss curve." }
+                }]
+            })))
+            .mount(&cloud_server)
+            .await;
+
+        {
+            let conn = db.lock().unwrap();
+            conn.execute(
+                "UPDATE ai_providers SET endpoint_url = 'http://127.0.0.1:59999/v1' WHERE id = 'in_app_local'",
+                [],
+            )
+            .unwrap();
+            conn.execute(
+                "UPDATE ai_providers SET endpoint_url = ?1, is_enabled = 1 WHERE id = 'nvidia_nim'",
+                rusqlite::params![format!("{}/v1", cloud_server.uri())],
+            )
+            .unwrap();
+            conn.execute(
+                "UPDATE ai_provider_task_routes SET provider_id = 'in_app_local', model_id = 'qwen'",
+                [],
+            )
+            .unwrap();
+        }
+
+        // Minimal valid 1x1 PNG on disk
+        let img_path =
+            std::env::temp_dir().join(format!("ir_test_fig_{}.png", uuid::Uuid::new_v4()));
+        let png_bytes: &[u8] = &[
+            0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48,
+            0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x02, 0x00, 0x00,
+            0x00, 0x90, 0x77, 0x53, 0xDE, 0x00, 0x00, 0x00, 0x0C, 0x49, 0x44, 0x41, 0x54, 0x08,
+            0xD7, 0x63, 0xF8, 0xCF, 0xC0, 0x00, 0x00, 0x03, 0x01, 0x01, 0x00, 0x18, 0xDD, 0x8D,
+            0xB0, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+        ];
+        std::fs::write(&img_path, png_bytes).unwrap();
+
+        let input = GenerateRequestInput {
+            prompt: "Explain Figure 5.".to_string(),
+            paper_id: Some("paper_fig".to_string()),
+            task_type: Some("literature_explain_asset".to_string()),
+            reading_mode: None,
+            rag_scope: None,
+            provider_override: None,
+            model_override: None,
+            audience_level: None,
+            system_instruction: None,
+            ui_context: None,
+        };
+
+        // 1. Default cloud_paper_sharing_enabled = false blocks cloud fallback before outbound call
+        let err = service
+            .generate_with_images(&db, &input, None, std::slice::from_ref(&img_path))
+            .await
+            .unwrap_err()
+            .to_string();
+        assert!(
+            err.contains("Cloud paper context sharing is disabled"),
+            "Unexpected error: {}",
+            err
+        );
+        assert_eq!(cloud_server.received_requests().await.unwrap().len(), 0);
+
+        // 2. Enabling cloud_paper_sharing_enabled allows multimodal fallback cleanly
+        {
+            let conn = db.lock().unwrap();
+            let mut settings = AiRepository::get_ai_settings(&conn).unwrap();
+            settings.cloud_paper_sharing_enabled = true;
+            AiRepository::update_ai_settings(&conn, &settings).unwrap();
+        }
+
+        let res = service
+            .generate_with_images(&db, &input, None, std::slice::from_ref(&img_path))
+            .await
+            .expect("Multimodal cloud fallback should succeed when permitted");
+        let _ = std::fs::remove_file(&img_path);
+        assert_eq!(res.provider_id, "nvidia_nim");
+        assert!(res.text.contains("Figure 5"));
         assert_eq!(cloud_server.received_requests().await.unwrap().len(), 1);
     }
 }

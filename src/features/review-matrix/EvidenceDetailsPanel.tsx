@@ -11,6 +11,7 @@ import {
   ChevronUp,
   Sparkles,
   ExternalLink,
+  Trash2,
 } from "lucide-react";
 import {
   MatrixExtraction,
@@ -24,6 +25,8 @@ interface EvidenceDetailsPanelProps {
   column: MatrixColumnConfig | null;
   extraction: MatrixExtraction | null;
   onSaveExtraction: (updated: MatrixExtraction) => Promise<void>;
+  onDeleteExtraction?: (extraction: MatrixExtraction) => void;
+  onAiExtractRow?: (paperId: string, overwriteVerified?: boolean) => Promise<void>;
   onNavigateToPdf?: (paperId: string, pageNumber: number) => void;
   onAskAiAboutClaim?: (claimText: string, paperTitle: string) => void;
   onClose: () => void;
@@ -34,6 +37,8 @@ export const EvidenceDetailsPanel: React.FC<EvidenceDetailsPanelProps> = ({
   column,
   extraction,
   onSaveExtraction,
+  onDeleteExtraction,
+  onAiExtractRow,
   onNavigateToPdf,
   onAskAiAboutClaim,
   onClose,
@@ -44,6 +49,7 @@ export const EvidenceDetailsPanel: React.FC<EvidenceDetailsPanelProps> = ({
     "extracted"
   );
   const [isSaving, setIsSaving] = useState(false);
+  const [isAiExtractingCell, setIsAiExtractingCell] = useState(false);
   const [isMetadataExpanded, setIsMetadataExpanded] = useState(true);
   const [showFullContext, setShowFullContext] = useState(false);
 
@@ -177,28 +183,61 @@ export const EvidenceDetailsPanel: React.FC<EvidenceDetailsPanelProps> = ({
 
         {/* Selected Claim */}
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
               Selected claim
             </label>
-            {!isEditing ? (
-              <button
-                onClick={() => setIsEditing(true)}
-                className="text-[11px] text-cyan-600 dark:text-cyan-400 hover:underline flex items-center gap-1 font-medium"
-              >
-                <Edit3 className="w-3 h-3" />
-                <span>Edit</span>
-              </button>
-            ) : (
-              <button
-                onClick={() => handleSave()}
-                disabled={isSaving}
-                className="text-[11px] text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 font-medium"
-              >
-                <Save className="w-3 h-3" />
-                <span>{isSaving ? "Saving..." : "Save"}</span>
-              </button>
-            )}
+            <div className="flex items-center gap-2.5">
+              {onAiExtractRow && (
+                <button
+                  type="button"
+                  disabled={isAiExtractingCell}
+                  onClick={async () => {
+                    setIsAiExtractingCell(true);
+                    try {
+                      await onAiExtractRow(row.paper_id, false);
+                    } finally {
+                      setIsAiExtractingCell(false);
+                    }
+                  }}
+                  className="text-xs text-primary hover:underline flex items-center gap-1 font-medium cursor-pointer disabled:opacity-50"
+                >
+                  <Sparkles className="w-3 h-3" />
+                  <span>{isAiExtractingCell ? "Extracting..." : "AI Extract"}</span>
+                </button>
+              )}
+              {!isEditing ? (
+                <button
+                  type="button"
+                  onClick={() => setIsEditing(true)}
+                  className="text-xs text-cyan-600 dark:text-cyan-400 hover:underline flex items-center gap-1 font-medium cursor-pointer"
+                >
+                  <Edit3 className="w-3 h-3" />
+                  <span>Edit</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => handleSave()}
+                  disabled={isSaving}
+                  className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 font-medium cursor-pointer"
+                >
+                  <Save className="w-3 h-3" />
+                  <span>{isSaving ? "Saving..." : "Save"}</span>
+                </button>
+              )}
+              {extraction?.id && onDeleteExtraction && (
+                <button
+                  type="button"
+                  onClick={() => onDeleteExtraction(extraction)}
+                  aria-label={`Delete claim for ${column.label}`}
+                  className="text-xs text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1 font-medium cursor-pointer"
+                >
+                  <Trash2 className="w-3 h-3" />
+                  <span>Delete</span>
+                </button>
+              )}
+            </div>
           </div>
 
           {isEditing ? (
@@ -317,41 +356,42 @@ export const EvidenceDetailsPanel: React.FC<EvidenceDetailsPanelProps> = ({
 
           {isMetadataExpanded && (
             <div className="p-3.5 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800/80 text-xs">
-              <div className="py-1.5 flex items-center justify-between">
-                <span className="text-slate-500 dark:text-slate-400">Section</span>
-                <span className="font-medium text-slate-800 dark:text-slate-200">
-                  {column.key.includes("finding")
-                    ? "5.2 Experimental Results"
-                    : column.key.includes("method")
-                      ? "3. Methodology & System Design"
-                      : "4. Evaluation & Setup"}
+              <div className="py-1.5 flex items-center justify-between gap-2">
+                <span className="text-slate-500 dark:text-slate-400">Field Key</span>
+                <span className="font-mono text-slate-800 dark:text-slate-200">
+                  {column.key}
                 </span>
               </div>
-              <div className="py-1.5 flex items-center justify-between">
-                <span className="text-slate-500 dark:text-slate-400">Figure / Table</span>
-                <span className="font-medium text-slate-800 dark:text-slate-200">
-                  {column.key.includes("metric")
-                    ? "Table 3"
-                    : column.key.includes("finding")
-                      ? "Figure 6"
-                      : "Table 1"}
+              <div className="py-1.5 flex items-center justify-between gap-2">
+                <span className="text-slate-500 dark:text-slate-400">Confidence</span>
+                <span className="font-mono tabular-nums text-slate-800 dark:text-slate-200">
+                  {extraction ? `${confidencePercent}%` : "Manual"}
                 </span>
               </div>
-              <div className="py-1.5 flex items-center justify-between">
+              <div className="py-1.5 flex items-center justify-between gap-2">
                 <span className="text-slate-500 dark:text-slate-400">Claim type</span>
-                <span className="font-medium text-slate-800 dark:text-slate-200 capitalize">
+                <span className="font-medium text-slate-800 dark:text-slate-200">
                   {column.label}
                 </span>
               </div>
-              <div className="py-1.5 flex items-center justify-between">
+              <div className="py-1.5 flex items-center justify-between gap-2">
+                <span className="text-slate-500 dark:text-slate-400">Text span</span>
+                <span className="font-mono tabular-nums text-slate-700 dark:text-slate-300">
+                  {extraction?.char_offset_start != null &&
+                  extraction?.char_offset_end != null
+                    ? `${extraction.char_offset_start}–${extraction.char_offset_end}`
+                    : "Abstract / Passage"}
+                </span>
+              </div>
+              <div className="py-1.5 flex items-center justify-between gap-2">
                 <span className="text-slate-500 dark:text-slate-400">Added</span>
-                <span className="text-slate-600 dark:text-slate-400 font-mono text-[11px]">
+                <span className="text-slate-600 dark:text-slate-400 font-mono text-xs tabular-nums">
                   {formattedDate(extraction?.created_at)}
                 </span>
               </div>
-              <div className="py-1.5 flex items-center justify-between">
+              <div className="py-1.5 flex items-center justify-between gap-2">
                 <span className="text-slate-500 dark:text-slate-400">Last edited</span>
-                <span className="text-slate-600 dark:text-slate-400 font-mono text-[11px]">
+                <span className="text-slate-600 dark:text-slate-400 font-mono text-xs tabular-nums">
                   {formattedDate(extraction?.updated_at)}
                 </span>
               </div>

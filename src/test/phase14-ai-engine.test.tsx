@@ -590,17 +590,38 @@ describe("Phase 14: AI Research Assistant & Paper Understanding Engine", () => {
         screen.getByText("Efficient Kernel Scheduling for LLMs")
       ).toBeInTheDocument();
       expect(screen.getByText("Paper Understanding Engine")).toBeInTheDocument();
-      expect(screen.getByText("Structured Summary")).toBeInTheDocument();
-      expect(screen.getByText("Methodology Deep-Dive")).toBeInTheDocument();
 
-      const genButton = screen.getByText("Generate Grounded Summary");
+      const summaryTab = screen.getByRole("tab", { name: /Structured Summary/i });
+      const methodologyTab = screen.getByRole("tab", {
+        name: /Methodology Deep-Dive/i,
+      });
+      expect(summaryTab).toHaveAttribute("aria-selected", "true");
+      expect(methodologyTab).toHaveAttribute("aria-selected", "false");
+
+      const genButton = screen.getByRole("button", {
+        name: /Generate Grounded Summary/i,
+      });
       fireEvent.click(genButton);
 
       await waitFor(() => {
-        expect(screen.getByText("Core Problem Addressed")).toBeInTheDocument();
+        expect(
+          screen.getByRole("heading", { name: "Core Problem Addressed" })
+        ).toBeInTheDocument();
         expect(
           screen.getByText(/High computational latency in dense attention layers/)
         ).toBeInTheDocument();
+      });
+
+      // Switch to Results tab and verify semantic <th scope="col"> headers
+      const resultsTab = screen.getByRole("tab", {
+        name: /Results & Empirical Findings/i,
+      });
+      fireEvent.click(resultsTab);
+      await waitFor(() => {
+        expect(resultsTab).toHaveAttribute("aria-selected", "true");
+        expect(
+          screen.getByRole("columnheader", { name: "Metric Name" })
+        ).toHaveAttribute("scope", "col");
       });
     });
 

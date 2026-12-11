@@ -5,6 +5,7 @@ import React, {
   useEffect,
   useMemo,
   useCallback,
+  useRef,
 } from "react";
 import {
   LiteraturePaper,
@@ -30,7 +31,9 @@ import {
 import type { Paper } from "../../types/domain";
 import {
   generateAiResponse,
+  getAiSettings,
   getPaperRagChunks,
+  listAiProviders,
   literatureDraftSectionWithAi,
   literatureExplainAsset,
   literatureExplainPaperComprehensive,
@@ -40,11 +43,14 @@ import {
   literatureListPaperAssets,
   literatureReadAssetImage,
   literatureSynthesizeCrossPaperGaps,
+  updateAiSettings,
+  type AiProvider,
+  type AiSettings,
   type DbPaper,
   type LiteratureExtractedAsset,
   type LiteraturePaperExplanation,
 } from "../../lib/desktop-api";
-import { isTauriEnvironment } from "../../lib/tauri-bridge";
+import { getErrorMessage, isTauriEnvironment } from "../../lib/tauri-bridge";
 
 export type Panel3TabId =
   | "evidence"
@@ -131,7 +137,23 @@ interface ProjectWorkspaceContextType {
   selectClaim: (claim: WritingClaim | null) => void;
   updateSectionContent: (sectionId: string, newContent: string) => void;
   isDraftingSection: boolean;
-  draftSectionWithAi: (sectionTitle: string) => Promise<void>;
+  draftSectionWithAi: (
+    sectionTitle: string,
+    providerOverride?: string | null,
+    modelOverride?: string | null
+  ) => Promise<void>;
+
+  // Shared Literature AI Engine & Inline Privacy Recovery
+  selectedAiProviderId: string;
+  setSelectedAiProviderId: (providerId: string) => void;
+  aiProviders: AiProvider[];
+  aiSettings: AiSettings | null;
+  isRetryingPrivacyAction: boolean;
+  hasRetryableAiAction: boolean;
+  enablePrivacyFlagAndRetry: (
+    flag: "cloud_paper_sharing_enabled" | "local_only_mode" | "never_use_paid_apis",
+    value: boolean
+  ) => Promise<void>;
 
   // Tab 5: Research Notes
   notes: ResearchNote[];
@@ -147,8 +169,15 @@ interface ProjectWorkspaceContextType {
   isExtractingAssets: boolean;
   explainingAssetId: string | null;
   isExplainingAllAssets: boolean;
-  extractAssetsForPaper: (paperId: string, force?: boolean) => Promise<void>;
-  explainAssetWithAi: (assetId: string) => Promise<void>;
+  extractAssetsForPaper: (
+    paperId: string,
+    force?: boolean,
+    forceOcr?: boolean
+  ) => Promise<void>;
+  explainAssetWithAi: (
+    assetId: string,
+    providerOverride?: string | null
+  ) => Promise<boolean>;
   explainAllAssetsForPaper: (paperId: string) => Promise<void>;
 
   // Panel 3: Details & Evidence Bus
@@ -281,6 +310,7 @@ export const ProjectWorkspaceProvider: React.FC<{ children: React.ReactNode }> =
   const [assets, setAssets] = useState<ExtractedAssetItem[]>([]);
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
   const [assetImageUrls, setAssetImageUrls] = useState<Record<string, string>>({});
+  const loadedAssetImageKeysRef = useRef<Record<string, string>>({});
   const [isExtractingAssets, setIsExtractingAssets] = useState<boolean>(false);
   const [explainingAssetId, setExplainingAssetId] = useState<string | null>(null);
   const [isExplainingAllAssets, setIsExplainingAllAssets] = useState<boolean>(false);
@@ -292,10 +322,43 @@ export const ProjectWorkspaceProvider: React.FC<{ children: React.ReactNode }> =
   const [activeExplanation, setActiveExplanation] =
     useState<PaperComprehensiveExplanation | null>(null);
   const [isExplainingPaper, setIsExplainingPaper] = useState<boolean>(false);
+  const [selectedAiProviderId, setSelectedAiProviderId] = useState<string>("auto");
+  const [aiProviders, setAiProviders] = useState<AiProvider[]>([]);
+  const [aiSettings, setAiSettings] = useState<AiSettings | null>(null);
+  const [isRetryingPrivacyAction, setIsRetryingPrivacyAction] = useState<boolean>(false);
+  const [hasRetryableAiAction, setHasRetryableAiAction] = useState<boolean>(false);
+  const lastFailedAiActionRef = useRef<(() => Promise<void>) | null>(null);
   const [workspaceNotice, setWorkspaceNotice] = useState<WorkspaceNotice | null>(
     null
   );
-  const clearWorkspaceNotice = useCallback(() => setWorkspaceNotice(null), []);
+  const clearWorkspaceNotice = useCallback(() => {
+    setWorkspaceNotice(null);
+    lastFailedAiActionRef.current = null;
+    setHasRetryableAiAction(false);
+  }, []);
+
+  useEffect(() => {
+    if (!isTauriEnvironment()) return;
+    listAiProviders()
+      .then((list) => setAiProviders(Array.isArray(list) ? list : []))
+      .catch(() => {});
+    getAiSettings()
+      .then((s) => setAiSettings(s))
+      .catch(() => {});
+
+    const onSettingsUpdated = (evt: Event) => {
+      const detail = (evt as CustomEvent<AiSettings>).detail;
+      if (detail) {
+        setAiSettings(detail);
+      } else {
+        getAiSettings()
+          .then((s) => setAiSettings(s))
+          .catch(() => {});
+      }
+    };
+    window.addEventListener("ai-settings:updated", onSettingsUpdated);
+    return () => window.removeEventListener("ai-settings:updated", onSettingsUpdated);
+  }, []);
 
   // Panel 3 Details & Evidence Inspector
   const [panel3Tab, setPanel3Tab] = useState<Panel3TabId>("evidence");
@@ -743,13 +806,18 @@ ${contextText}`;
   );
 
   const preloadAssetImages = useCallback(
-    async (items: ExtractedAssetItem[]) => {
+    async (items: ExtractedAssetItem[], forceReload = false) => {
       if (!isTauriEnvironment()) return;
-      const toLoad = items.filter((a) => a.imagePath && !assetImageUrls[a.id]);
-      for (const item of toLoad.slice(0, 12)) {
+      const toLoad = items.filter((a) => {
+        if (!a.imagePath) return false;
+        if (forceReload) return true;
+        return loadedAssetImageKeysRef.current[a.id] !== a.imagePath;
+      });
+      for (const item of toLoad.slice(0, 32)) {
         try {
           const dataUrl = await literatureReadAssetImage(item.id);
           if (dataUrl) {
+            loadedAssetImageKeysRef.current[item.id] = item.imagePath || item.id;
             setAssetImageUrls((prev) => ({ ...prev, [item.id]: dataUrl }));
           }
         } catch {
@@ -757,7 +825,7 @@ ${contextText}`;
         }
       }
     },
-    [assetImageUrls]
+    []
   );
 
   const selectedPaper = useMemo(
@@ -869,7 +937,7 @@ ${contextText}`;
           });
         }
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
+        const msg = getErrorMessage(err, "PDF import failed.");
         setWorkspaceNotice({
           type: "error",
           text: `PDF import failed: ${msg}`,
@@ -882,14 +950,14 @@ ${contextText}`;
   );
 
   const extractAssetsForPaper = useCallback(
-    async (paperId: string, force = false) => {
+    async (paperId: string, force = false, forceOcr = false) => {
       const targetPaper = papers.find((p) => p.id === paperId);
       if (!targetPaper) return;
       setIsExtractingAssets(true);
       setWorkspaceNotice(null);
       updatePaperStatus(paperId, "extracting");
       try {
-        const report = await literatureExtractPaperAssets(paperId, force);
+        const report = await literatureExtractPaperAssets(paperId, force, forceOcr);
         const mapped = report.assets.map((a) =>
           mapBackendAsset(a, targetPaper.title)
         );
@@ -897,7 +965,7 @@ ${contextText}`;
           ...prev.filter((a) => a.paperId !== paperId),
           ...mapped,
         ]);
-        void preloadAssetImages(mapped);
+        void preloadAssetImages(mapped, force);
 
         if (report.is_encrypted) {
           updatePaperStatus(
@@ -920,7 +988,7 @@ ${contextText}`;
           text: `Extracted ${report.figure_count} figures, ${report.table_count} tables, and ${report.equation_count} equations (${report.indexed_chunks} RAG chunks indexed).`,
         });
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
+        const msg = getErrorMessage(err, "PDF extraction failed.");
         updatePaperStatus(paperId, "failed", msg);
         setWorkspaceNotice({
           type: "error",
@@ -971,10 +1039,16 @@ ${contextText}`;
           return;
         }
 
+        const activeProviderOverride =
+          selectedAiProviderId && selectedAiProviderId !== "auto"
+            ? selectedAiProviderId
+            : null;
         const exp = await literatureExplainPaperComprehensive(
           paperId,
           effectiveLevel,
-          forceRegenerate
+          forceRegenerate,
+          activeProviderOverride,
+          null
         );
         const mappedExp = mapBackendExplanation(exp);
         setActiveExplanation(mappedExp);
@@ -1095,7 +1169,11 @@ ${contextText}`;
           });
         }
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
+        const msg = getErrorMessage(err, "AI explanation failed.");
+        lastFailedAiActionRef.current = async () => {
+          await explainPaperWithAi(paperId, levelOverride, forceRegenerate);
+        };
+        setHasRetryableAiAction(true);
         setWorkspaceNotice({
           type: "error",
           text: msg,
@@ -1104,33 +1182,52 @@ ${contextText}`;
         setIsExplainingPaper(false);
       }
     },
-    [audienceLevel, mapBackendExplanation, papers, reviewPaperWithAi]
+    [audienceLevel, mapBackendExplanation, papers, reviewPaperWithAi, selectedAiProviderId]
   );
 
   const explainAssetWithAi = useCallback(
-    async (assetId: string) => {
+    async (assetId: string, providerOverride?: string | null): Promise<boolean> => {
       const targetAsset = assets.find((a) => a.id === assetId);
-      if (!targetAsset) return;
+      if (!targetAsset) return false;
       setExplainingAssetId(assetId);
       setSelectedAssetId(assetId);
       setWorkspaceNotice(null);
       try {
-        const updated = await literatureExplainAsset(assetId, audienceLevel);
+        const resolvedProvider =
+          providerOverride !== undefined
+            ? providerOverride
+            : selectedAiProviderId && selectedAiProviderId !== "auto"
+              ? selectedAiProviderId
+              : null;
+        const updated = await literatureExplainAsset(
+          assetId,
+          audienceLevel,
+          resolvedProvider,
+          null
+        );
         const mapped = mapBackendAsset(updated, targetAsset.paperTitle);
         setAssets((prev) =>
           prev.map((a) => (a.id === assetId ? mapped : a))
         );
+        lastFailedAiActionRef.current = null;
+        setHasRetryableAiAction(false);
+        return true;
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
+        const msg = getErrorMessage(err, `Failed to explain ${targetAsset.title}.`);
+        lastFailedAiActionRef.current = async () => {
+          await explainAssetWithAi(assetId, providerOverride);
+        };
+        setHasRetryableAiAction(true);
         setWorkspaceNotice({
           type: "error",
           text: `Failed to explain ${targetAsset.title}: ${msg}`,
         });
+        return false;
       } finally {
         setExplainingAssetId(null);
       }
     },
-    [assets, audienceLevel, mapBackendAsset]
+    [assets, audienceLevel, mapBackendAsset, selectedAiProviderId]
   );
 
   const explainAllAssetsForPaper = useCallback(
@@ -1140,7 +1237,15 @@ ${contextText}`;
       setIsExplainingAllAssets(true);
       try {
         for (const item of paperAssets) {
-          await explainAssetWithAi(item.id);
+          if (item.aiExplanation) continue;
+          const ok = await explainAssetWithAi(item.id);
+          if (!ok) {
+            lastFailedAiActionRef.current = async () => {
+              await explainAllAssetsForPaper(paperId);
+            };
+            setHasRetryableAiAction(true);
+            break;
+          }
         }
       } finally {
         setIsExplainingAllAssets(false);
@@ -1154,9 +1259,15 @@ ${contextText}`;
     setIsSynthesizingGaps(true);
     setWorkspaceNotice(null);
     try {
+      const activeProviderOverride =
+        selectedAiProviderId && selectedAiProviderId !== "auto"
+          ? selectedAiProviderId
+          : null;
       const res = await literatureSynthesizeCrossPaperGaps(
         projectTitle,
-        papers.map((p) => p.id)
+        papers.map((p) => p.id),
+        activeProviderOverride,
+        null
       );
       const mappedGaps: ResearchGapItem[] = res.gaps.map((g) => ({
         id: g.id,
@@ -1180,8 +1291,14 @@ ${contextText}`;
       if (mappedGaps[0]) {
         setSelectedGapId(mappedGaps[0].id);
       }
+      lastFailedAiActionRef.current = null;
+      setHasRetryableAiAction(false);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = getErrorMessage(err, "Gap synthesis failed.");
+      lastFailedAiActionRef.current = async () => {
+        await synthesizeGapsWithAi();
+      };
+      setHasRetryableAiAction(true);
       setWorkspaceNotice({
         type: "error",
         text: `Gap synthesis failed: ${msg}`,
@@ -1189,7 +1306,7 @@ ${contextText}`;
     } finally {
       setIsSynthesizingGaps(false);
     }
-  }, [papers, projectTitle]);
+  }, [papers, projectTitle, selectedAiProviderId]);
 
   const extractKeyNotesForPaper = useCallback(
     async (paperId: string) => {
@@ -1199,7 +1316,11 @@ ${contextText}`;
   );
 
   const draftSectionWithAi = useCallback(
-    async (sectionTitle: string) => {
+    async (
+      sectionTitle: string,
+      providerOverride?: string | null,
+      modelOverride?: string | null
+    ) => {
       if (papers.length === 0) return;
       setIsDraftingSection(true);
       setWorkspaceNotice(null);
@@ -1208,11 +1329,19 @@ ${contextText}`;
           .slice(0, 8)
           .map((n) => `- ${n.title}: ${n.content}`)
           .join("\n");
+        const resolvedProvider =
+          providerOverride !== undefined
+            ? providerOverride
+            : selectedAiProviderId && selectedAiProviderId !== "auto"
+              ? selectedAiProviderId
+              : null;
         const res = await literatureDraftSectionWithAi(
           projectTitle,
           sectionTitle,
           papers.map((p) => p.id),
-          notesBlob
+          notesBlob,
+          resolvedProvider,
+          modelOverride ?? null
         );
         const newSection: WritingSection = {
           id: `sec_${Date.now()}`,
@@ -1236,8 +1365,17 @@ ${contextText}`;
         };
         setSections((prev) => [...prev, newSection]);
         setActiveSectionId(newSection.id);
+        lastFailedAiActionRef.current = null;
+        setHasRetryableAiAction(false);
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
+        const msg = getErrorMessage(
+          err,
+          "Could not draft section with AI. Check your Local AI Engine or Cloud AI settings."
+        );
+        lastFailedAiActionRef.current = async () => {
+          await draftSectionWithAi(sectionTitle, providerOverride, modelOverride);
+        };
+        setHasRetryableAiAction(true);
         setWorkspaceNotice({
           type: "error",
           text: `AI drafting failed: ${msg}`,
@@ -1246,7 +1384,56 @@ ${contextText}`;
         setIsDraftingSection(false);
       }
     },
-    [notes, papers, projectTitle]
+    [notes, papers, projectTitle, selectedAiProviderId]
+  );
+
+  const enablePrivacyFlagAndRetry = useCallback(
+    async (
+      flag: "cloud_paper_sharing_enabled" | "local_only_mode" | "never_use_paid_apis",
+      value: boolean
+    ) => {
+      setIsRetryingPrivacyAction(true);
+      try {
+        const base =
+          aiSettings ||
+          (await getAiSettings().catch(() => ({
+            local_only_mode: false,
+            never_use_paid_apis: true,
+            cloud_paper_sharing_enabled: false,
+            active_rag_scope: "paper",
+            default_audience_level: "researcher",
+            recommendations_diversity_weight: 0.35,
+          })));
+        const next: AiSettings = {
+          ...base,
+          [flag]: value,
+        };
+        await updateAiSettings(next);
+        setAiSettings(next);
+        setWorkspaceNotice({
+          type: "success",
+          text:
+            flag === "cloud_paper_sharing_enabled" && value
+              ? "Cloud paper context sharing enabled in AI Settings."
+              : "AI privacy settings updated.",
+        });
+        const retryFn = lastFailedAiActionRef.current;
+        if (retryFn) {
+          lastFailedAiActionRef.current = null;
+          setHasRetryableAiAction(false);
+          await retryFn();
+        }
+      } catch (err) {
+        const msg = getErrorMessage(err, "Failed to update AI Privacy settings.");
+        setWorkspaceNotice({
+          type: "error",
+          text: msg,
+        });
+      } finally {
+        setIsRetryingPrivacyAction(false);
+      }
+    },
+    [aiSettings]
   );
 
   const reviewAllPapersWithAi = useCallback(async () => {
@@ -1444,6 +1631,13 @@ ${contextText}`;
       updateSectionContent,
       isDraftingSection,
       draftSectionWithAi,
+      selectedAiProviderId,
+      setSelectedAiProviderId,
+      aiProviders,
+      aiSettings,
+      isRetryingPrivacyAction,
+      hasRetryableAiAction,
+      enablePrivacyFlagAndRetry,
       notes,
       addNote,
       deleteNote,
@@ -1519,6 +1713,12 @@ ${contextText}`;
       updateSectionContent,
       isDraftingSection,
       draftSectionWithAi,
+      selectedAiProviderId,
+      aiProviders,
+      aiSettings,
+      isRetryingPrivacyAction,
+      hasRetryableAiAction,
+      enablePrivacyFlagAndRetry,
       notes,
       addNote,
       deleteNote,

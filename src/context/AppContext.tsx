@@ -18,7 +18,18 @@ import {
 } from "../types/domain";
 import { getAppHealth, isTauriEnvironment, getErrorMessage } from "../lib/tauri-bridge";
 import {
+  DEFAULT_OCR_SETTINGS,
   getDatabaseInfo,
+  ocrCancelJob,
+  ocrGetCapabilities,
+  ocrGetSettings,
+  ocrRunPaper,
+  ocrSaveSettings,
+  type OcrCapabilities,
+  type OcrDocumentResult,
+  type OcrEngineMode,
+  type OcrProgressEvent,
+  type OcrSettings,
   listPapers as listPapersApi,
   toggleSavePaper as toggleSavePaperApi,
   deletePaper as deletePaperApi,
@@ -85,6 +96,7 @@ export interface ReadingPaperTarget {
   id: string;
   title: string;
   sourceUrl?: string | null;
+  targetPage?: number;
 }
 
 export interface AppContextType {
@@ -214,6 +226,19 @@ export interface AppContextType {
   >;
   selectedManuscriptScope: string;
   setSelectedManuscriptScope: (scope: string) => void;
+
+  // Global Hybrid PDF OCR State & Actions
+  ocrSettings: OcrSettings;
+  ocrCapabilities: OcrCapabilities | null;
+  activeOcrJobs: Record<string, OcrProgressEvent>;
+  saveGlobalOcrSettings: (next: OcrSettings) => Promise<OcrSettings>;
+  refreshOcrState: () => Promise<void>;
+  updateOcrJobProgress: (evt: OcrProgressEvent) => void;
+  runGlobalPaperOcr: (
+    paperId: string,
+    opts?: { pageNumbers?: number[]; engineMode?: OcrEngineMode; forceRefresh?: boolean }
+  ) => Promise<OcrDocumentResult | null>;
+  cancelGlobalOcrJob: (jobId: string) => Promise<void>;
 }
 
 export interface AppProviderProps {
@@ -252,6 +277,9 @@ export const AppProvider: React.FC<AppProviderProps> = ({
   const [uploadedManuscript, setUploadedManuscript] =
     useState<ExtractedManuscriptPackage | null>(null);
   const [selectedManuscriptScope, setSelectedManuscriptScope] = useState<string>("full");
+  const [ocrSettings, setOcrSettings] = useState<OcrSettings>(DEFAULT_OCR_SETTINGS);
+  const [ocrCapabilities, setOcrCapabilities] = useState<OcrCapabilities | null>(null);
+  const [activeOcrJobs, setActiveOcrJobs] = useState<Record<string, OcrProgressEvent>>({});
 
   const openFeedbackCenter = useCallback((cat?: IssueCategory) => {
     if (cat) setFeedbackCategory(cat);
@@ -1139,6 +1167,95 @@ export const AppProvider: React.FC<AppProviderProps> = ({
     [authToken, showToast]
   );
 
+  const refreshOcrState = useCallback(async () => {
+    if (!isTauriEnvironment()) return;
+    try {
+      const [settingsRes, capsRes] = await Promise.all([
+        ocrGetSettings().catch(() => DEFAULT_OCR_SETTINGS),
+        ocrGetCapabilities().catch(() => null),
+      ]);
+      setOcrSettings(settingsRes);
+      if (capsRes) setOcrCapabilities(capsRes);
+    } catch {
+      // Non-blocking in browser/test runtime
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshOcrState();
+  }, [refreshOcrState]);
+
+  const saveGlobalOcrSettings = useCallback(
+    async (next: OcrSettings) => {
+      const saved = await ocrSaveSettings(next);
+      setOcrSettings(saved);
+      return saved;
+    },
+    []
+  );
+
+  const updateOcrJobProgress = useCallback((evt: OcrProgressEvent) => {
+    setActiveOcrJobs((prev) => {
+      if (
+        evt.status === "completed" ||
+        evt.status === "completed_with_warnings" ||
+        evt.status === "failed" ||
+        evt.status === "cancelled"
+      ) {
+        if (!prev[evt.job_id]) return prev;
+        const copy = { ...prev };
+        delete copy[evt.job_id];
+        return copy;
+      }
+      return { ...prev, [evt.job_id]: evt };
+    });
+  }, []);
+
+  const runGlobalPaperOcr = useCallback(
+    async (
+      paperId: string,
+      opts?: { pageNumbers?: number[]; engineMode?: OcrEngineMode; forceRefresh?: boolean }
+    ): Promise<OcrDocumentResult | null> => {
+      if (!isTauriEnvironment()) {
+        showToast("PDF OCR requires the desktop runtime.", "warning");
+        return null;
+      }
+      try {
+        const res = await ocrRunPaper({
+          paperId,
+          pageNumbers: opts?.pageNumbers,
+          engineMode: opts?.engineMode,
+          forceRefresh: opts?.forceRefresh,
+          indexRag: true,
+        });
+        showToast(
+          res.ocr_pages_count > 0
+            ? `OCR extracted text from ${res.ocr_pages_count} page(s) (${res.engine_used}).`
+            : "PDF already contains searchable native text.",
+          "success"
+        );
+        return res;
+      } catch (err: unknown) {
+        showToast(getErrorMessage(err, "PDF OCR failed."), "error");
+        return null;
+      }
+    },
+    [showToast]
+  );
+
+  const cancelGlobalOcrJob = useCallback(
+    async (jobId: string) => {
+      await ocrCancelJob(jobId).catch(() => false);
+      setActiveOcrJobs((prev) => {
+        const copy = { ...prev };
+        delete copy[jobId];
+        return copy;
+      });
+      showToast("OCR job cancelled.", "info");
+    },
+    [showToast]
+  );
+
   const updateUserPreferences = useCallback(
     async (prefs: {
       auto_lock_timeout_minutes: number;
@@ -1297,6 +1414,14 @@ export const AppProvider: React.FC<AppProviderProps> = ({
       setUploadedManuscript,
       selectedManuscriptScope,
       setSelectedManuscriptScope,
+      ocrSettings,
+      ocrCapabilities,
+      activeOcrJobs,
+      saveGlobalOcrSettings,
+      refreshOcrState,
+      updateOcrJobProgress,
+      runGlobalPaperOcr,
+      cancelGlobalOcrJob,
     }),
     [
       activeSection,
@@ -1370,6 +1495,14 @@ export const AppProvider: React.FC<AppProviderProps> = ({
       changePassword,
       uploadedManuscript,
       selectedManuscriptScope,
+      ocrSettings,
+      ocrCapabilities,
+      activeOcrJobs,
+      saveGlobalOcrSettings,
+      refreshOcrState,
+      updateOcrJobProgress,
+      runGlobalPaperOcr,
+      cancelGlobalOcrJob,
     ]
   );
 

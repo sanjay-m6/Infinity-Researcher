@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useCallback } from "react";
+import React, { useEffect, useRef, useState, useCallback, useContext } from "react";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfjsWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import {
@@ -25,7 +25,13 @@ import {
   openExternalSafeUrl,
   indexPaperPageTexts,
   PageTextItem,
+  ocrGetPaperPages,
+  ocrRunPageImages,
+  type OcrPageResult,
+  type OcrEngineMode,
 } from "../../lib/desktop-api";
+import { isTauriEnvironment } from "../../lib/tauri-bridge";
+import { AppContext } from "../../context/AppContext";
 import { extractedPagesStore } from "../../features/discover/extractedPagesStore";
 import {
   PdfViewerState,
@@ -42,6 +48,18 @@ import { TextSelectionMenu } from "./TextSelectionMenu";
 
 // Configure local Vite-bundled worker
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
+
+async function computeBytesSha256Hex(bytes: Uint8Array): Promise<string> {
+  if (typeof crypto !== "undefined" && crypto.subtle) {
+    const copy = new Uint8Array(bytes.byteLength);
+    copy.set(bytes);
+    const digest = await crypto.subtle.digest("SHA-256", copy.buffer);
+    return Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+  }
+  return `len-${bytes.byteLength}`;
+}
 
 export type { PdfViewerState, EmbeddedPdfViewerProps };
 
@@ -71,7 +89,12 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
   initialLeftTab = "outline",
   initialRightTab = "ai",
   hideRightPanel = false,
+  institutionalAccessUrl = null,
+  resolutionResult = null,
 }) => {
+  const appCtx = useContext(AppContext);
+  const ocrSettings = appCtx?.ocrSettings;
+
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const textLayerRef = useRef<HTMLDivElement>(null);
@@ -133,8 +156,14 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
   const [activeMatchIndex, setActiveMatchIndex] = useState<number>(-1);
   const [isSearching, setIsSearching] = useState(false);
 
-  // Scanned document detection
+  // Scanned document & Hybrid OCR state
   const [isScanned, setIsScanned] = useState(false);
+  const [pdfFileHash, setPdfFileHash] = useState<string | null>(null);
+  const [ocrPagesByNum, setOcrPagesByNum] = useState<Record<number, OcrPageResult>>({});
+  const [isOcrRunning, setIsOcrRunning] = useState(false);
+  const isOcrRunningRef = useRef(false);
+  const [ocrEngineUsed, setOcrEngineUsed] = useState<string | null>(null);
+  const autoOcrAttemptedRef = useRef<Set<string>>(new Set());
 
   // Text selection state & floating toolbar
   const [selectedText, setSelectedText] = useState("");
@@ -380,6 +409,194 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
     [paperId, paperTitle, canonicalDoi, outline]
   );
 
+  const mergeOcrPages = useCallback(
+    async (incoming: OcrPageResult[]) => {
+      if (!incoming || incoming.length === 0) return;
+
+      setOcrPagesByNum((prev) => {
+        const next = { ...prev };
+        for (const p of incoming) {
+          if (p.text && p.text.trim().length > 0) {
+            next[p.page_number] = p;
+          }
+        }
+        return next;
+      });
+
+      const primaryEngine = incoming.find((p) => p.ocr_engine)?.ocr_engine || null;
+      if (primaryEngine) {
+        setOcrEngineUsed(primaryEngine);
+      }
+
+      const effectiveId = paperId || canonicalDoi;
+      if (effectiveId) {
+        const existing = extractedPagesStore.get(effectiveId) || [];
+        const byPage = new Map<number, PageTextItem>();
+        for (const item of existing) {
+          byPage.set(item.page_number, item);
+        }
+        for (const p of incoming) {
+          if (p.text && p.text.trim().length > 0) {
+            byPage.set(p.page_number, {
+              page_number: p.page_number,
+              text: p.text.trim(),
+              section_heading: p.text.trim().split("\n")[0]?.slice(0, 80) || null,
+            });
+          }
+        }
+        const merged = Array.from(byPage.values()).sort(
+          (a, b) => a.page_number - b.page_number
+        );
+        if (merged.length > 0) {
+          extractedPagesStore.set(effectiveId, merged);
+          if (canonicalDoi) {
+            extractedPagesStore.set(canonicalDoi, merged);
+          }
+          try {
+            const count = await indexPaperPageTexts(
+              effectiveId,
+              merged,
+              paperTitle,
+              canonicalDoi || undefined
+            );
+            window.dispatchEvent(
+              new CustomEvent("paper-indexed", {
+                detail: {
+                  paperId: effectiveId,
+                  canonicalDoi,
+                  chunkCount: count,
+                  pageCount: merged.length,
+                },
+              })
+            );
+          } catch {
+            // Best-effort RAG sync
+          }
+        }
+      }
+    },
+    [paperId, canonicalDoi, paperTitle]
+  );
+
+  const runOcrForPages = useCallback(
+    async (targetPages: number[], engineOverride?: OcrEngineMode) => {
+      if (!pdfDoc || targetPages.length === 0) return;
+      if (!isTauriEnvironment()) {
+        appCtx?.showToast?.(
+          "PDF OCR requires the desktop runtime (Tauri).",
+          "warning"
+        );
+        return;
+      }
+
+      const uniquePages = Array.from(
+        new Set(targetPages.filter((p) => p >= 1 && p <= pdfDoc.numPages))
+      );
+      if (uniquePages.length === 0) return;
+
+      isOcrRunningRef.current = true;
+      setIsOcrRunning(true);
+      try {
+        const dpi = ocrSettings?.render_dpi ?? 200;
+        const scale = Math.max(1.2, dpi / 72);
+        const rendered = [];
+
+        for (const pageNum of uniquePages) {
+          const page = await pdfDoc.getPage(pageNum);
+          const vp = page.getViewport({ scale });
+          const offscreen = document.createElement("canvas");
+          offscreen.width = Math.max(1, Math.floor(vp.width));
+          offscreen.height = Math.max(1, Math.floor(vp.height));
+          const ctx = offscreen.getContext("2d");
+          if (!ctx) continue;
+
+          await page.render({
+            canvasContext: ctx,
+            canvas: offscreen,
+            viewport: vp,
+          }).promise;
+
+          const dataUrl = offscreen.toDataURL("image/png");
+          const commaIdx = dataUrl.indexOf(",");
+          const base64 = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : dataUrl;
+          rendered.push({
+            page_number: pageNum,
+            image_base64: base64,
+            width: offscreen.width,
+            height: offscreen.height,
+          });
+        }
+
+        if (rendered.length === 0) return;
+
+        const docResult = await ocrRunPageImages({
+          paperId: paperId || null,
+          fileHash: pdfFileHash || `viewer-${paperId || canonicalDoi || "doc"}`,
+          pages: rendered,
+          engineMode: engineOverride ?? ocrSettings?.engine_mode ?? "hybrid_auto",
+          language: ocrSettings?.language ?? "en-US",
+          indexRag: true,
+        });
+
+        await mergeOcrPages(docResult.pages);
+        if (docResult.pages.some((p) => p.text.trim().length > 0)) {
+          setIsScanned(false);
+          setOcrEngineUsed(docResult.engine_used);
+          appCtx?.showToast?.(
+            `OCR completed ${docResult.pages.length} page(s) via ${docResult.engine_used}.`,
+            "success"
+          );
+        } else if (docResult.warnings.length > 0) {
+          appCtx?.showToast?.(docResult.warnings[0], "warning");
+        }
+      } catch (err) {
+        appCtx?.showToast?.(
+          getErrorMessage(err, "Failed to run OCR on PDF page."),
+          "error"
+        );
+      } finally {
+        isOcrRunningRef.current = false;
+        setIsOcrRunning(false);
+      }
+    },
+    [
+      pdfDoc,
+      ocrSettings,
+      paperId,
+      canonicalDoi,
+      pdfFileHash,
+      mergeOcrPages,
+      appCtx,
+    ]
+  );
+
+  const handleManualOcr = useCallback(async () => {
+    if (!pdfDoc) return;
+    const maxPages = ocrSettings?.max_pages ?? 30;
+    const targets: number[] = [currentPage];
+    for (let p = 1; p <= pdfDoc.numPages && targets.length < maxPages; p++) {
+      if (p === currentPage || ocrPagesByNum[p]) continue;
+      try {
+        const page = await pdfDoc.getPage(p);
+        const content = await page.getTextContent();
+        const chars = content.items.reduce(
+          (acc, raw) => acc + ((raw as { str?: string }).str?.trim().length ?? 0),
+          0
+        );
+        if (chars < 40) {
+          targets.push(p);
+        }
+      } catch {
+        // Ignore single page check error
+      }
+    }
+    await runOcrForPages(targets);
+  }, [pdfDoc, currentPage, ocrPagesByNum, ocrSettings?.max_pages, runOcrForPages]);
+
+  const handleVisionOcrCurrentPage = useCallback(async () => {
+    await runOcrForPages([currentPage], "vision_ai");
+  }, [currentPage, runOcrForPages]);
+
   // -------------------------------------------------------------------------
   // 3. Lifecycle: Load Document with Explicit 12-State Finite State Machine
   // -------------------------------------------------------------------------
@@ -486,6 +703,9 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
       setViewerState("PARSING_DOCUMENT");
       setStatusMessage("Parsing document structure and page catalog...");
 
+      const computedHash = await computeBytesSha256Hex(uint8Bytes);
+      setPdfFileHash(computedHash);
+
       const loadingTask = pdfjsLib.getDocument({
         data: uint8Bytes,
       });
@@ -515,6 +735,17 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
       // Stage 7: READY
       setViewerState("READY");
       setStatusMessage("Document ready.");
+
+      // Hydrate any cached Hybrid OCR pages from SQLite
+      if (isTauriEnvironment()) {
+        ocrGetPaperPages(paperId || null, computedHash)
+          .then((cachedOcr) => {
+            if (cachedOcr.length > 0) {
+              void mergeOcrPages(cachedOcr);
+            }
+          })
+          .catch(() => {});
+      }
 
 
     } catch (err: unknown) {
@@ -559,7 +790,7 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
         setErrorMessage(rawMsg);
       }
     }
-  }, [paperId, remotePdfUrl, localFilePath, canonicalDoi, paperTitle, loadOutline]);
+  }, [paperId, remotePdfUrl, localFilePath, canonicalDoi, paperTitle, loadOutline, mergeOcrPages]);
 
   useEffect(() => {
     void loadPdf();
@@ -647,35 +878,111 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
       renderTaskRef.current = task;
       await task.promise;
 
-      // Extract text content for selectable text layer & scanned detection
+      // Extract text content for selectable text layer & scanned detection + OCR fallback
       const textContent = await page.getTextContent();
+      const nativeCharCount = textContent.items.reduce(
+        (acc, raw) => acc + ((raw as { str?: string }).str?.trim().length ?? 0),
+        0
+      );
+      const cachedOcrPage = ocrPagesByNum[currentPage];
+
       if (textLayerRef.current) {
         textLayerRef.current.innerHTML = "";
         textLayerRef.current.style.width = `${viewport.width}px`;
         textLayerRef.current.style.height = `${viewport.height}px`;
 
-        if (textContent.items.length === 0 && currentPage === 1) {
-          setIsScanned(true);
-        } else {
+        if (nativeCharCount > 0) {
           setIsScanned(false);
-        }
 
-        // Render text items for native text selection
-        for (const rawItem of textContent.items) {
-          const item = rawItem as { str?: string; transform?: number[]; height?: number };
-          if (!item.str || item.str.trim() === "") continue;
-          const textSpan = document.createElement("span");
-          textSpan.textContent = item.str + " ";
-          textSpan.className =
-            "absolute text-transparent cursor-text select-text pointer-events-auto leading-none";
-          const tx = pdfjsLib.Util.transform(
-            viewport.transform,
-            item.transform || [1, 0, 0, 1, 0, 0]
-          );
-          textSpan.style.left = `${tx[4]}px`;
-          textSpan.style.top = `${tx[5] - (item.height || 10) * effectiveScale}px`;
-          textSpan.style.fontSize = `${(item.height || 12) * effectiveScale}px`;
-          textLayerRef.current.appendChild(textSpan);
+          // Render text items for native text selection
+          for (const rawItem of textContent.items) {
+            const item = rawItem as { str?: string; transform?: number[]; height?: number };
+            if (!item.str || item.str.trim() === "") continue;
+            const textSpan = document.createElement("span");
+            textSpan.textContent = item.str + " ";
+            textSpan.className =
+              "absolute text-transparent cursor-text select-text pointer-events-auto leading-none";
+            const tx = pdfjsLib.Util.transform(
+              viewport.transform,
+              item.transform || [1, 0, 0, 1, 0, 0]
+            );
+            textSpan.style.left = `${tx[4]}px`;
+            textSpan.style.top = `${tx[5] - (item.height || 10) * effectiveScale}px`;
+            textSpan.style.fontSize = `${(item.height || 12) * effectiveScale}px`;
+            textLayerRef.current.appendChild(textSpan);
+          }
+        } else if (cachedOcrPage && cachedOcrPage.text.trim().length > 0) {
+          setIsScanned(false);
+          const scaleX =
+            cachedOcrPage.image_width && cachedOcrPage.image_width > 0
+              ? viewport.width / cachedOcrPage.image_width
+              : 1;
+          const scaleY =
+            cachedOcrPage.image_height && cachedOcrPage.image_height > 0
+              ? viewport.height / cachedOcrPage.image_height
+              : 1;
+
+          if (cachedOcrPage.lines && cachedOcrPage.lines.length > 0) {
+            for (const line of cachedOcrPage.lines) {
+              if (!line.text || !line.text.trim()) continue;
+              const isNormalized =
+                line.bbox.left <= 1.01 &&
+                line.bbox.top <= 1.01 &&
+                line.bbox.width <= 1.01 &&
+                line.bbox.height <= 1.01;
+              const leftPx = isNormalized
+                ? line.bbox.left * viewport.width
+                : line.bbox.left * scaleX;
+              const topPx = isNormalized
+                ? line.bbox.top * viewport.height
+                : line.bbox.top * scaleY;
+              const heightPx = isNormalized
+                ? line.bbox.height * viewport.height
+                : line.bbox.height * scaleY;
+
+              const textSpan = document.createElement("span");
+              textSpan.textContent = line.text + " ";
+              textSpan.className =
+                "ocr-text-span absolute text-transparent cursor-text select-text pointer-events-auto leading-none whitespace-pre";
+              textSpan.style.left = `${Math.max(0, leftPx)}px`;
+              textSpan.style.top = `${Math.max(0, topPx)}px`;
+              const fontPx = Math.max(10, heightPx);
+              textSpan.style.fontSize = `${fontPx}px`;
+              textLayerRef.current.appendChild(textSpan);
+            }
+          } else {
+            const plainLines = cachedOcrPage.text
+              .split("\n")
+              .map((l) => l.trim())
+              .filter(Boolean);
+            const lineStep = Math.max(
+              16,
+              Math.floor(viewport.height / Math.max(plainLines.length + 2, 12))
+            );
+            plainLines.forEach((lineText, idx) => {
+              const textSpan = document.createElement("span");
+              textSpan.textContent = lineText + " ";
+              textSpan.className =
+                "ocr-text-span absolute text-transparent cursor-text select-text pointer-events-auto leading-none";
+              textSpan.style.left = `${Math.round(viewport.width * 0.06)}px`;
+              textSpan.style.top = `${Math.round(viewport.height * 0.05 + idx * lineStep)}px`;
+              textSpan.style.fontSize = `${Math.max(11, Math.round(13 * effectiveScale))}px`;
+              textLayerRef.current?.appendChild(textSpan);
+            });
+          }
+        } else {
+          setIsScanned(true);
+          const autoKey = `${pdfFileHash || paperId || "doc"}:${currentPage}`;
+          if (
+            isTauriEnvironment() &&
+            ocrSettings?.enabled !== false &&
+            ocrSettings?.auto_on_scanned !== false &&
+            !isOcrRunningRef.current &&
+            !autoOcrAttemptedRef.current.has(autoKey)
+          ) {
+            autoOcrAttemptedRef.current.add(autoKey);
+            void runOcrForPages([currentPage]);
+          }
         }
       }
 
@@ -686,7 +993,19 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
         console.error("PDF page render error:", err);
       }
     }
-  }, [pdfDoc, currentPage, zoom, rotation, fitMode, persistReaderPosition]);
+  }, [
+    pdfDoc,
+    currentPage,
+    zoom,
+    rotation,
+    fitMode,
+    persistReaderPosition,
+    ocrPagesByNum,
+    pdfFileHash,
+    paperId,
+    ocrSettings,
+    runOcrForPages,
+  ]);
 
   useEffect(() => {
     if (viewerState === "READY") {
@@ -799,6 +1118,17 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
           }
         }
 
+        if (matchCountOnPage === 0 && ocrPagesByNum[i]?.text) {
+          const ocrLower = ocrPagesByNum[i].text.toLowerCase();
+          let searchFrom = 0;
+          while (true) {
+            const foundIdx = ocrLower.indexOf(lower, searchFrom);
+            if (foundIdx === -1) break;
+            matchCountOnPage++;
+            searchFrom = foundIdx + Math.max(1, lower.length);
+          }
+        }
+
         for (let m = 0; m < matchCountOnPage; m++) {
           matches.push({ pageNumber: i, matchIndex: m });
         }
@@ -814,7 +1144,7 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
         setActiveMatchIndex(-1);
       }
     },
-    [pdfDoc, goToPage]
+    [pdfDoc, goToPage, ocrPagesByNum]
   );
 
   const nextMatch = () => {
@@ -964,6 +1294,12 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
         remotePdfUrl={remotePdfUrl}
         isDownloaded={isDownloaded}
         isScanned={isScanned}
+        isOcrRunning={isOcrRunning}
+        ocrApplied={Boolean(ocrPagesByNum[currentPage])}
+        ocrEngineUsed={ocrPagesByNum[currentPage]?.ocr_engine || ocrEngineUsed}
+        ocrPageCount={Object.keys(ocrPagesByNum).length}
+        onRunOcr={() => void handleManualOcr()}
+        onRunVisionOcr={() => void handleVisionOcrCurrentPage()}
         onSaveOffline={onSaveOffline}
         isSavingOffline={isSavingOffline}
         onOpenExternal={onOpenExternal}
@@ -1147,6 +1483,21 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
               </a>
             )}
 
+            {institutionalAccessUrl && (
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  void openExternalSafeUrl(institutionalAccessUrl).catch(() => {});
+                }}
+                className="text-xs bg-indigo-600 hover:bg-indigo-700 text-white"
+              >
+                <ExternalLink className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+                <span>Open via Institutional Proxy</span>
+              </Button>
+            )}
+
             {onRetry && (
               <Button
                 variant="ghost"
@@ -1159,6 +1510,42 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
               </Button>
             )}
           </div>
+
+          {resolutionResult && (resolutionResult.attempted_sources?.length || resolutionResult.evidence.length) ? (
+            <details className="w-full max-w-lg text-left rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/60 p-3 text-xs">
+              <summary className="cursor-pointer font-semibold text-slate-700 dark:text-slate-200 select-none">
+                Checked Sources Trace ({resolutionResult.attempted_sources?.length ?? resolutionResult.evidence.length})
+              </summary>
+              <div className="mt-2.5 space-y-1.5 max-h-44 overflow-y-auto pr-1">
+                {resolutionResult.attempted_sources && resolutionResult.attempted_sources.length > 0 ? (
+                  resolutionResult.attempted_sources.map((src, idx) => (
+                    <div
+                      key={`${src.provider_id}-${idx}`}
+                      className="flex flex-wrap items-center justify-between gap-2 py-1 border-b border-slate-100 dark:border-slate-700/60 last:border-0"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <span className="font-mono text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+                          {src.provider_id}
+                        </span>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                          {src.detail}
+                        </p>
+                      </div>
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 shrink-0">
+                        {src.outcome} ({src.latency_ms}ms)
+                      </span>
+                    </div>
+                  ))
+                ) : (
+                  <ul className="space-y-1 text-[11px] text-slate-600 dark:text-slate-300 list-disc pl-4">
+                    {resolutionResult.evidence.map((line, idx) => (
+                      <li key={idx}>{line}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </details>
+          ) : null}
         </div>
       ) : viewerState === "INVALID_DOCUMENT" ? (
         /* INVALID DOCUMENT (Non-PDF or HTML Error Page) */
@@ -1326,6 +1713,7 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
               onAddBookmark={handleAddBookmark}
               onRemoveBookmark={handleRemoveBookmark}
               initialTab={initialLeftTab}
+              pdfDoc={pdfDoc}
             />
           )}
 

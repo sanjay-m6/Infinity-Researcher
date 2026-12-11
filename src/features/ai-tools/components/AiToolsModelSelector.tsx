@@ -87,8 +87,8 @@ export const AiToolsModelSelector: React.FC<AiToolsModelSelectorProps> = ({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[200px] flex-1">
+      <div className="flex flex-wrap items-center gap-2 min-w-0">
+        <div className="relative min-w-0 flex-[1_1_170px]">
           <select
             aria-label={`${label} Provider`}
             value={activeProvider?.id || providerId}
@@ -101,7 +101,7 @@ export const AiToolsModelSelector: React.FC<AiToolsModelSelectorProps> = ({
               setCustomMode(false);
               onChange(e.target.value, nextModel, nextProv);
             }}
-            className="w-full appearance-none text-xs font-medium pl-3 pr-8 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 focus:outline-hidden focus:ring-1 focus:ring-indigo-500 cursor-pointer disabled:opacity-50"
+            className="w-full min-w-0 h-9 appearance-none truncate text-xs font-medium pl-3 pr-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/40 cursor-pointer disabled:opacity-50"
           >
             {providers.map((p) => {
               const ready = isAiProviderConfiguredAndReady(
@@ -117,11 +117,14 @@ export const AiToolsModelSelector: React.FC<AiToolsModelSelectorProps> = ({
               );
             })}
           </select>
-          <ChevronDown className="pointer-events-none w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2" />
+          <ChevronDown
+            aria-hidden="true"
+            className="pointer-events-none w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2"
+          />
         </div>
 
         {!customMode ? (
-          <div className="relative min-w-[200px] flex-1">
+          <div className="relative min-w-0 flex-[1_1_170px]">
             <select
               aria-label={`${label} Model`}
               value={modelId || activeProvider?.default_model || ""}
@@ -137,7 +140,7 @@ export const AiToolsModelSelector: React.FC<AiToolsModelSelectorProps> = ({
                   activeProvider
                 );
               }}
-              className="w-full appearance-none text-xs font-mono pl-3 pr-8 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 focus:outline-hidden focus:ring-1 focus:ring-indigo-500 cursor-pointer disabled:opacity-50"
+              className="w-full min-w-0 h-9 appearance-none truncate text-xs font-mono pl-3 pr-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/40 cursor-pointer disabled:opacity-50"
             >
               {modelOptions.map((m) => (
                 <option key={m} value={m}>
@@ -147,10 +150,13 @@ export const AiToolsModelSelector: React.FC<AiToolsModelSelectorProps> = ({
               {isCustomValue && <option value={modelId}>{modelId} (Custom)</option>}
               <option value="__custom__">Enter custom model ID...</option>
             </select>
-            <ChevronDown className="pointer-events-none w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2" />
+            <ChevronDown
+              aria-hidden="true"
+              className="pointer-events-none w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2"
+            />
           </div>
         ) : (
-          <div className="flex items-center gap-1.5 min-w-[200px] flex-1">
+          <div className="flex items-center gap-1.5 min-w-0 flex-[1_1_170px]">
             <input
               type="text"
               aria-label={`${label} Custom ID`}
@@ -164,7 +170,7 @@ export const AiToolsModelSelector: React.FC<AiToolsModelSelectorProps> = ({
                   activeProvider
                 )
               }
-              className="flex-1 min-w-0 px-2.5 py-1.5 text-xs font-mono rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
+              className="flex-1 min-w-0 h-9 px-2.5 text-xs font-mono rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/40"
             />
             <button
               type="button"

@@ -23,6 +23,7 @@ import {
   CheckCircle2,
   Loader2,
   Edit3,
+  ScanText,
 } from "lucide-react";
 
 export interface PaperImportModalProps {
@@ -128,14 +129,14 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     }
   }, [isOpen, initialMode, initialPaper]);
 
-  // Perform metadata extraction using the Rust/PDF pipeline
+  // Perform metadata extraction using the Rust/PDF pipeline (with optional Hybrid OCR)
   const runExtraction = useCallback(
-    async (path: string) => {
+    async (path: string, forceOcr = false) => {
       if (!path.trim()) return;
       setIsExtracting(true);
       setErrorMsg(null);
       try {
-        const meta = await extractPdfMetadata(path.trim());
+        const meta = await extractPdfMetadata(path.trim(), forceOcr || undefined);
         setExtractionResult(meta);
 
         // Autofill non-empty extracted values
@@ -166,8 +167,10 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
         }
 
         showToast(
-          `Extracted structural metadata: ${meta.page_count} pages, ${meta.word_count} words analyzed.`,
-          "info"
+          meta.ocr_applied
+            ? `Hybrid OCR extracted ${meta.word_count} words across ${meta.ocr_pages_count ?? meta.page_count} page(s) via ${meta.ocr_engine_used || "OCR"}.`
+            : `Extracted structural metadata: ${meta.page_count} pages, ${meta.word_count} words analyzed.`,
+          meta.ocr_applied ? "success" : "info"
         );
       } catch (err: unknown) {
         console.warn("PDF extraction warning:", err);
@@ -429,6 +432,15 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                   <span>
                     Words: <strong>{extractionResult.word_count}</strong>
                   </span>
+                  {extractionResult.ocr_applied && (
+                    <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                      OCR Applied ({extractionResult.ocr_engine_used || "Hybrid OCR"}
+                      {extractionResult.ocr_confidence != null
+                        ? ` · ${Math.round(extractionResult.ocr_confidence * 100)}%`
+                        : ""}
+                      )
+                    </span>
+                  )}
                   {extractionResult.is_scanned && (
                     <span className="text-amber-600 font-semibold">
                       Scanned / Image-Only PDF detected
@@ -440,6 +452,24 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                     </span>
                   )}
                 </div>
+                {extractionResult.is_scanned && !extractionResult.ocr_applied && (
+                  <div className="pt-1.5 flex items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-700/70">
+                    <span className="text-amber-700 dark:text-amber-300">
+                      Run offline/hybrid OCR to recover title, authors, DOI &amp; abstract?
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={!filePath.trim() || isExtracting}
+                      onClick={() => void runExtraction(filePath, true)}
+                      className="h-6 px-2 text-[11px] shrink-0"
+                    >
+                      <ScanText className="w-3 h-3 mr-1" />
+                      Run OCR Extraction
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
           </div>

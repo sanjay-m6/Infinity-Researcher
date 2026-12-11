@@ -104,6 +104,7 @@ export const DashboardView: React.FC = () => {
   const [copiedCitationId, setCopiedCitationId] = useState<string | null>(null);
 
   // Authoritative calculations from real state (Zero mock data)
+  const [query, setQuery] = useState("");
   const savedPapers = papers.filter((p) => p.isSaved);
   const openAccessPapers = papers.filter((p) => p.accessStatus === "open_access");
   const activeDownloads = jobs.filter(
@@ -113,7 +114,13 @@ export const DashboardView: React.FC = () => {
   const supportedSources = sources.filter((s) => s.status === "Supported");
 
   // Recent papers directly from application state
-  const recentPapers = papers.slice(0, 5);
+  const recentPapers = [...papers]
+    .sort(
+      (a, b) =>
+        (Date.parse(b.lastOpenedAt || b.addedAt) || 0) -
+        (Date.parse(a.lastOpenedAt || a.addedAt) || 0)
+    )
+    .slice(0, 5);
 
   const recentCollections = collections.slice(0, 4);
   const recentActivity = activity.slice(0, 4);
@@ -223,10 +230,14 @@ export const DashboardView: React.FC = () => {
       data-testid="dashboard-view"
     >
       {/* 3.1. Dashboard Header */}
-      <PageHeader
-        title="Scholarly Workspace"
-        description="Local-first academic research workbench. Discover, curate, and review literature offline."
-        actions={
+      <header className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-8 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <img src="/application.png" alt="" width="48" height="48" />
+            <h1 className="font-serif text-3xl tracking-tight text-slate-900 dark:text-slate-100">
+              Scholarly Workspace
+            </h1>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
@@ -237,9 +248,6 @@ export const DashboardView: React.FC = () => {
             >
               <AppIcon icon={Search} size="xs" />
               <span>Quick Find</span>
-              <kbd className="ml-1.5 rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
-                ⌘K
-              </kbd>
             </Button>
             <Button
               variant="outline"
@@ -260,8 +268,30 @@ export const DashboardView: React.FC = () => {
               <span>Open Library</span>
             </Button>
           </div>
-        }
-      />
+        </div>
+        <form
+          role="search"
+          aria-label="Search research literature"
+          className="mt-6 flex items-center gap-2 rounded-lg border border-slate-300 bg-slate-50 p-2 focus-within:ring-2 focus-within:ring-indigo-500 dark:border-slate-700 dark:bg-slate-950"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (query.trim()) executeGlobalSearch(query.trim());
+          }}
+        >
+          <Search aria-hidden="true" className="ml-2 size-4 shrink-0 text-slate-500" />
+          <input
+            type="search"
+            aria-label="Research query"
+            placeholder="Search research literature"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            className="min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none dark:text-slate-100"
+          />
+          <Button type="submit" size="sm" disabled={!query.trim()}>
+            Search
+          </Button>
+        </form>
+      </header>
 
       {/* Quick Action Workflow Bar */}
       <DashboardQuickActions
@@ -414,70 +444,6 @@ export const DashboardView: React.FC = () => {
             <div className="mt-3 flex items-center text-xs text-amber-600 dark:text-amber-400 font-medium group-hover:translate-x-0.5 transition-transform">
               <span>Manage sources</span>
               <AppIcon icon={ArrowRight} size="xs" className="ml-1" />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Visual Analytics & Bespoke Animated Charts Suite */}
-      <DashboardAnalyticsCharts
-        papers={papers}
-        onSelectPaper={(paperId) => setSelectedPaperId(paperId)}
-      />
-
-      {/* Research Intelligence & Repository Ecosystem Orbit */}
-      <ResearchEcosystemOrbit />
-
-      {/* 3.8. Quick Launchpad & Curated Discovery Queries */}
-      <section aria-label="Literature Exploration Launchpad">
-        <div className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <AppIcon
-                  icon={Compass}
-                  size="sm"
-                  className="text-slate-500 dark:text-slate-400"
-                />
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  Explore Research Literature
-                </h2>
-              </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xl">
-                Query millions of preprint and open-access articles across arXiv,
-                OpenAlex, Semantic Scholar, and PubMed with structured metadata.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => executeGlobalSearch("deep learning transformer")}
-              >
-                &quot;deep learning transformer&quot;
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => executeGlobalSearch("protein folding alphafold")}
-              >
-                &quot;protein folding alphafold&quot;
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => executeGlobalSearch("large language models reasoning")}
-                className="hidden sm:inline-flex"
-              >
-                &quot;large language models reasoning&quot;
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => setActiveSection("discover")}
-              >
-                Open Discover
-              </Button>
             </div>
           </div>
         </div>
@@ -1079,14 +1045,14 @@ export const DashboardView: React.FC = () => {
                 <AppIcon icon={Database} size="xs" className="text-indigo-500" />
                 <span>Local SQLite DB</span>
               </span>
-              <Badge variant="success" size="sm">
-                Offline Active
+              <Badge variant={databaseInfo ? "success" : "secondary"} size="sm">
+                {databaseInfo ? "Connected" : "Unconfirmed"}
               </Badge>
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate font-mono">
               {databaseInfo?.path
                 ? databaseInfo.path.split(/[/\\]/).pop()
-                : "rps_academic.db"}
+                : "Database details unavailable"}
             </p>
             <div className="text-[10px] text-slate-400 pt-0.5">
               <span>{papers.length} cached papers</span> •{" "}
@@ -1141,6 +1107,69 @@ export const DashboardView: React.FC = () => {
           </div>
         </div>
       </div>
+      {/* Visual Analytics & Bespoke Animated Charts Suite */}
+      <DashboardAnalyticsCharts
+        papers={papers}
+        onSelectPaper={(paperId) => setSelectedPaperId(paperId)}
+      />
+
+      {/* Research Intelligence & Repository Ecosystem Orbit */}
+      <ResearchEcosystemOrbit />
+
+      {/* 3.8. Quick Launchpad & Curated Discovery Queries */}
+      <section aria-label="Literature Exploration Launchpad">
+        <div className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <AppIcon
+                  icon={Compass}
+                  size="sm"
+                  className="text-slate-500 dark:text-slate-400"
+                />
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Explore Research Literature
+                </h2>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xl">
+                Query millions of preprint and open-access articles across arXiv,
+                OpenAlex, Semantic Scholar, and PubMed with structured metadata.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => executeGlobalSearch("deep learning transformer")}
+              >
+                &quot;deep learning transformer&quot;
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => executeGlobalSearch("protein folding alphafold")}
+              >
+                &quot;protein folding alphafold&quot;
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => executeGlobalSearch("large language models reasoning")}
+                className="hidden sm:inline-flex"
+              >
+                &quot;large language models reasoning&quot;
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => setActiveSection("discover")}
+              >
+                Open Discover
+              </Button>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 };

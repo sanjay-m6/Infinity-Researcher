@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
 import { useApp } from "../../context/AppContext";
 import {
@@ -7,7 +7,7 @@ import {
   extractManuscriptPackageFromBytes,
   type ExtractedManuscriptPackage,
 } from "../../lib/desktop-api";
-import { isTauriEnvironment } from "../../lib/tauri-bridge";
+import { getErrorMessage, isTauriEnvironment } from "../../lib/tauri-bridge";
 import type { Paper } from "../../types/domain";
 import {
   buildLibraryPaperManuscriptPackage,
@@ -70,6 +70,12 @@ export function useManuscriptUpload() {
   const [isExtracting, setIsExtracting] = useState(false);
   const [isExtractingConcepts, setIsExtractingConcepts] = useState(false);
   const [extractionError, setExtractionError] = useState<string | null>(null);
+  const lastUploadSourceRef = useRef<{
+    filePath?: string;
+    fileName?: string;
+    base64?: string;
+    opts?: UploadExtractOptions;
+  } | null>(null);
 
   const finalizePackage = useCallback(
     (pkg: ExtractedManuscriptPackage, opts?: UploadExtractOptions) => {
@@ -122,6 +128,7 @@ export function useManuscriptUpload() {
         return null;
       }
 
+      lastUploadSourceRef.current = { filePath, opts };
       setIsExtracting(true);
       setExtractionError(null);
       try {
@@ -133,7 +140,7 @@ export function useManuscriptUpload() {
         );
         return finalizePackage(pkg, opts);
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : String(err);
+        const msg = getErrorMessage(err, "Document extraction failed.");
         setExtractionError(msg);
         showToast(`Document extraction failed: ${msg}`, "error");
         return null;
@@ -157,6 +164,12 @@ export function useManuscriptUpload() {
           if (isTauriEnvironment()) {
             const buffer = await readFileAsArrayBufferSafe(file);
             const base64 = encodeArrayBufferToBase64(buffer);
+            lastUploadSourceRef.current = {
+              fileName: file.name,
+              base64,
+              filePath: (file as unknown as { path?: string }).path,
+              opts,
+            };
             const pkg = await extractManuscriptPackageFromBytes(
               file.name,
               base64,
@@ -170,6 +183,7 @@ export function useManuscriptUpload() {
           // Fallback path check for tests or non-Tauri environments if an explicit path exists
           const explicitPath = (file as unknown as { path?: string }).path;
           if (explicitPath) {
+            lastUploadSourceRef.current = { filePath: explicitPath, fileName: file.name, opts };
             const pkg = await extractManuscriptPackage(
               explicitPath,
               Boolean(opts?.extractConceptsWithAi),
@@ -205,14 +219,13 @@ export function useManuscriptUpload() {
               opts.modelId
             );
           } catch (conceptErr: unknown) {
-            const cMsg =
-              conceptErr instanceof Error ? conceptErr.message : String(conceptErr);
+            const cMsg = getErrorMessage(conceptErr, "AI concept synthesis error.");
             pkg.warnings.push(`AI concept synthesis skipped: ${cMsg}`);
           }
         }
         return finalizePackage(pkg, opts);
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : String(err);
+        const msg = getErrorMessage(err, "Upload extraction failed.");
         setExtractionError(msg);
         showToast(`Upload extraction failed: ${msg}`, "error");
         return null;
@@ -232,6 +245,11 @@ export function useManuscriptUpload() {
       setExtractionError(null);
       try {
         if (isTauriEnvironment() && paper.localPdfPath) {
+          lastUploadSourceRef.current = {
+            filePath: paper.localPdfPath,
+            fileName: paper.title,
+            opts,
+          };
           try {
             const pkg = await extractManuscriptPackage(
               paper.localPdfPath,
@@ -288,7 +306,7 @@ export function useManuscriptUpload() {
         showToast("Extracted research concepts & methodology from manuscript.", "success");
         return concepts;
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : String(err);
+        const msg = getErrorMessage(err, "AI concept extraction failed.");
         setExtractionError(msg);
         showToast(`AI concept extraction failed: ${msg}`, "error");
         return null;
@@ -299,7 +317,54 @@ export function useManuscriptUpload() {
     [uploadedManuscript, setUploadedManuscript, showToast]
   );
 
+  const reextractWithOcr = useCallback(
+    async (opts?: UploadExtractOptions): Promise<ExtractedManuscriptPackage | null> => {
+      const src = lastUploadSourceRef.current;
+      const mergedOpts = opts || src?.opts;
+      const candidatePath = src?.filePath;
+      setIsExtracting(true);
+      setExtractionError(null);
+      try {
+        let pkg: ExtractedManuscriptPackage | null = null;
+        if (src?.base64 && src.fileName) {
+          pkg = await extractManuscriptPackageFromBytes(
+            src.fileName,
+            src.base64,
+            Boolean(mergedOpts?.extractConceptsWithAi),
+            mergedOpts?.providerId,
+            mergedOpts?.modelId,
+            true
+          );
+        } else if (candidatePath) {
+          pkg = await extractManuscriptPackage(
+            candidatePath,
+            Boolean(mergedOpts?.extractConceptsWithAi),
+            mergedOpts?.providerId,
+            mergedOpts?.modelId,
+            true
+          );
+        } else {
+          showToast(
+            "Re-upload the scanned PDF file to run Hybrid OCR on its raw bytes.",
+            "warning"
+          );
+          return null;
+        }
+        return finalizePackage(pkg, mergedOpts);
+      } catch (err: unknown) {
+        const msg = getErrorMessage(err, "Hybrid OCR extraction failed.");
+        setExtractionError(msg);
+        showToast(`Hybrid OCR extraction failed: ${msg}`, "error");
+        return null;
+      } finally {
+        setIsExtracting(false);
+      }
+    },
+    [finalizePackage, showToast]
+  );
+
   const clearUploadedManuscript = useCallback(() => {
+    lastUploadSourceRef.current = null;
     setUploadedManuscript(null);
     setSelectedManuscriptScope("full");
     setExtractionError(null);
@@ -315,6 +380,7 @@ export function useManuscriptUpload() {
     openNativeDocumentDialog,
     handleFileInputOrDrop,
     importFromLibraryPaper,
+    reextractWithOcr,
     runAiConceptExtraction,
     clearUploadedManuscript,
   };

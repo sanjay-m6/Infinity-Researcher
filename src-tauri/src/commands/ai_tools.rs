@@ -12,8 +12,8 @@ use crate::services::citation_verifier::{
     DEFAULT_CROSSREF_BASE, DEFAULT_OPENALEX_BASE as VERIFIER_OPENALEX_BASE,
 };
 use crate::services::manuscript_package::{
-    extract_concepts_with_ai, extract_package_from_bytes, extract_package_from_path,
-    ExtractedManuscriptConcepts, ExtractedManuscriptPackage,
+    extract_concepts_with_ai, extract_package_from_bytes_with_ocr,
+    extract_package_from_path_with_ocr, ExtractedManuscriptConcepts, ExtractedManuscriptPackage,
 };
 use crate::services::python_engine::PythonEngineService;
 use crate::services::similarity_engine::{
@@ -615,7 +615,12 @@ pub async fn get_readability_report_by_hash(
 // ---------------------------------------------------------------------------
 
 #[tauri::command]
-pub async fn extract_document_text(file_path: String) -> Result<serde_json::Value, CommandError> {
+pub async fn extract_document_text(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    file_path: String,
+    force_ocr: Option<bool>,
+) -> Result<serde_json::Value, CommandError> {
     if file_path.to_ascii_lowercase().ends_with(".doc") {
         let pkg_meta =
             crate::services::publish_guide::PaperAnalyzerService::extract_file_analysis_and_text(
@@ -631,6 +636,29 @@ pub async fn extract_document_text(file_path: String) -> Result<serde_json::Valu
             "char_count": text.chars().count(),
             "word_count": text.split_whitespace().count(),
             "warning": pkg_meta.0.warnings.first().cloned(),
+        }));
+    }
+    let db_opt = state.database.as_deref();
+    if file_path.to_ascii_lowercase().ends_with(".pdf") {
+        let (analysis, text) = crate::services::publish_guide::PaperAnalyzerService::extract_file_analysis_and_text_with_ocr(
+            db_opt,
+            Some(&state.ocr_service),
+            Some(&state.ai_provider_service),
+            Some(&app),
+            &file_path,
+            true,
+            force_ocr.unwrap_or(false),
+        )
+        .await
+        .map_err(|e| CommandError::new("ERR_EXTRACTION", e.to_string(), false))?;
+        return Ok(serde_json::json!({
+            "file_name": analysis.file_name,
+            "file_type": analysis.file_type,
+            "text": text,
+            "char_count": text.chars().count(),
+            "word_count": text.split_whitespace().count(),
+            "requires_ocr": analysis.requires_ocr,
+            "warning": analysis.warnings.first().cloned(),
         }));
     }
     match PythonEngineService::extract_document_text(&file_path).await {
@@ -657,42 +685,52 @@ pub async fn extract_document_text(file_path: String) -> Result<serde_json::Valu
 
 #[tauri::command]
 pub async fn extract_manuscript_package(
+    app: tauri::AppHandle,
     state: State<'_, AppState>,
     file_path: String,
     extract_concepts_with_ai_flag: Option<bool>,
     provider_id: Option<String>,
     model_id: Option<String>,
+    force_ocr: Option<bool>,
 ) -> Result<ExtractedManuscriptPackage, CommandError> {
     let db = state.db()?;
-    extract_package_from_path(
+    extract_package_from_path_with_ocr(
         db,
         &state.ai_provider_service,
+        Some(&state.ocr_service),
+        Some(&app),
         &file_path,
         extract_concepts_with_ai_flag.unwrap_or(false),
         provider_id,
         model_id,
+        force_ocr.unwrap_or(false),
     )
     .await
 }
 
 #[tauri::command]
 pub async fn extract_manuscript_package_from_bytes(
+    app: tauri::AppHandle,
     state: State<'_, AppState>,
     file_name: String,
     base64_content: String,
     extract_concepts_with_ai_flag: Option<bool>,
     provider_id: Option<String>,
     model_id: Option<String>,
+    force_ocr: Option<bool>,
 ) -> Result<ExtractedManuscriptPackage, CommandError> {
     let db = state.db()?;
-    extract_package_from_bytes(
+    extract_package_from_bytes_with_ocr(
         db,
         &state.ai_provider_service,
+        Some(&state.ocr_service),
+        Some(&app),
         &file_name,
         &base64_content,
         extract_concepts_with_ai_flag.unwrap_or(false),
         provider_id,
         model_id,
+        force_ocr.unwrap_or(false),
     )
     .await
 }

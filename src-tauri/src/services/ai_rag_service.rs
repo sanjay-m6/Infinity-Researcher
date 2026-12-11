@@ -99,6 +99,38 @@ impl AiRagService {
         Ok(count)
     }
 
+    /// Indexes a paper PDF for RAG, seamlessly recovering scanned or mixed-text pages via `OcrService`
+    /// (checking the SQLite OCR cache first) when native `lopdf` extraction yields empty or incomplete pages.
+    pub async fn index_paper_pdf_with_ocr(
+        db: &Database,
+        ocr_service: &crate::services::OcrService,
+        ai_service: &crate::services::AiProviderService,
+        app_handle: Option<&tauri::AppHandle>,
+        paper_id: &str,
+        pdf_path: &Path,
+    ) -> Result<usize, AppError> {
+        let doc_res = ocr_service
+            .run_ocr_on_file(
+                db,
+                ai_service,
+                app_handle,
+                pdf_path,
+                crate::services::OcrRunOptions {
+                    paper_id: Some(paper_id.to_string()),
+                    index_rag: true,
+                    ..Default::default()
+                },
+            )
+            .await?;
+
+        if doc_res.rag_chunks_indexed > 0 {
+            return Ok(doc_res.rag_chunks_indexed);
+        }
+
+        // Fall back to direct native indexing if OCR was disabled in global settings
+        Self::index_paper_pdf(db, paper_id, pdf_path)
+    }
+
     /// Indexes structured page texts (e.g. extracted from PDF.js viewer or text extractors)
     /// into searchable chunks with accurate page numbers and section attribution.
     pub fn index_paper_pages(

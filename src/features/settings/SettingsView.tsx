@@ -14,9 +14,21 @@ import {
   setAutostartEnabled,
   setStartMinimizedToTray,
   hideWindowToTray,
+  ocrClearCache,
+  ocrCacheMetrics,
+  ocrListJobs,
+  ocrRunLibraryBatch,
+  getAiSettings,
+  updateAiSettings,
+  navigateToAiSettings,
+  getErrorMessage,
   ProviderConfigStatus,
+  type AiSettings,
   type SystemBehaviorSettings,
   type WindowCloseBehavior,
+  type OcrCacheMetrics,
+  type OcrJobSummary,
+  type OcrEngineMode,
 } from "../../lib/desktop-api";
 import {
   Database,
@@ -42,6 +54,7 @@ import {
   Check,
   MonitorDown,
   Power,
+  ScanText,
 } from "lucide-react";
 import applicationIcon from "../../assets/application.png";
 import { UpdateSettingsCard } from "../updater/UpdateSettingsCard";
@@ -51,8 +64,10 @@ export type SettingsCategory =
   | "all"
   | "appearance"
   | "security"
+  | "ai_privacy"
   | "database"
   | "apikeys"
+  | "ocr"
   | "system"
   | "updates"
   | "about";
@@ -84,6 +99,12 @@ const SETTINGS_CATEGORIES: SettingsCategoryItem[] = [
     icon: Lock,
   },
   {
+    id: "ai_privacy",
+    label: "AI Privacy & Cloud Guards",
+    description: "Cloud sharing, local-only & cost limits",
+    icon: ShieldCheck,
+  },
+  {
     id: "database",
     label: "Database & Storage",
     description: "SQLite 3, WAL mode & storage",
@@ -92,8 +113,14 @@ const SETTINGS_CATEGORIES: SettingsCategoryItem[] = [
   {
     id: "apikeys",
     label: "Academic API Keys",
-    description: "OpenAlex & Semantic Scholar",
+    description: "OpenAlex, S2, CORE & Proxy",
     icon: Key,
+  },
+  {
+    id: "ocr",
+    label: "PDF OCR & Extraction",
+    description: "Offline WinRT, Tesseract & Vision AI",
+    icon: ScanText,
   },
   {
     id: "system",
@@ -134,6 +161,11 @@ export const SettingsView: React.FC = () => {
     userPreferences,
     updateUserPreferences,
     lockApplication,
+    ocrSettings,
+    ocrCapabilities,
+    saveGlobalOcrSettings,
+    refreshOcrState,
+    setActiveSection,
   } = useApp();
 
   const [activeCategory, setActiveCategory] = useState<SettingsCategory>("all");
@@ -168,8 +200,10 @@ export const SettingsView: React.FC = () => {
   const [providerStatuses, setProviderStatuses] = useState<ProviderConfigStatus[]>([]);
   const [s2KeyInput, setS2KeyInput] = useState("");
   const [openAlexKeyInput, setOpenAlexKeyInput] = useState("");
-  const [isSavingS2Key, setIsSavingS2Key] = useState(false);
-  const [isSavingOAKey, setIsSavingOAKey] = useState(false);
+  const [coreKeyInput, setCoreKeyInput] = useState("");
+  const [unpaywallEmailInput, setUnpaywallEmailInput] = useState("");
+  const [institutionalProxyInput, setInstitutionalProxyInput] = useState("");
+  const [savingProviderId, setSavingProviderId] = useState<string | null>(null);
   const [systemBehavior, setSystemBehavior] = useState<SystemBehaviorSettings>({
     close_behavior: "ask",
     autostart_enabled: false,
@@ -178,6 +212,37 @@ export const SettingsView: React.FC = () => {
     tray_available: false,
   });
   const [isSavingSystemBehavior, setIsSavingSystemBehavior] = useState(false);
+  const [ocrMetrics, setOcrMetrics] = useState<OcrCacheMetrics>({
+    cached_pages: 0,
+    cached_files: 0,
+  });
+  const [ocrJobs, setOcrJobs] = useState<OcrJobSummary[]>([]);
+  const [isSavingOcr, setIsSavingOcr] = useState(false);
+  const [isRunningBatchOcr, setIsRunningBatchOcr] = useState(false);
+  const [aiSettings, setAiSettings] = useState<AiSettings | null>(null);
+  const [isSavingAiPrivacy, setIsSavingAiPrivacy] = useState(false);
+
+  const loadAiPrivacySettings = useCallback(async () => {
+    try {
+      const s = await getAiSettings();
+      setAiSettings(s);
+    } catch {
+      // Non-blocking fallback
+    }
+  }, []);
+
+  const loadOcrTelemetry = useCallback(async () => {
+    try {
+      const [metrics, recentJobs] = await Promise.all([
+        ocrCacheMetrics(),
+        ocrListJobs(8),
+      ]);
+      setOcrMetrics(metrics);
+      setOcrJobs(recentJobs);
+    } catch {
+      // Non-blocking in browser preview mode
+    }
+  }, []);
 
   const loadSystemBehavior = useCallback(async () => {
     try {
@@ -190,7 +255,24 @@ export const SettingsView: React.FC = () => {
 
   useEffect(() => {
     void loadSystemBehavior();
-    if (!isTauri) return;
+    void loadOcrTelemetry();
+    void loadAiPrivacySettings();
+
+    const onAiSettingsUpdated = (evt: Event) => {
+      const detail = (evt as CustomEvent<AiSettings>).detail;
+      if (detail) {
+        setAiSettings(detail);
+      } else {
+        void loadAiPrivacySettings();
+      }
+    };
+    window.addEventListener("ai-settings:updated", onAiSettingsUpdated);
+
+    if (!isTauri) {
+      return () => {
+        window.removeEventListener("ai-settings:updated", onAiSettingsUpdated);
+      };
+    }
 
     let mounted = true;
     let unlistenChanged: (() => void) | undefined;
@@ -209,8 +291,38 @@ export const SettingsView: React.FC = () => {
     return () => {
       mounted = false;
       unlistenChanged?.();
+      window.removeEventListener("ai-settings:updated", onAiSettingsUpdated);
     };
-  }, [isTauri, loadSystemBehavior]);
+  }, [isTauri, loadSystemBehavior, loadOcrTelemetry, loadAiPrivacySettings]);
+
+  const handleAiPrivacyToggle = async (
+    key: "local_only_mode" | "never_use_paid_apis" | "cloud_paper_sharing_enabled",
+    checked: boolean
+  ) => {
+    const base: AiSettings = aiSettings || {
+      local_only_mode: false,
+      never_use_paid_apis: true,
+      cloud_paper_sharing_enabled: false,
+      active_rag_scope: "paper",
+      default_audience_level: "researcher",
+      recommendations_diversity_weight: 0.35,
+    };
+    const next = { ...base, [key]: checked };
+    setAiSettings(next);
+    setIsSavingAiPrivacy(true);
+    try {
+      await updateAiSettings(next);
+      showToast("AI privacy settings updated.", "success");
+    } catch (err) {
+      setAiSettings(base);
+      showToast(
+        `Failed to update AI privacy setting: ${getErrorMessage(err)}`,
+        "error"
+      );
+    } finally {
+      setIsSavingAiPrivacy(false);
+    }
+  };
 
   const handleCloseBehaviorChange = async (behavior: WindowCloseBehavior) => {
     setIsSavingSystemBehavior(true);
@@ -222,6 +334,52 @@ export const SettingsView: React.FC = () => {
       showToast("Failed to save close behavior setting.", "error");
     } finally {
       setIsSavingSystemBehavior(false);
+    }
+  };
+
+  const handleOcrPatch = async (patch: Partial<typeof ocrSettings>) => {
+    setIsSavingOcr(true);
+    try {
+      await saveGlobalOcrSettings({
+        ...ocrSettings,
+        ...patch,
+      });
+      await refreshOcrState();
+      await loadOcrTelemetry();
+      showToast("Global PDF OCR settings saved.", "success");
+    } catch {
+      showToast("Failed to update OCR settings.", "error");
+    } finally {
+      setIsSavingOcr(false);
+    }
+  };
+
+  const handleBatchLibraryOcr = async () => {
+    setIsRunningBatchOcr(true);
+    try {
+      const summary = await ocrRunLibraryBatch(undefined, ocrSettings.engine_mode);
+      await loadOcrTelemetry();
+      showToast(
+        `Batch OCR complete: ${summary.succeeded} processed (${summary.total_pages_ocrd} pages).`,
+        summary.failed > 0 ? "warning" : "success"
+      );
+    } catch (err) {
+      showToast(
+        `Batch OCR failed: ${getErrorMessage(err)}`,
+        "error"
+      );
+    } finally {
+      setIsRunningBatchOcr(false);
+    }
+  };
+
+  const handleClearOcrCache = async () => {
+    try {
+      const cleared = await ocrClearCache();
+      await loadOcrTelemetry();
+      showToast(`Cleared ${cleared} cached OCR page records.`, "info");
+    } catch {
+      showToast("Failed to clear OCR cache.", "error");
     }
   };
 
@@ -270,30 +428,40 @@ export const SettingsView: React.FC = () => {
     void loadProviderConfig();
   }, [loadProviderConfig]);
 
-  const handleSaveApiKey = async (providerId: string, key: string) => {
-    if (!key.trim()) {
-      showToast("Please enter an API key value.", "warning");
+  const handleSaveApiKey = async (
+    providerId: string,
+    value: string,
+    allowEmpty = false
+  ) => {
+    const trimmed = value.trim();
+    if (!allowEmpty && !trimmed) {
+      showToast("Please enter a configuration value.", "warning");
       return;
     }
 
-    if (providerId === "semantic_scholar") setIsSavingS2Key(true);
-    if (providerId === "openalex") setIsSavingOAKey(true);
-
+    setSavingProviderId(providerId);
     try {
-      await setProviderApiKey(providerId, key.trim());
-      showToast(`Saved API key for ${providerId.replace("_", " ")}.`, "success");
+      await setProviderApiKey(providerId, trimmed);
+      showToast(
+        trimmed
+          ? `Saved setting for ${providerId.replace("_", " ")}.`
+          : `Cleared setting for ${providerId.replace("_", " ")}.`,
+        "success"
+      );
       if (providerId === "semantic_scholar") setS2KeyInput("");
       if (providerId === "openalex") setOpenAlexKeyInput("");
+      if (providerId === "core") setCoreKeyInput("");
+      if (providerId === "unpaywall") setUnpaywallEmailInput("");
+      if (providerId === "institutional_proxy") setInstitutionalProxyInput("");
       await loadProviderConfig();
     } catch (err: unknown) {
       const msg =
         err && typeof err === "object" && "message" in err
           ? String((err as { message: unknown }).message)
-          : "Failed to save API key.";
+          : "Failed to save configuration.";
       showToast(msg, "error");
     } finally {
-      if (providerId === "semantic_scholar") setIsSavingS2Key(false);
-      if (providerId === "openalex") setIsSavingOAKey(false);
+      setSavingProviderId(null);
     }
   };
 
@@ -661,6 +829,113 @@ export const SettingsView: React.FC = () => {
                 </section>
               )}
 
+              {/* Section 2b: AI Privacy & Context Sharing Guards */}
+              {isSectionVisible("ai_privacy", "AI Privacy & Context Sharing Guards", [
+                "ai",
+                "privacy",
+                "cloud",
+                "sharing",
+                "context",
+                "local",
+                "paid",
+                "ollama",
+                "gemini",
+              ]) && (
+                <section className="p-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                        <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                        AI Privacy &amp; Context Sharing Guards
+                      </h2>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        Controls enforced by the Rust backend before paper passages or cropped
+                        figures leave your device.
+                      </p>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => navigateToAiSettings(setActiveSection, "providers")}
+                      className="text-xs shrink-0 cursor-pointer"
+                    >
+                      Open AI Hub →
+                    </Button>
+                  </div>
+
+                  <div className="space-y-2.5 text-xs">
+                    <label className="flex items-start justify-between gap-4 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 cursor-pointer">
+                      <div>
+                        <span className="font-semibold text-slate-800 dark:text-slate-100 block">
+                          Cloud Paper Context Sharing
+                        </span>
+                        <span className="text-[11px] text-slate-500">
+                          Allow sending extracted paper excerpts and figure crops to permitted
+                          cloud AI models (required for cloud figure explanations and drafting).
+                        </span>
+                      </div>
+                      <input
+                        type="checkbox"
+                        aria-label="Settings Cloud Paper Context Sharing"
+                        disabled={isSavingAiPrivacy}
+                        checked={aiSettings?.cloud_paper_sharing_enabled ?? false}
+                        onChange={(e) =>
+                          void handleAiPrivacyToggle(
+                            "cloud_paper_sharing_enabled",
+                            e.target.checked
+                          )
+                        }
+                        className="w-4 h-4 mt-0.5 text-indigo-600 rounded cursor-pointer"
+                      />
+                    </label>
+
+                    <label className="flex items-start justify-between gap-4 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 cursor-pointer">
+                      <div>
+                        <span className="font-semibold text-slate-800 dark:text-slate-100 block">
+                          Local-Only AI Mode
+                        </span>
+                        <span className="text-[11px] text-slate-500">
+                          Block all outbound cloud AI requests and restrict generation to
+                          In-App Local, Ollama, LM Studio, or llama.cpp runtimes.
+                        </span>
+                      </div>
+                      <input
+                        type="checkbox"
+                        aria-label="Settings Local-Only AI Mode"
+                        disabled={isSavingAiPrivacy}
+                        checked={aiSettings?.local_only_mode ?? false}
+                        onChange={(e) =>
+                          void handleAiPrivacyToggle("local_only_mode", e.target.checked)
+                        }
+                        className="w-4 h-4 mt-0.5 text-indigo-600 rounded cursor-pointer"
+                      />
+                    </label>
+
+                    <label className="flex items-start justify-between gap-4 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 cursor-pointer">
+                      <div>
+                        <span className="font-semibold text-slate-800 dark:text-slate-100 block">
+                          Never Use Paid APIs
+                        </span>
+                        <span className="text-[11px] text-slate-500">
+                          Block providers classified as paid so only local or free-tier endpoints
+                          can execute.
+                        </span>
+                      </div>
+                      <input
+                        type="checkbox"
+                        aria-label="Settings Never Use Paid APIs"
+                        disabled={isSavingAiPrivacy}
+                        checked={aiSettings?.never_use_paid_apis ?? true}
+                        onChange={(e) =>
+                          void handleAiPrivacyToggle("never_use_paid_apis", e.target.checked)
+                        }
+                        className="w-4 h-4 mt-0.5 text-indigo-600 rounded cursor-pointer"
+                      />
+                    </label>
+                  </div>
+                </section>
+              )}
+
               {/* Section 3: SQLite Database & Storage Management */}
               {isSectionVisible("database", "Local-First SQLite Database & Storage", [
                 "database",
@@ -796,6 +1071,11 @@ export const SettingsView: React.FC = () => {
                 "keys",
                 "openalex",
                 "semantic scholar",
+                "core",
+                "unpaywall",
+                "institutional",
+                "proxy",
+                "ezproxy",
                 "rate limit",
                 "quota",
               ]) && (
@@ -864,10 +1144,12 @@ export const SettingsView: React.FC = () => {
                           onClick={() =>
                             void handleSaveApiKey("semantic_scholar", s2KeyInput)
                           }
-                          disabled={isSavingS2Key || !s2KeyInput.trim()}
+                          disabled={
+                            savingProviderId === "semantic_scholar" || !s2KeyInput.trim()
+                          }
                           className="shrink-0 text-xs cursor-pointer"
                         >
-                          {isSavingS2Key ? "Saving..." : "Save Key"}
+                          {savingProviderId === "semantic_scholar" ? "Saving..." : "Save Key"}
                         </Button>
                       </div>
                     </div>
@@ -920,11 +1202,202 @@ export const SettingsView: React.FC = () => {
                           onClick={() =>
                             void handleSaveApiKey("openalex", openAlexKeyInput)
                           }
-                          disabled={isSavingOAKey || !openAlexKeyInput.trim()}
+                          disabled={
+                            savingProviderId === "openalex" || !openAlexKeyInput.trim()
+                          }
                           className="shrink-0 text-xs cursor-pointer"
                         >
-                          {isSavingOAKey ? "Saving..." : "Save Key"}
+                          {savingProviderId === "openalex" ? "Saving..." : "Save Key"}
                         </Button>
+                      </div>
+                    </div>
+
+                    {/* CORE Institutional Repository Key */}
+                    <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                            CORE Institutional Repositories API
+                          </span>
+                          {providerStatuses.find((p) => p.provider_id === "core")
+                            ?.is_configured ? (
+                            <Badge variant="success" size="sm">
+                              <ShieldCheck className="w-3 h-3 mr-1" />
+                              Key Configured
+                            </Badge>
+                          ) : (
+                            <Badge variant="default" size="sm">
+                              Optional
+                            </Badge>
+                          )}
+                        </div>
+                        <span className="text-[10px] text-slate-400">
+                          Bearer Token
+                        </span>
+                      </div>
+
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                        Unlocks Green Open Access repository matching across university
+                        repositories during OA mirror recovery.
+                      </p>
+
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <input
+                          type="password"
+                          aria-label="CORE API Key"
+                          placeholder={
+                            providerStatuses.find((p) => p.provider_id === "core")
+                              ?.is_configured
+                              ? "•••••••••••••••••••••••• (configured)"
+                              : "Enter CORE API v3 Key..."
+                          }
+                          value={coreKeyInput}
+                          onChange={(e) => setCoreKeyInput(e.target.value)}
+                          className="min-w-0 flex-1 text-xs px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-slate-800 dark:text-slate-200"
+                        />
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => void handleSaveApiKey("core", coreKeyInput)}
+                          disabled={savingProviderId === "core" || !coreKeyInput.trim()}
+                          className="shrink-0 text-xs cursor-pointer"
+                        >
+                          {savingProviderId === "core" ? "Saving..." : "Save Key"}
+                        </Button>
+                      </div>
+                    </div>
+
+                    {/* Unpaywall Polite Contact Email */}
+                    <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                            Unpaywall API Contact Email
+                          </span>
+                          {providerStatuses.find((p) => p.provider_id === "unpaywall")
+                            ?.is_configured ? (
+                            <Badge variant="success" size="sm">
+                              <ShieldCheck className="w-3 h-3 mr-1" />
+                              Configured
+                            </Badge>
+                          ) : (
+                            <Badge variant="default" size="sm">
+                              Default Contact
+                            </Badge>
+                          )}
+                        </div>
+                        <span className="text-[10px] text-slate-400">
+                          Query: email=
+                        </span>
+                      </div>
+
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                        Optional contact email passed to Unpaywall v2 for higher reliability
+                        when resolving DOI OA mirrors.
+                      </p>
+
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <input
+                          type="email"
+                          inputMode="email"
+                          autoComplete="email"
+                          aria-label="Unpaywall Contact Email"
+                          placeholder="researcher@university.edu"
+                          value={unpaywallEmailInput}
+                          onChange={(e) => setUnpaywallEmailInput(e.target.value)}
+                          className="min-w-0 flex-1 text-xs px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-slate-800 dark:text-slate-200"
+                        />
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            void handleSaveApiKey("unpaywall", unpaywallEmailInput)
+                          }
+                          disabled={
+                            savingProviderId === "unpaywall" ||
+                            !unpaywallEmailInput.trim()
+                          }
+                          className="shrink-0 text-xs cursor-pointer"
+                        >
+                          {savingProviderId === "unpaywall" ? "Saving..." : "Save Email"}
+                        </Button>
+                      </div>
+                    </div>
+
+                    {/* Institutional Library Proxy / OpenURL Prefix */}
+                    <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                            Institutional Proxy / OpenURL Prefix
+                          </span>
+                          {providerStatuses.find(
+                            (p) => p.provider_id === "institutional_proxy"
+                          )?.is_configured ? (
+                            <Badge variant="success" size="sm">
+                              <ShieldCheck className="w-3 h-3 mr-1" />
+                              Proxy Ready
+                            </Badge>
+                          ) : (
+                            <Badge variant="default" size="sm">
+                              Not Configured
+                            </Badge>
+                          )}
+                        </div>
+                        <span className="text-[10px] text-slate-400">
+                          HTTPS Browser Launch
+                        </span>
+                      </div>
+
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                        Optional university EZproxy / OpenURL login prefix (must use{" "}
+                        <code>https://</code>). Enables one-click authenticated access for
+                        Publisher Access Required papers in your default browser.
+                      </p>
+
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <input
+                          type="url"
+                          aria-label="Institutional Proxy URL Prefix"
+                          placeholder="https://ezproxy.example.edu/login?url="
+                          value={institutionalProxyInput}
+                          onChange={(e) => setInstitutionalProxyInput(e.target.value)}
+                          className="min-w-0 flex-1 text-xs px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-slate-800 dark:text-slate-200"
+                        />
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            void handleSaveApiKey(
+                              "institutional_proxy",
+                              institutionalProxyInput
+                            )
+                          }
+                          disabled={
+                            savingProviderId === "institutional_proxy" ||
+                            !institutionalProxyInput.trim()
+                          }
+                          className="shrink-0 text-xs cursor-pointer"
+                        >
+                          {savingProviderId === "institutional_proxy"
+                            ? "Saving..."
+                            : "Save Proxy"}
+                        </Button>
+                        {providerStatuses.find(
+                          (p) => p.provider_id === "institutional_proxy"
+                        )?.is_configured && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() =>
+                              void handleSaveApiKey("institutional_proxy", "", true)
+                            }
+                            disabled={savingProviderId === "institutional_proxy"}
+                            className="shrink-0 text-xs text-slate-500 cursor-pointer"
+                          >
+                            Clear
+                          </Button>
+                        )}
                       </div>
                     </div>
 
@@ -935,6 +1408,272 @@ export const SettingsView: React.FC = () => {
                         <strong>arXiv, Crossref, and Europe PMC</strong> are fully open
                         with automated polite pacing.
                       </span>
+                    </div>
+                  </div>
+                </section>
+              )}
+
+              {/* Section 4B: Global PDF OCR & Data Retrieval */}
+              {isSectionVisible("ocr", "Global PDF OCR & Extraction", [
+                "ocr",
+                "scan",
+                "scanned",
+                "tesseract",
+                "winrt",
+                "vision",
+                "dpi",
+                "language",
+                "extract",
+                "pdf",
+              ]) && (
+                <section
+                  aria-label="Global PDF OCR and Data Extraction"
+                  className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs transition-all"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
+                    <div className="flex items-start gap-3">
+                      <div className="p-2.5 rounded-lg bg-cyan-50 dark:bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-100 dark:border-cyan-500/20">
+                        <ScanText className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                          Global PDF OCR & Extraction
+                        </h3>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          Hybrid offline OS OCR + multimodal AI Vision for scanned manuscripts & citations
+                        </p>
+                      </div>
+                    </div>
+                    <Badge
+                      variant={ocrSettings.enabled ? "success" : "default"}
+                      size="sm"
+                    >
+                      {ocrSettings.enabled ? "OCR Enabled" : "OCR Disabled"}
+                    </Badge>
+                  </div>
+
+                  {/* Capability Chips */}
+                  <div className="flex flex-wrap gap-2 mb-4">
+                    <Badge
+                      variant={ocrCapabilities?.winrt_ocr_available ? "success" : "default"}
+                      size="sm"
+                    >
+                      Windows WinRT: {ocrCapabilities?.winrt_ocr_available ? "Ready" : "Off"}
+                    </Badge>
+                    <Badge
+                      variant={ocrCapabilities?.macos_vision_available ? "success" : "default"}
+                      size="sm"
+                    >
+                      macOS Vision: {ocrCapabilities?.macos_vision_available ? "Ready" : "Off"}
+                    </Badge>
+                    <Badge
+                      variant={ocrCapabilities?.tesseract_available ? "success" : "default"}
+                      size="sm"
+                    >
+                      Tesseract CLI: {ocrCapabilities?.tesseract_available ? "Ready" : "Not Found"}
+                    </Badge>
+                    <Badge variant="info" size="sm">
+                      Canvas Bridge: Ready
+                    </Badge>
+                    <Badge
+                      variant={ocrCapabilities?.vision_ai_ready ? "success" : "default"}
+                      size="sm"
+                    >
+                      Vision AI: {ocrCapabilities?.vision_ai_ready ? (ocrCapabilities.vision_ai_provider || "Ready") : "No API Key"}
+                    </Badge>
+                  </div>
+
+                  <div className="space-y-4">
+                    {/* Global Enable & Auto-Scan Toggles */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <label className="flex items-center justify-between p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 cursor-pointer">
+                        <div>
+                          <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                            Enable Global PDF OCR
+                          </div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                            Allow OCR across Reader, RAG, Literature & Import
+                          </div>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={ocrSettings.enabled}
+                          disabled={isSavingOcr}
+                          onChange={(e) =>
+                            void handleOcrPatch({ enabled: e.target.checked })
+                          }
+                          className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                        />
+                      </label>
+
+                      <label className="flex items-center justify-between p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 cursor-pointer">
+                        <div>
+                          <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                            Auto-OCR Scanned PDFs
+                          </div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                            Automatically trigger OCR when sparse text is detected
+                          </div>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={ocrSettings.auto_on_scanned}
+                          disabled={isSavingOcr || !ocrSettings.enabled}
+                          onChange={(e) =>
+                            void handleOcrPatch({ auto_on_scanned: e.target.checked })
+                          }
+                          className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                        />
+                      </label>
+                    </div>
+
+                    {/* Engine Mode, Language, DPI & Page Cap */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                      <div>
+                        <label
+                          htmlFor="ocr-engine-mode"
+                          className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1"
+                        >
+                          Engine Strategy
+                        </label>
+                        <select
+                          id="ocr-engine-mode"
+                          value={ocrSettings.engine_mode}
+                          disabled={isSavingOcr}
+                          onChange={(e) =>
+                            void handleOcrPatch({
+                              engine_mode: e.target.value as OcrEngineMode,
+                            })
+                          }
+                          className="w-full px-2.5 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+                        >
+                          <option value="hybrid_auto">Hybrid Auto (Local + Vision fallback)</option>
+                          <option value="offline_only">Offline Local Only (Private)</option>
+                          <option value="vision_ai">AI Vision High-Accuracy</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="ocr-language"
+                          className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1"
+                        >
+                          OCR Language
+                        </label>
+                        <select
+                          id="ocr-language"
+                          value={ocrSettings.language}
+                          disabled={isSavingOcr}
+                          onChange={(e) =>
+                            void handleOcrPatch({ language: e.target.value })
+                          }
+                          className="w-full px-2.5 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+                        >
+                          {Array.from(
+                            new Set([
+                              "en-US",
+                              "en-GB",
+                              "de-DE",
+                              "fr-FR",
+                              "es-ES",
+                              "zh-CN",
+                              "ja-JP",
+                              ...(ocrCapabilities?.winrt_languages ?? []),
+                              ocrSettings.language,
+                            ])
+                          ).map((lang) => (
+                            <option key={lang} value={lang}>
+                              {lang}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="ocr-render-dpi"
+                          className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1"
+                        >
+                          Raster DPI
+                        </label>
+                        <select
+                          id="ocr-render-dpi"
+                          value={ocrSettings.render_dpi}
+                          disabled={isSavingOcr}
+                          onChange={(e) =>
+                            void handleOcrPatch({
+                              render_dpi: Number(e.target.value) || 200,
+                            })
+                          }
+                          className="w-full px-2.5 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+                        >
+                          <option value={150}>150 DPI (Fast)</option>
+                          <option value={200}>200 DPI (Balanced)</option>
+                          <option value={300}>300 DPI (High Detail)</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="ocr-max-pages"
+                          className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1"
+                        >
+                          Max Pages / Run
+                        </label>
+                        <input
+                          id="ocr-max-pages"
+                          type="number"
+                          min={1}
+                          max={200}
+                          value={ocrSettings.max_pages}
+                          disabled={isSavingOcr}
+                          onChange={(e) =>
+                            void handleOcrPatch({
+                              max_pages: Math.max(1, Math.min(200, Number(e.target.value) || 30)),
+                            })
+                          }
+                          className="w-full px-2.5 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Cache Telemetry & Batch Actions */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
+                      <div className="text-xs text-slate-600 dark:text-slate-400">
+                        <strong className="text-slate-900 dark:text-slate-100">
+                          {ocrMetrics.cached_pages}
+                        </strong>{" "}
+                        cached OCR pages across{" "}
+                        <strong className="text-slate-900 dark:text-slate-100">
+                          {ocrMetrics.cached_files}
+                        </strong>{" "}
+                        PDFs
+                        {ocrJobs.length > 0 && (
+                          <span className="ml-2 text-slate-500">
+                            · Last job: {ocrJobs[0].file_name} ({ocrJobs[0].status})
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => void handleBatchLibraryOcr()}
+                          disabled={isRunningBatchOcr || !ocrSettings.enabled}
+                        >
+                          <ScanText className="w-3.5 h-3.5 mr-1.5" />
+                          {isRunningBatchOcr ? "Scanning Library..." : "Scan Library Scanned PDFs"}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => void handleClearOcrCache()}
+                          disabled={ocrMetrics.cached_pages === 0}
+                        >
+                          <Trash2 className="w-3.5 h-3.5 mr-1.5" />
+                          Clear Cache
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </section>

@@ -44,6 +44,8 @@ interface MatrixAiAssistantPanelProps {
   } | null;
   hasFilterActive?: boolean;
   filteredRowCount?: number;
+  providerOverride?: string | null;
+  onSendToProposal?: (angle: string) => void;
   onNavigateToPdf?: (paperId: string, pageNumber: number) => void;
   onClose: () => void;
 }
@@ -60,6 +62,8 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
   selectedCell,
   hasFilterActive = false,
   filteredRowCount,
+  providerOverride,
+  onSendToProposal,
   onNavigateToPdf,
   onClose,
 }) => {
@@ -168,15 +172,27 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
             })
           : null;
 
-      const assistantMsg = await desktopApi.askEvidenceCopilot(
-        sessionId,
-        q,
-        workspaceId,
-        targetPaperId,
-        activeScope,
-        selectedPaperIds,
-        selectedCellJson
-      );
+      const assistantMsg = providerOverride
+        ? await desktopApi.askEvidenceCopilot(
+            sessionId,
+            q,
+            workspaceId,
+            targetPaperId,
+            activeScope,
+            selectedPaperIds,
+            selectedCellJson,
+            providerOverride,
+            null
+          )
+        : await desktopApi.askEvidenceCopilot(
+            sessionId,
+            q,
+            workspaceId,
+            targetPaperId,
+            activeScope,
+            selectedPaperIds,
+            selectedCellJson
+          );
 
       if (!controller.signal.aborted) {
         setMessages((prev) => [...prev, assistantMsg]);
@@ -313,7 +329,7 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
       "Compare the experimental results and key metrics across papers",
       "What datasets and sample sizes were evaluated?",
       "Identify common limitations and open research gaps",
-      "Draft a structured literature review synthesis",
+      "Synthesize a research proposal from matrix gaps",
       "Audit matrix completeness and unverified claims",
     ];
   })();
@@ -360,18 +376,23 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
 
         {/* Clear Confirmation Pill */}
         {showClearConfirm && (
-          <div className="p-2 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 flex items-center justify-between text-xs text-rose-800 dark:text-rose-200 animate-in fade-in">
+          <div
+            role="alert"
+            className="p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 flex items-center justify-between gap-2 text-xs text-rose-800 dark:text-rose-200"
+          >
             <span>Clear all messages in this session?</span>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5">
               <button
+                type="button"
                 onClick={handleClearHistory}
-                className="px-2 py-0.5 rounded bg-rose-600 text-white font-medium hover:bg-rose-700 text-[11px]"
+                className="px-2.5 py-1 rounded bg-rose-600 text-white font-medium hover:bg-rose-700 text-xs cursor-pointer"
               >
                 Clear
               </button>
               <button
+                type="button"
                 onClick={() => setShowClearConfirm(false)}
-                className="px-2 py-0.5 rounded text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 text-[11px]"
+                className="px-2.5 py-1 rounded text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 text-xs cursor-pointer"
               >
                 Cancel
               </button>
@@ -397,18 +418,26 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
             </span>
           </div>
 
-          <div className="grid grid-cols-4 gap-1 p-0.5 bg-slate-100 dark:bg-slate-800/60 rounded-lg text-[10px]">
+          <div
+            role="group"
+            aria-label="Context Scope"
+            className="grid grid-cols-4 gap-1 p-0.5 bg-slate-100 dark:bg-slate-800/60 rounded-lg text-[11px]"
+          >
             <button
+              type="button"
+              aria-pressed={activeScope === "entire_matrix"}
               onClick={() => setActiveScope("entire_matrix")}
-              className={`py-1 px-1.5 rounded-md font-medium text-center truncate transition-colors ${
+              className={`py-1 px-1.5 rounded-md font-medium text-center truncate transition-colors cursor-pointer ${
                 activeScope === "entire_matrix"
-                  ? "bg-white dark:bg-slate-900 text-cyan-600 dark:text-cyan-400 shadow-xs"
+                  ? "bg-white dark:bg-slate-900 text-primary shadow-xs"
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
               }`}
             >
               All Papers
             </button>
             <button
+              type="button"
+              aria-pressed={activeScope === "selected_paper"}
               onClick={() => setActiveScope("selected_paper")}
               disabled={!selectedPaper}
               title={
@@ -418,15 +447,17 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
               }
               className={`py-1 px-1.5 rounded-md font-medium text-center truncate transition-colors ${
                 activeScope === "selected_paper"
-                  ? "bg-white dark:bg-slate-900 text-cyan-600 dark:text-cyan-400 shadow-xs"
+                  ? "bg-white dark:bg-slate-900 text-primary shadow-xs"
                   : selectedPaper
-                    ? "text-slate-600 dark:text-slate-400 hover:text-slate-900"
+                    ? "text-slate-600 dark:text-slate-400 hover:text-slate-900 cursor-pointer"
                     : "text-slate-300 dark:text-slate-600 cursor-not-allowed"
               }`}
             >
               Paper
             </button>
             <button
+              type="button"
+              aria-pressed={activeScope === "selected_cell"}
               onClick={() => setActiveScope("selected_cell")}
               disabled={!selectedCell}
               title={
@@ -436,15 +467,17 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
               }
               className={`py-1 px-1.5 rounded-md font-medium text-center truncate transition-colors ${
                 activeScope === "selected_cell"
-                  ? "bg-white dark:bg-slate-900 text-cyan-600 dark:text-cyan-400 shadow-xs"
+                  ? "bg-white dark:bg-slate-900 text-primary shadow-xs"
                   : selectedCell
-                    ? "text-slate-600 dark:text-slate-400 hover:text-slate-900"
+                    ? "text-slate-600 dark:text-slate-400 hover:text-slate-900 cursor-pointer"
                     : "text-slate-300 dark:text-slate-600 cursor-not-allowed"
               }`}
             >
               Cell
             </button>
             <button
+              type="button"
+              aria-pressed={activeScope === "filtered"}
               onClick={() => setActiveScope("filtered")}
               disabled={!hasFilterActive}
               title={
@@ -454,9 +487,9 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
               }
               className={`py-1 px-1.5 rounded-md font-medium text-center truncate transition-colors ${
                 activeScope === "filtered"
-                  ? "bg-white dark:bg-slate-900 text-cyan-600 dark:text-cyan-400 shadow-xs"
+                  ? "bg-white dark:bg-slate-900 text-primary shadow-xs"
                   : hasFilterActive
-                    ? "text-slate-600 dark:text-slate-400 hover:text-slate-900"
+                    ? "text-slate-600 dark:text-slate-400 hover:text-slate-900 cursor-pointer"
                     : "text-slate-300 dark:text-slate-600 cursor-not-allowed"
               }`}
             >
@@ -649,6 +682,18 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
                             <span>Copy Citations</span>
                           </>
                         )}
+                      </button>
+                    )}
+
+                    {onSendToProposal && (
+                      <button
+                        type="button"
+                        onClick={() => onSendToProposal(msg.content.slice(0, 280))}
+                        className="hover:text-primary flex items-center gap-1 transition-colors cursor-pointer"
+                        title="Open in Research Idea & Proposal Studio"
+                      >
+                        <Sparkles className="w-3 h-3" />
+                        <span>Draft Proposal</span>
                       </button>
                     )}
 

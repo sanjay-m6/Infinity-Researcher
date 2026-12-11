@@ -21,6 +21,8 @@ import {
   PanelRightClose,
   PanelRightOpen,
   ChevronDown,
+  ScanText,
+  Sparkles,
 } from "lucide-react";
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
@@ -37,6 +39,12 @@ export interface PdfToolbarProps {
   remotePdfUrl?: string | null;
   isDownloaded?: boolean;
   isScanned?: boolean;
+  isOcrRunning?: boolean;
+  ocrApplied?: boolean;
+  ocrEngineUsed?: string | null;
+  ocrPageCount?: number;
+  onRunOcr?: () => void;
+  onRunVisionOcr?: () => void;
   onSaveOffline?: () => void;
   isSavingOffline?: boolean;
   onOpenExternal?: () => void;
@@ -75,6 +83,12 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
   remotePdfUrl,
   isDownloaded,
   isScanned,
+  isOcrRunning = false,
+  ocrApplied = false,
+  ocrEngineUsed,
+  ocrPageCount = 0,
+  onRunOcr,
+  onRunVisionOcr,
   onSaveOffline,
   isSavingOffline,
   onOpenExternal,
@@ -158,11 +172,61 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
             </span>
           ) : null}
 
-          {isScanned && (
-            <Badge variant="warning" size="sm">
-              Scanned (No OCR)
+          {isOcrRunning ? (
+            <Badge variant="info" size="sm" className="inline-flex items-center gap-1">
+              <RefreshCw className="w-3 h-3 animate-spin" />
+              <span>OCR Running...</span>
             </Badge>
-          )}
+          ) : ocrApplied ? (
+            <div className="inline-flex items-center gap-1">
+              <Badge
+                variant="success"
+                size="sm"
+                title={`OCR extracted via ${ocrEngineUsed || "Hybrid OCR"}${ocrPageCount > 0 ? ` (${ocrPageCount} pages)` : ""}`}
+              >
+                <ScanText className="w-3 h-3 mr-1" />
+                <span>OCR Ready{ocrEngineUsed ? ` · ${ocrEngineUsed}` : ""}</span>
+              </Badge>
+              {onRunVisionOcr && (
+                <button
+                  type="button"
+                  onClick={onRunVisionOcr}
+                  title="Re-run current page with multimodal AI Vision for formulas, charts, or dense tables"
+                  className="h-6 px-2 rounded-md text-[10px] font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 transition-colors inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Sparkles className="w-3 h-3" />
+                  <span>AI Vision OCR</span>
+                </button>
+              )}
+            </div>
+          ) : isScanned ? (
+            <div className="inline-flex items-center gap-1">
+              <Badge variant="warning" size="sm">
+                Scanned (No OCR)
+              </Badge>
+              {onRunOcr && (
+                <button
+                  type="button"
+                  onClick={onRunOcr}
+                  title="Run Hybrid PDF OCR to enable text selection, search, and AI indexing"
+                  className="h-6 px-2 rounded-md text-[10px] font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 dark:text-amber-300 border border-amber-300 dark:border-amber-700 transition-colors inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <ScanText className="w-3 h-3" />
+                  <span>Run OCR</span>
+                </button>
+              )}
+            </div>
+          ) : onRunOcr ? (
+            <button
+              type="button"
+              onClick={onRunOcr}
+              title="Run OCR on current page or missing text regions"
+              className="h-6 px-2 rounded-md text-[10px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors hidden sm:inline-flex items-center gap-1 cursor-pointer"
+            >
+              <ScanText className="w-3 h-3" />
+              <span>Run OCR</span>
+            </button>
+          ) : null}
         </div>
 
         {/* Right: Quick Document Actions */}

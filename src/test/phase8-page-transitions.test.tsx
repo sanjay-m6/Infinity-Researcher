@@ -148,10 +148,10 @@ describe("Phase 8 — Page Transitions & Layout Animations Suite", () => {
 
       // Rapidly click between multiple workspaces
       const libraryBtn = screen.getByRole("button", { name: /My Library/i });
-      const assistantBtn = screen.getByRole("button", { name: /Research Assistant/i });
+      const comparisonBtn = screen.getByRole("button", { name: /Paper Comparison/i });
 
       await user.click(libraryBtn);
-      await user.click(assistantBtn);
+      await user.click(comparisonBtn);
       await user.click(libraryBtn);
 
       await vi.waitFor(() => {

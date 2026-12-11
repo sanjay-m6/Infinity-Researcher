@@ -351,6 +351,58 @@ describe("Phase 13: PDF Reader Workspace Modernization Suite", () => {
       await user.click(addBtn);
       expect(screen.getByPlaceholderText(/Label \(e\.g\./i)).toBeInTheDocument();
     });
+
+    it("renders live original PDF page thumbnail previews in the Pages tab and navigates on click", async () => {
+      const user = userEvent.setup();
+      const goToPage = vi.fn();
+      vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ"
+      );
+
+      const renderMock = vi.fn().mockReturnValue({
+        promise: Promise.resolve(),
+        cancel: vi.fn(),
+      });
+      const mockPdfDoc = {
+        numPages: 3,
+        getPage: vi.fn().mockImplementation(() =>
+          Promise.resolve({
+            getViewport: vi.fn().mockReturnValue({
+              width: 240,
+              height: 320,
+              transform: [1, 0, 0, 1, 0, 0],
+            }),
+            render: renderMock,
+          })
+        ),
+      } as unknown as import("pdfjs-dist").PDFDocumentProxy;
+
+      render(
+        <PdfLeftPanel
+          outline={[]}
+          numPages={3}
+          currentPage={2}
+          goToPage={goToPage}
+          bookmarks={[]}
+          onAddBookmark={vi.fn()}
+          onRemoveBookmark={vi.fn()}
+          initialTab="thumbnails"
+          pdfDoc={mockPdfDoc}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByAltText("Page 1 original PDF preview")).toBeInTheDocument();
+        expect(screen.getByAltText("Page 2 original PDF preview")).toBeInTheDocument();
+        expect(screen.getByAltText("Page 3 original PDF preview")).toBeInTheDocument();
+      });
+
+      expect(renderMock).toHaveBeenCalledTimes(3);
+      expect(screen.getByText("Currently viewing")).toBeInTheDocument();
+
+      await user.click(screen.getByAltText("Page 1 original PDF preview"));
+      expect(goToPage).toHaveBeenCalledWith(1);
+    });
   });
 
   // -------------------------------------------------------------------------
@@ -637,6 +689,46 @@ describe("Phase 13: PDF Reader Workspace Modernization Suite", () => {
       });
     });
 
+    it("renders institutional proxy button and Checked Sources Trace on ACCESS_RESTRICTED viewer", async () => {
+      vi.spyOn(desktopApi, "fetchRemotePdfPreview").mockRejectedValue(
+        new Error("IEEE_ACCESS_RESTRICTED: subscription paywall required.")
+      );
+
+      render(
+        <EmbeddedPdfViewer
+          remotePdfUrl="https://ieeexplore.ieee.org/document/12345/pdf"
+          paperTitle="IEEE Subscription Study"
+          canonicalDoi="10.1109/TEST.2024.12345"
+          sourceUrl="https://ieeexplore.ieee.org/document/12345"
+          institutionalAccessUrl="https://ezproxy.example.edu/login?url=https%3A%2F%2Fdoi.org%2F10.1109%2FTEST.2024.12345"
+          resolutionResult={{
+            paper_id: "p-12345",
+            status: "access_restricted",
+            best_url: null,
+            candidates: [],
+            evidence: ["No open-access mirror found"],
+            attempted_sources: [
+              {
+                provider_id: "arxiv_title",
+                outcome: "miss",
+                latency_ms: 55,
+                detail: "No matching preprint on arXiv",
+              },
+            ],
+            institutional_access_url:
+              "https://ezproxy.example.edu/login?url=https%3A%2F%2Fdoi.org%2F10.1109%2FTEST.2024.12345",
+          }}
+        />
+      );
+
+      await waitFor(() => {
+        expect(
+          screen.getByRole("button", { name: /Open via Institutional Proxy/i })
+        ).toBeInTheDocument();
+        expect(screen.getByText(/Checked Sources Trace \(1\)/i)).toBeInTheDocument();
+      });
+    });
+
     it("handles INVALID_DOCUMENT state when HTML landing page is returned instead of PDF", async () => {
       vi.spyOn(desktopApi, "fetchRemotePdfPreview").mockResolvedValue(
         new TextEncoder().encode(
@@ -725,6 +817,31 @@ describe("Phase 13: PDF Reader Workspace Modernization Suite", () => {
         },
         { timeout: 2000 }
       );
+    });
+
+    it("streams original PDF page previews inside EmbeddedPdfViewer Pages sidebar", async () => {
+      vi.spyOn(desktopApi, "readPaperPdf").mockResolvedValue(
+        new TextEncoder().encode("%PDF-1.7 valid pdf").buffer
+      );
+      vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ"
+      );
+
+      render(
+        <EmbeddedPdfViewer
+          paperId="paper_thumb_panel"
+          paperTitle="Original Preview PDF"
+          localFilePath="/papers/og_preview.pdf"
+          isDownloaded={true}
+          initialLeftOpen={true}
+          initialLeftTab="thumbnails"
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByAltText("Page 1 original PDF preview")).toBeInTheDocument();
+        expect(screen.getByAltText("Page 2 original PDF preview")).toBeInTheDocument();
+      });
     });
   });
 });

@@ -32,7 +32,7 @@ import {
   analyzeAiTextSignals,
   type AiTextSignalAnalysisResult,
 } from "../../lib/desktop-api";
-import { isTauriEnvironment } from "../../lib/tauri-bridge";
+import { getErrorMessage, isTauriEnvironment } from "../../lib/tauri-bridge";
 import {
   isAiProviderConfiguredAndReady,
   useAiToolReadiness,
@@ -678,7 +678,7 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
         showToast("Generated scholarly output (citations preserved)", "info");
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = getErrorMessage(err, "Execution failed.");
       showToast(`Execution failed: ${msg}`, "error");
     } finally {
       setIsProcessing(false);
@@ -742,7 +742,7 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
       setJobProgress(100);
       showToast("Model-backed AI signal analysis completed", "success");
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = getErrorMessage(err, "Signal detection failed.");
       showToast(`Signal detection failed: ${msg}`, "error");
     } finally {
       setIsProcessing(false);
@@ -907,7 +907,7 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
         topScore > 20 ? "warning" : "success"
       );
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = getErrorMessage(err, "Plagiarism scan failed.");
       showToast(`Plagiarism scan failed: ${msg}`, "error");
     } finally {
       setIsScanningPlagiarism(false);
@@ -995,8 +995,8 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
   return (
     <div className="space-y-5 pb-12">
       {/* Top Breadcrumb & Navigation Bar */}
-      <div className="flex items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={() => setActiveSection("ai_tools")}
@@ -1027,12 +1027,12 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
         </div>
 
         {/* Paper selector & Sample text loader */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
           {papers.length > 0 && (
             <select
               value={selectedPaperId}
               onChange={(e) => handlePaperSelect(e.target.value)}
-              className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
+              className="max-w-[220px] min-w-0 truncate px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
             >
               <option value="">Load paper from Library...</option>
               {papers.map((p) => (

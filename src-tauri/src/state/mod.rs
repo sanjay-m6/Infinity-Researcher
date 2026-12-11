@@ -9,7 +9,7 @@ use crate::config::AppConfig;
 use crate::database::Database;
 use crate::errors::AppError;
 use crate::scrapers::CrawlEngine;
-use crate::services::DownloadManager;
+use crate::services::{DownloadManager, OcrService};
 
 /// Shared application state managed by the Tauri runtime.
 pub struct AppState {
@@ -23,6 +23,7 @@ pub struct AppState {
     pub search_service: Arc<AcademicSearchService>,
     pub crawl_engine: Arc<CrawlEngine>,
     pub download_manager: Arc<DownloadManager>,
+    pub ocr_service: Arc<OcrService>,
     pub ai_provider_service: Arc<crate::services::AiProviderService>,
     pub auth_service: Option<Arc<crate::services::AuthService>>,
     pub paper_orchestra: Arc<PaperOrchestraManager>,
@@ -63,6 +64,7 @@ impl Default for AppState {
             search_service: Arc::new(AcademicSearchService::new()),
             crawl_engine: Arc::new(CrawlEngine::new()),
             download_manager,
+            ocr_service: Arc::new(OcrService::new()),
             ai_provider_service: Arc::new(crate::services::AiProviderService::new()),
             auth_service: None,
             paper_orchestra: Arc::new(PaperOrchestraManager::new(runs_dir)),
@@ -94,6 +96,7 @@ impl AppState {
             search_service: Arc::new(AcademicSearchService::new()),
             crawl_engine: Arc::new(CrawlEngine::new()),
             download_manager,
+            ocr_service: Arc::new(OcrService::new()),
             ai_provider_service: Arc::new(crate::services::AiProviderService::new()),
             auth_service,
             paper_orchestra: Arc::new(PaperOrchestraManager::new(runs_dir)),

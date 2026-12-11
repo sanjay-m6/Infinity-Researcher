@@ -265,11 +265,41 @@ impl PaperAnalyzerService {
         Self::analyze_manuscript_inner(
             db,
             ai_service,
+            None,
+            None,
             file_path,
             paper_id,
             project_id,
             use_ai_enrichment,
             true,
+            false,
+        )
+        .await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub async fn analyze_manuscript_with_ocr(
+        db: &Database,
+        ai_service: &AiProviderService,
+        ocr_service: Option<&crate::services::OcrService>,
+        app_handle: Option<&tauri::AppHandle>,
+        file_path: Option<String>,
+        paper_id: Option<String>,
+        project_id: Option<String>,
+        use_ai_enrichment: bool,
+        force_ocr: bool,
+    ) -> Result<ManuscriptAnalysis, AppError> {
+        Self::analyze_manuscript_inner(
+            db,
+            ai_service,
+            ocr_service,
+            app_handle,
+            file_path,
+            paper_id,
+            project_id,
+            use_ai_enrichment,
+            true,
+            force_ocr,
         )
         .await
     }
@@ -288,13 +318,137 @@ impl PaperAnalyzerService {
         Self::analyze_manuscript_inner(
             db,
             ai_service,
+            None,
+            None,
             file_path,
             paper_id,
             project_id,
             use_ai_enrichment,
             use_python_sidecar,
+            false,
         )
         .await
+    }
+
+    /// Extracts deterministic structural analysis and raw text from a local file, recovering scanned PDFs via `OcrService` when enabled or forced.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) async fn extract_file_analysis_and_text_with_ocr(
+        db_opt: Option<&Database>,
+        ocr_service_opt: Option<&crate::services::OcrService>,
+        ai_service_opt: Option<&AiProviderService>,
+        app_handle: Option<&tauri::AppHandle>,
+        path_str: &str,
+        use_python_sidecar: bool,
+        force_ocr: bool,
+    ) -> Result<(ManuscriptAnalysis, String), AppError> {
+        let (mut analysis, mut raw_text) =
+            Self::extract_file_analysis_and_text(path_str, use_python_sidecar).await?;
+
+        let non_ws_chars = raw_text.chars().filter(|c| !c.is_whitespace()).count();
+        if analysis.file_type.eq_ignore_ascii_case("pdf")
+            && (analysis.requires_ocr || non_ws_chars < 40 || force_ocr)
+        {
+            if let (Some(db), Some(ocr), Some(ai)) = (db_opt, ocr_service_opt, ai_service_opt) {
+                let should_run = db
+                    .lock()
+                    .ok()
+                    .and_then(|conn| crate::repositories::OcrRepository::load_settings(&conn).ok())
+                    .map(|s| s.enabled && (s.auto_on_scanned || force_ocr))
+                    .unwrap_or(false);
+
+                if should_run {
+                    let canon_path = Path::new(
+                        &analysis
+                            .file_path
+                            .clone()
+                            .unwrap_or_else(|| path_str.to_string()),
+                    )
+                    .to_path_buf();
+                    match ocr
+                        .run_ocr_on_file(
+                            db,
+                            ai,
+                            app_handle,
+                            &canon_path,
+                            crate::services::OcrRunOptions {
+                                paper_id: analysis.paper_id.clone(),
+                                force_refresh: force_ocr,
+                                index_rag: false,
+                                ..Default::default()
+                            },
+                        )
+                        .await
+                    {
+                        Ok(ocr_doc)
+                            if ocr_doc
+                                .full_text
+                                .chars()
+                                .filter(|c| !c.is_whitespace())
+                                .count()
+                                >= 40 =>
+                        {
+                            let recovered = ocr_doc.full_text.clone();
+                            let file_size_bytes = analysis
+                                .metrics
+                                .as_ref()
+                                .and_then(|m| m.file_size_bytes)
+                                .unwrap_or(0)
+                                .max(0) as u64;
+                            let page_count = analysis
+                                .metrics
+                                .as_ref()
+                                .and_then(|m| m.page_count)
+                                .or(Some(ocr_doc.total_pages));
+                            let mut warnings: Vec<String> = analysis
+                                .warnings
+                                .into_iter()
+                                .filter(|w| !w.to_ascii_lowercase().contains("requires ocr"))
+                                .collect();
+                            let conf_msg = ocr_doc
+                                .avg_confidence
+                                .map(|c| format!(" ({:.0}% confidence)", c * 100.0))
+                                .unwrap_or_default();
+                            warnings.push(format!(
+                                "Recovered text from {} scanned page(s) using {} OCR{}.",
+                                ocr_doc.ocr_pages_count, ocr_doc.engine_used, conf_msg
+                            ));
+
+                            let mut rebuilt = analyze_plain_text_structure(
+                                &recovered,
+                                analysis.file_path.as_deref().unwrap_or(path_str),
+                                &analysis.file_name,
+                                "pdf",
+                                &analysis.file_hash,
+                                file_size_bytes,
+                                &format!("ocr_{}", ocr_doc.engine_used),
+                                page_count,
+                                None,
+                                None,
+                                warnings,
+                            );
+                            rebuilt.paper_id = analysis.paper_id;
+                            rebuilt.project_id = analysis.project_id;
+                            if rebuilt.title.is_none() {
+                                rebuilt.title = analysis.title;
+                            }
+                            analysis = rebuilt;
+                            raw_text = recovered;
+                        }
+                        Ok(ocr_doc) if !ocr_doc.warnings.is_empty() => {
+                            analysis.warnings.extend(ocr_doc.warnings);
+                        }
+                        Err(e) => {
+                            analysis
+                                .warnings
+                                .push(format!("OCR attempt did not complete: {}", e));
+                        }
+                        _ => {}
+                    }
+                }
+            }
+        }
+
+        Ok((analysis, raw_text))
     }
 
     /// Extracts deterministic structural analysis and raw text from a local file without DB writes.
@@ -367,14 +521,18 @@ impl PaperAnalyzerService {
         Self::analyze_file_rust_fallback(&canon_path, &file_type, &file_hash, file_size_bytes).await
     }
 
+    #[allow(clippy::too_many_arguments)]
     async fn analyze_manuscript_inner(
         db: &Database,
         ai_service: &AiProviderService,
+        ocr_service: Option<&crate::services::OcrService>,
+        app_handle: Option<&tauri::AppHandle>,
         file_path: Option<String>,
         paper_id: Option<String>,
         project_id: Option<String>,
         use_ai_enrichment: bool,
         use_python_sidecar: bool,
+        force_ocr: bool,
     ) -> Result<ManuscriptAnalysis, AppError> {
         let clean_file_path = file_path
             .map(|s| s.trim().to_string())
@@ -426,8 +584,16 @@ impl PaperAnalyzerService {
         }
 
         let (mut analysis, raw_text) = if let Some(path_str) = resolved_file_path {
-            let mut extracted =
-                Self::extract_file_analysis_and_text(&path_str, use_python_sidecar).await?;
+            let mut extracted = Self::extract_file_analysis_and_text_with_ocr(
+                Some(db),
+                ocr_service,
+                Some(ai_service),
+                app_handle,
+                &path_str,
+                use_python_sidecar,
+                force_ocr,
+            )
+            .await?;
             extracted.0.paper_id = clean_paper_id.clone();
             extracted.0.project_id = clean_project_id.clone();
             extracted

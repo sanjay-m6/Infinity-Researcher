@@ -6,6 +6,48 @@ use crate::domain::pdf_workspace::{
     DownloadJob, PaperPdfInfo, PdfAvailabilityStatus, PdfCandidate, ReaderState,
 };
 
+/// Bibliographic context loaded from SQLite to guide multi-phase PDF resolution.
+#[derive(Debug, Clone)]
+pub struct PaperResolutionContext {
+    pub paper_id: String,
+    pub title: String,
+    pub canonical_doi: Option<String>,
+    pub primary_landing_url: Option<String>,
+    pub pdf_url: Option<String>,
+    pub local_pdf_path: Option<String>,
+    pub is_open_access: bool,
+    pub authors: Vec<String>,
+    pub publication_year: Option<i32>,
+}
+
+/// Persistent retrieval stage & cached resolution record backed by `retrieval_state`.
+#[derive(Debug, Clone)]
+pub struct RetrievalStateRecord {
+    pub paper_id: String,
+    pub query_hash: Option<String>,
+    pub stage: String,
+    pub candidates_json: String,
+    pub last_attempt: String,
+    pub retry_count: i64,
+    pub next_eligible_retry: Option<String>,
+    pub error_code: Option<String>,
+    pub is_terminal: bool,
+    pub expires_at: String,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+/// Cached canonical DOI resolution payload backed by `doi_cache`.
+#[derive(Debug, Clone)]
+pub struct DoiCacheRecord {
+    pub doi: String,
+    pub canonical_doi: String,
+    pub is_valid: bool,
+    pub metadata_json: Option<String>,
+    pub last_verified_at: String,
+    pub expires_at: String,
+}
+
 pub struct PdfWorkspaceRepository;
 
 impl PdfWorkspaceRepository {
@@ -271,29 +313,7 @@ impl PdfWorkspaceRepository {
 
         let rows = stmt.query_map([paper_id], |row| {
             let status_str: String = row.get(5)?;
-            let status = match status_str.as_str() {
-                "open_access_available" => PdfAvailabilityStatus::OpenAccessAvailable,
-                "verified_open_access" => PdfAvailabilityStatus::VerifiedOpenAccess,
-                "verified_authorized_access" => PdfAvailabilityStatus::VerifiedAuthorizedAccess,
-                "download_queued" => PdfAvailabilityStatus::DownloadQueued,
-                "downloading" => PdfAvailabilityStatus::Downloading,
-                "downloaded" => PdfAvailabilityStatus::Downloaded,
-                "metadata_only" => PdfAvailabilityStatus::MetadataOnly,
-                "public_metadata_only" => PdfAvailabilityStatus::PublicMetadataOnly,
-                "landing_page_only" => PdfAvailabilityStatus::LandingPageOnly,
-                "restricted_or_subscription" => PdfAvailabilityStatus::RestrictedOrSubscription,
-                "access_restricted" => PdfAvailabilityStatus::AccessRestricted,
-                "authentication_required" => PdfAvailabilityStatus::AuthenticationRequired,
-                "source_unverified" => PdfAvailabilityStatus::SourceUnverified,
-                "blocked_by_policy" => PdfAvailabilityStatus::BlockedByPolicy,
-                "failed_retryable" => PdfAvailabilityStatus::FailedRetryable,
-                "failed_permanent" => PdfAvailabilityStatus::FailedPermanent,
-                "retrieval_failed" => PdfAvailabilityStatus::RetrievalFailed,
-                "local_file_missing" => PdfAvailabilityStatus::LocalFileMissing,
-                "file_corrupt" => PdfAvailabilityStatus::FileCorrupt,
-                "not_found" => PdfAvailabilityStatus::NotFound,
-                _ => PdfAvailabilityStatus::Unknown,
-            };
+            let status = PdfAvailabilityStatus::from_db_str(&status_str);
 
             Ok(PdfCandidate {
                 id: row.get(0)?,
@@ -317,6 +337,243 @@ impl PdfWorkspaceRepository {
             list.push(r?);
         }
         Ok(list)
+    }
+
+    /// Replaces the stored resolution candidates for `paper_id` so stale entries do not accumulate.
+    pub fn replace_pdf_candidates(
+        conn: &Connection,
+        paper_id: &str,
+        candidates: &[PdfCandidate],
+    ) -> Result<()> {
+        conn.execute("DELETE FROM pdf_candidates WHERE paper_id = ?1", [paper_id])?;
+        for candidate in candidates {
+            Self::save_pdf_candidate(conn, candidate)?;
+        }
+        Ok(())
+    }
+
+    /// Returns candidate PDFs ordered by verification status, score, and recency,
+    /// filtering out URLs known to be restricted or permanently failed.
+    pub fn get_ranked_download_candidates(
+        conn: &Connection,
+        paper_id: &str,
+    ) -> Result<Vec<PdfCandidate>> {
+        let mut candidates = Self::get_pdf_candidates(conn, paper_id)?;
+        candidates.retain(|c| {
+            !matches!(
+                c.access_status,
+                PdfAvailabilityStatus::AccessRestricted
+                    | PdfAvailabilityStatus::AuthenticationRequired
+                    | PdfAvailabilityStatus::RestrictedOrSubscription
+                    | PdfAvailabilityStatus::BlockedByPolicy
+                    | PdfAvailabilityStatus::FailedPermanent
+                    | PdfAvailabilityStatus::NotFound
+            )
+        });
+        candidates.sort_by(|a, b| {
+            let rank = |status: PdfAvailabilityStatus| -> u8 {
+                match status {
+                    PdfAvailabilityStatus::VerifiedOpenAccess => 3,
+                    PdfAvailabilityStatus::VerifiedAuthorizedAccess => 2,
+                    PdfAvailabilityStatus::OpenAccessAvailable => 1,
+                    _ => 0,
+                }
+            };
+            rank(b.access_status)
+                .cmp(&rank(a.access_status))
+                .then_with(|| {
+                    b.identity_score
+                        .unwrap_or(0.0)
+                        .partial_cmp(&a.identity_score.unwrap_or(0.0))
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                })
+        });
+        Ok(candidates)
+    }
+
+    /// Fetches full bibliographic context (including authors and year) needed for PDF resolution.
+    pub fn get_paper_resolution_context(
+        conn: &Connection,
+        paper_id: &str,
+    ) -> Result<PaperResolutionContext> {
+        let (
+            title,
+            canonical_doi,
+            primary_landing_url,
+            pdf_url,
+            local_pdf_path,
+            is_open_access,
+            publication_year,
+        ) = conn.query_row(
+            "SELECT title, canonical_doi, primary_landing_url, pdf_url, local_pdf_path, is_open_access, publication_year
+             FROM papers WHERE id = ?1",
+            [paper_id],
+            |row| {
+                let oa_int: i64 = row.get(5)?;
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, Option<String>>(1)?,
+                    row.get::<_, Option<String>>(2)?,
+                    row.get::<_, Option<String>>(3)?,
+                    row.get::<_, Option<String>>(4)?,
+                    oa_int > 0,
+                    row.get::<_, Option<i32>>(6)?,
+                ))
+            },
+        )?;
+
+        let mut authors = Vec::new();
+        if let Ok(mut stmt) = conn.prepare(
+            "SELECT a.full_name FROM paper_authors pa
+             JOIN authors a ON pa.author_id = a.id
+             WHERE pa.paper_id = ?1
+             ORDER BY pa.author_order ASC",
+        ) {
+            if let Ok(rows) = stmt.query_map([paper_id], |r| r.get::<_, String>(0)) {
+                for a in rows.flatten() {
+                    authors.push(a);
+                }
+            }
+        }
+
+        Ok(PaperResolutionContext {
+            paper_id: paper_id.to_string(),
+            title,
+            canonical_doi,
+            primary_landing_url,
+            pdf_url,
+            local_pdf_path,
+            is_open_access,
+            authors,
+            publication_year,
+        })
+    }
+
+    // ------------------------------------------------------------------------
+    // Retrieval State & DOI Cache (IMARE Cache Layer)
+    // ------------------------------------------------------------------------
+
+    pub fn get_retrieval_state(
+        conn: &Connection,
+        paper_id: &str,
+    ) -> Result<Option<RetrievalStateRecord>> {
+        let mut stmt = conn.prepare(
+            "SELECT paper_id, query_hash, stage, candidates_json, last_attempt,
+                    retry_count, next_eligible_retry, error_code, is_terminal,
+                    expires_at, created_at, updated_at
+             FROM retrieval_state
+             WHERE paper_id = ?1",
+        )?;
+
+        let mut rows = stmt.query([paper_id])?;
+        if let Some(row) = rows.next()? {
+            let term_int: i64 = row.get(8)?;
+            Ok(Some(RetrievalStateRecord {
+                paper_id: row.get(0)?,
+                query_hash: row.get(1)?,
+                stage: row.get(2)?,
+                candidates_json: row.get(3)?,
+                last_attempt: row.get(4)?,
+                retry_count: row.get(5)?,
+                next_eligible_retry: row.get(6)?,
+                error_code: row.get(7)?,
+                is_terminal: term_int > 0,
+                expires_at: row.get(9)?,
+                created_at: row.get(10)?,
+                updated_at: row.get(11)?,
+            }))
+        } else {
+            Ok(None)
+        }
+    }
+
+    pub fn upsert_retrieval_state(conn: &Connection, record: &RetrievalStateRecord) -> Result<()> {
+        conn.execute(
+            "INSERT INTO retrieval_state (
+                paper_id, query_hash, stage, candidates_json, last_attempt,
+                retry_count, next_eligible_retry, error_code, is_terminal,
+                expires_at, created_at, updated_at
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+             ON CONFLICT(paper_id) DO UPDATE SET
+                query_hash = excluded.query_hash,
+                stage = excluded.stage,
+                candidates_json = excluded.candidates_json,
+                last_attempt = excluded.last_attempt,
+                retry_count = excluded.retry_count,
+                next_eligible_retry = excluded.next_eligible_retry,
+                error_code = excluded.error_code,
+                is_terminal = excluded.is_terminal,
+                expires_at = excluded.expires_at,
+                updated_at = excluded.updated_at",
+            params![
+                record.paper_id,
+                record.query_hash,
+                record.stage,
+                record.candidates_json,
+                record.last_attempt,
+                record.retry_count,
+                record.next_eligible_retry,
+                record.error_code,
+                if record.is_terminal { 1i64 } else { 0i64 },
+                record.expires_at,
+                record.created_at,
+                record.updated_at,
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn invalidate_retrieval_state(conn: &Connection, paper_id: &str) -> Result<()> {
+        conn.execute(
+            "DELETE FROM retrieval_state WHERE paper_id = ?1",
+            [paper_id],
+        )?;
+        Ok(())
+    }
+
+    pub fn get_doi_cache(conn: &Connection, doi: &str) -> Result<Option<DoiCacheRecord>> {
+        let mut stmt = conn.prepare(
+            "SELECT doi, canonical_doi, is_valid, metadata_json, last_verified_at, expires_at
+             FROM doi_cache
+             WHERE doi = ?1",
+        )?;
+        let mut rows = stmt.query([doi])?;
+        if let Some(row) = rows.next()? {
+            let valid_int: i64 = row.get(2)?;
+            Ok(Some(DoiCacheRecord {
+                doi: row.get(0)?,
+                canonical_doi: row.get(1)?,
+                is_valid: valid_int > 0,
+                metadata_json: row.get(3)?,
+                last_verified_at: row.get(4)?,
+                expires_at: row.get(5)?,
+            }))
+        } else {
+            Ok(None)
+        }
+    }
+
+    pub fn upsert_doi_cache(conn: &Connection, record: &DoiCacheRecord) -> Result<()> {
+        conn.execute(
+            "INSERT INTO doi_cache (
+                doi, canonical_doi, is_valid, metadata_json, last_verified_at, expires_at
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+             ON CONFLICT(doi) DO UPDATE SET
+                canonical_doi = excluded.canonical_doi,
+                is_valid = excluded.is_valid,
+                metadata_json = excluded.metadata_json,
+                last_verified_at = excluded.last_verified_at,
+                expires_at = excluded.expires_at",
+            params![
+                record.doi,
+                record.canonical_doi,
+                if record.is_valid { 1i64 } else { 0i64 },
+                record.metadata_json,
+                record.last_verified_at,
+                record.expires_at,
+            ],
+        )?;
+        Ok(())
     }
 
     // ------------------------------------------------------------------------
@@ -793,5 +1050,103 @@ mod tests {
             .unwrap();
         assert!(has_file);
         assert!(is_saved);
+    }
+
+    #[test]
+    fn test_retrieval_state_and_doi_cache_roundtrip() {
+        let db = Database::open_in_memory().unwrap();
+        let conn = db.lock().unwrap();
+        insert_test_paper(&conn, "paper-cache-1", "Contrastive Cardiac Segmentation");
+
+        let rec = RetrievalStateRecord {
+            paper_id: "paper-cache-1".to_string(),
+            query_hash: Some("hash-1".to_string()),
+            stage: "ranked".to_string(),
+            candidates_json: "{\"status\":\"access_restricted\"}".to_string(),
+            last_attempt: "2026-12-11T00:00:00Z".to_string(),
+            retry_count: 1,
+            next_eligible_retry: None,
+            error_code: Some("access_restricted".to_string()),
+            is_terminal: false,
+            expires_at: "2099-01-01T00:00:00Z".to_string(),
+            created_at: "2026-12-11T00:00:00Z".to_string(),
+            updated_at: "2026-12-11T00:00:00Z".to_string(),
+        };
+        PdfWorkspaceRepository::upsert_retrieval_state(&conn, &rec).unwrap();
+        let loaded = PdfWorkspaceRepository::get_retrieval_state(&conn, "paper-cache-1")
+            .unwrap()
+            .expect("retrieval_state should exist");
+        assert_eq!(loaded.stage, "ranked");
+        assert_eq!(loaded.retry_count, 1);
+
+        PdfWorkspaceRepository::invalidate_retrieval_state(&conn, "paper-cache-1").unwrap();
+        assert!(
+            PdfWorkspaceRepository::get_retrieval_state(&conn, "paper-cache-1")
+                .unwrap()
+                .is_none()
+        );
+
+        let doi_rec = DoiCacheRecord {
+            doi: "10.1109/icicml.2025.001".to_string(),
+            canonical_doi: "10.1109/icicml.2025.001".to_string(),
+            is_valid: true,
+            metadata_json: Some("{\"is_oa\":false}".to_string()),
+            last_verified_at: "2026-12-11T00:00:00Z".to_string(),
+            expires_at: "2099-01-01T00:00:00Z".to_string(),
+        };
+        PdfWorkspaceRepository::upsert_doi_cache(&conn, &doi_rec).unwrap();
+        let loaded_doi = PdfWorkspaceRepository::get_doi_cache(&conn, "10.1109/icicml.2025.001")
+            .unwrap()
+            .expect("doi_cache should exist");
+        assert!(loaded_doi.is_valid);
+    }
+
+    #[test]
+    fn test_ranked_download_candidates_excludes_restricted_and_prefers_verified() {
+        let db = Database::open_in_memory().unwrap();
+        let conn = db.lock().unwrap();
+        insert_test_paper(&conn, "paper-rank-1", "Ranked Paper");
+
+        let restricted = PdfCandidate {
+            id: "c-res".to_string(),
+            paper_id: "paper-rank-1".to_string(),
+            url: "https://publisher.example.com/paywall.pdf".to_string(),
+            provider_id: "canonical_wiley".to_string(),
+            source_type: "canonical_open_access".to_string(),
+            access_status: PdfAvailabilityStatus::AccessRestricted,
+            evidence_notes: None,
+            version_type: Some("published_version".to_string()),
+            identity_status: Some("unknown".to_string()),
+            identity_score: Some(0.0),
+            provenance_json: None,
+            last_checked_at: "2026-12-11T00:00:00Z".to_string(),
+            created_at: "2026-12-11T00:00:02Z".to_string(),
+        };
+        let verified = PdfCandidate {
+            id: "c-ver".to_string(),
+            paper_id: "paper-rank-1".to_string(),
+            url: "https://arxiv.org/pdf/2501.00001.pdf".to_string(),
+            provider_id: "arxiv_mirror".to_string(),
+            source_type: "open_access_preprint_mirror".to_string(),
+            access_status: PdfAvailabilityStatus::VerifiedOpenAccess,
+            evidence_notes: None,
+            version_type: Some("preprint".to_string()),
+            identity_status: Some("verified_match".to_string()),
+            identity_score: Some(92.0),
+            provenance_json: None,
+            last_checked_at: "2026-12-11T00:00:00Z".to_string(),
+            created_at: "2026-12-11T00:00:01Z".to_string(),
+        };
+        PdfWorkspaceRepository::replace_pdf_candidates(
+            &conn,
+            "paper-rank-1",
+            &[restricted, verified],
+        )
+        .unwrap();
+
+        let ranked =
+            PdfWorkspaceRepository::get_ranked_download_candidates(&conn, "paper-rank-1").unwrap();
+        assert_eq!(ranked.len(), 1);
+        assert_eq!(ranked[0].id, "c-ver");
     }
 }

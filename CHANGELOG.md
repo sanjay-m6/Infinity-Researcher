@@ -5,6 +5,23 @@ All notable changes to the Infinity Researcher desktop application will be docum
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] - 2026-12-11
+
+### Added
+- **Global PDF OCR & Region Extraction Engine**: Added integrated Windows OCR / Tesseract OCR fallback (`ocr_service.rs`, `ocr_repo.rs`, `0022_global_pdf_ocr.sql`) with global background OCR queue (`GlobalOcrHost.tsx`, `useGlobalOcr.ts`) and figure/table/equation image cropping (`pdf_render.rs`, `literature_asset_service.rs`) so scanned and image-heavy PDFs yield real cropped figure visuals instead of plain caption text.
+- **In-App Embedded PDF Viewer (`EmbeddedPdfViewer`)**: Added an embedded PDF reader with page thumbnails, zoom/fit controls, page jump navigation (`targetPage`), and direct Literature Workspace / Matrix deep-linking.
+- **Paper Comparison Overhaul, Technical Benchmark & Research Proposal Studio**:
+  - Redesigned **Paper Comparison** (`ReviewMatrixView.tsx`) with fixed-column wrapping, sticky paper headers, sortable columns, density toggle, empty-column filter, AI provider routing, batch `AI Extract All`, BibTeX export, and inline workspace creation (`0023_matrix_ai_proposals.sql`).
+  - Added cross-paper **Technical Benchmark** synthesis (`TechnicalComparisonTab.tsx`) comparing architectures, objectives, quantitative benchmarks, methodological trade-offs, consensus, and divergences.
+  - Added **Ideas & Proposal Studio** (`ResearchProposalTab.tsx`) with AI proposal generation, critic refinement, collection novelty boundary disclosure, `.md`/`.tex` export, **Save Note**, and direct **Send to Paper Synthesis** (`PaperOrchestraView.tsx`).
+- **Delete Controls & Native Confirmation Alert System**: Added accessible `<dialog>` destructive confirmation alerts (`MatrixConfirmDialog.tsx`) and status alert feedback (`role="status"` + toast notifications) for removing individual or bulk-selected matrix papers, deleting matrix workspaces, deleting extracted cell claims (`delete_matrix_extraction`), deleting research proposals, and removing matrix columns.
+- **Modernized AI Explanation & Editorial UI**: Redesigned `Panel3Evidence`, `Panel2Workspace`, `PaperUnderstandingPanel`, and `DiscoverPaperAssistant` with editorial hierarchy, WAI-ARIA tabs, `tabular-nums`, progressive disclosures, and native `<dialog>` modals/lightboxes.
+
+### Fixed
+- **Matrix Table Blowout, Untracked Titles & Extraction Hydration**: Fixed `<table className="min-w-max">` horizontal column blowout, recovered real paper titles across `papers`, `paper_files`, and OCR/chunk page-1 headings (`resolve_display_title`), hydrated `pdf_ocr_pages` into matrix field extraction, guarded empty regex captures, removed hardcoded smart-grid/blockchain copilot templates, and eliminated fake static section/table/figure labels in `EvidenceDetailsPanel.tsx`.
+- **Discover Fetch & Access-Required Resolution**: Improved scholarly discovery and PDF access-required/open-access mirror fallback handling (`academic_search`, `pdf_resolver.rs`, `docs/discover-query-search.md`, `docs/PDF_ACCESS_AND_READER.md`).
+- **Desktop Tray, Close Behavior, Auto-Updater & Startup Polish**: Hardened close-to-tray confirmation, auto-start, updater origin/SemVer handling, startup loading theme, and sidebar navigation cleanup (removed redundant `Research Assistant` entry from the Research sidebar).
+
 ## [0.2.0] - 2026-12-10
 
 ### Added

@@ -737,6 +737,7 @@ export interface AnalyzeManuscriptInput {
   paper_id?: string | null;
   project_id?: string | null;
   use_ai_enrichment?: boolean;
+  force_ocr?: boolean;
 }
 
 export async function publishGuideAnalyzeManuscript(
@@ -749,6 +750,7 @@ export async function publishGuideAnalyzeManuscript(
       paperId: input.paper_id ?? null,
       projectId: input.project_id ?? null,
       useAiEnrichment: input.use_ai_enrichment ?? true,
+      forceOcr: input.force_ocr ?? false,
     }
   );
 }

@@ -66,6 +66,14 @@ pub struct ExtractedPdfMetadata {
     pub is_encrypted: bool,
     pub is_scanned: bool,
     pub warning: Option<String>,
+    #[serde(default)]
+    pub ocr_applied: bool,
+    #[serde(default)]
+    pub ocr_engine_used: Option<String>,
+    #[serde(default)]
+    pub ocr_confidence: Option<f64>,
+    #[serde(default)]
+    pub ocr_pages_count: i32,
     pub identity_reconciled: bool,
     pub identity_score: f64,
     pub identity_status: String,
@@ -565,6 +573,109 @@ impl PdfProcessor {
             ));
             false
         }
+    }
+
+    /// Runs `process_pdf_file` and, if the document is scanned/image-only (or `force_ocr` is true)
+    /// and global OCR is permitted, recovers full text and metadata via `OcrService`.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn process_pdf_file_with_ocr(
+        db_opt: Option<&crate::database::Database>,
+        ocr_service_opt: Option<&crate::services::OcrService>,
+        ai_service_opt: Option<&crate::services::AiProviderService>,
+        app_handle: Option<&tauri::AppHandle>,
+        path: &Path,
+        paper_id: Option<&str>,
+        force_ocr: bool,
+    ) -> ExtractedPdfMetadata {
+        let path_owned = path.to_path_buf();
+        let mut meta = tokio::task::spawn_blocking(move || Self::process_pdf_file(&path_owned))
+            .await
+            .unwrap_or_else(|e| ExtractedPdfMetadata {
+                status: PdfVerificationStatus::Failed(e.to_string())
+                    .as_str()
+                    .to_string(),
+                warning: Some(format!("PDF metadata task failed: {e}")),
+                ..Default::default()
+            });
+
+        if meta.is_encrypted || meta.status == "corrupt" || meta.status == "missing" {
+            return meta;
+        }
+
+        let sparse_text = meta
+            .full_text
+            .as_deref()
+            .map(|t| t.chars().filter(|c| !c.is_whitespace()).count())
+            .unwrap_or(0)
+            < 40;
+
+        if !meta.is_scanned && !sparse_text && !force_ocr {
+            return meta;
+        }
+
+        let (Some(db), Some(ocr_service), Some(ai_service)) =
+            (db_opt, ocr_service_opt, ai_service_opt)
+        else {
+            return meta;
+        };
+
+        let should_run = db
+            .lock()
+            .ok()
+            .and_then(|conn| crate::repositories::OcrRepository::load_settings(&conn).ok())
+            .map(|s| s.enabled && (s.auto_on_scanned || force_ocr))
+            .unwrap_or(false);
+
+        if !should_run {
+            return meta;
+        }
+
+        let opts = crate::services::OcrRunOptions {
+            paper_id: paper_id.map(str::to_string),
+            force_refresh: force_ocr,
+            index_rag: paper_id.is_some(),
+            ..Default::default()
+        };
+
+        match ocr_service
+            .run_ocr_on_file(db, ai_service, app_handle, path, opts)
+            .await
+        {
+            Ok(doc_res) if !doc_res.full_text.trim().is_empty() => {
+                let recovered = doc_res.full_text.trim();
+                meta.ocr_applied = true;
+                meta.ocr_engine_used = Some(doc_res.engine_used.clone());
+                meta.ocr_confidence = doc_res.avg_confidence;
+                meta.ocr_pages_count = doc_res.ocr_pages_count as i32;
+                meta.is_scanned = false;
+                meta.status = PdfVerificationStatus::Verified.as_str().to_string();
+                meta.text_preview = Some(recovered.chars().take(Self::MAX_PREVIEW_CHARS).collect());
+                meta.full_text = Some(
+                    recovered
+                        .chars()
+                        .take(Self::MAX_FULL_TEXT_BYTES / 4)
+                        .collect(),
+                );
+                Self::enrich_metadata_from_text(recovered, &mut meta);
+                let conf_pct = doc_res
+                    .avg_confidence
+                    .map(|c| format!(" ({:.0}% confidence)", c * 100.0))
+                    .unwrap_or_default();
+                meta.warning = Some(format!(
+                    "Recovered text across {} page(s) using {} OCR{}.",
+                    doc_res.ocr_pages_count, doc_res.engine_used, conf_pct
+                ));
+            }
+            Ok(doc_res) if !doc_res.warnings.is_empty() => {
+                meta.warning = Some(doc_res.warnings.join(" "));
+            }
+            Err(err) => {
+                tracing::debug!(error = %err, "Automatic PDF OCR skipped or failed");
+            }
+            _ => {}
+        }
+
+        meta
     }
 }
 

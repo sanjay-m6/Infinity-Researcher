@@ -13,6 +13,7 @@ import {
   Sparkles,
   Upload,
   X,
+  ScanText,
 } from "lucide-react";
 import { Badge } from "../../../components/ui/Badge";
 import { Button } from "../../../components/ui/Button";
@@ -64,6 +65,7 @@ export const ManuscriptUploadExtractPanel: React.FC<
     openNativeDocumentDialog,
     handleFileInputOrDrop,
     importFromLibraryPaper,
+    reextractWithOcr,
     runAiConceptExtraction,
     clearUploadedManuscript,
   } = useManuscriptUpload();
@@ -309,12 +311,25 @@ export const ManuscriptUploadExtractPanel: React.FC<
         )}
 
         {uploadedManuscript?.requires_ocr && (
-          <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300 flex items-center gap-2">
-            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-            <span>
-              Scanned/image-only PDF detected — negligible embedded text found (OCR
-              required).
-            </span>
+          <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                Scanned/image-only PDF detected — negligible embedded text found (OCR
+                required).
+              </span>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isExtracting}
+              onClick={() => void reextractWithOcr?.(uploadOptions)}
+              className="h-6 px-2 text-[11px] shrink-0"
+            >
+              <ScanText className="w-3 h-3 mr-1" />
+              {isExtracting ? "Running OCR..." : "Run Hybrid OCR Now"}
+            </Button>
           </div>
         )}
 
@@ -604,12 +619,25 @@ export const ManuscriptUploadExtractPanel: React.FC<
           </div>
 
           {uploadedManuscript.requires_ocr && (
-            <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300 flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-              <span>
-                This PDF appears to be scanned/image-only with insufficient extractable text
-                (OCR is required).
-              </span>
+            <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>
+                  This PDF appears to be scanned/image-only with insufficient extractable text
+                  (OCR is required).
+                </span>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isExtracting}
+                onClick={() => void reextractWithOcr?.(uploadOptions)}
+                className="h-7 px-2.5 text-xs shrink-0"
+              >
+                <ScanText className="w-3.5 h-3.5 mr-1.5" />
+                {isExtracting ? "Running OCR..." : "Run Hybrid OCR Now"}
+              </Button>
             </div>
           )}
 

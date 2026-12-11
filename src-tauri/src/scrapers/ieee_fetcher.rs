@@ -1,12 +1,12 @@
-//! IEEE Open Access Proprietary Resolution and Streaming Pipeline
+//! IEEE Open Access API-Based Resolution Pipeline
 //!
-//! Multi-tiered algorithmic sequence:
-//! 1. IEEE Context & Identifier Extraction (arnumber, doi, title)
-//! 2. Primary Tier: Crossref Metadata Index & xplorestaging Full-Text Content Resolver
-//! 3. Secondary Tier: Unpaywall Open Access Gold/Green Mirror Resolver
-//! 4. Tertiary Tier: Semantic Scholar Graph API OpenAccessPdf Provider
-//! 5. Quaternary Tier: Browser-Mimic Stamp Session Handshake & IFRAME Extraction
-//! 6. Strict Binary Validation: Verify %PDF- signature and stream to memory or disk.
+//! Strictly follows policy in `docs/IEEE_OPEN_ACCESS_WORKFLOW.md` (zero HTML crawling
+//! or automated scraping against `ieeexplore.ieee.org` HTML endpoints):
+//! 1. IEEE Context & Identifier Extraction (`arnumber`, DOI, title)
+//! 2. Primary Tier: Crossref Works Metadata API & OA full-text content links
+//! 3. Secondary Tier: Unpaywall Open Access Gold/Green Mirror API
+//! 4. Tertiary Tier: Semantic Scholar Graph API & OpenAlex OA Locations API
+//! 5. Strict Binary Validation: Verify `%PDF-` signature before streaming.
 
 use regex::Regex;
 use std::sync::OnceLock;
@@ -16,8 +16,6 @@ use tracing::{debug, info, warn};
 use crate::scrapers::url_guard::UrlGuard;
 
 static RE_ARNUMBER: OnceLock<Regex> = OnceLock::new();
-static RE_PDF_FRAME: OnceLock<Regex> = OnceLock::new();
-static RE_JS_REDIRECT: OnceLock<Regex> = OnceLock::new();
 
 /// Detects if the given URL or DOI targets an IEEE publication.
 pub fn is_ieee_target(url: &str, doi: Option<&str>) -> bool {
@@ -73,24 +71,19 @@ pub async fn resolve_ieee_doi_by_title(title: &str, client: &reqwest::Client) ->
         return None;
     }
 
-    let encoded_title: String = clean_title
-        .chars()
-        .map(|c| match c {
-            ' ' => '+',
-            c if c.is_alphanumeric() || c == '-' || c == '_' => c,
-            _ => '+',
-        })
-        .collect();
-
-    let query_url = format!(
-        "https://api.crossref.org/works?query.title={}&rows=1",
-        encoded_title
-    );
+    let query_url = url::Url::parse_with_params(
+        "https://api.crossref.org/works",
+        &[("query.title", clean_title), ("rows", "1")],
+    )
+    .ok()?;
 
     let resp = client
-        .get(&query_url)
+        .get(query_url.as_str())
         .timeout(Duration::from_secs(4))
-        .header("User-Agent", "mailto:research@infinityresearcher.org")
+        .header(
+            "User-Agent",
+            "InfinityResearcher/0.2.0 (mailto:research@infinityresearcher.org)",
+        )
         .send()
         .await
         .ok()?;
@@ -275,68 +268,41 @@ pub async fn resolve_ieee_direct_pdf_url(
         }
     }
 
-    // TIER 4: Quaternary Browser-Mimic Stamp.jsp IFRAME / Redirect Handshake
-    let stamp_target = if url.contains("/stamp/stamp.jsp") {
-        Some(url.to_string())
-    } else if let Some(arnumber) = extract_arnumber(url) {
-        Some(format!(
-            "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber={}",
-            arnumber
-        ))
-    } else {
-        None
-    };
-
-    if let Some(ref stamp_url) = stamp_target {
-        debug!(stamp_url = %stamp_url, "Tier 4: Performing browser-mimic stamp.jsp handshake");
-        let stamp_resp = client
-            .get(stamp_url)
-            .timeout(Duration::from_secs(5))
-            .header(
-                "User-Agent",
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-            )
-            .header(
-                "Accept",
-                "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-            )
-            .header("Accept-Language", "en-US,en;q=0.9")
-            .header("Referer", "https://ieeexplore.ieee.org/")
-            .header("Sec-Ch-Ua", "\"Chromium\";v=\"124\", \"Google Chrome\";v=\"124\", \"Not-A.Brand\";v=\"99\"")
-            .header("Sec-Ch-Ua-Mobile", "?0")
-            .header("Sec-Ch-Ua-Platform", "\"Windows\"")
-            .header("Sec-Fetch-Dest", "document")
-            .header("Sec-Fetch-Mode", "navigate")
-            .header("Sec-Fetch-Site", "same-origin")
-            .header("Upgrade-Insecure-Requests", "1")
-            .send()
-            .await;
-
-        if let Ok(resp) = stamp_resp {
-            if resp.status().is_success() {
-                if let Ok(body) = resp.text().await {
-                    let re_frame = RE_PDF_FRAME.get_or_init(|| {
-                        Regex::new(r#"(?i)<i?frame[^>]+src=["'](https?://[^"']*(?:ielx|iel\d+|pdf)[^"']*\.pdf[^"']*)["']"#).unwrap()
-                    });
-                    if let Some(caps) = re_frame.captures(&body) {
-                        if let Some(matched) = caps.get(1) {
-                            let frame_url = matched.as_str();
-                            if verify_pdf_endpoint(frame_url, client).await {
-                                info!(url = %frame_url, "Tier 4 SUCCESS: Extracted verified direct PDF from stamp IFRAME");
-                                return Ok(frame_url.to_string());
-                            }
-                        }
-                    }
-
-                    let re_js = RE_JS_REDIRECT.get_or_init(|| {
-                        Regex::new(r#"(?i)(?:window\.location\.replace|var\s+pdfUrl\s*=)\s*\(?["'](https?://[^"']*\.pdf[^"']*)["']"#).unwrap()
-                    });
-                    if let Some(caps) = re_js.captures(&body) {
-                        if let Some(matched) = caps.get(1) {
-                            let js_url = matched.as_str();
-                            if verify_pdf_endpoint(js_url, client).await {
-                                info!(url = %js_url, "Tier 4 SUCCESS: Extracted verified direct PDF from JavaScript redirect");
-                                return Ok(js_url.to_string());
+    // TIER 4: OpenAlex Open Access Works API (institutional / Green OA mirrors for IEEE DOI)
+    if let Some(ref doi) = resolved_doi {
+        if doi.starts_with("10.1109/") {
+            let encoded_doi =
+                url::form_urlencoded::byte_serialize(doi.as_bytes()).collect::<String>();
+            let oa_url = format!(
+                "https://api.openalex.org/works/https://doi.org/{}",
+                encoded_doi
+            );
+            if let Ok(resp) = client
+                .get(&oa_url)
+                .timeout(Duration::from_secs(5))
+                .header(
+                    "User-Agent",
+                    "InfinityResearcher/0.2.0 (mailto:research@infinityresearcher.org)",
+                )
+                .send()
+                .await
+            {
+                if resp.status().is_success() {
+                    if let Ok(json) = resp.json::<serde_json::Value>().await {
+                        if let Some(locations) = json.get("oa_locations").and_then(|l| l.as_array())
+                        {
+                            for loc in locations {
+                                if let Some(pdf_u) = loc.get("pdf_url").and_then(|u| u.as_str()) {
+                                    let cand_https = if pdf_u.starts_with("http://") {
+                                        pdf_u.replacen("http://", "https://", 1)
+                                    } else {
+                                        pdf_u.to_string()
+                                    };
+                                    if verify_pdf_endpoint(&cand_https, client).await {
+                                        info!(url = %cand_https, "Tier 4 SUCCESS: OpenAlex verified OA mirror PDF stream");
+                                        return Ok(cand_https);
+                                    }
+                                }
                             }
                         }
                     }
@@ -345,15 +311,15 @@ pub async fn resolve_ieee_direct_pdf_url(
         }
     }
 
-    // TIER 5: Fallback to existing URL if it already looks like a direct PDF
+    // TIER 5: Fallback only if caller already supplied a verified non-HTML direct PDF stream
     if url.contains(".pdf") && !url.contains("stamp.jsp") {
         if verify_pdf_endpoint(url, client).await {
             return Ok(url.to_string());
         }
     }
 
-    warn!(url = %url, "All IEEE Open Access resolution tiers exhausted without finding direct %PDF- stream");
-    Err("IEEE Open Access stream resolution exhausted. The document may be under publisher embargo or require institutional campus authentication.".to_string())
+    warn!(url = %url, "All API-based IEEE Open Access resolution tiers exhausted without finding direct %PDF- stream");
+    Err("IEEE document is publisher-protected (no verified Open Access API stream found). Try Resolve OA Mirrors, Institutional Proxy, or import a licensed PDF.".to_string())
 }
 
 /// Helper function to perform a fast byte-level check on an endpoint to verify it serves raw %PDF-.
@@ -372,7 +338,7 @@ async fn verify_pdf_endpoint(url_str: &str, client: &reqwest::Client) -> bool {
         .timeout(Duration::from_secs(4))
         .header(
             "User-Agent",
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "InfinityResearcher/0.2.0 (Scholarly OA Resolver; mailto:research@infinityresearcher.org)",
         )
         .header("Accept", "application/pdf,*/*")
         .header("Range", "bytes=0-1024")
@@ -382,7 +348,9 @@ async fn verify_pdf_endpoint(url_str: &str, client: &reqwest::Client) -> bool {
     match resp {
         Ok(mut r) if r.status().is_success() || r.status().as_u16() == 206 => {
             if let Ok(Some(first_chunk)) = r.chunk().await {
-                if first_chunk.len() >= 5 && first_chunk.starts_with(b"%PDF-") {
+                if crate::services::candidate_verifier::CandidateVerifier::has_valid_pdf_magic_bytes(
+                    &first_chunk,
+                ) {
                     return true;
                 }
             }
@@ -410,10 +378,12 @@ pub async fn resolve_and_fetch_ieee_pdf(
         .timeout(Duration::from_secs(10))
         .header(
             "User-Agent",
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "InfinityResearcher/0.2.0 (Scholarly OA Resolver; mailto:research@infinityresearcher.org)",
         )
-        .header("Accept", "application/pdf,application/octet-stream;q=0.9,*/*;q=0.8")
-        .header("Referer", "https://ieeexplore.ieee.org/")
+        .header(
+            "Accept",
+            "application/pdf,application/octet-stream;q=0.9,*/*;q=0.8",
+        )
         .send()
         .await
         .map_err(|e| format!("Failed to download resolved IEEE PDF stream: {e}"))?;
@@ -434,7 +404,7 @@ pub async fn resolve_and_fetch_ieee_pdf(
         bytes.extend_from_slice(&chunk);
     }
 
-    if bytes.len() < 5 || !bytes.starts_with(b"%PDF-") {
+    if !crate::services::candidate_verifier::CandidateVerifier::has_valid_pdf_magic_bytes(&bytes) {
         return Err("Downloaded document did not contain a valid %PDF- binary header".to_string());
     }
 

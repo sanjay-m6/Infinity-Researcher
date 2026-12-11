@@ -25,6 +25,7 @@ import {
   Bookmark,
   Tag as TagIcon,
   Edit2,
+  ScanText,
 } from "lucide-react";
 import {
   DuplicateComparisonView,
@@ -40,6 +41,7 @@ import {
   startMetadataNormalization,
   startDuplicateScan,
   startPdfVerification,
+  ocrRunLibraryBatch,
   getErrorMessage,
 } from "../../lib/desktop-api";
 import { Paper } from "../../types/domain";
@@ -422,6 +424,25 @@ export const LibraryView: React.FC = () => {
       loadProcessingData();
     } catch (err: unknown) {
       const msg = getErrorMessage(err, "Failed to run PDF verification");
+      showToast(msg, "error");
+    } finally {
+      setIsProcessingActionRunning(false);
+    }
+  };
+
+  const handleBatchLibraryOcr = async () => {
+    setIsProcessingActionRunning(true);
+    try {
+      const summary = await ocrRunLibraryBatch();
+      showToast(
+        summary.total_targeted === 0
+          ? "All local PDFs already have indexed text."
+          : `Batch OCR finished: ${summary.succeeded} succeeded (${summary.total_pages_ocrd} pages).`,
+        summary.failed > 0 ? "warning" : "success"
+      );
+      loadProcessingData();
+    } catch (err: unknown) {
+      const msg = getErrorMessage(err, "Failed to run batch library OCR");
       showToast(msg, "error");
     } finally {
       setIsProcessingActionRunning(false);
@@ -1166,6 +1187,16 @@ export const LibraryView: React.FC = () => {
               >
                 <ShieldCheck className="w-3.5 h-3.5 mr-1 text-emerald-500" />
                 <span>Verify PDFs</span>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void handleBatchLibraryOcr()}
+                disabled={isProcessingActionRunning}
+                title="Run Hybrid PDF OCR on scanned or unindexed local library PDFs"
+              >
+                <ScanText className="w-3.5 h-3.5 mr-1 text-cyan-600" />
+                <span>Run Batch OCR</span>
               </Button>
             </div>
           </div>

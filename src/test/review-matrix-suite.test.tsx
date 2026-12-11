@@ -355,4 +355,278 @@ describe("Literature Review Matrix & Evidence-Linked Copilot Suite", () => {
     fireEvent.click(screen.getByText("Add & Extract"));
     expect(onAdd).toHaveBeenCalledWith("p_2");
   });
+
+  it("renders Technical Benchmark tab, synthesizes technical comparison, and creates/sends a Research Proposal to Paper Synthesis", async () => {
+    vi.spyOn(desktopApi, "listAiProviders").mockResolvedValue([]);
+    vi.spyOn(desktopApi, "getLatestTechnicalComparison").mockResolvedValue(null);
+    vi.spyOn(desktopApi, "listMatrixProposals").mockResolvedValue([]);
+
+    const techSpy = vi
+      .spyOn(desktopApi, "generateTechnicalComparison")
+      .mockResolvedValue({
+        id: "tech_1",
+        workspace_id: "default_matrix",
+        paper_ids: ["p_1"],
+        focus_topic: "Decoding latency vs threshold",
+        executive_summary:
+          "Neural minimum-weight matching reduces decoding latency at fixed distance d=5.",
+        architecture_matrix: [
+          {
+            paper_id: "p_1",
+            paper_title: "Fault-Tolerant Surface Codes for Quantum Processors",
+            core_architecture: "Neural minimum-weight syndrome decoder",
+            objective_or_loss: "Binary cross-entropy on stabilizer errors",
+            datasets_and_scale: "50,000 Monte Carlo cycles",
+            primary_metrics: "Logical error rate 0.12%",
+            compute_or_complexity: "O(N log N) graph matching",
+            key_limitation: "Evaluated on depolarizing noise only",
+            page_refs: [3],
+          },
+        ],
+        benchmark_rows: [
+          {
+            paper_id: "p_1",
+            paper_title: "Fault-Tolerant Surface Codes for Quantum Processors",
+            metric_name: "Logical Error Rate",
+            metric_value: "0.12%",
+            dataset: "Distance-5 Surface Code",
+            baseline_comparison: "0.35% MWPM baseline",
+            page_number: 5,
+          },
+        ],
+        tradeoffs: [
+          {
+            aspect: "Decoder throughput vs drift robustness",
+            comparison_summary:
+              "Neural matching speeds inference but needs calibration under biased noise.",
+            winning_approach: "Hybrid neural+matching decoder",
+            cited_paper_ids: ["p_1"],
+          },
+        ],
+        consensus_points: ["Larger cycle depth improves statistical bound estimates."],
+        divergence_points: ["Hardware-in-the-loop timing remains unbenchmarked."],
+        model_id: "qwen2.5-7b",
+        is_ai_generated: true,
+        created_at: "2026-12-11T00:00:00Z",
+        updated_at: "2026-12-11T00:00:00Z",
+      });
+
+    const proposalSpy = vi
+      .spyOn(desktopApi, "generateMatrixProposal")
+      .mockResolvedValue({
+        id: "prop_1",
+        workspace_id: "default_matrix",
+        title: "Noise-Adaptive Hybrid Quantum Syndrome Decoding",
+        focus_angle: "Drift robustness",
+        target_venue: "General Academic",
+        problem_statement: "Static depolarizing assumptions fail under coherent drift.",
+        hypothesis: "Online syndrome re-weighting maintains threshold stability under drift.",
+        proposed_methodology: "Combine neural edge priors with sliding-window calibration.",
+        baseline_plan: ["Fault-Tolerant Surface Codes (2025) — Logical Error Rate"],
+        evaluation_metrics: ["Logical Error Rate", "Microseconds / Round"],
+        expected_outcomes: "Maintains <=0.15% logical error under 2x drift.",
+        risks_and_novelty_caveats: "Scoped to compared papers in matrix.",
+        source_gap_summary: "Lack of biased-noise adaptation.",
+        cited_paper_ids: ["p_1"],
+        proposal_markdown: "# Noise-Adaptive Hybrid Quantum Syndrome Decoding\nHypothesis details.",
+        status: "draft",
+        model_id: "qwen2.5-7b",
+        created_at: "2026-12-11T00:00:00Z",
+        updated_at: "2026-12-11T00:00:00Z",
+      });
+
+    const onSendToOrchestra = vi.fn();
+
+    render(<ReviewMatrixView onSendProposalToOrchestra={onSendToOrchestra} />);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("Fault-Tolerant Surface Codes for Quantum Processors")
+      ).toBeInTheDocument();
+    });
+
+    // Switch to Technical Benchmark tab
+    const techTab = screen.getByRole("tab", { name: /Technical Benchmark/i });
+    fireEvent.click(techTab);
+    expect(techTab).toHaveAttribute("aria-selected", "true");
+    expect(
+      screen.getByText(/Extracted Technical Telemetry by Paper/i)
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Synthesize Technical Comparison/i })
+    );
+
+    await waitFor(() => {
+      expect(techSpy).toHaveBeenCalled();
+      expect(
+        screen.getByText(/Neural minimum-weight matching reduces decoding latency/i)
+      ).toBeInTheDocument();
+      expect(screen.getByText("0.35% MWPM baseline")).toBeInTheDocument();
+    });
+
+    // Switch to Ideas & Proposal Studio tab
+    const proposalTab = screen.getByRole("tab", {
+      name: /Ideas & Proposal Studio/i,
+    });
+    fireEvent.click(proposalTab);
+    expect(proposalTab).toHaveAttribute("aria-selected", "true");
+    expect(
+      screen.getByText(/Collection Scope & Novelty Boundary/i)
+    ).toBeInTheDocument();
+
+    fireEvent.change(
+      screen.getByLabelText(/Research Angle or Objective/i),
+      { target: { value: "Drift robustness" } }
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: /Generate Research Proposal/i })
+    );
+
+    await waitFor(() => {
+      expect(proposalSpy).toHaveBeenCalled();
+      expect(
+        screen.getAllByText("Noise-Adaptive Hybrid Quantum Syndrome Decoding").length
+      ).toBeGreaterThan(0);
+      expect(
+        screen.getByText(/Online syndrome re-weighting maintains threshold stability/i)
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Send to Paper Synthesis/i })
+    );
+    expect(onSendToOrchestra).toHaveBeenCalledWith(
+      "Noise-Adaptive Hybrid Quantum Syndrome Decoding",
+      expect.stringContaining("# Noise-Adaptive Hybrid Quantum Syndrome Decoding")
+    );
+  });
+
+  it("guards paper removal, bulk delete, workspace deletion, and proposal deletion behind confirmation alerts with status feedback", async () => {
+    const removePaperSpy = vi
+      .spyOn(desktopApi, "removePaperFromMatrix")
+      .mockResolvedValue(undefined);
+    const deleteWorkspaceSpy = vi
+      .spyOn(desktopApi, "deleteMatrixWorkspace")
+      .mockResolvedValue(undefined);
+    const listWorkspacesSpy = vi.spyOn(desktopApi, "listMatrixWorkspaces");
+    listWorkspacesSpy.mockResolvedValue([mockDetail.workspace]);
+
+    const deleteProposalSpy = vi
+      .spyOn(desktopApi, "deleteMatrixProposal")
+      .mockResolvedValue(undefined);
+    vi.spyOn(desktopApi, "listMatrixProposals").mockResolvedValue([
+      {
+        id: "prop_del_1",
+        workspace_id: "default_matrix",
+        title: "Drift-Aware Surface Decoder",
+        focus_angle: "Noise robustness",
+        target_venue: "NeurIPS",
+        problem_statement: "Threshold degrades under biased noise.",
+        hypothesis: "Online edge reweighting preserves threshold.",
+        proposed_methodology: "Adaptive MWPM edge update.",
+        baseline_plan: ["Standard MWPM"],
+        evaluation_metrics: ["Logical error rate"],
+        expected_outcomes: "Lower logical failure.",
+        risks_and_novelty_caveats: "Matrix collection scoped.",
+        source_gap_summary: "Static noise prior.",
+        cited_paper_ids: ["p_1"],
+        proposal_markdown: "# Drift-Aware Surface Decoder",
+        status: "draft",
+        model_id: "qwen2.5-7b",
+        created_at: "2026-12-11T00:00:00Z",
+        updated_at: "2026-12-11T00:00:00Z",
+      },
+    ]);
+
+    const onNotify = vi.fn();
+    render(<ReviewMatrixView onNotify={onNotify} />);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("Fault-Tolerant Surface Codes for Quantum Processors")
+      ).toBeInTheDocument();
+    });
+
+    // 1. Sticky row-header Delete triggers confirmation alert before removing
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Delete Fault-Tolerant Surface Codes for Quantum Processors from Matrix/i,
+      })
+    );
+    expect(screen.getByText("Remove Paper from Matrix?")).toBeInTheDocument();
+    expect(removePaperSpy).not.toHaveBeenCalled();
+
+    // Cancel keeps paper
+    fireEvent.click(screen.getByRole("button", { name: /^Cancel$/i }));
+    await waitFor(() => {
+      expect(
+        screen.queryByText("Remove Paper from Matrix?")
+      ).not.toBeInTheDocument();
+    });
+    expect(removePaperSpy).not.toHaveBeenCalled();
+
+    // Confirm single-row remove
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Delete Fault-Tolerant Surface Codes for Quantum Processors from Matrix/i,
+      })
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^Remove Paper$/i }));
+    await waitFor(() => {
+      expect(removePaperSpy).toHaveBeenCalledWith("default_matrix", "p_1");
+      expect(screen.getByRole("status")).toHaveTextContent(
+        /Removed "Fault-Tolerant Surface Codes for Quantum Processors"/i
+      );
+    });
+    expect(onNotify).toHaveBeenCalled();
+
+    // 2. Bulk checkbox selection shows Remove Selected alert bar
+    fireEvent.click(
+      screen.getByLabelText(/Select Fault-Tolerant Surface Codes/i)
+    );
+    expect(screen.getByText(/1 paper selected/i)).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: /Remove Selected \(1\)/i })
+    );
+    expect(screen.getByText("Remove 1 Selected Paper?")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Remove 1 Paper/i }));
+    await waitFor(() => {
+      expect(removePaperSpy).toHaveBeenCalledTimes(2);
+    });
+
+    // 3. Proposal deletion requires confirmation alert before calling deleteMatrixProposal
+    fireEvent.click(
+      screen.getByRole("tab", { name: /Ideas & Proposal Studio/i })
+    );
+    await waitFor(() => {
+      expect(screen.getAllByText("Drift-Aware Surface Decoder").length).toBeGreaterThan(0);
+    });
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Delete proposal Drift-Aware Surface Decoder/i,
+      })
+    );
+    expect(screen.getByText("Delete Research Proposal?")).toBeInTheDocument();
+    expect(deleteProposalSpy).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /^Delete Proposal$/i }));
+    await waitFor(() => {
+      expect(deleteProposalSpy).toHaveBeenCalledWith("prop_del_1");
+    });
+
+    // 4. Delete active matrix workspace requires confirmation alert
+    listWorkspacesSpy.mockResolvedValue([]);
+    fireEvent.click(
+      screen.getByRole("button", { name: /Delete active matrix workspace/i })
+    );
+    expect(screen.getByText("Delete Matrix Workspace?")).toBeInTheDocument();
+    expect(deleteWorkspaceSpy).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /^Delete Matrix$/i }));
+    await waitFor(() => {
+      expect(deleteWorkspaceSpy).toHaveBeenCalledWith("default_matrix");
+      expect(
+        screen.getByText("No Comparison Matrices Available")
+      ).toBeInTheDocument();
+    });
+  });
 });

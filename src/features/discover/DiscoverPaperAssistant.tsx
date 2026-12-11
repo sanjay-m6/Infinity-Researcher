@@ -1685,9 +1685,13 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
       {/* ===================================================================== */}
       {subTab === "insights" && (
         <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-          {/* Tool Selector Carousel / Grid */}
-          <div className="p-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/60 shrink-0">
-            <div className="grid grid-cols-2 gap-1.5">
+          {/* Tool Selector Grid */}
+          <div className="p-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 shrink-0">
+            <div
+              role="group"
+              aria-label="Actionable AI insights"
+              className="grid grid-cols-2 gap-1.5"
+            >
               {INSIGHT_TOOLS.map((tool) => {
                 const isSelected = selectedInsightId === tool.id;
                 const isCached = Boolean(currentPaperInsights[tool.id]);
@@ -1697,37 +1701,38 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                   <button
                     key={tool.id}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => {
                       setSelectedInsightId(tool.id);
                       if (!currentPaperInsights[tool.id]) {
                         void handleGenerateInsight(tool);
                       }
                     }}
-                    className={`p-1.5 rounded-lg text-left transition-all flex items-center gap-1.5 border cursor-pointer ${
+                    className={`p-2 rounded-lg text-left transition-colors flex items-center gap-2 border cursor-pointer ${
                       isSelected
-                        ? "bg-indigo-50 dark:bg-indigo-950/60 border-indigo-300 dark:border-indigo-700 text-indigo-900 dark:text-indigo-200"
-                        : "bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 hover:bg-slate-50"
+                        ? "bg-indigo-50 dark:bg-indigo-950/60 border-indigo-300 dark:border-indigo-700 text-indigo-950 dark:text-indigo-100"
+                        : "bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                     }`}
                   >
                     <div
-                      className={`p-1 rounded ${
+                      className={`p-1.5 rounded-md shrink-0 ${
                         isSelected
-                          ? "bg-indigo-600 text-white"
+                          ? "bg-primary text-primary-foreground"
                           : "bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400"
                       }`}
                     >
-                      <Icon className="w-3 h-3" />
+                      <Icon className="w-3.5 h-3.5" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold truncate block">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs font-semibold truncate block">
                           {tool.label}
                         </span>
                         {isCached && (
-                          <CheckCircle2 className="w-2.5 h-2.5 text-emerald-500 shrink-0" />
+                          <CheckCircle2 className="w-3 h-3 text-emerald-500 shrink-0" />
                         )}
                       </div>
-                      <span className="text-[9px] text-slate-400 block truncate">
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate">
                         {tool.badge}
                       </span>
                     </div>
@@ -1738,22 +1743,22 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
           </div>
 
           {/* Active Insight Canvas */}
-          <div className="flex-1 overflow-y-auto p-3 space-y-3">
+          <div className="flex-1 overflow-y-auto p-3.5 space-y-3.5">
             {activeInsight ? (
-              <div className="space-y-3">
+              <div className="space-y-3.5">
                 {/* Insight Header */}
-                <div className="flex items-start justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex flex-wrap items-start justify-between gap-2 pb-2.5 border-b border-slate-200 dark:border-slate-800">
                   <div>
-                    <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                      <activeToolConfig.icon className="w-3.5 h-3.5 text-indigo-600" />
+                    <h4 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                      <activeToolConfig.icon className="w-4 h-4 text-primary shrink-0" />
                       <span>{activeInsight.title}</span>
                     </h4>
-                    <p className="text-[10px] text-slate-400 mt-0.5">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
                       Generated {new Date(activeInsight.createdAt).toLocaleTimeString()}
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => {
@@ -1762,21 +1767,21 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                         setTimeout(() => setCopiedInsight(false), 2000);
                         showToast("Copied insight to clipboard!", "info");
                       }}
-                      className="px-2 py-1 rounded text-[10px] font-medium border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1"
+                      className="px-2.5 py-1 rounded-md text-xs font-medium border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-1 cursor-pointer"
                     >
                       {copiedInsight ? (
                         <Check className="w-3 h-3 text-emerald-600" />
                       ) : (
                         <Copy className="w-3 h-3" />
                       )}
-                      <span>Copy</span>
+                      <span>{copiedInsight ? "Copied" : "Copy"}</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => handleSaveInsightAsNote(activeInsight)}
                       disabled={isSavingInsightAsNote}
-                      className="px-2 py-1 rounded text-[10px] font-medium bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 flex items-center gap-1 disabled:opacity-50"
+                      className="px-2.5 py-1 rounded-md text-xs font-medium bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 transition-colors flex items-center gap-1 disabled:opacity-50 cursor-pointer"
                     >
                       <BookmarkPlus className="w-3 h-3" />
                       <span>{isSavingInsightAsNote ? "Saving..." : "Save to Notes"}</span>
@@ -1786,25 +1791,26 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                       type="button"
                       onClick={() => handleGenerateInsight(activeToolConfig)}
                       disabled={isGeneratingInsight}
+                      aria-label="Regenerate analysis"
                       title="Regenerate analysis"
-                      className="p-1 rounded text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400"
+                      className="p-1.5 rounded-md text-slate-500 hover:text-primary hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                     >
-                      <RotateCcw className="w-3 h-3" />
+                      <RotateCcw className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>
 
                 {/* Insight Markdown Body */}
-                <div className="text-xs text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-wrap font-sans">
-                  {activeInsight.content}
+                <div className="text-[13px] text-slate-800 dark:text-slate-200 leading-relaxed font-sans">
+                  <MarkdownMessage content={activeInsight.content} />
                 </div>
 
                 {/* Grounded Citations */}
                 {activeInsight.citations && activeInsight.citations.length > 0 && (
-                  <div className="mt-4 pt-2.5 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
-                      Evidence Passages (Click to jump PDF):
-                    </span>
+                  <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                    <h5 className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      Evidence Passages (Click to jump PDF)
+                    </h5>
                     <div className="flex flex-wrap gap-1.5">
                       {activeInsight.citations.map((c, idx) => (
                         <button
@@ -1816,10 +1822,10 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                               showToast(`Jumping PDF to Page ${c.page_number}`, "info");
                             }
                           }}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 cursor-pointer shadow-2xs"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 transition-colors cursor-pointer shadow-2xs"
                         >
-                          <FileText className="w-2.5 h-2.5" />
-                          <span>Page {c.page_number}</span>
+                          <FileText className="w-3 h-3 shrink-0" />
+                          <span className="tabular-nums">Page {c.page_number}</span>
                           {c.section_heading && <span>({c.section_heading})</span>}
                         </button>
                       ))}
@@ -1869,17 +1875,19 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-3">
-                <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 mx-auto flex items-center justify-center">
-                  <activeToolConfig.icon className="w-5 h-5" />
-                </div>
-                <div className="space-y-1">
-                  <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                    {activeToolConfig.label}
-                  </h4>
-                  <p className="text-[11px] text-slate-500 max-w-xs">
-                    {activeToolConfig.shortDesc}
-                  </p>
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
+                <div className="flex items-start gap-2.5">
+                  <div className="w-8 h-8 rounded-md bg-slate-100 dark:bg-slate-800 text-primary flex items-center justify-center shrink-0">
+                    <activeToolConfig.icon className="w-4 h-4" />
+                  </div>
+                  <div className="space-y-1 min-w-0">
+                    <h4 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">
+                      {activeToolConfig.label}
+                    </h4>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      {activeToolConfig.shortDesc}
+                    </p>
+                  </div>
                 </div>
                 <Button
                   variant="primary"

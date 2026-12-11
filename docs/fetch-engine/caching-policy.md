@@ -7,7 +7,8 @@ To ensure responsive search without overwhelming academic source APIs, Infinity 
 | Cache Entity | Key Structure | Storage Medium | TTL (Freshness) | Invalidation Triggers |
 | :--- | :--- | :--- | :--- | :--- |
 | **DOI Resolution Cache** | `doi:{normalized_doi}` | SQLite `doi_cache` table | 14 Days | User forces re-check; manual cache clear |
-| **Candidate PDF URLs** | `candidates:{paper_id}` | SQLite `pdf_candidates` table | 48 Hours | Download failure with HTTP 403/410; re-resolution |
+| **Candidate PDF URLs** | `candidates:{paper_id}` | SQLite `pdf_candidates` table | 48 Hours | Download failure with HTTP 401/403/410 or explicit `force_refresh` |
+| **Retrieval State** | `retrieval:{paper_id}` | SQLite `retrieval_state` table | 48h Positive / 12h Negative | Download failure (`access_restricted`, `wrong_document`) or manual re-resolve |
 | **Search Result Works** | `search:{query_hash}:{page}` | Memory & SQLite | 2 Hours | New search execution with `refresh=true` |
 | **Local Verified PDFs** | `{paper_id}.pdf` | Filesystem + `paper_files` | Indefinite (Permanent) | User explicitly deletes paper from library |
 | **Reader View State** | `reader:{paper_id}` | SQLite `reader_state` table | Indefinite | User navigates to new page or zooms |

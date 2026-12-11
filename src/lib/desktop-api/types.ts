@@ -75,7 +75,14 @@ export interface ExtractedPdfMetadata {
   status: string;
   is_encrypted: boolean;
   is_scanned: boolean;
+  ocr_applied?: boolean;
+  ocr_engine_used?: string | null;
+  ocr_confidence?: number | null;
+  ocr_pages_count?: number;
   error?: string | null;
+  warning?: string | null;
+  full_text?: string | null;
+  text_preview?: string | null;
 }
 
 export interface LocalOaPdfImportInput {
@@ -765,6 +772,13 @@ export interface PdfCandidate {
   created_at: string;
 }
 
+export interface SourceAttemptDiagnostic {
+  provider_id: string;
+  outcome: "hit" | "miss" | "restricted" | "error" | "skipped" | string;
+  latency_ms: number;
+  detail: string;
+}
+
 export interface PdfResolutionResult {
   paper_id: string;
   status: PdfAvailabilityStatus;
@@ -773,6 +787,9 @@ export interface PdfResolutionResult {
   evidence: string[];
   local_file_path?: string | null;
   sha256_hash?: string | null;
+  attempted_sources?: SourceAttemptDiagnostic[];
+  institutional_access_url?: string | null;
+  from_cache?: boolean;
 }
 
 export interface DownloadJob {
@@ -854,6 +871,7 @@ export interface ReaderState {
 }
 
 export interface EnqueueDownloadInput {
+  version_type?: string | null;
   paper_id: string;
   paper_title: string;
   url: string;
@@ -899,6 +917,9 @@ export interface WebsiteSearchQuery {
 }
 
 export interface DiscoveredSearchResult {
+  verified_public_pdf?: boolean;
+  publisher_reported_oa?: boolean;
+  version_type?: string;
   id: string;
   title: string;
   authors: string[];
@@ -1417,6 +1438,82 @@ export interface MatrixWorkspaceDetail {
   rows: MatrixRow[];
   total_papers: number;
   total_extractions: number;
+}
+
+export interface AiMatrixExtractionReport {
+  workspace_id: string;
+  paper_id: string;
+  extractions: MatrixExtraction[];
+  model_id: string | null;
+  warning: string | null;
+}
+
+export interface MatrixTechnicalEntry {
+  paper_id: string;
+  paper_title: string;
+  core_architecture: string;
+  objective_or_loss: string;
+  datasets_and_scale: string;
+  primary_metrics: string;
+  compute_or_complexity: string;
+  key_limitation: string;
+  page_refs: number[];
+}
+
+export interface TechnicalBenchmarkRow {
+  paper_id: string;
+  paper_title: string;
+  metric_name: string;
+  metric_value: string;
+  dataset: string;
+  baseline_comparison: string;
+  page_number: number | null;
+}
+
+export interface TechnicalTradeoffItem {
+  aspect: string;
+  comparison_summary: string;
+  winning_approach: string;
+  cited_paper_ids: string[];
+}
+
+export interface MatrixTechnicalSynthesis {
+  id: string;
+  workspace_id: string;
+  paper_ids: string[];
+  focus_topic: string | null;
+  executive_summary: string;
+  architecture_matrix: MatrixTechnicalEntry[];
+  benchmark_rows: TechnicalBenchmarkRow[];
+  tradeoffs: TechnicalTradeoffItem[];
+  consensus_points: string[];
+  divergence_points: string[];
+  model_id: string | null;
+  is_ai_generated: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MatrixResearchProposal {
+  id: string;
+  workspace_id: string;
+  title: string;
+  focus_angle: string | null;
+  target_venue: string | null;
+  problem_statement: string;
+  hypothesis: string;
+  proposed_methodology: string;
+  baseline_plan: string[];
+  evaluation_metrics: string[];
+  expected_outcomes: string;
+  risks_and_novelty_caveats: string;
+  source_gap_summary: string;
+  cited_paper_ids: string[];
+  proposal_markdown: string;
+  status: string;
+  model_id: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
 // ---------------------------------------------------------------------------

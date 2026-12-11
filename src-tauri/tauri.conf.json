@@ -99,7 +99,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDkzMjJGRUU2OTkxMjA5RkUKUldUK0NSS1o1djRpazRYM0lSeTFjaEdESUYxOWR4Sm5uT3R3RGxLOTZFYUVmT0plVmIrN1BKZmcK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDZDMEM4MDFGMjI0MTcxMTQKUldRVWNVRWlINEFNYkxYVDVyeDRaUG1hTnBEdEE3VHVHaWdaSlhlNTgrTGFoTGFRZExhUm93d3UK",
       "endpoints": [
         "https://github.com/sanjay-m6/Infinity-Researcher/releases/latest/download/latest.json",
         "https://raw.githubusercontent.com/sanjay-m6/Infinity-Researcher/main/latest.json"

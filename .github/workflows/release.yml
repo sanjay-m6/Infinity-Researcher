@@ -167,20 +167,36 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: |
           python3 - <<'PY'
+          import base64
           import os
           import sys
           import uuid
 
-          key = os.environ.get("TAURI_SIGNING_PRIVATE_KEY", "")
-          key = key.removeprefix("\ufeff").replace("\r\n", "\n").strip()
-          lines = key.splitlines()
-          if len(lines) < 2 or not lines[0].startswith("untrusted comment:") or not lines[1]:
-              print("TAURI_SIGNING_PRIVATE_KEY must contain the complete Minisign private-key text, starting with 'untrusted comment:'. Check the GitHub Actions secret and remove any UTF-8 BOM.")
-              sys.exit(1)
+          raw = os.environ.get("TAURI_SIGNING_PRIVATE_KEY", "")
+          raw = raw.removeprefix("\ufeff").replace("\r\n", "\n").strip()
+
+          def is_valid_minisign(text: str) -> bool:
+              lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+              return len(lines) >= 2 and lines[0].startswith("untrusted comment:")
+
+          if is_valid_minisign(raw):
+              normalized = raw
+          else:
+              try:
+                  decoded = base64.b64decode(raw, validate=True).decode("utf-8")
+              except Exception:
+                  decoded = ""
+              decoded = decoded.removeprefix("\ufeff").replace("\r\n", "\n").strip()
+              if not is_valid_minisign(decoded):
+                  print("TAURI_SIGNING_PRIVATE_KEY must be a valid Minisign private key (raw or base64-encoded starting with 'untrusted comment:').")
+                  sys.exit(1)
+              normalized = raw
+
           delimiter = "TAURI_KEY_" + uuid.uuid4().hex
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
-              env_file.write(f"TAURI_SIGNING_PRIVATE_KEY<<{delimiter}\n{key}\n{delimiter}\n")
+              env_file.write(f"TAURI_SIGNING_PRIVATE_KEY<<{delimiter}\n{normalized}\n{delimiter}\n")
           print("Updater signing key format validated.")
+          PY
 
       - name: Build Tauri Application & Generate Signed Bundles
         uses: tauri-apps/tauri-action@v0

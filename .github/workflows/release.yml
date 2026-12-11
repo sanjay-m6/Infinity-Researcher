@@ -161,11 +161,31 @@ jobs:
         run: |
           python scripts/build-python-sidecar.py --target ${{ matrix.target }} --stub
 
+      - name: Validate and normalize updater signing key
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import sys
+          import uuid
+
+          key = os.environ.get("TAURI_SIGNING_PRIVATE_KEY", "")
+          key = key.removeprefix("\ufeff").replace("\r\n", "\n").strip()
+          lines = key.splitlines()
+          if len(lines) < 2 or not lines[0].startswith("untrusted comment:") or not lines[1]:
+              print("TAURI_SIGNING_PRIVATE_KEY must contain the complete Minisign private-key text, starting with 'untrusted comment:'. Check the GitHub Actions secret and remove any UTF-8 BOM.")
+              sys.exit(1)
+          delimiter = "TAURI_KEY_" + uuid.uuid4().hex
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
+              env_file.write(f"TAURI_SIGNING_PRIVATE_KEY<<{delimiter}\n{key}\n{delimiter}\n")
+          print("Updater signing key format validated.")
+
       - name: Build Tauri Application & Generate Signed Bundles
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           # NOTE: Apple code signing is disabled until APPLE_CERTIFICATE is configured.
           # To enable macOS code signing and notarization, add these repository secrets:

@@ -14,7 +14,9 @@ use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Emitter};
 use tokio::sync::{oneshot, RwLock, Semaphore};
 use tokio_util::sync::CancellationToken;
-use tracing::{debug, warn};
+#[cfg(target_os = "windows")]
+use tracing::debug;
+use tracing::warn;
 use uuid::Uuid;
 
 use crate::database::Database;

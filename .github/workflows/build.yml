@@ -177,7 +177,7 @@ jobs:
           if [ "${{ inputs.build_type }}" = "debug" ]; then
             BUILD_FLAG="--debug"
           fi
-          npm run tauri build -- $BUILD_FLAG --target ${{ matrix.target }}
+          npm run tauri build -- $BUILD_FLAG --target ${{ matrix.target }} --config '{"bundle":{"createUpdaterArtifacts":false}}'
 
       - name: Verify Release Artifacts & Generate Checksums
         shell: bash

@@ -96,7 +96,7 @@ describe("Discover State Persistence & Grounded Paper Assistant", () => {
     await user.click(discoverNavBtn);
 
     expect(
-      screen.getByRole("heading", { name: /Discover Research Papers/i, level: 1 })
+      await screen.findByRole("heading", { name: /Discover Research Papers/i, level: 1 }, { timeout: 10000 })
     ).toBeInTheDocument();
 
     // 2. Type search query in Discover search input

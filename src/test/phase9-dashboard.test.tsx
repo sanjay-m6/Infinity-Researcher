@@ -191,7 +191,7 @@ describe("Phase 9 — Dashboard Modernization Suite", () => {
         screen.getByRole("heading", { level: 1, name: "Scholarly Workspace" })
       ).toBeInTheDocument();
       expect(
-        screen.getByText(/Local-first academic research workbench/i)
+        screen.getByText(/Find papers, review your library, and track downloads/i)
       ).toBeInTheDocument();
     });
 

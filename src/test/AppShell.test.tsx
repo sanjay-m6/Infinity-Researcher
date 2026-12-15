@@ -24,7 +24,7 @@ describe("AppShell Integration Tests", () => {
     expect(within(nav).getByRole("button", { name: /Publish Guide/i })).toBeInTheDocument();
   });
 
-  it("navigates across main sections via sidebar", async () => {
+  it("navigates across main sections via sidebar", { timeout: 30000 }, async () => {
     const user = userEvent.setup();
     render(<App />);
 
@@ -38,7 +38,7 @@ describe("AppShell Integration Tests", () => {
     // Navigate to Discover
     await user.click(within(nav).getByRole("button", { name: /Discover/i }));
     expect(
-      screen.getByRole("heading", { name: "Discover Research Papers", level: 1 })
+      await screen.findByRole("heading", { name: "Discover Research Papers", level: 1 }, { timeout: 10000 })
     ).toBeInTheDocument();
 
     // Navigate to Library
@@ -77,7 +77,7 @@ describe("AppShell Integration Tests", () => {
     // Navigate to Settings
     await user.click(within(nav).getByRole("button", { name: /Settings/i }));
     expect(
-      screen.getByRole("heading", { name: "Settings & Diagnostics", level: 1 })
+      await screen.findByRole("heading", { name: "Settings & Diagnostics", level: 1 }, { timeout: 10000 })
     ).toBeInTheDocument();
   });
 

@@ -41,7 +41,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
             ))}
           </nav>
         )}
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
           {title}
         </h1>
         {description && (
@@ -52,7 +52,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
       </div>
 
       {actions && (
-        <div className="flex items-center gap-2.5 shrink-0 flex-wrap">{actions}</div>
+        <div className="flex items-center gap-2 shrink-0 flex-wrap">{actions}</div>
       )}
     </div>
   );

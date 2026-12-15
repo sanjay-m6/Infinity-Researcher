@@ -564,12 +564,12 @@ describe("Infinity Publish Guide UI & IPC Suite", () => {
     expect(
       screen.getByRole("heading", { name: "Infinity Publish Guide", level: 1 })
     ).toBeInTheDocument();
-    expect(screen.getByTestId("publish-guide-workspace")).toBeInTheDocument();
+    expect(await screen.findByTestId("publish-guide-workspace", {}, { timeout: 10000 })).toBeInTheDocument();
 
     // Navigate away then back via Ctrl+K CommandPalette
     await user.click(within(nav).getByRole("button", { name: /Discover Papers/i }));
     expect(
-      screen.getByRole("heading", { name: "Discover Research Papers", level: 1 })
+      await screen.findByRole("heading", { name: "Discover Research Papers", level: 1 }, { timeout: 10000 })
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Open command palette" }));

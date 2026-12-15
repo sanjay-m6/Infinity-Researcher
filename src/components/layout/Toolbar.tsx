@@ -234,7 +234,7 @@ export const Toolbar: React.FC = () => {
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search papers across all sources..."
             aria-label="Search papers across all sources"
-            className="w-full pl-9 pr-20 py-1.5 text-xs sm:text-sm rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:bg-white dark:focus:bg-white/[0.08] transition-all shadow-2xs"
+            className="w-full pl-9 pr-20 py-1.5 text-xs sm:text-sm rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:bg-white dark:focus:bg-white/[0.08] transition-colors shadow-2xs"
           />
 
           <div className="absolute right-2 flex items-center gap-1">
@@ -253,7 +253,7 @@ export const Toolbar: React.FC = () => {
                 type="button"
                 onClick={() => setIsCommandPaletteOpen(true)}
                 aria-label="Open command palette"
-                className="px-1.5 py-0.5 rounded text-[10px] font-mono text-slate-400 bg-slate-200/60 dark:bg-white/10 hover:text-slate-600 dark:hover:text-white transition-colors flex items-center gap-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-indigo-500"
+                className="px-1.5 py-0.5 rounded text-xs font-mono text-slate-400 bg-slate-200/60 dark:bg-white/10 hover:text-slate-600 dark:hover:text-white transition-colors flex items-center gap-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-indigo-500"
               >
                 {isMac ? (
                   <Command className="w-3 h-3" />

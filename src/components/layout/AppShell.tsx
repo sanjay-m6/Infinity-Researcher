@@ -25,29 +25,100 @@ const EmbeddedPdfViewer = React.lazy(() =>
 
 // Feature screens
 import { DashboardView } from "../../features/dashboard/DashboardView";
-import { DiscoverView } from "../../features/discover/DiscoverView";
 import { LibraryView } from "../../features/library/LibraryView";
 import { DownloadsView } from "../../features/downloads/DownloadsView";
 import { CollectionsView } from "../../features/collections/CollectionsView";
 import { SourcesView } from "../../features/sources/SourcesView";
 import { ActivityView } from "../../features/activity/ActivityView";
-import { SettingsView } from "../../features/settings/SettingsView";
-import { AiHubView } from "../../features/ai-hub/AiHubView";
-import { ReviewMatrixView } from "../../features/review-matrix/ReviewMatrixView";
-import { AiToolsHubView } from "../../features/ai-tools/AiToolsHubView";
-import { AiToolWorkspaceView } from "../../features/ai-tools/AiToolWorkspaceView";
-import { AcademicWritingWorkspaceView } from "../../features/writing-workspace";
-import { CitationCheckerWorkspaceView } from "../../features/citation-checker";
-import { ReadabilityAnalyzerView } from "../../features/readability";
-import { ResearchIntegrityView } from "../../features/integrity";
-import { PrivacySecurityView } from "../../features/privacy/PrivacySecurityView";
-import { LiteratureWorkspaceView } from "../../features/literature-workspace/LiteratureWorkspaceView";
 import { LockScreenView } from "../../features/auth";
-import { ProjectsView } from "../../features/projects/ProjectsView";
-import { TasksWorkspaceView } from "../../features/tasks/TasksWorkspaceView";
-import { AiDiagnosticsView } from "../../features/ai-hub/AiDiagnosticsView";
-import { PaperOrchestraView } from "../../features/paper-orchestra";
-import { PublishGuideView } from "../../features/publish-guide";
+
+const DiscoverView = React.lazy(() =>
+  import("../../features/discover/DiscoverView").then((m) => ({
+    default: m.DiscoverView,
+  }))
+);
+const SettingsView = React.lazy(() =>
+  import("../../features/settings/SettingsView").then((m) => ({
+    default: m.SettingsView,
+  }))
+);
+const AiHubView = React.lazy(() =>
+  import("../../features/ai-hub/AiHubView").then((m) => ({ default: m.AiHubView }))
+);
+const ReviewMatrixView = React.lazy(() =>
+  import("../../features/review-matrix/ReviewMatrixView").then((m) => ({
+    default: m.ReviewMatrixView,
+  }))
+);
+const AiToolsHubView = React.lazy(() =>
+  import("../../features/ai-tools/AiToolsHubView").then((m) => ({
+    default: m.AiToolsHubView,
+  }))
+);
+const AiToolWorkspaceView = React.lazy(() =>
+  import("../../features/ai-tools/AiToolWorkspaceView").then((m) => ({
+    default: m.AiToolWorkspaceView,
+  }))
+);
+const AcademicWritingWorkspaceView = React.lazy(() =>
+  import("../../features/writing-workspace").then((m) => ({
+    default: m.AcademicWritingWorkspaceView,
+  }))
+);
+const CitationCheckerWorkspaceView = React.lazy(() =>
+  import("../../features/citation-checker").then((m) => ({
+    default: m.CitationCheckerWorkspaceView,
+  }))
+);
+const ReadabilityAnalyzerView = React.lazy(() =>
+  import("../../features/readability").then((m) => ({
+    default: m.ReadabilityAnalyzerView,
+  }))
+);
+const ResearchIntegrityView = React.lazy(() =>
+  import("../../features/integrity").then((m) => ({ default: m.ResearchIntegrityView }))
+);
+const PrivacySecurityView = React.lazy(() =>
+  import("../../features/privacy/PrivacySecurityView").then((m) => ({
+    default: m.PrivacySecurityView,
+  }))
+);
+const LiteratureWorkspaceView = React.lazy(() =>
+  import("../../features/literature-workspace/LiteratureWorkspaceView").then((m) => ({
+    default: m.LiteratureWorkspaceView,
+  }))
+);
+const ProjectsView = React.lazy(() =>
+  import("../../features/projects/ProjectsView").then((m) => ({
+    default: m.ProjectsView,
+  }))
+);
+const TasksWorkspaceView = React.lazy(() =>
+  import("../../features/tasks/TasksWorkspaceView").then((m) => ({
+    default: m.TasksWorkspaceView,
+  }))
+);
+const AiDiagnosticsView = React.lazy(() =>
+  import("../../features/ai-hub/AiDiagnosticsView").then((m) => ({
+    default: m.AiDiagnosticsView,
+  }))
+);
+const PaperOrchestraView = React.lazy(() =>
+  import("../../features/paper-orchestra").then((m) => ({
+    default: m.PaperOrchestraView,
+  }))
+);
+const PublishGuideView = React.lazy(() =>
+  import("../../features/publish-guide").then((m) => ({ default: m.PublishGuideView }))
+);
+
+function ScreenLoading() {
+  return (
+    <div role="status" className="p-6 text-sm text-slate-600 dark:text-slate-300">
+      Loading workspace…
+    </div>
+  );
+}
 
 export const AppShell: React.FC = () => {
   const {
@@ -100,7 +171,11 @@ export const AppShell: React.FC = () => {
       case "dashboard":
         return <DashboardView />;
       case "discover":
-        return <DiscoverView />;
+        return (
+          <Suspense fallback={<ScreenLoading />}>
+            <DiscoverView />
+          </Suspense>
+        );
       case "literature_workspace":
         return <LiteratureWorkspaceView />;
       case "library":
@@ -192,7 +267,9 @@ export const AppShell: React.FC = () => {
                 }`}
               >
                 <ErrorBoundary resetKey="discover" sectionName="Discover">
-                  <DiscoverView />
+                  <Suspense fallback={<ScreenLoading />}>
+                    <DiscoverView />
+                  </Suspense>
                 </ErrorBoundary>
               </div>
             )}
@@ -205,7 +282,9 @@ export const AppShell: React.FC = () => {
                 }`}
               >
                 <ErrorBoundary resetKey="paper_orchestra" sectionName="Paper Synthesis">
-                  <PaperOrchestraView />
+                  <Suspense fallback={<ScreenLoading />}>
+                    <PaperOrchestraView />
+                  </Suspense>
                 </ErrorBoundary>
               </div>
             )}
@@ -218,7 +297,9 @@ export const AppShell: React.FC = () => {
                 }`}
               >
                 <ErrorBoundary resetKey="publish_guide" sectionName="Publish Guide">
-                  <PublishGuideView />
+                  <Suspense fallback={<ScreenLoading />}>
+                    <PublishGuideView />
+                  </Suspense>
                 </ErrorBoundary>
               </div>
             )}
@@ -231,7 +312,9 @@ export const AppShell: React.FC = () => {
                 }`}
               >
                 <ErrorBoundary resetKey="ai_hub" sectionName="AI Workspace">
-                  <AiHubView />
+                  <Suspense fallback={<ScreenLoading />}>
+                    <AiHubView />
+                  </Suspense>
                 </ErrorBoundary>
               </div>
             )}
@@ -240,29 +323,31 @@ export const AppShell: React.FC = () => {
               activeSection !== "paper_orchestra" &&
               activeSection !== "publish_guide" &&
               !isAiHubActive && (
-              <PageTransition
-                routeKey={activeSection}
-                optOut={
-                  activeSection === "review_matrix" ||
-                  activeSection === "paper_comparison" ||
-                  activeSection === "literature_workspace"
-                }
-                className={
-                  activeSection === "review_matrix" ||
-                  activeSection === "paper_comparison" ||
-                  activeSection === "literature_workspace"
-                    ? "flex-1 h-full w-full flex flex-col min-h-0 overflow-hidden"
-                    : "max-w-7xl mx-auto w-full"
-                }
-              >
-                <ErrorBoundary
-                  resetKey={activeSection}
-                  sectionName={activeSection.replace(/_/g, " ")}
+                <PageTransition
+                  routeKey={activeSection}
+                  optOut={
+                    activeSection === "review_matrix" ||
+                    activeSection === "paper_comparison" ||
+                    activeSection === "literature_workspace"
+                  }
+                  className={
+                    activeSection === "review_matrix" ||
+                    activeSection === "paper_comparison" ||
+                    activeSection === "literature_workspace"
+                      ? "flex-1 h-full w-full flex flex-col min-h-0 overflow-hidden"
+                      : "max-w-7xl mx-auto w-full"
+                  }
                 >
-                  {renderActiveScreen()}
-                </ErrorBoundary>
-              </PageTransition>
-            )}
+                  <ErrorBoundary
+                    resetKey={activeSection}
+                    sectionName={activeSection.replace(/_/g, " ")}
+                  >
+                    <Suspense fallback={<ScreenLoading />}>
+                      {renderActiveScreen()}
+                    </Suspense>
+                  </ErrorBoundary>
+                </PageTransition>
+              )}
           </main>
         </div>
       </div>

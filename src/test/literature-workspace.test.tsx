@@ -299,7 +299,7 @@ describe("Infinity Researcher — 3-Panel Literature Survey & Academic Workspace
     expect(within(litWorkspaceBtn).getByText(/3-Pane/i)).toBeInTheDocument();
   });
 
-  it("renders LiteratureWorkspaceView inside AppShell when activeSection is literature_workspace", () => {
+  it("renders LiteratureWorkspaceView inside AppShell when activeSection is literature_workspace", async () => {
     render(
       <AppProvider
         initialSection="literature_workspace"
@@ -310,7 +310,7 @@ describe("Infinity Researcher — 3-Panel Literature Survey & Academic Workspace
       </AppProvider>
     );
 
-    expect(screen.getByTestId("literature-workspace")).toBeInTheDocument();
+    expect(await screen.findByTestId("literature-workspace", {}, { timeout: 10000 })).toBeInTheDocument();
     expect(screen.getByText(/3-Panel Literature Hub/i)).toBeInTheDocument();
   });
 

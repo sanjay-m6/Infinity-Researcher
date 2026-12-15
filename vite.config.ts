@@ -68,9 +68,6 @@ export default defineConfig({
               return "vendor-react";
             }
           }
-          if (id.includes("/src/features/publish-guide/")) return "feature-publish-guide";
-          if (id.includes("/src/features/paper-orchestra/")) return "feature-paper-orchestra";
-          if (id.includes("/src/features/discover/")) return "feature-discover";
         },
       },
     },

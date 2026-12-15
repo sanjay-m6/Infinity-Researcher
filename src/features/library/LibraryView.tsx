@@ -877,7 +877,7 @@ export const LibraryView: React.FC = () => {
                                   return (
                                     <span
                                       key={tag}
-                                      className={`text-[10px] px-1.5 py-0.2 rounded border ${color.badgeClass}`}
+                                      className={`text-xs px-1.5 py-0.2 rounded border ${color.badgeClass}`}
                                     >
                                       {tag}
                                     </span>
@@ -1174,25 +1174,25 @@ export const LibraryView: React.FC = () => {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
                 <span className="text-[11px] text-slate-400">Total Files</span>
-                <p className="text-lg font-bold text-slate-900 dark:text-slate-100 mt-0.5">
+                <p className="text-lg font-semibold text-slate-900 dark:text-slate-100 mt-0.5">
                   {processingOverview.total_files}
                 </p>
               </div>
               <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
                 <span className="text-[11px] text-slate-400">Verified Files</span>
-                <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
+                <p className="text-lg font-semibold text-emerald-600 dark:text-emerald-400 mt-0.5">
                   {processingOverview.verified_files}
                 </p>
               </div>
               <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
                 <span className="text-[11px] text-slate-400">Normalized Papers</span>
-                <p className="text-lg font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">
+                <p className="text-lg font-semibold text-indigo-600 dark:text-indigo-400 mt-0.5">
                   {processingOverview.normalized_papers}
                 </p>
               </div>
               <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
                 <span className="text-[11px] text-slate-400">Pending Duplicates</span>
-                <p className="text-lg font-bold text-amber-600 dark:text-amber-400 mt-0.5">
+                <p className="text-lg font-semibold text-amber-600 dark:text-amber-400 mt-0.5">
                   {processingOverview.pending_duplicates_count}
                 </p>
               </div>

@@ -413,7 +413,7 @@ export const Sidebar: React.FC = () => {
 
   return (
     <aside
-      className="h-full flex select-none z-30 shrink-0 border-r border-slate-200 dark:border-slate-800 transition-all duration-200"
+      className="h-full flex select-none z-30 shrink-0 border-r border-slate-200 dark:border-slate-800 transition-colors duration-200"
       aria-label="Main Sidebar"
     >
       {/* =================================================================== */}
@@ -451,7 +451,7 @@ export const Sidebar: React.FC = () => {
                     aria-label={`${cat.shortLabel} navigation group`}
                     aria-current={isCatActive ? "page" : undefined}
                     title={`${cat.shortLabel} (Click to open)`}
-                    className={`relative w-9 h-9 rounded-lg flex items-center justify-center transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
+                    className={`relative w-9 h-9 rounded-lg flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
                       isCatActive
                         ? "bg-slate-200/90 dark:bg-white/10 text-slate-900 dark:text-white border border-slate-300/80 dark:border-white/10 shadow-xs"
                         : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/60 dark:hover:bg-white/[0.04]"
@@ -500,7 +500,7 @@ export const Sidebar: React.FC = () => {
               title={user ? `${user.username} (${user.email})` : "Local Profile"}
               aria-label={user ? `User Profile for ${user.username}` : "Local Profile"}
               aria-expanded={isProfileMenuOpen}
-              className="w-7 h-7 rounded-full bg-indigo-100 dark:bg-indigo-950/80 hover:bg-indigo-200 dark:hover:bg-indigo-900 border border-indigo-300 dark:border-indigo-500/30 flex items-center justify-center text-[10px] font-bold text-indigo-700 dark:text-indigo-300 transition-colors cursor-pointer shadow-xs uppercase focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+              className="w-7 h-7 rounded-full bg-indigo-100 dark:bg-indigo-950/80 hover:bg-indigo-200 dark:hover:bg-indigo-900 border border-indigo-300 dark:border-indigo-500/30 flex items-center justify-center text-xs font-semibold text-indigo-700 dark:text-indigo-300 transition-colors cursor-pointer shadow-xs uppercase focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
             >
               {user?.username ? user.username.slice(0, 2) : "IR"}
             </button>
@@ -516,7 +516,7 @@ export const Sidebar: React.FC = () => {
                     <p className="font-semibold text-slate-900 dark:text-white truncate">
                       {user?.username || "Researcher"}
                     </p>
-                    <p className="text-[10px] text-slate-400 truncate">
+                    <p className="text-xs text-slate-400 truncate">
                       {user?.email || "Offline Account"}
                     </p>
                   </div>
@@ -587,11 +587,11 @@ export const Sidebar: React.FC = () => {
           {/* Header with Category Name */}
           <div className="h-12 px-4 flex items-center justify-between border-b border-slate-200 dark:border-slate-800/80 shrink-0">
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                 {currentCategory.label}
               </span>
               {currentCategory.tag && (
-                <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 leading-none tracking-normal">
+                <span className="text-[11px] font-semibold uppercase px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 leading-none tracking-normal">
                   {currentCategory.tag}
                 </span>
               )}
@@ -632,7 +632,7 @@ export const Sidebar: React.FC = () => {
                     onClick={() => setActiveSection(item.id)}
                     onKeyDown={(e) => handleNavKeyDown(e, idx)}
                     aria-current={isActive ? "page" : undefined}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-all text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
+                    className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
                       isActive
                         ? "bg-white dark:bg-white/[0.08] text-indigo-700 dark:text-white font-medium border border-indigo-200/80 dark:border-white/10 shadow-xs"
                         : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/60 dark:hover:bg-white/[0.04] border border-transparent"
@@ -651,7 +651,7 @@ export const Sidebar: React.FC = () => {
                     <span className="flex-1 truncate">{item.label}</span>
 
                     {item.isNew && (
-                      <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-blue-500/15 text-blue-700 dark:text-cyan-300 border border-blue-500/30 leading-none">
+                      <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-blue-500/15 text-blue-700 dark:text-cyan-300 border border-blue-500/30 leading-none">
                         New
                       </span>
                     )}
@@ -663,7 +663,7 @@ export const Sidebar: React.FC = () => {
                             ? `${item.badge} unread guideline alerts`
                             : `${item.badge} tag`
                         }
-                        className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full leading-none tracking-normal border ${
+                        className={`text-[11px] font-semibold uppercase px-1.5 py-0.5 rounded-full leading-none tracking-normal border ${
                           item.badgeColor ||
                           (item.badge === "Beta" || item.badge === "BETA"
                             ? "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30"
@@ -698,7 +698,7 @@ export const Sidebar: React.FC = () => {
                         >
                           <span className="truncate">{sub.label}</span>
                           {sub.tab === "notifications" && publishUnreadCount > 0 && (
-                            <span className="text-[9px] font-semibold px-1.5 py-0.2 rounded-full bg-cyan-500/20 text-cyan-700 dark:text-cyan-300">
+                            <span className="text-[11px] font-semibold px-1.5 py-0.2 rounded-full bg-cyan-500/20 text-cyan-700 dark:text-cyan-300">
                               {publishUnreadCount}
                             </span>
                           )}
@@ -717,7 +717,7 @@ export const Sidebar: React.FC = () => {
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
               <span className="truncate">Local Engine: Ready</span>
             </div>
-            <span className="text-[10px] font-mono opacity-60">SQLite</span>
+            <span className="text-xs font-mono opacity-60">SQLite</span>
           </div>
         </div>
       )}

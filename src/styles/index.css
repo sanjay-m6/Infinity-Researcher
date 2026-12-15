@@ -5,6 +5,19 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
+  /* Paper and graphite surfaces shared by the workspace. */
+  --color-slate-50: #faf9f6;
+  --color-slate-100: #f3f2ee;
+  --color-slate-200: #e4e3de;
+  --color-slate-300: #d0d0ca;
+  --color-slate-400: #90938f;
+  --color-slate-500: #646964;
+  --color-slate-600: #505650;
+  --color-slate-700: #383e3c;
+  --color-slate-800: #282e2c;
+  --color-slate-900: #1c211f;
+  --color-slate-950: #121614;
+
   /* Surface & Canvas Tokens */
   --color-background: var(--background);
   --color-foreground: var(--foreground);

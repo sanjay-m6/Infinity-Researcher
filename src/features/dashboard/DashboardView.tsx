@@ -97,15 +97,26 @@ export const DashboardView: React.FC = () => {
     databaseInfo,
     isDbLoading,
     updatePaperReadingStatus,
+    showToast,
     setIsDonationModalOpen,
   } = useApp();
 
   const focusNewTaskFnRef = useRef<(() => void) | null>(null);
   const [copiedCitationId, setCopiedCitationId] = useState<string | null>(null);
 
-  // Authoritative calculations from real state (Zero mock data)
-  const savedPapers = papers.filter((p) => p.isSaved);
-  const openAccessPapers = papers.filter((p) => p.accessStatus === "open_access");
+  const [savedCount, openAccessCount] = React.useMemo(() => {
+    let saved = 0;
+    let openAccess = 0;
+    for (const paper of papers) {
+      if (paper.isSaved) saved++;
+      if (paper.accessStatus === "open_access") openAccess++;
+    }
+    return [saved, openAccess];
+  }, [papers]);
+
+  const copyTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(copyTimer.current), []);
+
   const activeDownloads = jobs.filter(
     (j) => j.status === "running" || j.status === "queued"
   );
@@ -134,20 +145,19 @@ export const DashboardView: React.FC = () => {
     };
   }, []);
 
-  const handleCopyCitation = (paper: (typeof papers)[0]) => {
+  const handleCopyCitation = async (paper: (typeof papers)[0]) => {
     const authorsStr =
       paper.authors && paper.authors.length > 0
         ? paper.authors.join(", ")
         : "Unknown authors";
     const citation = `${authorsStr} (${paper.year || "n.d."}). ${paper.title}. ${paper.venue || ""}${paper.doi ? ` https://doi.org/${paper.doi}` : ""}`;
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard
-        .writeText(citation)
-        .then(() => {
-          setCopiedCitationId(paper.id);
-          setTimeout(() => setCopiedCitationId(null), 2000);
-        })
-        .catch(() => {});
+    try {
+      await navigator.clipboard.writeText(citation);
+      window.clearTimeout(copyTimer.current);
+      setCopiedCitationId(paper.id);
+      copyTimer.current = window.setTimeout(() => setCopiedCitationId(null), 2000);
+    } catch {
+      showToast("Could not copy the citation. Check clipboard permissions.", "error");
     }
   };
 
@@ -176,7 +186,7 @@ export const DashboardView: React.FC = () => {
           title="Scholarly Workspace"
           description="Synchronizing local database and research assets..."
         />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 dark:bg-slate-800 dark:border-slate-800">
           {Array.from({ length: 4 }).map((_, idx) => (
             <div
               key={idx}
@@ -218,14 +228,11 @@ export const DashboardView: React.FC = () => {
   }
 
   return (
-    <div
-      className="space-y-6 animate-in fade-in duration-200"
-      data-testid="dashboard-view"
-    >
+    <div className="space-y-6" data-testid="dashboard-view">
       {/* 3.1. Dashboard Header */}
       <PageHeader
         title="Scholarly Workspace"
-        description="Local-first academic research workbench. Discover, curate, and review literature offline."
+        description="Find papers, review your library, and track downloads."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -237,7 +244,7 @@ export const DashboardView: React.FC = () => {
             >
               <AppIcon icon={Search} size="xs" />
               <span>Quick Find</span>
-              <kbd className="ml-1.5 rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+              <kbd className="ml-1.5 rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-xs font-mono text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
                 ⌘K
               </kbd>
             </Button>
@@ -271,7 +278,7 @@ export const DashboardView: React.FC = () => {
 
       {/* 3.2. Research Overview (Metric Cards) */}
       <section aria-label="Research Overview Metrics">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 dark:bg-slate-800 dark:border-slate-800">
           {/* Metric 1: Total Indexed Papers */}
           <div
             role="button"
@@ -284,25 +291,25 @@ export const DashboardView: React.FC = () => {
               }
             }}
             aria-label={`Total indexed papers: ${papers.length}. Click to browse library.`}
-            className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs hover:border-indigo-400 dark:hover:border-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-hidden transition-all cursor-pointer group"
+            className="p-4 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:inset-ring-2 focus-visible:inset-ring-indigo-500 focus-visible:outline-hidden transition-colors cursor-pointer group"
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                 Total Indexed Papers
               </span>
-              <div className="p-2 rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400">
+              <div className="text-slate-500 dark:text-slate-400">
                 <AppIcon icon={BookOpen} size="sm" />
               </div>
             </div>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
+              <span className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
                 {papers.length}
               </span>
-              <span className="text-[10px] text-slate-400 font-medium">
-                {openAccessPapers.length} open access
+              <span className="text-xs text-slate-400 font-medium">
+                {openAccessCount} open access
               </span>
             </div>
-            <div className="mt-3 flex items-center text-xs text-indigo-600 dark:text-indigo-400 font-medium group-hover:translate-x-0.5 transition-transform">
+            <div className="mt-3 flex items-center text-xs text-indigo-700 dark:text-indigo-300 font-medium">
               <span>Browse library</span>
               <AppIcon icon={ArrowRight} size="xs" className="ml-1" />
             </div>
@@ -319,27 +326,27 @@ export const DashboardView: React.FC = () => {
                 setActiveSection("library");
               }
             }}
-            aria-label={`Saved papers: ${savedPapers.length}. Click to view saved papers.`}
-            className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs hover:border-emerald-400 dark:hover:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-hidden transition-all cursor-pointer group"
+            aria-label={`Saved papers: ${savedCount}. Click to view saved papers.`}
+            className="p-4 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:inset-ring-2 focus-visible:inset-ring-indigo-500 focus-visible:outline-hidden transition-colors cursor-pointer group"
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                 Saved in Library
               </span>
-              <div className="p-2 rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400">
+              <div className="text-slate-500 dark:text-slate-400">
                 <AppIcon icon={Bookmark} size="sm" />
               </div>
             </div>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
-                {savedPapers.length}
+              <span className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
+                {savedCount}
               </span>
-              <span className="text-[10px] text-slate-400 font-medium">
+              <span className="text-xs text-slate-400 font-medium">
                 across {collections.length}{" "}
                 {collections.length === 1 ? "collection" : "collections"}
               </span>
             </div>
-            <div className="mt-3 flex items-center text-xs text-emerald-600 dark:text-emerald-400 font-medium group-hover:translate-x-0.5 transition-transform">
+            <div className="mt-3 flex items-center text-xs text-indigo-700 dark:text-indigo-300 font-medium">
               <span>View saved papers</span>
               <AppIcon icon={ArrowRight} size="xs" className="ml-1" />
             </div>
@@ -357,25 +364,25 @@ export const DashboardView: React.FC = () => {
               }
             }}
             aria-label={`Active job queue: ${activeDownloads.length} active of ${jobs.length} total tasks. Click to inspect download queue.`}
-            className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs hover:border-sky-400 dark:hover:border-sky-600 focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-hidden transition-all cursor-pointer group"
+            className="p-4 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:inset-ring-2 focus-visible:inset-ring-indigo-500 focus-visible:outline-hidden transition-colors cursor-pointer group"
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                 Active Job Queue
               </span>
-              <div className="p-2 rounded-lg bg-sky-50 text-sky-600 dark:bg-sky-950 dark:text-sky-400">
+              <div className="text-slate-500 dark:text-slate-400">
                 <AppIcon icon={DownloadCloud} size="sm" />
               </div>
             </div>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
+              <span className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
                 {activeDownloads.length}
               </span>
-              <span className="text-[10px] text-slate-400 font-medium">
+              <span className="text-xs text-slate-400 font-medium">
                 {jobs.length} total tasks
               </span>
             </div>
-            <div className="mt-3 flex items-center text-xs text-sky-600 dark:text-sky-400 font-medium group-hover:translate-x-0.5 transition-transform">
+            <div className="mt-3 flex items-center text-xs text-indigo-700 dark:text-indigo-300 font-medium">
               <span>Inspect download queue</span>
               <AppIcon icon={ArrowRight} size="xs" className="ml-1" />
             </div>
@@ -393,25 +400,23 @@ export const DashboardView: React.FC = () => {
               }
             }}
             aria-label={`Configured providers: ${supportedSources.length} of ${sources.length} active. Click to manage sources.`}
-            className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs hover:border-amber-400 dark:hover:border-amber-600 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-hidden transition-all cursor-pointer group"
+            className="p-4 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:inset-ring-2 focus-visible:inset-ring-indigo-500 focus-visible:outline-hidden transition-colors cursor-pointer group"
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                 Configured Providers
               </span>
-              <div className="p-2 rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-950 dark:text-amber-400">
+              <div className="text-slate-500 dark:text-slate-400">
                 <AppIcon icon={Layers} size="sm" />
               </div>
             </div>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
+              <span className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
                 {supportedSources.length} / {sources.length}
               </span>
-              <span className="text-[10px] text-slate-400 font-medium">
-                Verified feeds
-              </span>
+              <span className="text-xs text-slate-400 font-medium">Verified feeds</span>
             </div>
-            <div className="mt-3 flex items-center text-xs text-amber-600 dark:text-amber-400 font-medium group-hover:translate-x-0.5 transition-transform">
+            <div className="mt-3 flex items-center text-xs text-indigo-700 dark:text-indigo-300 font-medium">
               <span>Manage sources</span>
               <AppIcon icon={ArrowRight} size="xs" className="ml-1" />
             </div>
@@ -548,22 +553,26 @@ export const DashboardView: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setSelectedPaperId(paper.id)}
-                            className="text-sm font-semibold text-slate-900 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors text-left line-clamp-1 cursor-pointer focus-visible:underline focus-visible:outline-hidden"
+                            className="text-sm font-semibold text-slate-900 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors text-left line-clamp-2 cursor-pointer focus-visible:underline focus-visible:outline-hidden"
                           >
                             {paper.title}
                           </button>
-                          <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                            {paper.authors && paper.authors.length > 0
-                              ? paper.authors.join(", ")
-                              : "Unknown authors"}
-                          </p>
-                          <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-slate-400">
-                            {paper.venue && <span>{paper.venue}</span>}
-                            {paper.venue && paper.year && <span>•</span>}
-                            {paper.year && (
-                              <span className="font-mono">{paper.year}</span>
+                          <p className="text-xs leading-5 text-slate-600 dark:text-slate-300 line-clamp-2">
+                            <span>{paper.authors?.join(", ") || "Unknown authors"}</span>
+                            {paper.year ? (
+                              <>
+                                {" "}
+                                (<span className="tabular-nums">{paper.year}</span>)
+                              </>
+                            ) : null}
+                            {paper.venue && (
+                              <>
+                                {" "}
+                                · <span>{paper.venue}</span>
+                              </>
                             )}
-                            <span>•</span>
+                          </p>
+                          <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-slate-500 dark:text-slate-400">
                             <SourceBadge sourceName={paper.sourceName} size="sm" />
                             {paper.accessStatus === "open_access" && (
                               <Badge variant="success" size="sm">
@@ -595,7 +604,7 @@ export const DashboardView: React.FC = () => {
                             }
                             title={isCompleted ? "Mark Unread" : "Mark as Completed"}
                             aria-label={`Toggle read status for ${paper.title}`}
-                            className={`p-1.5 rounded-md border transition-all ${
+                            className={`p-1.5 rounded-md border transition-colors ${
                               isCompleted
                                 ? "bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700 text-emerald-600 dark:text-emerald-400"
                                 : "border-slate-200 dark:border-slate-700 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
@@ -613,7 +622,7 @@ export const DashboardView: React.FC = () => {
                             onClick={() => handleCopyCitation(paper)}
                             title="Copy Academic Citation"
                             aria-label={`Copy citation for ${paper.title}`}
-                            className={`p-1.5 rounded-md border transition-all ${
+                            className={`p-1.5 rounded-md border transition-colors ${
                               copiedCitationId === paper.id
                                 ? "bg-indigo-50 dark:bg-indigo-950/60 border-indigo-300 dark:border-indigo-700 text-indigo-600 dark:text-indigo-400"
                                 : "border-slate-200 dark:border-slate-700 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
@@ -673,7 +682,7 @@ export const DashboardView: React.FC = () => {
                 />
                 <h2
                   id="active-tasks-heading"
-                  className="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100"
+                  className="text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-100"
                 >
                   Active Tasks & Retrieval Queue
                 </h2>
@@ -725,7 +734,7 @@ export const DashboardView: React.FC = () => {
                         </div>
                       </div>
                       <div className="space-y-1">
-                        <div className="flex justify-between text-[10px] text-slate-400 font-mono">
+                        <div className="flex justify-between text-xs text-slate-400 font-mono">
                           <span>Progress</span>
                           <span>{job.progressPercent}%</span>
                         </div>
@@ -787,7 +796,7 @@ export const DashboardView: React.FC = () => {
                 />
                 <h2
                   id="collections-heading"
-                  className="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100"
+                  className="text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-100"
                 >
                   Research Collections
                 </h2>
@@ -833,7 +842,7 @@ export const DashboardView: React.FC = () => {
                       }
                     }}
                     aria-label={`Collection: ${col.name}, contains ${col.paperIds?.length || 0} papers. Click to open.`}
-                    className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-emerald-400 dark:hover:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-hidden transition-all cursor-pointer group"
+                    className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-emerald-400 dark:hover:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-hidden transition-colors cursor-pointer group"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
@@ -841,11 +850,11 @@ export const DashboardView: React.FC = () => {
                           className="w-2.5 h-2.5 rounded-full shrink-0"
                           style={{ backgroundColor: col.colorHex || "#10b981" }}
                         />
-                        <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                        <h3 className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
                           {col.name}
                         </h3>
                       </div>
-                      <Badge variant="outline" size="sm" className="shrink-0 text-[10px]">
+                      <Badge variant="outline" size="sm" className="shrink-0 text-xs">
                         {col.paperIds?.length || 0} papers
                       </Badge>
                     </div>
@@ -868,7 +877,7 @@ export const DashboardView: React.FC = () => {
                   <AppIcon icon={Folder} size="sm" className="text-primary" />
                   <h2
                     id="active-projects-heading"
-                    className="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100"
+                    className="text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-100"
                   >
                     Active Research Projects
                   </h2>
@@ -887,10 +896,10 @@ export const DashboardView: React.FC = () => {
                   <div
                     key={item.project.id}
                     onClick={() => setActiveSection("projects")}
-                    className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-primary/50 transition-all cursor-pointer space-y-2"
+                    className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-primary/50 transition-colors cursor-pointer space-y-2"
                   >
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-slate-800 dark:text-slate-200 truncate">
+                      <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">
                         {item.project.title}
                       </span>
                       <span className="font-semibold text-primary">
@@ -899,11 +908,11 @@ export const DashboardView: React.FC = () => {
                     </div>
                     <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                       <div
-                        className="h-full bg-primary rounded-full transition-all"
+                        className="h-full bg-primary rounded-full transition-colors"
                         style={{ width: `${item.project.progress_percent}%` }}
                       />
                     </div>
-                    <div className="flex items-center justify-between text-[10px] text-slate-400">
+                    <div className="flex items-center justify-between text-xs text-slate-400">
                       <span>{item.total_tasks} tasks</span>
                       <span>{item.linked_papers_count} papers</span>
                     </div>
@@ -917,7 +926,7 @@ export const DashboardView: React.FC = () => {
           <section aria-labelledby="quick-tools-heading" className="space-y-3">
             <h2
               id="quick-tools-heading"
-              className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+              className="text-xs font-medium text-slate-500 dark:text-slate-400"
             >
               Quick Research Tools
             </h2>
@@ -975,7 +984,7 @@ export const DashboardView: React.FC = () => {
             <div className="flex items-center justify-between">
               <h2
                 id="source-connectors-heading"
-                className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+                className="text-xs font-medium text-slate-500 dark:text-slate-400"
               >
                 Source Connectors
               </h2>
@@ -1022,7 +1031,7 @@ export const DashboardView: React.FC = () => {
                 <AppIcon icon={Clock} size="xs" className="text-slate-400" />
                 <h2
                   id="activity-feed-heading"
-                  className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+                  className="text-xs font-medium text-slate-500 dark:text-slate-400"
                 >
                   Recent Activity
                 </h2>
@@ -1057,7 +1066,7 @@ export const DashboardView: React.FC = () => {
                               {act.title}
                             </span>
                           </div>
-                          <span className="text-slate-400 font-mono text-[10px] shrink-0 ml-2">
+                          <span className="text-slate-400 font-mono text-xs shrink-0 ml-2">
                             {formatActivityTime(act.timestamp)}
                           </span>
                         </div>
@@ -1088,16 +1097,16 @@ export const DashboardView: React.FC = () => {
                 ? databaseInfo.path.split(/[/\\]/).pop()
                 : "rps_academic.db"}
             </p>
-            <div className="text-[10px] text-slate-400 pt-0.5">
+            <div className="text-xs text-slate-400 pt-0.5">
               <span>{papers.length} cached papers</span> •{" "}
               <span>{collections.length} collections</span>
             </div>
           </div>
 
           {/* Support & Open-Source Sponsorship */}
-          <div className="p-4 rounded-xl border border-rose-200/80 dark:border-rose-900/60 bg-gradient-to-br from-rose-50/70 via-purple-50/40 to-indigo-50/70 dark:from-rose-950/30 dark:via-purple-950/20 dark:to-indigo-950/30 shadow-xs space-y-2.5">
+          <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5 text-xs">
+              <span className="font-semibold text-slate-800 dark:text-slate-100 flex items-center gap-1.5 text-xs">
                 <AppIcon
                   icon={Heart}
                   size="xs"
@@ -1105,7 +1114,7 @@ export const DashboardView: React.FC = () => {
                 />
                 <span>Support Sovereign Research</span>
               </span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-300">
+              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-300">
                 100% Free
               </span>
             </div>

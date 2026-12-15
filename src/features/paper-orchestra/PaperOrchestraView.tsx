@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { useApp } from "../../context/AppContext";
-import { getErrorMessage, isTauriEnvironment } from "../../lib/tauri-bridge";
+import { isTauriEnvironment } from "../../lib/tauri-bridge";
 import {
   cancelPaperPipeline,
   checkPaperOrchestraHealth,
@@ -198,7 +198,7 @@ export const PaperOrchestraView: React.FC = () => {
       setTemplates(tpls);
       setExamples(exs);
     } catch (err) {
-      showToast(getErrorMessage(err, "Failed checking PaperOrchestra health."), "error");
+      showToast(err instanceof Error ? err.message : String(err), "error");
     } finally {
       setIsCheckingHealth(false);
     }
@@ -207,46 +207,6 @@ export const PaperOrchestraView: React.FC = () => {
   useEffect(() => {
     refreshHealthAndSettings();
   }, [refreshHealthAndSettings]);
-
-  // Accept incoming Research Proposal handoffs from Paper Comparison Studio
-  useEffect(() => {
-    const applyProposalHandoff = (payload: { title?: string; markdown?: string } | null) => {
-      const md = payload?.markdown?.trim();
-      if (!md) return;
-      setIdeaMarkdown((prev) => {
-        if (!prev.trim()) return md;
-        if (prev.includes(md)) return prev;
-        return `${prev.trim()}\n\n---\n\n${md}`;
-      });
-      setPhase("studio");
-      try {
-        localStorage.removeItem("paper_orchestra_proposal_handoff_v1");
-      } catch {
-        // ignore
-      }
-    };
-
-    try {
-      const raw = localStorage.getItem("paper_orchestra_proposal_handoff_v1");
-      if (raw) {
-        applyProposalHandoff(JSON.parse(raw) as { title?: string; markdown?: string });
-      }
-    } catch {
-      // ignore invalid JSON
-    }
-
-    const onLoadProposal = (evt: Event) => {
-      const custom = evt as CustomEvent<{ title?: string; markdown?: string }>;
-      if (custom.detail) {
-        applyProposalHandoff(custom.detail);
-      }
-    };
-
-    window.addEventListener("paper-orchestra:load-proposal", onLoadProposal);
-    return () => {
-      window.removeEventListener("paper-orchestra:load-proposal", onLoadProposal);
-    };
-  }, []);
 
   const hydrateRunSnapshot = useCallback(async (dir: string) => {
     if (!isTauriEnvironment()) return;
@@ -342,7 +302,7 @@ export const PaperOrchestraView: React.FC = () => {
       setPhase("studio");
       showToast(`Loaded example: ${ex.name}`, "success");
     } catch (err) {
-      showToast(getErrorMessage(err, "Failed loading example."), "error");
+      showToast(err instanceof Error ? err.message : String(err), "error");
     } finally {
       setIsLoadingExample(false);
     }
@@ -366,7 +326,7 @@ export const PaperOrchestraView: React.FC = () => {
       await refreshHealthAndSettings();
       showToast("Built-in TeX compiler (Tectonic) installed and ready!", "success");
     } catch (err) {
-      showToast(getErrorMessage(err, "Failed installing built-in TeX engine."), "error");
+      showToast(err instanceof Error ? err.message : String(err), "error");
     } finally {
       unlisten?.();
       setIsInstallingTex(false);
@@ -407,7 +367,7 @@ export const PaperOrchestraView: React.FC = () => {
         "success"
       );
     } catch (err) {
-      showToast(getErrorMessage(err, "Upstream research execution failed."), "error");
+      showToast(err instanceof Error ? err.message : String(err), "error");
     } finally {
       setIsRunningUpstream(false);
     }
@@ -458,7 +418,7 @@ export const PaperOrchestraView: React.FC = () => {
       setIsRunning(true);
       setPhase("dashboard");
     } catch (err) {
-      showToast(getErrorMessage(err, "Failed starting paper pipeline."), "error");
+      showToast(err instanceof Error ? err.message : String(err), "error");
     } finally {
       setIsStartingPipeline(false);
     }
@@ -483,7 +443,7 @@ export const PaperOrchestraView: React.FC = () => {
         showToast(`Applied custom template: ${picked}`, "success");
       }
     } catch (err) {
-      showToast(getErrorMessage(err, "Failed applying custom template folder."), "error");
+      showToast(err instanceof Error ? err.message : String(err), "error");
     }
   };
 

@@ -9,7 +9,6 @@ import { Card } from "../../components/ui/Card";
 import { Progress } from "../../components/ui/Progress";
 import { StatusBadge, ResearchStatus } from "../../components/data-display/StatusBadge";
 import { useApp } from "../../context/AppContext";
-import { getErrorMessage } from "../../lib/tauri-bridge";
 import {
   listPdfDownloadJobs,
   cancelPdfDownload,
@@ -273,7 +272,7 @@ export const DownloadsView: React.FC = () => {
       showToast("Download cancelled", "info");
       await loadPdfData();
     } catch (e: unknown) {
-      const msg = getErrorMessage(e, "Failed to cancel download");
+      const msg = e instanceof Error ? e.message : String(e);
       showToast(`Failed to cancel download: ${msg}`, "error");
     }
   };
@@ -284,7 +283,7 @@ export const DownloadsView: React.FC = () => {
       showToast("Retrying PDF download...", "info");
       await loadPdfData();
     } catch (e: unknown) {
-      const msg = getErrorMessage(e, "Failed to retry download");
+      const msg = e instanceof Error ? e.message : String(e);
       showToast(`Failed to retry download: ${msg}`, "error");
     }
   };
@@ -295,7 +294,7 @@ export const DownloadsView: React.FC = () => {
       showToast(`Cleared ${count} completed jobs from history (PDF files preserved)`, "success");
       await loadPdfData();
     } catch (e: unknown) {
-      const msg = getErrorMessage(e, "Failed to clear completed downloads");
+      const msg = e instanceof Error ? e.message : String(e);
       showToast(`Failed to clear completed downloads: ${msg}`, "error");
     }
   };
@@ -306,7 +305,7 @@ export const DownloadsView: React.FC = () => {
       showToast("Download task record removed from history", "info");
       await loadPdfData();
     } catch (e: unknown) {
-      const msg = getErrorMessage(e, "Failed to remove job");
+      const msg = e instanceof Error ? e.message : String(e);
       showToast(`Failed to remove job: ${msg}`, "error");
     }
   };
@@ -321,7 +320,7 @@ export const DownloadsView: React.FC = () => {
       );
       await loadPdfData();
     } catch (e: unknown) {
-      const msg = getErrorMessage(e, "Failed to clean temporary files");
+      const msg = e instanceof Error ? e.message : String(e);
       showToast(`Failed to clean temporary files: ${msg}`, "error");
     } finally {
       setIsCleaningOrphaned(false);
@@ -356,7 +355,7 @@ export const DownloadsView: React.FC = () => {
       setStartUrl("");
       await loadCrawlJobs();
     } catch (e: unknown) {
-      const msg = getErrorMessage(e, "Failed to start crawl");
+      const msg = e instanceof Error ? e.message : String(e);
       showToast(`Failed to start crawl: ${msg}`, "error");
     } finally {
       setIsStartingCrawl(false);
@@ -369,7 +368,7 @@ export const DownloadsView: React.FC = () => {
       showToast("Crawl job paused", "info");
       await loadCrawlJobs();
     } catch (e: unknown) {
-      const msg = getErrorMessage(e, "Failed to pause");
+      const msg = e instanceof Error ? e.message : String(e);
       showToast(`Failed to pause: ${msg}`, "error");
     }
   };
@@ -380,7 +379,7 @@ export const DownloadsView: React.FC = () => {
       showToast("Crawl job resumed", "success");
       await loadCrawlJobs();
     } catch (e: unknown) {
-      const msg = getErrorMessage(e, "Failed to resume");
+      const msg = e instanceof Error ? e.message : String(e);
       showToast(`Failed to resume: ${msg}`, "error");
     }
   };
@@ -391,7 +390,7 @@ export const DownloadsView: React.FC = () => {
       showToast("Crawl job cancelled", "info");
       await loadCrawlJobs();
     } catch (e: unknown) {
-      const msg = getErrorMessage(e, "Failed to cancel");
+      const msg = e instanceof Error ? e.message : String(e);
       showToast(`Failed to cancel: ${msg}`, "error");
     }
   };
@@ -430,7 +429,7 @@ export const DownloadsView: React.FC = () => {
       setCrawledPapers(updated || []);
       setSelectedPaperIds([]);
     } catch (e: unknown) {
-      const msg = getErrorMessage(e, "Import failed");
+      const msg = e instanceof Error ? e.message : String(e);
       showToast(`Import failed: ${msg}`, "error");
     } finally {
       setIsImporting(false);

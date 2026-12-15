@@ -9,7 +9,6 @@ use crate::academic_sources::{
 };
 use crate::errors::CommandError;
 use crate::repositories::SettingsRepository;
-use crate::scrapers::url_guard::UrlGuard;
 use crate::services::SettingsService;
 use crate::state::AppState;
 
@@ -77,19 +76,13 @@ pub async fn get_provider_config_status(
     let db = state.db()?;
     let conn = db.lock().map_err(CommandError::from)?;
 
-    let is_set = |key: &str| {
-        SettingsRepository::get(&conn, key)
-            .ok()
-            .flatten()
-            .map(|v| !v.trim().is_empty())
-            .unwrap_or(false)
-    };
+    let s2_configured = SettingsRepository::get(&conn, "semantic_scholar_api_key")
+        .map(|opt| opt.is_some())
+        .unwrap_or(false);
 
-    let s2_configured = is_set("semantic_scholar_api_key");
-    let oa_configured = is_set("openalex_api_key");
-    let core_configured = is_set("core_api_key");
-    let unpaywall_configured = is_set("unpaywall_email");
-    let institutional_proxy_configured = is_set("institutional_proxy_url");
+    let oa_configured = SettingsRepository::get(&conn, "openalex_api_key")
+        .map(|opt| opt.is_some())
+        .unwrap_or(false);
 
     Ok(vec![
         ProviderConfigStatus {
@@ -117,71 +110,20 @@ pub async fn get_provider_config_status(
             is_configured: true,
             requires_api_key: false,
         },
-        ProviderConfigStatus {
-            provider_id: "core".to_string(),
-            is_configured: core_configured,
-            requires_api_key: false,
-        },
-        ProviderConfigStatus {
-            provider_id: "unpaywall".to_string(),
-            is_configured: unpaywall_configured,
-            requires_api_key: false,
-        },
-        ProviderConfigStatus {
-            provider_id: "institutional_proxy".to_string(),
-            is_configured: institutional_proxy_configured,
-            requires_api_key: false,
-        },
     ])
 }
 
-/// Sets an optional provider API key, contact email, or HTTPS institutional proxy prefix in settings.
+/// Sets an optional provider API key securely in settings.
 #[tauri::command]
 pub async fn set_provider_api_key(
     state: State<'_, AppState>,
     provider_id: String,
     api_key: String,
 ) -> Result<(), CommandError> {
-    info!(provider = %provider_id, "Saving provider configuration setting");
+    info!(provider = %provider_id, "Saving provider API key");
     let db = state.db()?;
-    let pid = provider_id.to_lowercase();
-    let pid = pid.trim();
-    let clean_val = api_key.trim();
-
-    let setting_key = match pid {
-        "institutional_proxy" => {
-            if !clean_val.is_empty() {
-                let parsed = UrlGuard::validate_url(clean_val).map_err(|e| {
-                    CommandError::new(
-                        "INVALID_PROXY_URL",
-                        format!("Institutional proxy URL rejected by security guard: {}", e),
-                        false,
-                    )
-                })?;
-                if parsed.scheme() != "https" {
-                    return Err(CommandError::new(
-                        "INVALID_PROXY_URL",
-                        "Institutional proxy URL must use secure https:// protocol.",
-                        false,
-                    ));
-                }
-            }
-            "institutional_proxy_url".to_string()
-        }
-        "unpaywall" => {
-            if !clean_val.is_empty() && !clean_val.contains('@') {
-                return Err(CommandError::new(
-                    "INVALID_EMAIL",
-                    "Please enter a valid contact email for Unpaywall API polite pool access.",
-                    false,
-                ));
-            }
-            "unpaywall_email".to_string()
-        }
-        other => format!("{}_api_key", other),
-    };
-
-    SettingsService::set_setting(db, &setting_key, clean_val).map_err(Into::into)
+    let setting_key = format!("{}_api_key", provider_id.to_lowercase().trim());
+    SettingsService::set_setting(db, &setting_key, api_key.trim()).map_err(Into::into)
 }
 
 /// Runs diagnostic health checks against specified or all academic providers.

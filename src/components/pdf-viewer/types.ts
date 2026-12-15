@@ -2,7 +2,6 @@
  * PDF Reader Workspace Domain Types & State Models
  * Phase 13: Infinity Researcher
  */
-import type { PdfResolutionResult } from "../../lib/desktop-api";
 
 export type PdfViewerState =
   | "IDLE"
@@ -79,6 +78,4 @@ export interface EmbeddedPdfViewerProps {
   initialLeftTab?: "outline" | "thumbnails" | "bookmarks";
   initialRightTab?: "ai" | "metadata" | "notes";
   hideRightPanel?: boolean; // When rendered in views with existing side-by-side right panes (e.g. DiscoverView)
-  institutionalAccessUrl?: string | null;
-  resolutionResult?: PdfResolutionResult | null;
 }

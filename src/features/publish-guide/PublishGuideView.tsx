@@ -387,13 +387,12 @@ export const PublishGuideView: React.FC = () => {
   );
 
   // Actions
-  const handleAnalyzeFilePath = async (filePath: string, forceOcr = false) => {
+  const handleAnalyzeFilePath = async (filePath: string) => {
     setIsAnalyzing(true);
     try {
       const result = await publishGuideApi.publishGuideAnalyzeManuscript({
         file_path: filePath,
         use_ai_enrichment: useAiEnrichment,
-        ...(forceOcr ? { force_ocr: true } : {}),
       });
       setAnalyses((prev) => [
         result,
@@ -417,13 +416,12 @@ export const PublishGuideView: React.FC = () => {
     }
   };
 
-  const handleAnalyzeLibraryPaper = async (paperId: string, forceOcr = false) => {
+  const handleAnalyzeLibraryPaper = async (paperId: string) => {
     setIsAnalyzing(true);
     try {
       const result = await publishGuideApi.publishGuideAnalyzeManuscript({
         paper_id: paperId,
         use_ai_enrichment: useAiEnrichment,
-        ...(forceOcr ? { force_ocr: true } : {}),
       });
       setAnalyses((prev) => [
         result,
@@ -439,21 +437,6 @@ export const PublishGuideView: React.FC = () => {
       errorToast(err, "Failed to analyze library paper.");
     } finally {
       setIsAnalyzing(false);
-    }
-  };
-
-  const handleReanalyzeWithOcr = async (analysisId: string) => {
-    const target = analyses.find((a) => a.id === analysisId);
-    if (!target) return;
-    if (target.paper_id) {
-      await handleAnalyzeLibraryPaper(target.paper_id, true);
-    } else if (target.file_path) {
-      await handleAnalyzeFilePath(target.file_path, true);
-    } else {
-      showToast(
-        "Re-upload the scanned file from your disk to run Hybrid OCR.",
-        "warning"
-      );
     }
   };
 
@@ -1257,7 +1240,6 @@ export const PublishGuideView: React.FC = () => {
               <PaperAnalysisScreen
                 analysis={activeAnalysis}
                 isRecommending={isLoadingVenues}
-                isRunningOcr={isAnalyzing}
                 hasSelectedVenue={Boolean(activeVenue)}
                 onFindSuitablePublications={(id) => void handleRecommendVenues(id)}
                 onCheckReadiness={() => {
@@ -1266,7 +1248,6 @@ export const PublishGuideView: React.FC = () => {
                   }
                 }}
                 onTriggerUpload={() => void handleQuickUploadFromCenter()}
-                onRunOcr={(id) => void handleReanalyzeWithOcr(id)}
               />
             )}
 

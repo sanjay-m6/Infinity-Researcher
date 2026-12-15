@@ -90,7 +90,6 @@ pub async fn get_ieee_reading_details(
 /// Mode C: General manual local PDF import with user Open Access confirmation.
 #[tauri::command]
 pub async fn import_local_oa_pdf(
-    app: tauri::AppHandle,
     state: State<'_, AppState>,
     input: LocalOaPdfImportInput,
 ) -> Result<ImportPdfResult, CommandError> {
@@ -207,16 +206,7 @@ pub async fn import_local_oa_pdf(
         raw_path.clone()
     };
 
-    let pdf_meta = PdfProcessor::process_pdf_file_with_ocr(
-        Some(db),
-        Some(&state.ocr_service),
-        Some(&state.ai_provider_service),
-        Some(&app),
-        &dest_path,
-        None,
-        false,
-    )
-    .await;
+    let pdf_meta = PdfProcessor::process_pdf_file(&dest_path);
     let page_count = if pdf_meta.page_count > 0 {
         Some(pdf_meta.page_count)
     } else {

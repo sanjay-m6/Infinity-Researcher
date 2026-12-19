@@ -558,58 +558,74 @@ impl ProjectRepository {
             .map(|t| serde_json::to_string(t).unwrap_or_else(|_| "[]".into()))
             .unwrap_or_else(|| "[]".into());
 
-        conn.execute(
-            "INSERT INTO project_tasks (
-                id, project_id, parent_task_id, milestone_id, title, description,
-                phase, status, priority, start_date, due_date, completed_at,
-                estimated_hours, actual_hours, tags_json, completion_notes, sort_order,
-                created_at, updated_at
-            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, NULL, ?12, NULL, ?13, NULL, 0, ?14, ?14)",
-            params![
-                id,
-                input.project_id,
-                input.parent_task_id,
-                input.milestone_id,
-                input.title,
-                input.description,
-                input.phase.as_deref().unwrap_or("planning"),
-                input.status.as_deref().unwrap_or("todo"),
-                input.priority.as_deref().unwrap_or("medium"),
-                input.start_date,
-                input.due_date,
-                input.estimated_hours,
-                tags_json,
-                now,
-            ],
-        )?;
-
-        // Attach dependencies if provided
-        if let Some(ref deps) = input.dependency_task_ids {
-            for dep_id in deps {
-                let _ = Self::add_dependency(conn, &id, dep_id);
-            }
-        }
-
-        // Attach linked papers if provided
-        if let Some(ref pids) = input.linked_paper_ids {
-            for pid in pids {
-                let _ = Self::link_paper_to_task(conn, &id, pid, None);
-            }
-        }
-
-        if let Some(ref pid) = input.project_id {
-            Self::recalculate_project_progress(conn, pid)?;
-            Self::log_activity(
-                conn,
-                pid,
-                "task_created",
-                &format!("Task added: {}", input.title),
-                None,
+        conn.execute_batch("SAVEPOINT create_task_sp;")?;
+        let res = (|| -> Result<ProjectTask, AppError> {
+            conn.execute(
+                "INSERT INTO project_tasks (
+                    id, project_id, parent_task_id, milestone_id, title, description,
+                    phase, status, priority, start_date, due_date, completed_at,
+                    estimated_hours, actual_hours, tags_json, completion_notes, sort_order,
+                    created_at, updated_at
+                ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, NULL, ?12, NULL, ?13, NULL, 0, ?14, ?14)",
+                params![
+                    id,
+                    input.project_id,
+                    input.parent_task_id,
+                    input.milestone_id,
+                    input.title,
+                    input.description,
+                    input.phase.as_deref().unwrap_or("planning"),
+                    input.status.as_deref().unwrap_or("todo"),
+                    input.priority.as_deref().unwrap_or("medium"),
+                    input.start_date,
+                    input.due_date,
+                    input.estimated_hours,
+                    tags_json,
+                    now,
+                ],
             )?;
-        }
 
-        Self::get_task(conn, &id)?
-            .ok_or_else(|| AppError::Internal("Failed to retrieve created task".into()))
+            // Attach dependencies transactionally (do not silently ignore invalid dependencies)
+            if let Some(ref deps) = input.dependency_task_ids {
+                for dep_id in deps {
+                    Self::add_dependency(conn, &id, dep_id)?;
+                }
+            }
+
+            // Attach linked papers transactionally
+            if let Some(ref pids) = input.linked_paper_ids {
+                for pid in pids {
+                    Self::link_paper_to_task(conn, &id, pid, None)?;
+                }
+            }
+
+            if let Some(ref pid) = input.project_id {
+                Self::recalculate_project_progress(conn, pid)?;
+                Self::log_activity(
+                    conn,
+                    pid,
+                    "task_created",
+                    &format!("Task added: {}", input.title),
+                    None,
+                )?;
+            }
+
+            Self::get_task(conn, &id)?
+                .ok_or_else(|| AppError::Internal("Failed to retrieve created task".into()))
+        })();
+
+        match res {
+            Ok(task) => {
+                conn.execute_batch("RELEASE SAVEPOINT create_task_sp;")?;
+                Ok(task)
+            }
+            Err(err) => {
+                let _ = conn.execute_batch(
+                    "ROLLBACK TO SAVEPOINT create_task_sp; RELEASE SAVEPOINT create_task_sp;",
+                );
+                Err(err)
+            }
+        }
     }
 
     pub fn update_task(
@@ -915,16 +931,115 @@ impl ProjectRepository {
         task_id: &str,
         depends_on_task_id: &str,
     ) -> Result<(), AppError> {
+        Self::add_dependency_detailed(
+            conn,
+            task_id,
+            depends_on_task_id,
+            "finish_to_start",
+            0,
+            None,
+        )?;
+        Ok(())
+    }
+
+    pub fn add_dependency_detailed(
+        conn: &Connection,
+        task_id: &str,
+        depends_on_task_id: &str,
+        dependency_type: &str,
+        lag_minutes: i64,
+        description: Option<&str>,
+    ) -> Result<String, AppError> {
         if task_id == depends_on_task_id {
-            return Err(AppError::Validation(
-                "A task cannot depend on itself".into(),
+            return Err(AppError::coded(
+                "INVALID_DEPENDENCY",
+                "A task cannot depend on itself.",
+                false,
             ));
         }
 
-        // Circular Dependency Detection via Directed Graph BFS
-        if Self::detect_dependency_cycle(conn, task_id, depends_on_task_id)? {
-            return Err(AppError::Validation(
-                "Circular dependency detected: adding this prerequisite would create a closed loop of tasks.".into(),
+        let norm_type = match dependency_type.trim().to_ascii_lowercase().as_str() {
+            "fs" | "finish_to_start" | "finish-to-start" => "finish_to_start",
+            "ss" | "start_to_start" | "start-to-start" => "start_to_start",
+            "ff" | "finish_to_finish" | "finish-to-finish" => "finish_to_finish",
+            "sf" | "start_to_finish" | "start-to-finish" => "start_to_finish",
+            other => {
+                return Err(AppError::coded(
+                    "INVALID_DEPENDENCY",
+                    format!("Unsupported dependency type '{}'.", other),
+                    false,
+                ));
+            }
+        };
+
+        if !(-525_600..=525_600).contains(&lag_minutes) {
+            return Err(AppError::coded(
+                "INVALID_LAG",
+                "Dependency lag is outside supported bounds (-365 to +365 days).",
+                false,
+            ));
+        }
+
+        let succ_task = Self::get_task(conn, task_id)?.ok_or_else(|| {
+            AppError::coded(
+                "TASK_NOT_FOUND",
+                format!("Successor task '{}' was not found.", task_id),
+                false,
+            )
+        })?;
+        let pred_task = Self::get_task(conn, depends_on_task_id)?.ok_or_else(|| {
+            AppError::coded(
+                "TASK_NOT_FOUND",
+                format!("Predecessor task '{}' was not found.", depends_on_task_id),
+                false,
+            )
+        })?;
+
+        if succ_task.project_id != pred_task.project_id {
+            return Err(AppError::coded(
+                "INVALID_DEPENDENCY",
+                "Cross-project task dependencies are not supported.",
+                false,
+            ));
+        }
+
+        // Prevent duplicate relationship of the same type
+        let exists: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM task_dependencies WHERE task_id = ?1 AND depends_on_task_id = ?2 AND dependency_type = ?3",
+                params![task_id, depends_on_task_id, norm_type],
+                |r| r.get(0),
+            )
+            .unwrap_or(0);
+        if exists > 0 {
+            return Err(AppError::coded(
+                "INVALID_DEPENDENCY",
+                format!(
+                    "Duplicate dependency: '{}' already depends on '{}' ({}).",
+                    succ_task.title, pred_task.title, norm_type
+                ),
+                false,
+            ));
+        }
+
+        // Circular Dependency Detection via Directed Graph Path Extraction
+        if let Some(cycle_ids) =
+            Self::find_dependency_cycle_path(conn, task_id, depends_on_task_id)?
+        {
+            let mut titles = Vec::with_capacity(cycle_ids.len());
+            for cid in &cycle_ids {
+                let label = Self::get_task(conn, cid)?
+                    .map(|t| t.title)
+                    .unwrap_or_else(|| cid.clone());
+                titles.push(label);
+            }
+            return Err(AppError::coded(
+                "CIRCULAR_DEPENDENCY",
+                format!(
+                    "Circular dependency detected: {}. Adding this prerequisite creates a closed loop of tasks.",
+                    titles.join(" → ")
+                ),
+                false,
             ));
         }
 
@@ -932,12 +1047,20 @@ impl ProjectRepository {
         let now = Utc::now().to_rfc3339();
 
         conn.execute(
-            "INSERT OR IGNORE INTO task_dependencies (id, task_id, depends_on_task_id, dependency_type, created_at)
-             VALUES (?1, ?2, ?3, 'finish_to_start', ?4)",
-            params![id, task_id, depends_on_task_id, now],
+            "INSERT INTO task_dependencies (id, task_id, depends_on_task_id, dependency_type, lag_minutes, description, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)",
+            params![
+                id,
+                task_id,
+                depends_on_task_id,
+                norm_type,
+                lag_minutes,
+                description,
+                now
+            ],
         )?;
 
-        Ok(())
+        Ok(id)
     }
 
     pub fn remove_dependency(
@@ -957,32 +1080,64 @@ impl ProjectRepository {
         task_id: &str,
         candidate_prereq_id: &str,
     ) -> Result<bool, AppError> {
-        // If candidate_prereq already directly or transitively depends on task_id,
-        // making task_id depend on candidate_prereq will create a cycle.
+        Ok(Self::find_dependency_cycle_path(conn, task_id, candidate_prereq_id)?.is_some())
+    }
+
+    /// Returns the actual ordered cycle path `[task_id, ..., task_id]` if making `task_id`
+    /// depend on `candidate_prereq_id` introduces a directed cycle.
+    pub fn find_dependency_cycle_path(
+        conn: &Connection,
+        task_id: &str,
+        candidate_prereq_id: &str,
+    ) -> Result<Option<Vec<String>>, AppError> {
+        if task_id == candidate_prereq_id {
+            return Ok(Some(vec![task_id.to_string(), task_id.to_string()]));
+        }
+
+        // We want a forward execution path from `task_id` -> ... -> `candidate_prereq_id`
+        // (i.e. `candidate_prereq_id` already transitively depends on `task_id`).
+        // Tracing `depends_on_task_id` backward from `candidate_prereq_id` to `task_id` and reversing yields
+        // `[task_id, ..., candidate_prereq_id]`, plus `task_id` closing the loop.
         let mut visited = HashSet::new();
+        let mut parent_in_bfs: std::collections::HashMap<String, String> =
+            std::collections::HashMap::new();
         let mut queue = VecDeque::new();
+        visited.insert(candidate_prereq_id.to_string());
         queue.push_back(candidate_prereq_id.to_string());
 
         let mut stmt =
             conn.prepare("SELECT depends_on_task_id FROM task_dependencies WHERE task_id = ?1")?;
 
         while let Some(current) = queue.pop_front() {
-            if current == task_id {
-                return Ok(true); // Cycle detected!
-            }
-
-            if visited.insert(current.clone()) {
-                let mut rows = stmt.query(params![current])?;
-                while let Some(row) = rows.next()? {
-                    let next_task: String = row.get(0)?;
-                    if !visited.contains(&next_task) {
-                        queue.push_back(next_task);
+            let mut rows = stmt.query(params![current])?;
+            while let Some(row) = rows.next()? {
+                let prereq: String = row.get(0)?;
+                if prereq == task_id {
+                    // Reconstruct forward path: task_id -> ... -> current -> candidate_prereq_id -> task_id
+                    let mut chain = vec![task_id.to_string()];
+                    let mut cursor = current.clone();
+                    let mut tail = Vec::new();
+                    while cursor != candidate_prereq_id {
+                        tail.push(cursor.clone());
+                        if let Some(prev) = parent_in_bfs.get(&cursor) {
+                            cursor = prev.clone();
+                        } else {
+                            break;
+                        }
                     }
+                    chain.extend(tail);
+                    chain.push(candidate_prereq_id.to_string());
+                    chain.push(task_id.to_string());
+                    return Ok(Some(chain));
+                }
+                if visited.insert(prereq.clone()) {
+                    parent_in_bfs.insert(prereq.clone(), current.clone());
+                    queue.push_back(prereq);
                 }
             }
         }
 
-        Ok(false)
+        Ok(None)
     }
 
     // -------------------------------------------------------------------------

@@ -13,6 +13,7 @@ import {
   AlertCircle,
   Archive,
   Check,
+  GitBranch,
 } from "lucide-react";
 import {
   ProjectWithDetails,
@@ -42,17 +43,23 @@ import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { useApp } from "../../context/AppContext";
 import { AiProjectPlannerModal } from "./components/AiProjectPlannerModal";
 import { ProjectAiAssistant } from "./components/ProjectAiAssistant";
+import type { CpmSubView } from "./cpm/CPMDashboard";
+
+const LazyCPMWorkspace = React.lazy(() => import("./cpm/CPMWorkspace"));
 
 interface ProjectDetailViewProps {
   projectId: string;
   onBack: () => void;
   onProjectUpdated?: () => void;
+  initialTab?: TabType;
+  initialCpmSubView?: CpmSubView;
 }
 
 type TabType =
   | "overview"
   | "tasks"
   | "timeline"
+  | "cpm"
   | "papers"
   | "milestones"
   | "notes"
@@ -63,11 +70,16 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   projectId,
   onBack,
   onProjectUpdated,
+  initialTab,
+  initialCpmSubView,
 }) => {
   const { showToast } = useApp();
   const [project, setProject] = useState<ProjectWithDetails | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<TabType>("overview");
+  const [activeTab, setActiveTab] = useState<TabType>(initialTab ?? "overview");
+  const [cpmSubViewHint, setCpmSubViewHint] = useState<CpmSubView | undefined>(
+    initialCpmSubView
+  );
   const [tasks, setTasks] = useState<TaskWithDetails[]>([]);
   const [milestones, setMilestones] = useState<ProjectMilestone[]>([]);
   const [papers, setLinkedPapers] = useState<ProjectPaper[]>([]);
@@ -443,12 +455,24 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               ? new Date(p.target_deadline).toLocaleDateString()
               : "No deadline set"}
           </div>
-          <div className="text-[11px] text-muted-foreground mt-0.5">
-            {p.target_deadline && new Date(p.target_deadline) < new Date() ? (
-              <span className="text-destructive font-semibold">Overdue</span>
-            ) : (
-              "Timeline on track"
-            )}
+          <div className="text-[11px] text-muted-foreground mt-0.5 flex items-center justify-between gap-2">
+            <span>
+              {p.target_deadline && new Date(p.target_deadline) < new Date() ? (
+                <span className="text-destructive font-semibold">Overdue</span>
+              ) : (
+                "Timeline on track"
+              )}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setCpmSubViewHint(p.target_deadline ? "simulator" : "overview");
+                setActiveTab("cpm");
+              }}
+              className="text-primary hover:underline font-medium"
+            >
+              Analyze CPM
+            </button>
           </div>
         </div>
       </div>
@@ -460,6 +484,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             { id: "overview", label: "Overview" },
             { id: "tasks", label: `Tasks (${tasks.length})` },
             { id: "timeline", label: "Timeline" },
+            { id: "cpm", label: "CPM Intelligence" },
             { id: "papers", label: `Research Papers (${papers.length})` },
             { id: "milestones", label: `Milestones (${milestones.length})` },
             { id: "notes", label: "Notes" },
@@ -599,6 +624,19 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   type="button"
                   variant="outline"
                   size="sm"
+                  onClick={() => {
+                    setCpmSubViewHint("overview");
+                    setActiveTab("cpm");
+                  }}
+                  className="w-full justify-center gap-2 text-xs"
+                >
+                  <GitBranch className="w-3.5 h-3.5 text-primary" />
+                  Open CPM Intelligence
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => setActiveTab("assistant")}
                   className="w-full justify-center gap-2 text-xs"
                 >
@@ -652,15 +690,30 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             <div className="text-xs text-muted-foreground">
               Showing {tasks.length} total tasks in this project
             </div>
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => setIsNewTaskOpen(true)}
-              className="flex items-center gap-1.5 text-xs"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              New Task
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setCpmSubViewHint("table");
+                  setActiveTab("cpm");
+                }}
+                className="flex items-center gap-1.5 text-xs"
+              >
+                <GitBranch className="w-3.5 h-3.5 text-primary" />
+                CPM Schedule
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => setIsNewTaskOpen(true)}
+                className="flex items-center gap-1.5 text-xs"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                New Task
+              </Button>
+            </div>
           </div>
 
           {tasks.length === 0 ? (
@@ -784,9 +837,24 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       {activeTab === "timeline" && (
         <div className="space-y-6">
           <div className="p-5 rounded-2xl border border-border bg-card">
-            <h3 className="text-sm font-bold text-foreground mb-4">
-              Chronological Road Map
-            </h3>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h3 className="text-sm font-bold text-foreground">
+                Chronological Road Map
+              </h3>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setCpmSubViewHint("gantt");
+                  setActiveTab("cpm");
+                }}
+                className="flex items-center gap-1.5 text-xs"
+              >
+                <GitBranch className="w-3.5 h-3.5 text-primary" />
+                Open Critical Path &amp; Gantt
+              </Button>
+            </div>
             <div className="relative border-l-2 border-primary/30 pl-6 ml-3 space-y-6">
               {milestones.map((m) => (
                 <div key={m.id} className="relative">
@@ -984,6 +1052,42 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       )}
 
       {/* 7. AI ASSISTANT */}
+      {activeTab === "cpm" && (
+        <React.Suspense
+          fallback={
+            <div className="p-8 rounded-2xl border border-border bg-card text-center text-xs text-muted-foreground">
+              Loading CPM Intelligence workspace...
+            </div>
+          }
+        >
+          <LazyCPMWorkspace
+            project={p}
+            milestones={milestones}
+            initialSubView={cpmSubViewHint}
+            onOpenPapersTab={() => setActiveTab("papers")}
+            onProjectDatesUpdated={async (startDate, targetDeadline) => {
+              await updateResearchProject({
+                id: projectId,
+                title: p.title,
+                description: p.description ?? undefined,
+                objective: p.objective ?? undefined,
+                notes: p.notes ?? undefined,
+                status: p.status,
+                priority: p.priority,
+                start_date: startDate ?? undefined,
+                target_deadline: targetDeadline ?? undefined,
+              });
+              await loadAllData();
+              onProjectUpdated?.();
+            }}
+            onTasksMutated={() => {
+              void loadAllData();
+              onProjectUpdated?.();
+            }}
+          />
+        </React.Suspense>
+      )}
+
       {activeTab === "assistant" && (
         <ProjectAiAssistant projectId={projectId} projectTitle={p.title} />
       )}

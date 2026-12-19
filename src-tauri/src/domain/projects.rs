@@ -87,7 +87,7 @@ pub struct UpdateProjectInput {
     pub notes: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ProjectMilestone {
     pub id: String,
     pub project_id: String,
@@ -143,7 +143,7 @@ pub struct ProjectTask {
     pub updated_at: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct CreateTaskInput {
     pub project_id: Option<String>,
     pub parent_task_id: Option<String>,

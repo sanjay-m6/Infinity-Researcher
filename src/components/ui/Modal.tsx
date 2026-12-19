@@ -9,7 +9,8 @@ export interface ModalProps {
   description?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
-  maxWidth?: "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl" | "6xl";
+  maxWidth?: "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl" | "6xl" | "7xl";
+  bodyClassName?: string;
 }
 
 export const Modal: React.FC<ModalProps> = ({
@@ -20,6 +21,7 @@ export const Modal: React.FC<ModalProps> = ({
   children,
   footer,
   maxWidth = "md",
+  bodyClassName,
 }) => {
   const modalRef = useRef<HTMLDivElement>(null);
 
@@ -52,6 +54,7 @@ export const Modal: React.FC<ModalProps> = ({
       "4xl": "max-w-4xl",
       "5xl": "max-w-5xl",
       "6xl": "max-w-6xl",
+      "7xl": "max-w-7xl",
     }[maxWidth] || "max-w-md";
 
   return createPortal(
@@ -69,8 +72,8 @@ export const Modal: React.FC<ModalProps> = ({
         onClick={(e) => e.stopPropagation()}
         className={`w-full ${maxWidthStyles} bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] my-auto select-text`}
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
-          <div>
+        <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+          <div className="min-w-0 pr-4">
             <h2
               id="modal-title"
               className="text-base font-semibold text-slate-900 dark:text-slate-100"
@@ -87,18 +90,23 @@ export const Modal: React.FC<ModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg transition-colors"
+            className="shrink-0 p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="px-6 py-4 overflow-y-auto max-h-[75vh] text-sm text-slate-700 dark:text-slate-300">
+        <div
+          className={
+            bodyClassName ??
+            "px-6 py-4 flex-1 min-h-0 overflow-y-auto text-sm text-slate-700 dark:text-slate-300"
+          }
+        >
           {children}
         </div>
 
         {footer && (
-          <div className="flex items-center justify-end gap-2.5 px-6 py-3.5 bg-slate-50 dark:bg-slate-900/60 border-t border-slate-200 dark:border-slate-800">
+          <div className="shrink-0 flex items-center justify-end gap-2.5 px-6 py-3.5 bg-slate-50 dark:bg-slate-900/60 border-t border-slate-200 dark:border-slate-800">
             {footer}
           </div>
         )}

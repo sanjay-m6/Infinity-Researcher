@@ -3427,6 +3427,7 @@ export * from "./types";
 export * from "./paperOrchestra";
 export * from "./ocr";
 export * from "./publishGuide";
+export * from "./cpm";
 
 export async function getAppPlatform(): Promise<AppPlatformInfo> {
   if (!isTauriEnvironment()) {

@@ -118,6 +118,11 @@ flowchart TD
 
 ## Key Capabilities & Recent Improvements (`v0.2.0`)
 
+### Infinity Research Planner — CPM Intelligence (`v0.2.1`)
+* **Offline Rust Scheduling Engine**: Deterministic $O(V + E)$ topological graph validator, generalized PDM (`FS`, `SS`, `FF`, `SF` with signed lag/lead), working/elapsed timezone & holiday calendars, unconstrained vs. deadline-constrained float, DP critical-path counting, and bounded path enumeration ([Algorithms](docs/cpm/ALGORITHMS.md)).
+* **Interactive Network Diagram & Synchronized Gantt**: Lazy-loaded `@xyflow/react` Activity-on-Node diagram with Web Worker `elkjs` layout, 3-row academic nodes, drag-connect cycle detection, synchronized multi-scale SVG Gantt chart, and virtualized sortable Calculation Table with walkthrough explanations.
+* **What-If Simulator, Baselines, PERT & Monte Carlo**: Non-destructive delay/compression scenario testing, immutable schedule baselines, three-point PERT normal CDF probabilities, cancellable seeded Beta-PERT/Triangular Monte Carlo risk analysis (`P50`–`P95`), privacy-guarded AI schedule synthesis, and offline academic exports (A4 PDF, Gantt PDF, `.xlsx`, formula-safe `.csv`, `.tex`, `.html`, `.md`, JSON).
+
 ### Multi-Agent Paper Writing & Built-In TeX Compilation (**PaperOrchestra**)
 * **7 Bundled Venue Templates**: Supports `cvpr2025`, `iclr2025`, `neurips2025`, `icml2025`, `acl2025`, `ieee_trans`, and `arxiv_preprint`, each paired with `guidelines.md` constraints, BibTeX starters, and domain example presets (`cvpr_example.json`, `neurips_example.json`, `acl_example.json`).
 * **Visual LaTeX Template Selector**: Dedicated two-pane gallery with category filtering, real-time column geometry diagrams, toggleable margin rulers, end-matter rules inspection, and direct library/online paper import into `idea.md`.
@@ -180,7 +185,7 @@ Infinity-Researcher/
 │   └── test/                             # 57 Vitest unit & integration test suites
 ├── src-tauri/                            # Native Rust desktop backend
 │   ├── capabilities/                     # Tauri 2 capability permissions
-│   ├── migrations/                       # SQLite schema migrations (0001 .. 0021)
+│   ├── migrations/                       # SQLite schema migrations (0001 .. 0024)
 │   ├── src/
 │   │   ├── academic_sources/             # OpenAlex, Semantic Scholar, Crossref, arXiv, Europe PMC clients
 │   │   ├── agents/                       # PaperOrchestra Rust agents (upstream, literature, outline, plots, writing, refinement)
@@ -262,8 +267,8 @@ cargo fmt --manifest-path src-tauri/Cargo.toml --check
 # Clippy static analysis (warnings denied)
 cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings
 
-# Unit & integration tests
-cargo test --manifest-path src-tauri/Cargo.toml --lib --test paper_orchestra_integration_tests
+# Unit & integration tests (including CPM engine, benchmarks, and database migrations)
+cargo test --manifest-path src-tauri/Cargo.toml --lib --test paper_orchestra_integration_tests --test cpm_integration_tests --test cpm_benchmarks --test projects_and_ai_tests
 ```
 
 ### Python Sidecar Verification
@@ -285,6 +290,9 @@ npm run tauri build
 ## Documentation Index
 
 * **[Changelog & Release Notes](CHANGELOG.md)**
+* **Infinity Research Planner (CPM Intelligence):**
+  * [CPM Intelligence Overview](docs/cpm/README.md) · [User Guide](docs/cpm/USER_GUIDE.md) · [Architecture](docs/cpm/ARCHITECTURE.md)
+  * [Algorithms & Math](docs/cpm/ALGORITHMS.md) · [Database Schema](docs/cpm/DATABASE.md) · [Backend & TS API](docs/cpm/API.md) · [Testing & Benchmarks](docs/cpm/TESTING.md)
 * **Architecture & Core Decisions:**
   * [ADR-001: Local-First Architecture](docs/phase-1/adr/ADR-001-local-first-architecture.md)
   * [ADR-005: Database Access & SQLite Persistence](docs/decisions/ADR-005-database-access.md)

@@ -10,6 +10,7 @@ import {
   FolderOpen,
   LayoutList,
   Kanban,
+  GitBranch,
 } from "lucide-react";
 import {
   TaskWithDetails,
@@ -23,6 +24,7 @@ import {
 import { Button } from "../../components/ui/Button";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { useApp } from "../../context/AppContext";
+import { setPendingCpmIntent } from "../projects/cpm/cpmNavIntent";
 
 type ViewMode = "list" | "kanban" | "calendar";
 
@@ -35,7 +37,7 @@ const STATUS_COLUMNS = [
 ];
 
 export const TasksWorkspaceView: React.FC = () => {
-  const { showToast } = useApp();
+  const { showToast, setActiveSection } = useApp();
   const [tasks, setTasks] = useState<TaskWithDetails[]>([]);
   const [projects, setProjects] = useState<ProjectWithDetails[]>([]);
   const [loading, setLoading] = useState(true);
@@ -174,6 +176,21 @@ export const TasksWorkspaceView: React.FC = () => {
             </button>
           </div>
 
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              const targetProj = projectFilter || projects[0]?.project.id;
+              if (targetProj) {
+                setPendingCpmIntent({ projectId: targetProj, tab: "cpm" });
+              }
+              setActiveSection("projects");
+            }}
+            className="flex items-center gap-1.5 text-xs"
+          >
+            <GitBranch className="w-3.5 h-3.5 text-primary" />
+            CPM Planner
+          </Button>
           <Button
             type="button"
             onClick={() => setIsNewTaskOpen(true)}

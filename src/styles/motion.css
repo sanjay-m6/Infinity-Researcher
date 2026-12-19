@@ -118,3 +118,25 @@ html.theme-transitioning::view-transition-new(root) {
     transform: rotate(360deg);
   }
 }
+
+/* ===========================================================================
+ * CPM Network Animated Dependency Flow Keyframes
+ * =========================================================================== */
+@keyframes cpm-dash-flow {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.cpm-edge-animated {
+  stroke-dasharray: 7 5;
+  animation: cpm-dash-flow 0.9s linear infinite;
+}
+
+.cpm-edge-impact {
+  stroke-dasharray: 6 4;
+  animation: cpm-dash-flow 0.75s linear infinite;
+}

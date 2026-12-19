@@ -25,6 +25,8 @@ import {
   Info,
   Bug,
   BookOpenCheck,
+  GitBranch,
+  FolderKanban,
 } from "lucide-react";
 import { CommandDefinition } from "./searchTypes";
 
@@ -164,6 +166,25 @@ export const APP_COMMANDS: CommandDefinition[] = [
     ],
     section: "publish_guide",
     icon: BookOpenCheck,
+  },
+  {
+    id: "nav-projects",
+    title: "Research Projects",
+    category: "navigation",
+    description: "Manage research projects, milestones, tasks, and papers",
+    keywords: ["projects", "research", "milestones", "tasks", "workspace"],
+    section: "projects",
+    icon: FolderKanban,
+  },
+  {
+    id: "nav-cpm-planner",
+    title: "CPM Critical Path Intelligence",
+    category: "tool",
+    description:
+      "Open Research Projects & Critical Path Method scheduling, Gantt charts, What-If simulator, and PERT analysis",
+    keywords: ["cpm", "critical path", "gantt", "pert", "monte carlo", "schedule", "network"],
+    section: "projects",
+    icon: GitBranch,
   },
   {
     id: "tool-assistant",

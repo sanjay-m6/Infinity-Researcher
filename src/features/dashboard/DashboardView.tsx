@@ -37,6 +37,7 @@ import { DashboardTasksModule } from "./components/DashboardTasksModule";
 import { DashboardAnalyticsCharts } from "./components/DashboardAnalyticsCharts";
 import { DashboardQuickActions } from "./components/DashboardQuickActions";
 import { ResearchEcosystemOrbit } from "./components/ResearchEcosystemOrbit";
+import { setPendingCpmIntent } from "../projects/cpm/cpmNavIntent";
 
 /**
  * Helper to resolve appropriate icon for activity event type
@@ -869,9 +870,24 @@ export const DashboardView: React.FC = () => {
                         style={{ width: `${item.project.progress_percent}%` }}
                       />
                     </div>
-                    <div className="flex items-center justify-between text-[10px] text-slate-400">
-                      <span>{item.total_tasks} tasks</span>
-                      <span>{item.linked_papers_count} papers</span>
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[10px] text-slate-400">
+                      <span className="whitespace-nowrap">
+                        {item.total_tasks} tasks • {item.linked_papers_count} papers
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPendingCpmIntent({
+                            projectId: item.project.id,
+                            tab: "cpm",
+                          });
+                          setActiveSection("projects");
+                        }}
+                        className="font-semibold text-primary hover:underline whitespace-nowrap shrink-0"
+                      >
+                        CPM Schedule -&gt;
+                      </button>
                     </div>
                   </div>
                 ))}

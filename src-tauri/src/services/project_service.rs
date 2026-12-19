@@ -388,75 +388,101 @@ impl ProjectService {
         let mut created_task_count = 0;
         let today = chrono::Local::now().date_naive();
 
-        for (m_idx, ms) in input.milestones.iter().enumerate() {
-            let due_date = today + chrono::Duration::days(ms.suggested_days_from_start);
-            let ms_input = CreateMilestoneInput {
-                project_id: input.project_id.clone(),
-                title: ms.title.clone(),
-                description: Some(ms.description.clone()),
-                due_date: Some(due_date.format("%Y-%m-%d").to_string()),
-                sort_order: Some(m_idx as i64),
-            };
-
-            let created_ms = ProjectRepository::create_milestone(conn, &ms_input)?;
-            let mut created_task_ids = Vec::new();
-
-            for t in &ms.tasks {
-                let task_due = today + chrono::Duration::days(t.suggested_days_from_start);
-                let task_input = CreateTaskInput {
-                    project_id: Some(input.project_id.clone()),
-                    parent_task_id: None,
-                    milestone_id: Some(created_ms.id.clone()),
-                    title: t.title.clone(),
-                    description: Some(format!(
-                        "{}\nDeliverable: {}",
-                        t.description,
-                        t.deliverable.as_deref().unwrap_or("None")
-                    )),
-                    phase: Some(t.phase.clone()),
-                    status: Some("todo".to_string()),
-                    priority: Some(t.priority.clone()),
-                    start_date: Some(today.format("%Y-%m-%d").to_string()),
-                    due_date: Some(task_due.format("%Y-%m-%d").to_string()),
-                    estimated_hours: Some(t.estimated_hours),
-                    tags: Some(vec![t.phase.clone()]),
-                    dependency_task_ids: None,
-                    linked_paper_ids: None,
+        conn.execute_batch("SAVEPOINT apply_ai_plan_sp;")?;
+        let res = (|| -> Result<usize, AppError> {
+            for (m_idx, ms) in input.milestones.iter().enumerate() {
+                let due_date = today + chrono::Duration::days(ms.suggested_days_from_start);
+                let ms_input = CreateMilestoneInput {
+                    project_id: input.project_id.clone(),
+                    title: ms.title.clone(),
+                    description: Some(ms.description.clone()),
+                    due_date: Some(due_date.format("%Y-%m-%d").to_string()),
+                    sort_order: Some(m_idx as i64),
                 };
 
-                let created_task = ProjectRepository::create_task(conn, &task_input)?;
-                created_task_ids.push(created_task.id.clone());
-                created_task_count += 1;
-            }
+                let created_ms = ProjectRepository::create_milestone(conn, &ms_input)?;
+                let mut created_task_ids = Vec::new();
 
-            // Wire up internal dependencies from prerequisite_indexes
-            for (t_idx, t) in ms.tasks.iter().enumerate() {
-                if t_idx < created_task_ids.len() {
-                    let task_id = &created_task_ids[t_idx];
-                    for &prereq_idx in &t.prerequisite_indexes {
-                        if prereq_idx < created_task_ids.len() && prereq_idx != t_idx {
-                            let prereq_id = &created_task_ids[prereq_idx];
-                            let _ = ProjectRepository::add_dependency(conn, task_id, prereq_id);
+                for t in &ms.tasks {
+                    let task_due = today + chrono::Duration::days(t.suggested_days_from_start);
+                    let task_input = CreateTaskInput {
+                        project_id: Some(input.project_id.clone()),
+                        parent_task_id: None,
+                        milestone_id: Some(created_ms.id.clone()),
+                        title: t.title.clone(),
+                        description: Some(format!(
+                            "{}\nDeliverable: {}",
+                            t.description,
+                            t.deliverable.as_deref().unwrap_or("None")
+                        )),
+                        phase: Some(t.phase.clone()),
+                        status: Some("todo".to_string()),
+                        priority: Some(t.priority.clone()),
+                        start_date: Some(today.format("%Y-%m-%d").to_string()),
+                        due_date: Some(task_due.format("%Y-%m-%d").to_string()),
+                        estimated_hours: Some(t.estimated_hours),
+                        tags: Some(vec![t.phase.clone()]),
+                        dependency_task_ids: None,
+                        linked_paper_ids: None,
+                    };
+
+                    let created_task = ProjectRepository::create_task(conn, &task_input)?;
+                    created_task_ids.push(created_task.id.clone());
+                    created_task_count += 1;
+                }
+
+                // Wire up internal dependencies from prerequisite_indexes transactionally
+                for (t_idx, t) in ms.tasks.iter().enumerate() {
+                    if t_idx < created_task_ids.len() {
+                        let task_id = &created_task_ids[t_idx];
+                        for &prereq_idx in &t.prerequisite_indexes {
+                            if prereq_idx >= created_task_ids.len() {
+                                return Err(AppError::coded(
+                                    "INVALID_DEPENDENCY",
+                                    format!(
+                                        "Prerequisite index {} out of bounds for milestone '{}'",
+                                        prereq_idx, ms.title
+                                    ),
+                                    false,
+                                ));
+                            }
+                            if prereq_idx != t_idx {
+                                let prereq_id = &created_task_ids[prereq_idx];
+                                ProjectRepository::add_dependency(conn, task_id, prereq_id)?;
+                            }
                         }
                     }
                 }
             }
+
+            ProjectRepository::recalculate_project_progress(conn, &input.project_id)?;
+            ProjectRepository::log_activity(
+                conn,
+                &input.project_id,
+                "plan_generated",
+                "Applied AI Research Roadmap",
+                Some(&format!(
+                    "Created {} milestones and {} tasks",
+                    input.milestones.len(),
+                    created_task_count
+                )),
+            )?;
+
+            Ok(created_task_count)
+        })();
+
+        match res {
+            Ok(count) => {
+                conn.execute_batch("RELEASE SAVEPOINT apply_ai_plan_sp;")?;
+                Ok(count)
+            }
+            Err(err) => {
+                let _ = conn.execute_batch(
+                    "ROLLBACK TO SAVEPOINT apply_ai_plan_sp; RELEASE SAVEPOINT apply_ai_plan_sp;",
+                );
+                Err(err)
+            }
         }
-
-        ProjectRepository::recalculate_project_progress(conn, &input.project_id)?;
-        ProjectRepository::log_activity(
-            conn,
-            &input.project_id,
-            "plan_generated",
-            "Applied AI Research Roadmap",
-            Some(&format!(
-                "Created {} milestones and {} tasks",
-                input.milestones.len(),
-                created_task_count
-            )),
-        )?;
-
-        Ok(created_task_count)
     }
 
     // -------------------------------------------------------------------------

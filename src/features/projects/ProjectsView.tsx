@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { FolderOpen, Plus, Search, Calendar, Clock, BookOpen } from "lucide-react";
+import { FolderOpen, Plus, Search, Calendar, Clock, BookOpen, GitBranch } from "lucide-react";
 import {
   ProjectWithDetails,
   listResearchProjects,
@@ -10,6 +10,7 @@ import {
 import { Button } from "../../components/ui/Button";
 import { ProjectCreateModal } from "./ProjectCreateModal";
 import { ProjectDetailView } from "./ProjectDetailView";
+import { consumePendingCpmIntent, type CpmNavIntent } from "./cpm/cpmNavIntent";
 
 export const ProjectsView: React.FC = () => {
   const [projects, setProjects] = useState<ProjectWithDetails[]>([]);
@@ -20,6 +21,24 @@ export const ProjectsView: React.FC = () => {
   const [domainFilter, setDomainFilter] = useState("");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
+  const [initialTab, setInitialTab] = useState<"overview" | "tasks" | "timeline" | "cpm">("overview");
+
+  useEffect(() => {
+    const applyIntent = (intent: CpmNavIntent | null) => {
+      if (!intent) return;
+      if (intent.projectId) {
+        setInitialTab(intent.tab);
+        setActiveProjectId(intent.projectId);
+      }
+    };
+    applyIntent(consumePendingCpmIntent());
+    const handler = (ev: Event) => {
+      const custom = ev as CustomEvent<CpmNavIntent>;
+      applyIntent(custom.detail ?? consumePendingCpmIntent());
+    };
+    window.addEventListener("ir:open-project-cpm", handler);
+    return () => window.removeEventListener("ir:open-project-cpm", handler);
+  }, []);
 
   useEffect(() => {
     loadProjects();
@@ -60,8 +79,10 @@ export const ProjectsView: React.FC = () => {
     return (
       <ProjectDetailView
         projectId={activeProjectId}
+        initialTab={initialTab}
         onBack={() => {
           setActiveProjectId(null);
+          setInitialTab("overview");
           loadProjects();
         }}
         onProjectUpdated={loadProjects}
@@ -232,32 +253,52 @@ export const ProjectsView: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Footer Metrics */}
-                <div className="pt-3 border-t border-border/40 flex items-center justify-between text-xs text-muted-foreground">
-                  <div className="flex items-center gap-3">
-                    <span className="flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5" />
-                      {item.total_tasks} tasks
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <BookOpen className="w-3.5 h-3.5" />
-                      {item.linked_papers_count} papers
-                    </span>
+                {/* Footer Metrics & Quick CPM Action */}
+                <div className="pt-3 border-t border-border/40 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                        <Clock className="w-3.5 h-3.5 shrink-0" />
+                        {item.total_tasks} tasks
+                      </span>
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                        <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                        {item.linked_papers_count} papers
+                      </span>
+                    </div>
+
+                    {p.target_deadline && (
+                      <div
+                        className={`inline-flex items-center gap-1 text-[11px] font-medium whitespace-nowrap shrink-0 ${
+                          isOverdue ? "text-destructive" : "text-muted-foreground"
+                        }`}
+                      >
+                        <Calendar className="w-3.5 h-3.5 shrink-0" />
+                        {new Date(p.target_deadline).toLocaleDateString([], {
+                          month: "short",
+                          day: "numeric",
+                        })}
+                      </div>
+                    )}
                   </div>
 
-                  {p.target_deadline && (
-                    <div
-                      className={`flex items-center gap-1 text-[11px] font-medium ${
-                        isOverdue ? "text-destructive" : "text-muted-foreground"
-                      }`}
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/30">
+                    <span className="text-[11px] capitalize text-muted-foreground truncate">
+                      {p.status.replace("_", " ")}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setInitialTab("cpm");
+                        setActiveProjectId(p.id);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-primary/25 bg-primary/5 px-2.5 py-1 text-[11px] font-semibold text-primary hover:bg-primary/15 transition-colors whitespace-nowrap shrink-0"
                     >
-                      <Calendar className="w-3.5 h-3.5" />
-                      {new Date(p.target_deadline).toLocaleDateString([], {
-                        month: "short",
-                        day: "numeric",
-                      })}
-                    </div>
-                  )}
+                      <GitBranch className="w-3.5 h-3.5 shrink-0" />
+                      CPM Schedule
+                    </button>
+                  </div>
                 </div>
               </div>
             );

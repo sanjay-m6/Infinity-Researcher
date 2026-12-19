@@ -30,6 +30,9 @@ pub struct AppState {
     pub publish_guide_rate_limiter: crate::academic_sources::rate_limit::RateLimiter,
     pub publish_guide_robots_cache: crate::scrapers::robots::RobotsCache,
     pub publish_guide_poller_cancel: tokio_util::sync::CancellationToken,
+    pub monte_carlo_cancels: Arc<
+        std::sync::Mutex<std::collections::HashMap<String, tokio_util::sync::CancellationToken>>,
+    >,
 }
 
 fn build_shared_http_client() -> reqwest::Client {
@@ -71,6 +74,7 @@ impl Default for AppState {
             publish_guide_rate_limiter: crate::academic_sources::rate_limit::RateLimiter::new(),
             publish_guide_robots_cache: crate::scrapers::robots::RobotsCache::new(),
             publish_guide_poller_cancel: tokio_util::sync::CancellationToken::new(),
+            monte_carlo_cancels: Arc::new(std::sync::Mutex::new(std::collections::HashMap::new())),
         }
     }
 }
@@ -103,6 +107,7 @@ impl AppState {
             publish_guide_rate_limiter: crate::academic_sources::rate_limit::RateLimiter::new(),
             publish_guide_robots_cache: crate::scrapers::robots::RobotsCache::new(),
             publish_guide_poller_cancel: tokio_util::sync::CancellationToken::new(),
+            monte_carlo_cancels: Arc::new(std::sync::Mutex::new(std::collections::HashMap::new())),
         }
     }
 

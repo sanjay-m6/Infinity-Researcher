@@ -22,7 +22,7 @@ import {
   PanelRightOpen,
   ChevronDown,
   ScanText,
-  Sparkles,
+  Eye,
 } from "lucide-react";
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
@@ -125,19 +125,19 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
   };
 
   return (
-    <div className="flex flex-col bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shrink-0 select-none">
+    <div className="flex flex-col bg-card border-b border-border shrink-0 select-none">
       {/* ------------------------------------------------------------------- */}
       {/* Top Header: Title, Metadata, Badges, Primary Actions */}
       {/* ------------------------------------------------------------------- */}
-      <div className="flex flex-wrap items-center justify-between px-3.5 py-2.5 gap-2.5">
+      <div className="flex flex-wrap items-center justify-between px-4 py-2 gap-2">
         {/* Left: Document Identity */}
         <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
-          <div className="w-6 h-6 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-100 dark:border-indigo-900/50">
-            <FileText className="w-3.5 h-3.5" />
+          <div className="w-6 h-6 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20">
+            <FileText className="w-3.5 h-3.5" strokeWidth={1.5} />
           </div>
 
           <h2
-            className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate max-w-xs sm:max-w-sm md:max-w-md lg:max-w-xl"
+            className="text-xs font-semibold text-foreground truncate max-w-xs sm:max-w-sm md:max-w-md lg:max-w-xl"
             title={paperTitle}
           >
             {paperTitle}
@@ -146,36 +146,36 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
           {sourceName && <SourceBadge sourceName={sourceName} size="sm" />}
 
           {(venue || publicationYear) && (
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 hidden xl:inline-flex items-center gap-1 font-medium">
-              <span>•</span>
+            <span className="text-[11px] text-muted-foreground hidden xl:inline-flex items-center gap-1 font-medium">
+              <span aria-hidden="true">·</span>
               {venue && <span>{venue}</span>}
-              {publicationYear && <span>({publicationYear})</span>}
+              {publicationYear && <span className="tabular-nums">({publicationYear})</span>}
             </span>
           )}
 
           {/* Storage & Stream Badges */}
           {isDownloaded ? (
             <span
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shadow-2xs"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-paper-oa-bg text-paper-oa border border-paper-oa/25"
               title="Saved permanently in local SQLite library"
             >
-              <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+              <CheckCircle2 className="w-3 h-3" strokeWidth={1.5} />
               <span>Saved Offline</span>
             </span>
           ) : remotePdfUrl ? (
             <span
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 border border-sky-200 dark:border-sky-800 shadow-2xs"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-info-muted text-info border border-info/25"
               title="Streaming live from academic repository"
             >
-              <Cloud className="w-3 h-3 text-sky-500" />
+              <Cloud className="w-3 h-3" strokeWidth={1.5} />
               <span>Remote Stream</span>
             </span>
           ) : null}
 
           {isOcrRunning ? (
             <Badge variant="info" size="sm" className="inline-flex items-center gap-1">
-              <RefreshCw className="w-3 h-3 animate-spin" />
-              <span>OCR Running...</span>
+              <RefreshCw className="w-3 h-3 animate-spin" strokeWidth={1.5} />
+              <span>OCR running...</span>
             </Badge>
           ) : ocrApplied ? (
             <div className="inline-flex items-center gap-1">
@@ -184,18 +184,18 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
                 size="sm"
                 title={`OCR extracted via ${ocrEngineUsed || "Hybrid OCR"}${ocrPageCount > 0 ? ` (${ocrPageCount} pages)` : ""}`}
               >
-                <ScanText className="w-3 h-3 mr-1" />
-                <span>OCR Ready{ocrEngineUsed ? ` · ${ocrEngineUsed}` : ""}</span>
+                <ScanText className="w-3 h-3 mr-1" strokeWidth={1.5} />
+                <span>OCR ready{ocrEngineUsed ? ` · ${ocrEngineUsed}` : ""}</span>
               </Badge>
               {onRunVisionOcr && (
                 <button
                   type="button"
                   onClick={onRunVisionOcr}
                   title="Re-run current page with multimodal AI Vision for formulas, charts, or dense tables"
-                  className="h-6 px-2 rounded-md text-[10px] font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 transition-colors inline-flex items-center gap-1 cursor-pointer"
+                  className="h-6 px-2 rounded-md text-[11px] font-medium bg-primary/10 hover:bg-primary/15 text-primary border border-primary/20 transition-colors inline-flex items-center gap-1 cursor-pointer"
                 >
-                  <Sparkles className="w-3 h-3" />
-                  <span>AI Vision OCR</span>
+                  <Eye className="w-3 h-3" strokeWidth={1.5} />
+                  <span>Vision OCR</span>
                 </button>
               )}
             </div>
@@ -209,9 +209,9 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
                   type="button"
                   onClick={onRunOcr}
                   title="Run Hybrid PDF OCR to enable text selection, search, and AI indexing"
-                  className="h-6 px-2 rounded-md text-[10px] font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 dark:text-amber-300 border border-amber-300 dark:border-amber-700 transition-colors inline-flex items-center gap-1 cursor-pointer"
+                  className="h-6 px-2 rounded-md text-[11px] font-medium bg-warning-muted hover:opacity-90 text-warning border border-warning/25 transition-colors inline-flex items-center gap-1 cursor-pointer"
                 >
-                  <ScanText className="w-3 h-3" />
+                  <ScanText className="w-3 h-3" strokeWidth={1.5} />
                   <span>Run OCR</span>
                 </button>
               )}
@@ -221,9 +221,9 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
               type="button"
               onClick={onRunOcr}
               title="Run OCR on current page or missing text regions"
-              className="h-6 px-2 rounded-md text-[10px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors hidden sm:inline-flex items-center gap-1 cursor-pointer"
+              className="h-6 px-2 rounded-md text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted border border-border transition-colors hidden sm:inline-flex items-center gap-1 cursor-pointer"
             >
-              <ScanText className="w-3 h-3" />
+              <ScanText className="w-3 h-3" strokeWidth={1.5} />
               <span>Run OCR</span>
             </button>
           ) : null}
@@ -237,16 +237,16 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
               onClick={onSaveOffline}
               disabled={isSavingOffline}
               title="Save document offline to local database and library"
-              className="h-7 px-3 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs hover:shadow transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="h-7 px-3 rounded-lg text-xs font-medium bg-primary hover:bg-primary-hover text-primary-foreground transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               {isSavingOffline ? (
                 <>
-                  <RefreshCw className="w-3 h-3 animate-spin" />
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" strokeWidth={1.5} />
                   <span>Saving...</span>
                 </>
               ) : (
                 <>
-                  <Download className="w-3 h-3" />
+                  <Download className="w-3.5 h-3.5" strokeWidth={1.5} />
                   <span>Save Offline</span>
                 </>
               )}
@@ -258,18 +258,16 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
               type="button"
               onClick={handleCopyDoi}
               title={`Copy DOI: ${canonicalDoi}`}
-              className="h-7 px-2.5 rounded-lg text-[11px] font-mono font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-800 transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="h-7 px-2.5 rounded-lg text-[11px] font-mono font-medium text-primary bg-primary/10 hover:bg-primary/15 border border-primary/20 transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               {copiedDoi ? (
                 <>
-                  <Check className="w-3 h-3 text-emerald-600" />
-                  <span className="text-emerald-600 dark:text-emerald-400 font-sans">
-                    Copied!
-                  </span>
+                  <Check className="w-3.5 h-3.5 text-success" strokeWidth={1.5} />
+                  <span className="text-success font-sans">Copied!</span>
                 </>
               ) : (
                 <>
-                  <Copy className="w-3 h-3 text-indigo-500" />
+                  <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
                   <span>DOI</span>
                 </>
               )}
@@ -282,9 +280,9 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
               target="_blank"
               rel="noreferrer"
               title="Open publisher article page"
-              className="h-7 px-2.5 rounded-lg text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="h-7 px-2.5 rounded-lg text-[11px] font-medium text-foreground hover:bg-muted border border-border transition-colors flex items-center gap-1.5 cursor-pointer"
             >
-              <ExternalLink className="w-3 h-3 text-slate-400" />
+              <ExternalLink className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
               <span className="hidden sm:inline">Source Page</span>
             </a>
           )}
@@ -297,7 +295,7 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
               title="Open with system default PDF viewer"
               className="h-7 px-2 text-xs"
             >
-              <ExternalLink className="w-3.5 h-3.5 mr-1" />
+              <ExternalLink className="w-3.5 h-3.5 mr-1" strokeWidth={1.5} />
               <span className="hidden sm:inline">System App</span>
             </Button>
           )}
@@ -312,9 +310,9 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
             className="h-7 w-7 p-0"
           >
             {isFullscreen ? (
-              <Minimize2 className="w-3.5 h-3.5" />
+              <Minimize2 className="w-4 h-4" strokeWidth={1.5} />
             ) : (
-              <Maximize2 className="w-3.5 h-3.5" />
+              <Maximize2 className="w-4 h-4" strokeWidth={1.5} />
             )}
           </Button>
 
@@ -324,9 +322,9 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
               size="sm"
               onClick={onClose}
               title="Close reader"
-              className="h-7 w-7 p-0 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+              className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" strokeWidth={1.5} />
             </Button>
           )}
         </div>
@@ -335,35 +333,35 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
       {/* ------------------------------------------------------------------- */}
       {/* Secondary Controls Bar: Page Navigation, Zoom, Search & Panels */}
       {/* ------------------------------------------------------------------- */}
-      <div className="flex items-center justify-between px-3 py-1.5 bg-slate-50/95 dark:bg-slate-900/90 border-t border-slate-200/80 dark:border-slate-800/80 gap-2 text-xs overflow-x-auto whitespace-nowrap">
+      <div className="flex items-center justify-between px-3 py-1.5 bg-surface-muted border-t border-border gap-2 text-xs overflow-x-auto whitespace-nowrap">
         {/* Left: Sidebar Toggle & Page Navigation */}
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
             title="Toggle Document Outline, Thumbnails & Bookmarks"
-            className={`h-7 px-2.5 inline-flex items-center gap-1 rounded-md text-xs font-semibold border shadow-2xs transition-colors cursor-pointer ${
+            className={`h-7 px-2.5 inline-flex items-center gap-1 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
               isSidebarOpen
-                ? "bg-indigo-600 text-white border-indigo-600 dark:bg-indigo-500"
-                : "bg-white dark:bg-slate-800/90 border-slate-200/90 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
+                ? "bg-primary text-primary-foreground border-primary"
+                : "bg-card border-border text-foreground hover:bg-muted"
             }`}
           >
-            <Sidebar className="w-3.5 h-3.5" />
+            <Sidebar className="w-3.5 h-3.5" strokeWidth={1.5} />
             <span className="text-[11px]">Outline & Pages</span>
           </button>
 
-          <div className="h-4 w-px bg-slate-200 dark:bg-slate-700 mx-0.5" />
+          <div className="h-4 w-px bg-border mx-0.5" />
 
           {/* Page Navigation Controls */}
-          <div className="flex items-center bg-white dark:bg-slate-800/90 rounded-md border border-slate-200/90 dark:border-slate-700/80 p-0.5 shadow-2xs">
+          <div className="flex items-center bg-card rounded-md border border-border p-0.5">
             <button
               type="button"
               disabled={currentPage <= 1}
               onClick={() => goToPage(currentPage - 1)}
               title="Previous page (ArrowLeft or PageUp)"
-              className="h-6 w-6 flex items-center justify-center rounded text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-35 transition-colors cursor-pointer"
+              className="h-6 w-6 flex items-center justify-center rounded text-foreground hover:bg-muted disabled:opacity-35 transition-colors cursor-pointer"
             >
-              <ChevronLeft className="w-3.5 h-3.5" />
+              <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
             </button>
 
             <form onSubmit={onPageInputSubmit} className="flex items-center px-1 gap-1">
@@ -373,9 +371,9 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
                 onChange={(e) => setPageInput(e.target.value)}
                 onBlur={() => setPageInput(String(currentPage))}
                 aria-label="Current page number"
-                className="w-9 h-5 text-center text-xs font-bold rounded bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
+                className="w-9 h-5 text-center text-xs font-medium tabular-nums rounded bg-surface-muted border border-border text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
               />
-              <span className="text-slate-400 dark:text-slate-500 text-[11px] font-medium select-none">
+              <span className="text-muted-foreground text-[11px] font-medium select-none tabular-nums">
                 / {numPages || 1}
               </span>
             </form>
@@ -385,16 +383,16 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
               disabled={currentPage >= numPages}
               onClick={() => goToPage(currentPage + 1)}
               title="Next page (ArrowRight or PageDown)"
-              className="h-6 w-6 flex items-center justify-center rounded text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-35 transition-colors cursor-pointer"
+              className="h-6 w-6 flex items-center justify-center rounded text-foreground hover:bg-muted disabled:opacity-35 transition-colors cursor-pointer"
             >
-              <ChevronRight className="w-3.5 h-3.5" />
+              <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.5} />
             </button>
           </div>
         </div>
 
         {/* Center: Zoom Presets & Rotation */}
         <div className="flex items-center gap-1.5 shrink-0">
-          <div className="flex items-center bg-white dark:bg-slate-800/90 rounded-md border border-slate-200/90 dark:border-slate-700/80 p-0.5 shadow-2xs">
+          <div className="flex items-center bg-card rounded-md border border-border p-0.5">
             <button
               type="button"
               onClick={() => {
@@ -402,13 +400,13 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
                 setZoom((z) => Math.max(0.4, z - 0.15));
               }}
               title="Zoom out (-)"
-              className="h-6 w-6 flex items-center justify-center rounded text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+              className="h-6 w-6 flex items-center justify-center rounded text-foreground hover:bg-muted transition-colors cursor-pointer"
             >
-              <ZoomOut className="w-3.5 h-3.5" />
+              <ZoomOut className="w-3.5 h-3.5" strokeWidth={1.5} />
             </button>
 
             {/* Zoom Selector Dropdown */}
-            <div className="relative flex items-center border-x border-slate-200/80 dark:border-slate-700/80 mx-0.5">
+            <div className="relative flex items-center border-x border-border mx-0.5">
               <select
                 value={fitMode === "custom" ? String(Math.round(zoom * 100)) : fitMode}
                 onChange={(e) => {
@@ -423,7 +421,7 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
                   }
                 }}
                 aria-label="Zoom level"
-                className="h-6 pl-2 pr-5 text-[11px] font-semibold rounded bg-transparent text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50 focus:outline-hidden appearance-none cursor-pointer transition-colors"
+                className="h-6 pl-2 pr-5 text-[11px] font-medium tabular-nums rounded bg-transparent text-foreground hover:bg-muted focus:outline-hidden appearance-none cursor-pointer transition-colors"
               >
                 <option value="width">Fit Width</option>
                 <option value="page">Fit Page</option>
@@ -434,7 +432,7 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
                 <option value="150">150%</option>
                 <option value="200">200%</option>
               </select>
-              <ChevronDown className="w-3 h-3 text-slate-400 absolute right-1 pointer-events-none" />
+              <ChevronDown className="w-3 h-3 text-muted-foreground absolute right-1 pointer-events-none" strokeWidth={1.5} />
             </div>
 
             <button
@@ -444,9 +442,9 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
                 setZoom((z) => Math.min(3.0, z + 0.15));
               }}
               title="Zoom in (+)"
-              className="h-6 w-6 flex items-center justify-center rounded text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+              className="h-6 w-6 flex items-center justify-center rounded text-foreground hover:bg-muted transition-colors cursor-pointer"
             >
-              <ZoomIn className="w-3.5 h-3.5" />
+              <ZoomIn className="w-3.5 h-3.5" strokeWidth={1.5} />
             </button>
           </div>
 
@@ -455,9 +453,9 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
             type="button"
             onClick={() => setRotation((r) => (r + 90) % 360)}
             title="Rotate clockwise (R)"
-            className="h-7 w-7 flex items-center justify-center rounded-md bg-white dark:bg-slate-800/90 border border-slate-200/90 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 shadow-2xs transition-colors cursor-pointer"
+            className="h-7 w-7 flex items-center justify-center rounded-md bg-card border border-border text-foreground hover:bg-muted transition-colors cursor-pointer"
           >
-            <RotateCw className="w-3.5 h-3.5" />
+            <RotateCw className="w-3.5 h-3.5" strokeWidth={1.5} />
           </button>
         </div>
 
@@ -467,13 +465,13 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
             type="button"
             onClick={() => setShowSearch(!showSearch)}
             title="Find in document (Ctrl+F)"
-            className={`h-7 px-2.5 inline-flex items-center gap-1 rounded-md text-xs font-semibold border shadow-2xs transition-colors cursor-pointer ${
+            className={`h-7 px-2.5 inline-flex items-center gap-1 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
               showSearch
-                ? "bg-indigo-600 text-white border-indigo-600 dark:bg-indigo-500"
-                : "bg-white dark:bg-slate-800/90 border-slate-200/90 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
+                ? "bg-primary text-primary-foreground border-primary"
+                : "bg-card border-border text-foreground hover:bg-muted"
             }`}
           >
-            <Search className="w-3.5 h-3.5" />
+            <Search className="w-3.5 h-3.5" strokeWidth={1.5} />
             <span className="text-[11px]">Find</span>
           </button>
 
@@ -482,16 +480,16 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
               type="button"
               onClick={() => setIsRightPanelOpen(!isRightPanelOpen)}
               title="Toggle Research Assistant, Metadata & Notes Panel"
-              className={`h-7 px-2.5 inline-flex items-center gap-1.5 rounded-md text-xs font-semibold border shadow-2xs transition-colors cursor-pointer ${
+              className={`h-7 px-2.5 inline-flex items-center gap-1.5 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
                 isRightPanelOpen
-                  ? "bg-indigo-600 text-white border-indigo-600 dark:bg-indigo-500"
-                  : "bg-white dark:bg-slate-800/90 border-slate-200/90 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "bg-card border-border text-foreground hover:bg-muted"
               }`}
             >
               {isRightPanelOpen ? (
-                <PanelRightClose className="w-3.5 h-3.5" />
+                <PanelRightClose className="w-3.5 h-3.5" strokeWidth={1.5} />
               ) : (
-                <PanelRightOpen className="w-3.5 h-3.5" />
+                <PanelRightOpen className="w-3.5 h-3.5" strokeWidth={1.5} />
               )}
               <span className="hidden sm:inline text-[11px]">Research Panel</span>
             </button>

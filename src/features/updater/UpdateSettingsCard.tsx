@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   AlertTriangle,
   Download,
-  Sparkles,
   RefreshCw,
   BellRing,
   ChevronDown,
@@ -20,7 +19,7 @@ export interface UpdateSettingsCardProps {
 }
 
 export const UpdateSettingsCard: React.FC<UpdateSettingsCardProps> = ({
-  currentVersion = "0.2.0",
+  currentVersion = "0.2.2",
 }) => {
   const {
     status,
@@ -64,20 +63,20 @@ export const UpdateSettingsCard: React.FC<UpdateSettingsCardProps> = ({
   return (
     <section
       aria-label="Application Updates"
-      className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-5"
+      className="p-5 rounded-2xl bg-card border border-border shadow-sm space-y-5"
     >
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800/80 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border-subtle pb-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <h3 className="text-base font-bold text-slate-800 dark:text-slate-100">
+            <h3 className="text-base font-semibold text-foreground">
               Application Updates & Releases
             </h3>
             <Badge variant="primary" size="sm">
               v{currentVersion}
             </Badge>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-muted-foreground">
             Signed automatic delivery powered by Minisign Ed25519 cryptography.
           </p>
         </div>
@@ -92,7 +91,7 @@ export const UpdateSettingsCard: React.FC<UpdateSettingsCardProps> = ({
           >
             <RefreshCw
               className={`w-3.5 h-3.5 mr-1.5 ${
-                status === "checking" ? "animate-spin text-indigo-500" : ""
+                status === "checking" ? "animate-spin text-primary" : ""
               }`}
             />
             <span>{status === "checking" ? "Checking..." : "Check for Updates"}</span>
@@ -102,11 +101,11 @@ export const UpdateSettingsCard: React.FC<UpdateSettingsCardProps> = ({
 
       {/* Main Status Display */}
       {status === "checking" && (
-        <div className="flex items-center gap-3 p-4 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200/60 dark:border-indigo-800/60 text-indigo-900 dark:text-indigo-200">
-          <RefreshCw className="w-5 h-5 text-indigo-500 animate-spin shrink-0" />
+        <div className="flex items-center gap-3 p-4 rounded-xl bg-primary/10 border border-primary/25 text-primary">
+          <RefreshCw className="w-5 h-5 text-primary animate-spin shrink-0" />
           <div className="text-xs space-y-0.5">
             <p className="font-semibold">Querying release distribution network...</p>
-            <p className="text-indigo-700/80 dark:text-indigo-300/80">
+            <p className="text-primary/80">
               Verifying release manifest signature against embedded public keys.
             </p>
           </div>
@@ -114,11 +113,11 @@ export const UpdateSettingsCard: React.FC<UpdateSettingsCardProps> = ({
       )}
 
       {status === "up-to-date" && (
-        <div className="flex items-center gap-3 p-4 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-800/60 text-emerald-900 dark:text-emerald-200">
-          <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
+        <div className="flex items-center gap-3 p-4 rounded-xl bg-success-muted border border-success/25 text-success">
+          <CheckCircle2 className="w-5 h-5 text-success shrink-0" />
           <div className="text-xs space-y-0.5">
             <p className="font-semibold">You are running the latest version.</p>
-            <p className="text-emerald-700/80 dark:text-emerald-300/80">
+            <p className="text-success/80">
               Infinity Researcher v{currentVersion} is completely up to date.
             </p>
           </div>
@@ -126,14 +125,14 @@ export const UpdateSettingsCard: React.FC<UpdateSettingsCardProps> = ({
       )}
 
       {status === "error" && (
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 text-rose-900 dark:text-rose-200">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 rounded-xl bg-destructive-muted border border-destructive/25 text-destructive">
           <div className="flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
+            <AlertTriangle className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
             <div className="text-xs space-y-1">
               <p className="font-semibold">
                 {errorPhase === "download" ? "Update download failed" : "Update check failed"}
               </p>
-              <p className="text-rose-700 dark:text-rose-300/90 font-mono text-[11px]">
+              <p className="text-destructive font-mono text-[11px]">
                 {errorMessage || "Unable to contact release repository."}
               </p>
             </div>
@@ -147,7 +146,7 @@ export const UpdateSettingsCard: React.FC<UpdateSettingsCardProps> = ({
                   ? downloadAndInstall()
                   : checkForUpdates(true))
               }
-              className="shrink-0 text-rose-600 dark:text-rose-400 border-rose-300 dark:border-rose-800"
+              className="shrink-0 text-destructive border-destructive/25"
             >
               <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
               {errorPhase === "download" ? "Retry Download" : "Retry Check"}
@@ -160,7 +159,7 @@ export const UpdateSettingsCard: React.FC<UpdateSettingsCardProps> = ({
                   "https://github.com/sanjay-m6/Infinity-Researcher/releases"
                 )
               }
-              className="text-xs text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/40"
+              className="text-xs text-destructive hover:bg-destructive-muted"
             >
               GitHub Releases
             </Button>
@@ -169,15 +168,15 @@ export const UpdateSettingsCard: React.FC<UpdateSettingsCardProps> = ({
       )}
 
       {status === "available" && updateInfo && (
-        <div className="p-4 rounded-xl bg-gradient-to-br from-indigo-50/80 via-white to-purple-50/50 dark:from-indigo-950/40 dark:via-slate-900 dark:to-purple-950/20 border border-indigo-200 dark:border-indigo-800/70 space-y-3">
+        <div className="p-4 rounded-xl bg-surface-muted border border-primary/25 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-indigo-500 shrink-0" />
-              <span className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                New Update Available: v{updateInfo.version}
+              <Download className="w-4 h-4 text-primary shrink-0" strokeWidth={1.5} />
+              <span className="text-sm font-semibold text-foreground tabular-nums">
+                New update available: v{updateInfo.version}
               </span>
               {updateInfo.date && (
-                <span className="text-xs text-slate-500 dark:text-slate-400">
+                <span className="text-xs text-muted-foreground">
                   Released {updateInfo.date.split("T")[0]}
                 </span>
               )}
@@ -196,7 +195,7 @@ export const UpdateSettingsCard: React.FC<UpdateSettingsCardProps> = ({
                 variant="ghost"
                 size="sm"
                 onClick={dismissUpdate}
-                className="text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+                className="text-muted-foreground hover:text-foreground"
               >
                 Remind Me Later
               </Button>
@@ -204,11 +203,11 @@ export const UpdateSettingsCard: React.FC<UpdateSettingsCardProps> = ({
           </div>
 
           {updateInfo.body && (
-            <div className="rounded-lg bg-white/70 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 p-3 space-y-2">
+            <div className="rounded-lg bg-surface-muted border border-border p-3 space-y-2">
               <button
                 type="button"
                 onClick={() => setShowNotes(!showNotes)}
-                className="flex items-center justify-between w-full text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-indigo-600 transition-colors cursor-pointer"
+                className="flex items-center justify-between w-full text-xs font-semibold text-foreground hover:text-primary transition-colors cursor-pointer"
               >
                 <span>What's New in v{updateInfo.version}</span>
                 {showNotes ? (
@@ -219,7 +218,7 @@ export const UpdateSettingsCard: React.FC<UpdateSettingsCardProps> = ({
               </button>
 
               {showNotes && (
-                <div className="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-wrap leading-relaxed max-h-48 overflow-y-auto pt-1 border-t border-slate-100 dark:border-slate-700/40">
+                <div className="text-xs text-foreground whitespace-pre-wrap leading-relaxed max-h-48 overflow-y-auto pt-1 border-t border-border-subtle">
                   {updateInfo.body}
                 </div>
               )}
@@ -229,45 +228,45 @@ export const UpdateSettingsCard: React.FC<UpdateSettingsCardProps> = ({
       )}
 
       {status === "downloading" && progress && (
-        <div className="p-4 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 space-y-3">
-          <div className="flex items-center justify-between text-xs font-semibold text-indigo-900 dark:text-indigo-200">
+        <div className="p-4 rounded-xl bg-primary/10 border border-primary/25 space-y-3">
+          <div className="flex items-center justify-between text-xs font-semibold text-primary">
             <span className="flex items-center gap-2">
-              <Download className="w-4 h-4 text-indigo-500 animate-bounce" />
+              <Download className="w-4 h-4 text-primary" strokeWidth={1.5} />
               Downloading signed package ({progress.percentage}%)
             </span>
-            <span className="font-mono text-[11px] text-indigo-700 dark:text-indigo-300">
+            <span className="font-mono text-[11px] text-primary tabular-nums">
               {formatBytes(progress.downloaded)} / {formatBytes(progress.total)}
             </span>
           </div>
 
           {/* Progress Bar */}
-          <div className="w-full h-2 rounded-full bg-indigo-200/60 dark:bg-indigo-950 overflow-hidden">
+          <div className="w-full h-2 rounded-full bg-primary/15 overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-200"
-              style={{ width: `${Math.max(5, progress.percentage)}%` }}
+              className="h-full bg-primary transition-transform duration-200 origin-left"
+              style={{ transform: `scaleX(${Math.max(0.05, progress.percentage / 100)})` }}
             />
           </div>
 
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          <p className="text-[11px] text-muted-foreground">
             Verifying cryptographic signature in background. Please do not close the app.
           </p>
         </div>
       )}
 
       {status === "downloaded" && (
-        <div className="p-4 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-300 dark:border-emerald-800 space-y-3">
+        <div className="p-4 rounded-xl bg-success-muted border border-success/25 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-3">
-              <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-5 h-5 text-success shrink-0 mt-0.5" />
               <div className="text-xs space-y-1">
-                <p className="font-bold text-emerald-950 dark:text-emerald-200">
+                <p className="font-semibold text-success">
                   {updateInfo?.downloadedPath && updateInfo.isNativeSigned === false
                     ? updateInfo.installerLaunched
                       ? "Installer Downloaded & Launched"
                       : "Installer Downloaded & Verified"
                     : "Update Ready to Install"}
                 </p>
-                <p className="text-emerald-800 dark:text-emerald-300/90">
+                <p className="text-success">
                   {updateInfo?.downloadedPath && updateInfo.isNativeSigned === false
                     ? `Package staged at ${updateInfo.downloadedPath}${updateInfo.sha256Verified ? " (SHA-256 verified)" : ""}. Follow the installer prompt to complete upgrading.`
                     : "The update has been downloaded, verified, and staged. Restart now to finalize installation."}
@@ -280,7 +279,7 @@ export const UpdateSettingsCard: React.FC<UpdateSettingsCardProps> = ({
                 variant="primary"
                 size="sm"
                 onClick={() => void restartToApply()}
-                className="bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 shrink-0"
+                className="bg-success hover:bg-success shrink-0"
               >
                 <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
                 Restart to Finish Update
@@ -288,7 +287,7 @@ export const UpdateSettingsCard: React.FC<UpdateSettingsCardProps> = ({
             )}
           </div>
 
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 border-t border-emerald-100 dark:border-emerald-800/40 pt-2">
+          <p className="text-[11px] text-muted-foreground border-t border-success/25 pt-2">
             Safe Upgrade Guarantee: Your research database, notes, tags, and local papers
             will remain 100% intact.
           </p>
@@ -296,12 +295,12 @@ export const UpdateSettingsCard: React.FC<UpdateSettingsCardProps> = ({
       )}
 
       {/* Settings Options Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs border-t border-slate-100 dark:border-slate-800">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs border-t border-border-subtle">
         {/* Auto check toggle */}
-        <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-700/60">
+        <div className="flex items-center justify-between p-3 rounded-xl bg-background/80 border border-border">
           <div className="flex items-center gap-2">
-            <BellRing className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-            <span className="font-medium text-slate-700 dark:text-slate-200">
+            <BellRing className="w-4 h-4 text-muted-foreground" />
+            <span className="font-medium text-foreground">
               Automatic Update Checking
             </span>
           </div>
@@ -313,14 +312,14 @@ export const UpdateSettingsCard: React.FC<UpdateSettingsCardProps> = ({
               onChange={(e) => setAutoCheckEnabled(e.target.checked)}
               aria-label="Toggle automatic update checks"
             />
-            <div className="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
+          <div className="w-9 h-5 bg-accent peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-card after:border-border after:border after:rounded-full after:h-4 after:w-4 after:transition-transform peer-checked:bg-primary"></div>
           </label>
         </div>
 
       </div>
 
       {/* Footer Info */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 dark:text-slate-500 pt-1">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground pt-1">
         <span>
           Last checked: {lastChecked ? lastChecked : "Never during this session"}
         </span>

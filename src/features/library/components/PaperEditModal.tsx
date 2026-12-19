@@ -72,10 +72,10 @@ export const PaperEditModal: React.FC<PaperEditModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Edit Paper Metadata" maxWidth="lg">
+    <Modal isOpen={isOpen} onClose={onClose} title="Edit paper metadata" maxWidth="lg">
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+          <label className="block text-xs font-medium text-foreground mb-1">
             Title *
           </label>
           <input
@@ -83,13 +83,13 @@ export const PaperEditModal: React.FC<PaperEditModalProps> = ({
             required
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="w-full text-xs px-3 py-1.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+            className="w-full text-xs px-3 py-2 rounded-md border border-input bg-background text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
           />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            <label className="block text-xs font-medium text-foreground mb-1">
               Authors (comma separated)
             </label>
             <input
@@ -97,13 +97,13 @@ export const PaperEditModal: React.FC<PaperEditModalProps> = ({
               value={authors}
               onChange={(e) => setAuthors(e.target.value)}
               placeholder="e.g. Alice Smith, Bob Jones"
-              className="w-full text-xs px-3 py-1.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+              className="w-full text-xs px-3 py-2 rounded-md border border-input bg-background text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              Publication Year
+            <label className="block text-xs font-medium text-foreground mb-1">
+              Publication year
             </label>
             <input
               type="number"
@@ -112,27 +112,27 @@ export const PaperEditModal: React.FC<PaperEditModalProps> = ({
                 setYear(e.target.value ? parseInt(e.target.value, 10) : "")
               }
               placeholder="e.g. 2024"
-              className="w-full text-xs px-3 py-1.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+              className="w-full text-xs px-3 py-2 rounded-md border border-input bg-background text-foreground tabular-nums focus:outline-hidden focus:ring-1 focus:ring-ring"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              Venue / Journal / Conference
+            <label className="block text-xs font-medium text-foreground mb-1">
+              Venue / journal / conference
             </label>
             <input
               type="text"
               value={venue}
               onChange={(e) => setVenue(e.target.value)}
               placeholder="e.g. NeurIPS 2024"
-              className="w-full text-xs px-3 py-1.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+              className="w-full text-xs px-3 py-2 rounded-md border border-input bg-background text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            <label className="block text-xs font-medium text-foreground mb-1">
               Digital Object Identifier (DOI)
             </label>
             <input
@@ -140,20 +140,20 @@ export const PaperEditModal: React.FC<PaperEditModalProps> = ({
               value={doi}
               onChange={(e) => setDoi(e.target.value)}
               placeholder="10.1145/..."
-              className="w-full text-xs px-3 py-1.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+              className="w-full text-xs px-3 py-2 rounded-md border border-input bg-background text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              Reading Status
+            <label className="block text-xs font-medium text-foreground mb-1">
+              Reading status
             </label>
             <select
               value={readingStatus}
               onChange={(e) => setReadingStatus(e.target.value as ReadingStatus)}
-              className="w-full text-xs px-3 py-1.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+              className="w-full text-xs px-3 py-2 rounded-md border border-input bg-background text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
             >
               <option value="unread">Unread</option>
               <option value="in_progress">In Progress</option>
@@ -163,7 +163,7 @@ export const PaperEditModal: React.FC<PaperEditModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            <label className="block text-xs font-medium text-foreground mb-1">
               Tags (comma separated)
             </label>
             <input
@@ -171,29 +171,29 @@ export const PaperEditModal: React.FC<PaperEditModalProps> = ({
               value={tags}
               onChange={(e) => setTags(e.target.value)}
               placeholder="e.g. deep-learning, benchmark, attention"
-              className="w-full text-xs px-3 py-1.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+              className="w-full text-xs px-3 py-2 rounded-md border border-input bg-background text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+          <label className="block text-xs font-medium text-foreground mb-1">
             Abstract
           </label>
           <textarea
             rows={4}
             value={abstract}
             onChange={(e) => setAbstract(e.target.value)}
-            className="w-full text-xs px-3 py-1.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 resize-y"
+            className="w-full text-xs px-3 py-2 rounded-md border border-input bg-background text-foreground resize-y focus:outline-hidden focus:ring-1 focus:ring-ring"
           />
         </div>
 
-        <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+        <div className="flex justify-end gap-2 pt-3 border-t border-border">
           <Button type="button" variant="ghost" size="sm" onClick={onClose}>
             Cancel
           </Button>
           <Button type="submit" size="sm" disabled={isSaving || !title.trim()}>
-            {isSaving ? "Saving..." : "Save Changes"}
+            {isSaving ? "Saving..." : "Save changes"}
           </Button>
         </div>
       </form>

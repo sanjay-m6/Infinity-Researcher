@@ -50,22 +50,22 @@ export const SavedSearchesDrawer: React.FC<SavedSearchesDrawerProps> = ({
       maxWidth="lg"
     >
       <div className="space-y-4">
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-muted-foreground">
           Saved searches preserve query terms, source filters, and sorting criteria for
           repeatable academic research.
         </p>
 
         {/* Create new search bar */}
         {onCreateSearch && !isCreating && (
-          <div className="flex justify-between items-center p-3 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/30">
+          <div className="flex justify-between items-center p-3 rounded-lg border border-dashed border-border bg-surface-muted">
             <div>
-              <p className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <p className="text-xs font-medium text-foreground">
                 {currentSearchQuery
                   ? `Save current query: "${currentSearchQuery}"`
                   : "Save a new search configuration"}
               </p>
-              <p className="text-[11px] text-slate-400">
-                Quickly re-execute this search whenever new papers are indexed.
+              <p className="text-[11px] text-muted-foreground">
+                Quickly re-execute this search whenever new papers are indexed
               </p>
             </div>
             <Button
@@ -76,7 +76,7 @@ export const SavedSearchesDrawer: React.FC<SavedSearchesDrawerProps> = ({
                 setIsCreating(true);
               }}
             >
-              <Plus className="w-3.5 h-3.5 mr-1" />
+              <Plus className="w-4 h-4 mr-1" strokeWidth={1.5} />
               Save Query
             </Button>
           </div>
@@ -86,11 +86,11 @@ export const SavedSearchesDrawer: React.FC<SavedSearchesDrawerProps> = ({
         {isCreating && (
           <form
             onSubmit={handleCreate}
-            className="p-3.5 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50/30 dark:bg-indigo-950/20 space-y-3"
+            className="p-4 rounded-lg border border-primary/25 bg-primary/5 space-y-3"
           >
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Search Configuration Name *
+              <label className="block text-xs font-medium text-foreground mb-1">
+                Search configuration name *
               </label>
               <input
                 type="text"
@@ -98,19 +98,19 @@ export const SavedSearchesDrawer: React.FC<SavedSearchesDrawerProps> = ({
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 placeholder="e.g. Graph Neural Networks 2024"
-                className="w-full text-xs px-3 py-1.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+                className="w-full text-xs px-3 py-2 rounded-md border border-input bg-background text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
-                Description (Optional)
+              <label className="block text-xs font-medium text-muted-foreground mb-1">
+                Description (optional)
               </label>
               <input
                 type="text"
                 value={newDescription}
                 onChange={(e) => setNewDescription(e.target.value)}
                 placeholder="Tracks latest preprints on GNN architectures"
-                className="w-full text-xs px-3 py-1.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+                className="w-full text-xs px-3 py-2 rounded-md border border-input bg-background text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
               />
             </div>
             <div className="flex justify-end gap-2">
@@ -131,41 +131,41 @@ export const SavedSearchesDrawer: React.FC<SavedSearchesDrawerProps> = ({
 
         {/* Saved Searches List */}
         {savedSearches.length === 0 ? (
-          <div className="py-8 text-center text-slate-400">
-            <Search className="w-8 h-8 mx-auto mb-2 opacity-50" />
-            <p className="text-xs">No saved searches yet.</p>
-            <p className="text-[11px] text-slate-500 mt-1">
-              Save reusable query configurations to quickly monitor topics over time.
+          <div className="py-8 text-center text-muted-foreground">
+            <Search className="w-8 h-8 mx-auto mb-2 opacity-50" strokeWidth={1.5} />
+            <p className="text-xs">No saved searches yet</p>
+            <p className="text-[11px] text-muted-foreground mt-1">
+              Save reusable query configurations to quickly monitor topics over time
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
+          <div className="divide-y divide-border-subtle border border-border rounded-lg overflow-hidden bg-card">
             {savedSearches.map((search) => (
               <div
                 key={search.id}
-                className="p-3.5 flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                className="p-4 flex items-center justify-between gap-3 hover:bg-muted/50 transition-colors"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <Bookmark className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-                    <h4 className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                    <Bookmark className="w-3.5 h-3.5 text-primary shrink-0" strokeWidth={1.5} />
+                    <h4 className="text-xs font-semibold text-foreground truncate">
                       {search.name}
                     </h4>
                   </div>
                   {search.description && (
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                    <p className="text-[11px] text-muted-foreground mt-1 truncate">
                       {search.description}
                     </p>
                   )}
-                  <div className="flex items-center gap-3 text-[10px] text-slate-400 mt-1">
+                  <div className="flex items-center gap-3 text-[11px] text-muted-foreground mt-1">
                     {search.query_text && (
-                      <span className="font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">
+                      <span className="font-mono bg-muted px-1.5 py-0.5 rounded text-foreground/80">
                         q: {search.query_text}
                       </span>
                     )}
                     {search.last_executed_at && (
-                      <span className="flex items-center gap-1">
-                        <Clock className="w-2.5 h-2.5" />
+                      <span className="flex items-center gap-1 tabular-nums">
+                        <Clock className="w-3 h-3" strokeWidth={1.5} />
                         Ran {new Date(search.last_executed_at).toLocaleDateString()}
                       </span>
                     )}
@@ -182,16 +182,16 @@ export const SavedSearchesDrawer: React.FC<SavedSearchesDrawerProps> = ({
                     }}
                   >
                     <span>Apply</span>
-                    <ArrowRight className="w-3 h-3 ml-1" />
+                    <ArrowRight className="w-3.5 h-3.5 ml-1" strokeWidth={1.5} />
                   </Button>
 
                   <button
                     type="button"
                     onClick={() => onDeleteSearch(search.id)}
-                    className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
+                    className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive-muted transition-colors cursor-pointer"
                     title="Delete saved search"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                   </button>
                 </div>
               </div>

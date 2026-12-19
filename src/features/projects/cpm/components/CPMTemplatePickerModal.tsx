@@ -315,7 +315,7 @@ export const CPMTemplatePickerModal: React.FC<CPMTemplatePickerModalProps> = ({
               </div>
 
               <div className="px-5 pt-3">
-                <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-300">
+                <div className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-[11px] text-warning">
                   <Info className="h-4 w-4 shrink-0 mt-0.5" />
                   <span>{selected.disclaimer}</span>
                 </div>
@@ -397,7 +397,7 @@ export const CPMTemplatePickerModal: React.FC<CPMTemplatePickerModalProps> = ({
                               onClick={() => removeActivityRow(idx)}
                               title="Remove activity from import"
                               aria-label={`Remove ${act.code}`}
-                              className="rounded p-1 text-muted-foreground hover:bg-red-500/10 hover:text-red-500 disabled:opacity-30"
+                              className="rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-30"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>

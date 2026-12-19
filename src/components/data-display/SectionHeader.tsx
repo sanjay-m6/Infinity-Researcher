@@ -25,7 +25,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
     >
       <div className="space-y-1">
         <div className="flex items-center gap-2">
-          <h2 className="text-base font-bold text-foreground tracking-tight">{title}</h2>
+          <h2 className="text-base font-semibold text-foreground tracking-tight">{title}</h2>
           {badge}
         </div>
         {description && (

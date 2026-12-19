@@ -117,7 +117,7 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
               exit="exit"
               variants={modalBackdropVariants}
               onClick={handleClose}
-              className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+              className="fixed inset-0 bg-black/55"
             />
 
             {/* Modal Dialog Content */}
@@ -134,7 +134,7 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
               exit={prefersReducedMotion ? { opacity: 0 } : "exit"}
               variants={prefersReducedMotion ? undefined : modalContentVariants}
               className={cn(
-                "relative z-50 w-full max-w-lg rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl",
+                "relative z-50 w-full max-w-lg rounded-xl border border-border bg-card p-6 text-card-foreground shadow-lg dark:shadow-none",
                 className
               )}
               {...props}
@@ -144,7 +144,7 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
                 type="button"
                 onClick={handleClose}
                 aria-label="Close dialog"
-                className="absolute right-4 top-4 rounded-xs p-1 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="absolute right-4 top-4 rounded-md p-1 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -172,7 +172,7 @@ export const DialogTitle = forwardRef<
   <h2
     ref={ref}
     className={cn(
-      "text-base font-bold text-foreground leading-none tracking-tight",
+      "text-base font-semibold text-foreground leading-none tracking-tight",
       className
     )}
     {...props}

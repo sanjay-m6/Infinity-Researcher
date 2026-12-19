@@ -346,7 +346,7 @@ describe("Literature Review Matrix — Dedicated AI Research Assistant & Side-by
     const cell = await screen.findByText(/Achieves 28% lower transaction latency/i);
     await user.click(cell);
 
-    expect(await screen.findByText("Field Key")).toBeInTheDocument();
+    expect(await screen.findByText(/Field key/i)).toBeInTheDocument();
     expect(screen.getByText("main_findings")).toBeInTheDocument();
     expect(screen.queryByText("5.2 Experimental Results")).not.toBeInTheDocument();
     expect(screen.queryByText("Figure 6")).not.toBeInTheDocument();

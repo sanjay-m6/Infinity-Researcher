@@ -23,6 +23,8 @@ export * from "./Drawer";
 export * from "./ConfirmDialog";
 export * from "./ErrorBoundary";
 export * from "./SourceBadge";
+export * from "./StatusIndicator";
+export * from "./KpiStat";
 export * from "./ToastContainer";
 export * from "./components-primitives-avatar";
 export { default as Avatar } from "./components-primitives-avatar";

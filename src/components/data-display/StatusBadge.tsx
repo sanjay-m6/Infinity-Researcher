@@ -6,7 +6,7 @@ import {
   AlertTriangle,
   Pause,
   Bookmark,
-  Sparkles,
+  CheckCheck,
   Unlock,
   Lock,
   Search,
@@ -96,7 +96,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
     },
     exact_match: {
       variant: "success" as const,
-      icon: Sparkles,
+      icon: CheckCheck,
       defaultLabel: "Exact Match",
     },
     verified: {

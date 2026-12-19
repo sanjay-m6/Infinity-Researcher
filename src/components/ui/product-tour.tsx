@@ -279,7 +279,7 @@ export function Tour({
 
           <motion.div
             ref={cardRef}
-            className="absolute w-[320px] max-w-[calc(100vw-24px)] rounded-2xl border border-zinc-200 bg-white p-4 shadow-2xl shadow-black/20 dark:border-zinc-800 dark:bg-zinc-900"
+            className="absolute w-[320px] max-w-[calc(100vw-24px)] rounded-xl border border-border bg-card p-4 shadow-lg dark:shadow-none"
             initial={reduce ? false : { opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1, left, top }}
             transition={reduce ? { duration: 0 } : SPRING}
@@ -287,20 +287,20 @@ export function Tour({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
-              <h3 className="text-[14px] font-semibold leading-snug text-zinc-900 dark:text-zinc-50">
+              <h3 className="text-[14px] font-semibold leading-snug text-foreground">
                 {step.title}
               </h3>
               <button
                 type="button"
                 onClick={skip}
                 aria-label="Close tour"
-                className="-mr-1 -mt-1 rounded-md p-1 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-300"
+                className="-mr-1 -mt-1 rounded-md p-1 text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
               >
                 <IconX />
               </button>
             </div>
 
-            <div className="mt-1.5 text-[13px] leading-relaxed text-zinc-500 dark:text-zinc-400">
+            <div className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
               {step.content}
             </div>
 
@@ -310,16 +310,16 @@ export function Tour({
                   {steps.map((_, i) => (
                     <span
                       key={i}
-                      className={`h-1.5 rounded-full transition-all duration-300 ${
+                      className={`h-1.5 rounded-full transition-colors duration-300 ${
                         i === index
-                          ? "w-4 bg-zinc-900 dark:bg-zinc-100"
-                          : "w-1.5 bg-zinc-200 dark:bg-zinc-700"
+                          ? "w-4 bg-primary"
+                          : "w-1.5 bg-muted"
                       }`}
                     />
                   ))}
                 </div>
               ) : (
-                <span className="text-[11px] tabular-nums text-zinc-400">
+                <span className="text-[11px] tabular-nums text-muted-foreground">
                   {index + 1} / {count}
                 </span>
               )}
@@ -329,7 +329,7 @@ export function Tour({
                   <button
                     type="button"
                     onClick={back}
-                    className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                    className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
                   >
                     <IconArrow className="rotate-180" />
                     Back
@@ -339,7 +339,7 @@ export function Tour({
                   type="button"
                   data-tour-primary
                   onClick={next}
-                  className="inline-flex items-center gap-1 rounded-lg bg-zinc-900 px-3 py-1.5 text-[12.5px] font-medium text-white transition-colors hover:bg-zinc-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white dark:focus-visible:ring-zinc-100 dark:focus-visible:ring-offset-zinc-900"
+                  className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-[12.5px] font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
                   {isLast ? "Done" : "Next"}
                   {!isLast && <IconArrow />}

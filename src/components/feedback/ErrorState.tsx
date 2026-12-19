@@ -38,7 +38,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
       </div>
 
       <div className="space-y-1 max-w-md">
-        <h3 className={cn("font-bold text-foreground", compact ? "text-xs" : "text-sm")}>
+        <h3 className={cn("font-semibold text-foreground", compact ? "text-xs" : "text-sm")}>
           {title}
         </h3>
         <p className="text-xs text-muted-foreground leading-relaxed">{description}</p>

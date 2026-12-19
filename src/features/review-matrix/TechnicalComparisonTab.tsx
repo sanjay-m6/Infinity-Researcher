@@ -139,16 +139,16 @@ export const TechnicalComparisonTab: React.FC<TechnicalComparisonTabProps> = ({
       className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-5"
     >
       {/* Top Synthesizer Control Card */}
-      <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-2xs space-y-4">
+      <section className="rounded-xl border border-border bg-card p-4 sm:p-5 shadow-2xs space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
               <GitCompare className="w-4 h-4 text-primary shrink-0" />
               <span>Technical Benchmark &amp; Architecture Comparison</span>
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-muted-foreground">
               Comparing{" "}
-              <span className="font-medium text-slate-800 dark:text-slate-200 tabular-nums">
+              <span className="font-medium text-foreground tabular-nums">
                 {activeRows.length}
               </span>{" "}
               {activeRows.length === 1 ? "paper" : "papers"} across architectures, loss functions,
@@ -203,7 +203,7 @@ export const TechnicalComparisonTab: React.FC<TechnicalComparisonTabProps> = ({
             value={focusTopic}
             onChange={(e) => setFocusTopic(e.target.value)}
             placeholder="Optional comparison focus (e.g. boundary segmentation accuracy vs FLOPs budget, clinical dataset transfer)..."
-            className="flex-1 min-w-[240px] px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary"
+            className="flex-1 min-w-[240px] px-3 py-2 rounded-lg border border-border bg-background text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary"
           />
           {report && (
             <Button
@@ -225,7 +225,7 @@ export const TechnicalComparisonTab: React.FC<TechnicalComparisonTabProps> = ({
         {errorMessage && (
           <div
             role="alert"
-            className="p-3 rounded-lg bg-red-50/80 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-xs text-red-800 dark:text-red-300 flex flex-wrap items-center justify-between gap-2"
+            className="p-3 rounded-lg bg-destructive-muted border border-destructive/25 text-xs text-destructive flex flex-wrap items-center justify-between gap-2"
           >
             <div className="flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -247,19 +247,19 @@ export const TechnicalComparisonTab: React.FC<TechnicalComparisonTabProps> = ({
       </section>
 
       {/* Live Local Matrix Telemetry Table (Always Available) */}
-      <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs overflow-hidden">
-        <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
-          <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-            <BarChart3 className="w-4 h-4 text-slate-500" />
+      <section className="rounded-xl border border-border bg-card shadow-2xs overflow-hidden">
+        <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-2">
+          <h3 className="text-[13px] font-semibold text-foreground flex items-center gap-1.5">
+            <BarChart3 className="w-4 h-4 text-muted-foreground" />
             <span>Extracted Technical Telemetry by Paper</span>
           </h3>
-          <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+          <span className="text-xs text-muted-foreground tabular-nums">
             {activeRows.length} papers · {columns.length} dimensions
           </span>
         </div>
 
         {activeRows.length === 0 ? (
-          <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
+          <div className="p-6 text-center text-xs text-muted-foreground">
             Add papers in the Comparison Matrix tab to inspect cross-paper technical telemetry.
           </div>
         ) : (
@@ -273,7 +273,7 @@ export const TechnicalComparisonTab: React.FC<TechnicalComparisonTabProps> = ({
               <caption id="tech-telemetry-caption" className="sr-only">
                 Live extracted architectures, datasets, metrics, and coverage across selected papers
               </caption>
-              <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-semibold">
+              <thead className="bg-background border-b border-border text-foreground font-semibold">
                 <tr>
                   <th scope="col" className="py-2.5 px-3.5 min-w-[210px]">
                     Paper
@@ -292,7 +292,7 @@ export const TechnicalComparisonTab: React.FC<TechnicalComparisonTabProps> = ({
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-border-subtle">
                 {activeRows.map((row) => {
                   const extCount = Object.keys(row.extractions).length;
                   const totalCols = Math.max(columns.length, 1);
@@ -311,41 +311,41 @@ export const TechnicalComparisonTab: React.FC<TechnicalComparisonTabProps> = ({
                   return (
                     <tr
                       key={row.paper_id}
-                      className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 align-top"
+                      className="hover:bg-background/70 align-top"
                     >
                       <th
                         scope="row"
-                        className="py-3 px-3.5 font-medium text-slate-900 dark:text-slate-100"
+                        className="py-3 px-3.5 font-medium text-foreground"
                       >
                         <div className="line-clamp-2 leading-snug">{row.paper_title}</div>
-                        <div className="text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                        <div className="text-xs font-normal text-muted-foreground mt-0.5 tabular-nums">
                           {row.year || "n.d."}
                           {row.venue ? ` · ${row.venue}` : ""}
                         </div>
                       </th>
-                      <td className="py-3 px-3.5 text-slate-700 dark:text-slate-300 leading-relaxed">
+                      <td className="py-3 px-3.5 text-foreground leading-relaxed">
                         <p className="line-clamp-3">{arch}</p>
                       </td>
-                      <td className="py-3 px-3.5 text-slate-700 dark:text-slate-300 leading-relaxed">
+                      <td className="py-3 px-3.5 text-foreground leading-relaxed">
                         <p className="line-clamp-2">{ds}</p>
                         {sample && (
-                          <p className="text-xs font-mono text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
+                          <p className="text-xs font-mono text-muted-foreground mt-1 tabular-nums">
                             {sample}
                           </p>
                         )}
                       </td>
-                      <td className="py-3 px-3.5 text-slate-700 dark:text-slate-300 font-mono tabular-nums leading-relaxed">
+                      <td className="py-3 px-3.5 text-foreground font-mono tabular-nums leading-relaxed">
                         <p className="line-clamp-3">{metrics}</p>
                       </td>
                       <td className="py-3 px-3.5">
                         <div className="space-y-1">
                           <div className="flex items-center justify-between text-xs tabular-nums">
-                            <span className="font-medium text-slate-700 dark:text-slate-300">
+                            <span className="font-medium text-foreground">
                               {extCount}/{totalCols}
                             </span>
-                            <span className="text-slate-500">{pct}%</span>
+                            <span className="text-muted-foreground">{pct}%</span>
                           </div>
-                          <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                          <div className="h-1.5 w-full rounded-full bg-surface-muted overflow-hidden">
                             <div
                               className="h-full bg-primary rounded-full"
                               style={{ width: `${pct}%` }}
@@ -366,25 +366,25 @@ export const TechnicalComparisonTab: React.FC<TechnicalComparisonTabProps> = ({
       {report && (
         <div className="space-y-5">
           {/* Executive Lead */}
-          <section className="rounded-xl border border-slate-200 dark:border-slate-800 border-l-[3px] border-l-primary bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-2xs space-y-2.5">
+          <section className="rounded-xl border border-border border-l-[3px] border-l-primary bg-card p-4 sm:p-5 shadow-2xs space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+              <h3 className="text-[13px] font-semibold text-foreground flex items-center gap-1.5">
                 <Cpu className="w-4 h-4 text-primary" />
                 <span>Executive Technical Synthesis</span>
               </h3>
               <div className="flex items-center gap-2">
                 {report.model_id && (
-                  <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                  <span className="text-xs font-mono text-muted-foreground">
                     {report.model_id}
                   </span>
                 )}
                 <button
                   type="button"
                   onClick={handleCopySummary}
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium border border-border text-foreground hover:bg-surface-muted transition-colors cursor-pointer"
                 >
                   {copiedSummary ? (
-                    <Check className="w-3 h-3 text-emerald-600" />
+                    <Check className="w-3 h-3 text-success" />
                   ) : (
                     <Copy className="w-3 h-3" />
                   )}
@@ -392,16 +392,16 @@ export const TechnicalComparisonTab: React.FC<TechnicalComparisonTabProps> = ({
                 </button>
               </div>
             </div>
-            <p className="text-[13px] leading-relaxed text-slate-800 dark:text-slate-200">
+            <p className="text-[13px] leading-relaxed text-foreground">
               {report.executive_summary}
             </p>
           </section>
 
           {/* AI Architecture Breakdown Table */}
           {report.architecture_matrix.length > 0 && (
-            <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs overflow-hidden">
-              <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800">
-                <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">
+            <section className="rounded-xl border border-border bg-card shadow-2xs overflow-hidden">
+              <div className="px-4 py-3 border-b border-border">
+                <h3 className="text-[13px] font-semibold text-foreground">
                   Architecture, Objective &amp; Compute Profile
                 </h3>
               </div>
@@ -415,7 +415,7 @@ export const TechnicalComparisonTab: React.FC<TechnicalComparisonTabProps> = ({
                   <caption id="ai-arch-caption" className="sr-only">
                     AI technical architecture comparison across papers
                   </caption>
-                  <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-semibold">
+                  <thead className="bg-background border-b border-border text-foreground font-semibold">
                     <tr>
                       <th scope="col" className="py-2.5 px-3.5 min-w-[180px]">
                         Paper
@@ -434,15 +434,15 @@ export const TechnicalComparisonTab: React.FC<TechnicalComparisonTabProps> = ({
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  <tbody className="divide-y divide-border-subtle">
                     {report.architecture_matrix.map((entry) => (
                       <tr
                         key={entry.paper_id}
-                        className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 align-top"
+                        className="hover:bg-background/70 align-top"
                       >
                         <th
                           scope="row"
-                          className="py-3 px-3.5 font-medium text-slate-900 dark:text-slate-100 space-y-1"
+                          className="py-3 px-3.5 font-medium text-foreground space-y-1"
                         >
                           <div>{entry.paper_title}</div>
                           {entry.page_refs && entry.page_refs.length > 0 && onNavigateToPdf && (
@@ -452,7 +452,7 @@ export const TechnicalComparisonTab: React.FC<TechnicalComparisonTabProps> = ({
                                   key={pg}
                                   type="button"
                                   onClick={() => onNavigateToPdf(entry.paper_id, pg)}
-                                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-mono bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-primary cursor-pointer tabular-nums"
+                                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-mono bg-surface-muted text-foreground hover:text-primary cursor-pointer tabular-nums"
                                 >
                                   <FileText className="w-3 h-3" />
                                   <span>p. {pg}</span>
@@ -461,16 +461,16 @@ export const TechnicalComparisonTab: React.FC<TechnicalComparisonTabProps> = ({
                             </div>
                           )}
                         </th>
-                        <td className="py-3 px-3.5 text-slate-700 dark:text-slate-300 leading-relaxed">
+                        <td className="py-3 px-3.5 text-foreground leading-relaxed">
                           {entry.core_architecture}
                         </td>
-                        <td className="py-3 px-3.5 text-slate-700 dark:text-slate-300 leading-relaxed">
+                        <td className="py-3 px-3.5 text-foreground leading-relaxed">
                           {entry.objective_or_loss}
                         </td>
-                        <td className="py-3 px-3.5 font-mono text-slate-700 dark:text-slate-300 tabular-nums leading-relaxed">
+                        <td className="py-3 px-3.5 font-mono text-foreground tabular-nums leading-relaxed">
                           {entry.compute_or_complexity}
                         </td>
-                        <td className="py-3 px-3.5 text-slate-600 dark:text-slate-400 leading-relaxed">
+                        <td className="py-3 px-3.5 text-foreground leading-relaxed">
                           {entry.key_limitation}
                         </td>
                       </tr>
@@ -483,9 +483,9 @@ export const TechnicalComparisonTab: React.FC<TechnicalComparisonTabProps> = ({
 
           {/* Quantitative Benchmark Matrix */}
           {report.benchmark_rows.length > 0 && (
-            <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs overflow-hidden">
-              <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800">
-                <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">
+            <section className="rounded-xl border border-border bg-card shadow-2xs overflow-hidden">
+              <div className="px-4 py-3 border-b border-border">
+                <h3 className="text-[13px] font-semibold text-foreground">
                   Quantitative Benchmarks &amp; Baselines
                 </h3>
               </div>
@@ -499,7 +499,7 @@ export const TechnicalComparisonTab: React.FC<TechnicalComparisonTabProps> = ({
                   <caption id="ai-bench-caption" className="sr-only">
                     Reported benchmark metrics across papers
                   </caption>
-                  <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-semibold">
+                  <thead className="bg-background border-b border-border text-foreground font-semibold">
                     <tr>
                       <th scope="col" className="py-2.5 px-3.5">
                         Paper
@@ -518,25 +518,25 @@ export const TechnicalComparisonTab: React.FC<TechnicalComparisonTabProps> = ({
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  <tbody className="divide-y divide-border-subtle">
                     {report.benchmark_rows.map((bm, i) => (
                       <tr
                         key={`${bm.paper_id}_${bm.metric_name}_${i}`}
-                        className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                        className="hover:bg-background/70"
                       >
-                        <td className="py-2.5 px-3.5 font-medium text-slate-900 dark:text-slate-100">
+                        <td className="py-2.5 px-3.5 font-medium text-foreground">
                           {bm.paper_title}
                         </td>
-                        <td className="py-2.5 px-3.5 text-slate-700 dark:text-slate-300">
+                        <td className="py-2.5 px-3.5 text-foreground">
                           {bm.metric_name}
                         </td>
                         <td className="py-2.5 px-3.5 font-mono font-semibold text-primary">
                           {bm.metric_value}
                         </td>
-                        <td className="py-2.5 px-3.5 text-slate-600 dark:text-slate-400">
+                        <td className="py-2.5 px-3.5 text-foreground">
                           {bm.dataset}
                         </td>
-                        <td className="py-2.5 px-3.5 text-slate-600 dark:text-slate-400">
+                        <td className="py-2.5 px-3.5 text-foreground">
                           {bm.baseline_comparison}
                         </td>
                       </tr>
@@ -549,16 +549,16 @@ export const TechnicalComparisonTab: React.FC<TechnicalComparisonTabProps> = ({
 
           {/* Trade-offs & Consensus vs Divergence */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <section className="lg:col-span-7 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3 shadow-2xs">
-              <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+            <section className="lg:col-span-7 rounded-xl border border-border bg-card p-4 space-y-3 shadow-2xs">
+              <h3 className="text-[13px] font-semibold text-foreground flex items-center gap-1.5">
                 <Scale className="w-4 h-4 text-primary" />
                 <span>Methodological Trade-Offs</span>
               </h3>
-              <div className="space-y-3 divide-y divide-slate-100 dark:divide-slate-800">
+              <div className="space-y-3 divide-y divide-border-subtle">
                 {report.tradeoffs.map((tr, idx) => (
                   <div key={idx} className="pt-3 first:pt-0 space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <h4 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                      <h4 className="text-xs font-semibold text-foreground">
                         {tr.aspect}
                       </h4>
                       <button
@@ -572,12 +572,12 @@ export const TechnicalComparisonTab: React.FC<TechnicalComparisonTabProps> = ({
                         <ArrowRight className="w-3 h-3" />
                       </button>
                     </div>
-                    <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                    <p className="text-xs text-foreground leading-relaxed">
                       {tr.comparison_summary}
                     </p>
                     {tr.winning_approach && (
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
-                        <span className="font-medium text-slate-700 dark:text-slate-300">
+                      <p className="text-xs text-muted-foreground">
+                        <span className="font-medium text-foreground">
                           Leading regime:
                         </span>{" "}
                         {tr.winning_approach}
@@ -588,24 +588,24 @@ export const TechnicalComparisonTab: React.FC<TechnicalComparisonTabProps> = ({
               </div>
             </section>
 
-            <section className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-200 dark:divide-slate-800 shadow-2xs">
+            <section className="lg:col-span-5 rounded-xl border border-border bg-card divide-y divide-border shadow-2xs">
               <div className="p-4 space-y-2">
-                <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                <h3 className="text-[13px] font-semibold text-foreground flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 text-success" />
                   <span>Consensus Points</span>
                 </h3>
-                <ul className="list-disc pl-4 space-y-1.5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                <ul className="list-disc pl-4 space-y-1.5 text-xs text-foreground leading-relaxed">
                   {report.consensus_points.map((pt, i) => (
                     <li key={i}>{pt}</li>
                   ))}
                 </ul>
               </div>
               <div className="p-4 space-y-2">
-                <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                  <AlertCircle className="w-4 h-4 text-amber-600" />
+                <h3 className="text-[13px] font-semibold text-foreground flex items-center gap-1.5">
+                  <AlertCircle className="w-4 h-4 text-warning" />
                   <span>Divergent Assumptions &amp; Gaps</span>
                 </h3>
-                <ul className="list-disc pl-4 space-y-1.5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                <ul className="list-disc pl-4 space-y-1.5 text-xs text-foreground leading-relaxed">
                   {report.divergence_points.map((pt, i) => (
                     <li key={i}>{pt}</li>
                   ))}

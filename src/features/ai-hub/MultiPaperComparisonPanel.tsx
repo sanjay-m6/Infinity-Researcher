@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import {
   Layers,
-  Sparkles,
+  Wand2,
   AlertCircle,
   FileText,
   RefreshCw,
@@ -152,16 +152,16 @@ export const MultiPaperComparisonPanel: React.FC<MultiPaperComparisonPanelProps>
   const renderEvidenceBadges = (paperId: string, evidenceList?: VerifiedEvidence[]) => {
     if (!evidenceList || evidenceList.length === 0) return null;
     return (
-      <div className="mt-3 pt-2 border-t border-slate-200/80 dark:border-slate-800">
+      <div className="mt-3 pt-2 border-t border-border">
         <div className="flex flex-wrap gap-1.5">
           {evidenceList.map((ev, i) => (
             <button
               key={`${ev.chunk_id}_${i}`}
               onClick={() => handleJumpToPage(paperId, ev.page_number, ev.snippet)}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono tabular-nums bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-slate-400 shadow-2xs"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono tabular-nums bg-surface-muted text-foreground border border-border hover:border-border shadow-2xs"
               title={ev.snippet}
             >
-              <FileText className="w-3 h-3 text-slate-400" />
+              <FileText className="w-3 h-3 text-muted-foreground" />
               p. {ev.page_number}
             </button>
           ))}
@@ -173,14 +173,14 @@ export const MultiPaperComparisonPanel: React.FC<MultiPaperComparisonPanelProps>
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       {/* Top Paper Multi-Selector Card */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-xs">
+      <div className="bg-card border border-border rounded-xl p-5 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-3">
           <div>
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <Layers className="w-4 h-4 text-slate-500" />
+            <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
+              <Layers className="w-4 h-4 text-muted-foreground" />
               Select papers to compare ({selectedIds.length} selected)
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-muted-foreground mt-0.5">
               Select 2 or more papers to generate an evidence-isolated comparative matrix
               or gap analysis.
             </p>
@@ -189,14 +189,14 @@ export const MultiPaperComparisonPanel: React.FC<MultiPaperComparisonPanelProps>
           <div className="flex items-center gap-2">
             <button
               onClick={selectAll}
-              className="px-2.5 py-1 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
+              className="px-2.5 py-1 text-xs font-medium text-foreground hover:text-foreground"
             >
               Select All
             </button>
-            <span className="text-slate-300 dark:text-slate-700">|</span>
+            <span className="text-muted-foreground">|</span>
             <button
               onClick={clearSelection}
-              className="px-2.5 py-1 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
+              className="px-2.5 py-1 text-xs font-medium text-foreground hover:text-foreground"
             >
               Clear
             </button>
@@ -212,19 +212,19 @@ export const MultiPaperComparisonPanel: React.FC<MultiPaperComparisonPanelProps>
                 key={p.id}
                 className={`flex items-start gap-2.5 p-2.5 rounded-lg border text-xs cursor-pointer transition-colors ${
                   isSelected
-                    ? "bg-slate-100/90 border-slate-300 dark:bg-slate-800/90 dark:border-slate-600 text-slate-900 dark:text-slate-100 font-medium"
-                    : "bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 hover:bg-slate-100/60"
+                    ? "bg-surface-muted/90 border-border text-foreground font-medium"
+                    : "bg-background border-border text-foreground hover:bg-surface-muted/60"
                 }`}
               >
                 <input
                   type="checkbox"
                   checked={isSelected}
                   onChange={() => toggleSelectPaper(p.id)}
-                  className="mt-0.5 rounded border-slate-300 text-slate-900 focus:ring-slate-400 cursor-pointer"
+                  className="mt-0.5 rounded border-border text-foreground focus:ring-ring cursor-pointer"
                 />
                 <div className="truncate flex-1">
                   <div className="font-semibold truncate">{p.title}</div>
-                  <div className="text-[10px] text-slate-500 font-mono tabular-nums">
+                  <div className="text-[10px] text-muted-foreground font-mono tabular-nums">
                     {p.year || "Year unknown"} ·{" "}
                     {Array.isArray(p.authors)
                       ? p.authors.join(", ")
@@ -237,14 +237,14 @@ export const MultiPaperComparisonPanel: React.FC<MultiPaperComparisonPanelProps>
         </div>
 
         {/* Action Buttons */}
-        <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-4 pt-3 border-t border-border-subtle flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <button
               onClick={() => setActiveMode("matrix")}
               className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${
                 activeMode === "matrix"
-                  ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow-xs"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                  ? "bg-foreground text-background shadow-xs"
+                  : "bg-surface-muted text-foreground"
               }`}
             >
               Comparison Matrix
@@ -253,8 +253,8 @@ export const MultiPaperComparisonPanel: React.FC<MultiPaperComparisonPanelProps>
               onClick={() => setActiveMode("gaps")}
               className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${
                 activeMode === "gaps"
-                  ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow-xs"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                  ? "bg-foreground text-background shadow-xs"
+                  : "bg-surface-muted text-foreground"
               }`}
             >
               Research Gap Analysis
@@ -264,7 +264,7 @@ export const MultiPaperComparisonPanel: React.FC<MultiPaperComparisonPanelProps>
           <button
             onClick={() => (activeMode === "matrix" ? runComparison() : runGapAnalysis())}
             disabled={isLoading || (activeMode === "matrix" && selectedIds.length < 2)}
-            className="flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-200 disabled:opacity-50 shadow-xs transition-colors"
+            className="flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-foreground text-background hover:bg-muted disabled:opacity-50 shadow-xs transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
             {activeMode === "matrix" ? "Synthesize Comparison" : "Identify Research Gaps"}
@@ -274,7 +274,7 @@ export const MultiPaperComparisonPanel: React.FC<MultiPaperComparisonPanelProps>
 
       {/* Error Banner */}
       {errorMessage && (
-        <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-xs flex items-center gap-2">
+        <div className="p-4 rounded-xl bg-destructive-muted border border-destructive/25 text-destructive text-xs flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{errorMessage}</span>
         </div>
@@ -283,7 +283,7 @@ export const MultiPaperComparisonPanel: React.FC<MultiPaperComparisonPanelProps>
       {/* Loading state with structured skeleton comparison matrix */}
       {isLoading && (
         <div className="space-y-4">
-          <div className="p-6 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs">
+          <div className="p-6 text-center bg-card rounded-2xl border border-border shadow-2xs">
             <AITypingIndicator
               visible={isLoading}
               activityState="analyzing"
@@ -295,33 +295,33 @@ export const MultiPaperComparisonPanel: React.FC<MultiPaperComparisonPanelProps>
 
           {/* Skeleton Dimensions & Evidence Matrix */}
           <div className="space-y-4">
-            <div className="p-5 rounded-2xl border border-indigo-100 dark:border-indigo-900/40 bg-indigo-50/30 dark:bg-indigo-950/20 space-y-2">
-              <div className="h-3 w-44 bg-indigo-200/70 dark:bg-indigo-800/60 rounded animate-pulse" />
-              <div className="h-4 w-full bg-slate-200 dark:bg-slate-800 rounded animate-pulse" />
-              <div className="h-4 w-3/4 bg-slate-200 dark:bg-slate-800 rounded animate-pulse" />
+            <div className="p-5 rounded-2xl border border-primary/25 bg-primary/10 space-y-2">
+              <div className="h-3 w-44 bg-primary/15 rounded animate-pulse" />
+              <div className="h-4 w-full bg-muted rounded animate-pulse" />
+              <div className="h-4 w-3/4 bg-muted rounded animate-pulse" />
             </div>
 
             {[1, 2].map((dimIdx) => (
               <div
                 key={dimIdx}
-                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-2xs space-y-3"
+                className="bg-card border border-border rounded-2xl p-5 shadow-2xs space-y-3"
               >
                 <div className="flex items-center justify-between">
-                  <div className="h-4 w-48 bg-slate-200 dark:bg-slate-800 rounded animate-pulse" />
-                  <div className="h-3 w-20 bg-slate-100 dark:bg-slate-800 rounded animate-pulse" />
+                  <div className="h-4 w-48 bg-muted rounded animate-pulse" />
+                  <div className="h-3 w-20 bg-surface-muted rounded animate-pulse" />
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                   {selectedIds.slice(0, 3).map((pId) => (
                     <div
                       key={pId}
-                      className="bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 rounded-xl p-3.5 space-y-2"
+                      className="bg-background border border-border rounded-xl p-3.5 space-y-2"
                     >
-                      <div className="h-3 w-32 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
-                      <div className="h-3 w-full bg-slate-200/70 dark:bg-slate-700/70 rounded animate-pulse" />
-                      <div className="h-3 w-5/6 bg-slate-200/70 dark:bg-slate-700/70 rounded animate-pulse" />
+                      <div className="h-3 w-32 bg-muted rounded animate-pulse" />
+                      <div className="h-3 w-full bg-muted/70 rounded animate-pulse" />
+                      <div className="h-3 w-5/6 bg-muted/70 rounded animate-pulse" />
                       <div className="pt-2 flex gap-1.5">
-                        <div className="h-4 w-16 bg-slate-200 dark:bg-slate-700 rounded-full animate-pulse" />
-                        <div className="h-4 w-12 bg-slate-200 dark:bg-slate-700 rounded-full animate-pulse" />
+                        <div className="h-4 w-16 bg-muted rounded-full animate-pulse" />
+                        <div className="h-4 w-12 bg-muted rounded-full animate-pulse" />
                       </div>
                     </div>
                   ))}
@@ -336,12 +336,12 @@ export const MultiPaperComparisonPanel: React.FC<MultiPaperComparisonPanelProps>
       {!isLoading && activeMode === "matrix" && (
         <div className="space-y-4">
           {!comparisonData ? (
-            <div className="p-8 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
-              <BookOpen className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
-              <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <div className="p-8 text-center bg-card rounded-2xl border border-border">
+              <BookOpen className="w-10 h-10 text-muted-foreground mx-auto mb-2" />
+              <p className="text-xs font-semibold text-foreground">
                 Ready to Compare {selectedIds.length} Papers
               </p>
-              <p className="text-[11px] text-slate-500 mt-1 max-w-md mx-auto">
+              <p className="text-[11px] text-muted-foreground mt-1 max-w-md mx-auto">
                 Click &quot;Synthesize Comparison&quot; to build a dimension-by-dimension
                 matrix with isolated citations.
               </p>
@@ -349,12 +349,12 @@ export const MultiPaperComparisonPanel: React.FC<MultiPaperComparisonPanelProps>
           ) : (
             <div className="space-y-4">
               {/* High-level Synthesized Takeaway Card */}
-              <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-l-[3px] border-l-primary rounded-xl p-5 shadow-2xs space-y-2">
-                <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-900 dark:text-slate-100">
-                  <Sparkles className="w-3.5 h-3.5 text-primary" />
+              <section className="bg-card border border-border border-l-[3px] border-l-primary rounded-xl p-5 shadow-2xs space-y-2">
+                <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-foreground">
+                  <Wand2 className="w-3.5 h-3.5 text-primary" />
                   <span>High-Level Comparative Takeaway</span>
                 </h3>
-                <p className="text-[13px] leading-relaxed text-slate-800 dark:text-slate-200">
+                <p className="text-[13px] leading-relaxed text-foreground">
                   {comparisonData.synthesized_takeaway}
                 </p>
               </section>
@@ -364,9 +364,9 @@ export const MultiPaperComparisonPanel: React.FC<MultiPaperComparisonPanelProps>
                 {comparisonData.dimensions.map((dim, idx) => (
                   <div
                     key={idx}
-                    className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs"
+                    className="bg-card border border-border rounded-2xl p-5 shadow-xs"
                   >
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-3 flex items-center justify-between">
+                    <h3 className="text-sm font-bold text-foreground mb-3 flex items-center justify-between">
                       <span>{dim.dimension}</span>
                     </h3>
 
@@ -378,13 +378,13 @@ export const MultiPaperComparisonPanel: React.FC<MultiPaperComparisonPanelProps>
                         return (
                           <div
                             key={pId}
-                            className="bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 rounded-xl p-3 flex flex-col justify-between"
+                            className="bg-background border border-border rounded-xl p-3 flex flex-col justify-between"
                           >
                             <div>
-                              <div className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 truncate mb-1">
+                              <div className="text-[11px] font-bold text-primary truncate mb-1">
                                 {title}
                               </div>
-                              <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                              <p className="text-xs text-foreground leading-relaxed">
                                 {cell.summary}
                               </p>
                             </div>
@@ -396,8 +396,8 @@ export const MultiPaperComparisonPanel: React.FC<MultiPaperComparisonPanelProps>
 
                     {/* Consensus or Divergence callout */}
                     {dim.consensus_or_divergence && (
-                      <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800/80 text-xs text-slate-600 dark:text-slate-400 flex items-start gap-1.5">
-                        <span className="font-bold text-slate-800 dark:text-slate-200 shrink-0">
+                      <div className="mt-3 pt-3 border-t border-border-subtle text-xs text-foreground flex items-start gap-1.5">
+                        <span className="font-bold text-foreground shrink-0">
                           Synthesis:
                         </span>
                         <span>{dim.consensus_or_divergence}</span>
@@ -415,25 +415,25 @@ export const MultiPaperComparisonPanel: React.FC<MultiPaperComparisonPanelProps>
       {!isLoading && activeMode === "gaps" && (
         <div className="space-y-4">
           {/* Prominent Novelty Disclaimer */}
-          <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 rounded-2xl p-4 flex items-start gap-3 shadow-xs">
-            <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          <div className="bg-warning-muted border border-warning/25 rounded-2xl p-4 flex items-start gap-3 shadow-xs">
+            <AlertTriangle className="w-5 h-5 text-warning shrink-0 mt-0.5" />
             <div className="text-xs">
-              <span className="font-bold text-amber-900 dark:text-amber-200 block mb-0.5">
+              <span className="font-bold text-warning block mb-0.5">
                 Collection Scope & Absolute Novelty Notice
               </span>
-              <p className="text-amber-800 dark:text-amber-300/90 leading-relaxed">
+              <p className="text-warning leading-relaxed">
                 {NOVELTY_DISCLAIMER}
               </p>
             </div>
           </div>
 
           {!gapData ? (
-            <div className="p-8 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
-              <Compass className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
-              <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <div className="p-8 text-center bg-card rounded-2xl border border-border">
+              <Compass className="w-10 h-10 text-muted-foreground mx-auto mb-2" />
+              <p className="text-xs font-semibold text-foreground">
                 Identify Research Gaps Across Selected Papers
               </p>
-              <p className="text-[11px] text-slate-500 mt-1 max-w-md mx-auto">
+              <p className="text-[11px] text-muted-foreground mt-1 max-w-md mx-auto">
                 Examines unaddressed methodologies, dataset constraints, and conflicting
                 findings grounded in paper text.
               </p>
@@ -444,43 +444,43 @@ export const MultiPaperComparisonPanel: React.FC<MultiPaperComparisonPanelProps>
                 {gapData.identified_gaps.map((gap: ResearchGap, idx: number) => (
                   <div
                     key={idx}
-                    className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between"
+                    className="bg-card border border-border rounded-2xl p-5 shadow-xs flex flex-col justify-between"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-2">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 capitalize">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary/10 text-primary capitalize">
                           {gap.gap_type.replace(/_/g, " ")}
                         </span>
                       </div>
 
-                      <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-1.5">
+                      <h4 className="text-sm font-bold text-foreground mb-1.5">
                         {gap.title}
                       </h4>
 
-                      <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed mb-3">
+                      <p className="text-xs text-foreground leading-relaxed mb-3">
                         {gap.description}
                       </p>
 
-                      <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 mb-3 text-xs">
-                        <span className="font-semibold text-slate-800 dark:text-slate-200 block mb-0.5">
+                      <div className="p-2.5 rounded-xl bg-background border border-border mb-3 text-xs">
+                        <span className="font-semibold text-foreground block mb-0.5">
                           Scope Boundary:
                         </span>
-                        <span className="text-slate-600 dark:text-slate-400">
+                        <span className="text-foreground">
                           {gap.scope_caveat}
                         </span>
                       </div>
 
-                      <div className="p-2.5 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-200/50 dark:border-indigo-800/40 text-xs">
-                        <span className="font-semibold text-indigo-900 dark:text-indigo-300 block mb-0.5">
+                      <div className="p-2.5 rounded-xl bg-primary/10 border border-primary/25 text-xs">
+                        <span className="font-semibold text-primary block mb-0.5">
                           Potential Investigation Protocol:
                         </span>
-                        <span className="text-indigo-800 dark:text-indigo-200/90">
+                        <span className="text-primary">
                           {gap.potential_investigation}
                         </span>
                       </div>
                     </div>
 
-                    <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500">
+                    <div className="mt-4 pt-3 border-t border-border-subtle text-[11px] text-muted-foreground">
                       Grounded in: {gap.grounded_papers.join(", ")}
                     </div>
                   </div>

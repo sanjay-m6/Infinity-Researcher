@@ -4,7 +4,6 @@ import {
   Moon,
   Laptop,
   Palette,
-  Sparkles,
   Check,
   RotateCcw,
   Sliders,
@@ -16,7 +15,7 @@ import {
   Upload,
   Gauge,
   Layers,
-  Sparkle,
+  Bookmark,
   CheckCircle2,
   AlertCircle,
   ShieldCheck,
@@ -38,6 +37,8 @@ import {
 } from "../../../types/theme";
 import { Button } from "../../../components/ui/Button";
 import { Badge } from "../../../components/ui/Badge";
+import { Modal } from "../../../components/ui/Modal";
+import { StatusIndicator } from "../../../components/ui/StatusIndicator";
 import { cn } from "../../../lib/utils";
 
 type AppearanceSubTab = "themes" | "layout" | "motion" | "custom";
@@ -153,7 +154,7 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
     if (res.success) {
       setImportStatus({
         success: true,
-        message: `Successfully imported ${res.count} custom themes!`,
+        message: `Imported ${res.count} custom themes`,
       });
       setImportJsonText("");
       setTimeout(() => {
@@ -175,13 +176,13 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
        * ===================================================================== */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
         <div>
-          <h2 className="text-base font-bold tracking-tight text-foreground flex items-center gap-2">
-            <Palette className="w-5 h-5 text-primary" />
+          <h2 className="text-base font-semibold tracking-tight text-foreground flex items-center gap-2">
+            <Palette className="w-4 h-4 text-primary" strokeWidth={1.5} />
             Appearance & Visual Theme
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Personalize your research environment with 12 handcrafted color palettes,
-            custom accents, interface density, and surface contrast.
+            Personalize your research environment with 12 color palettes, custom accents,
+            interface density, and surface contrast.
           </p>
         </div>
 
@@ -197,11 +198,12 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
             Reset Defaults
           </Button>
 
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-muted text-foreground border border-border">
-            <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-            <span className="capitalize">{resolvedTheme}</span>
-            <span className="text-muted-foreground">•</span>
-            <span className="capitalize">{currentSettings.preset.replace("_", " ")}</span>
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-muted border border-border">
+            <StatusIndicator
+              tone="primary"
+              label={resolvedTheme.charAt(0).toUpperCase() + resolvedTheme.slice(1)}
+              meta={currentSettings.preset.replace("_", " ")}
+            />
           </div>
         </div>
       </div>
@@ -252,13 +254,13 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
           type="button"
           onClick={() => setActiveTab("themes")}
           className={cn(
-            "px-3.5 py-1.5 text-xs font-medium rounded-md transition-all cursor-pointer flex items-center gap-1.5",
+            "px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer flex items-center gap-1.5 border",
             activeTab === "themes"
-              ? "bg-card text-foreground shadow-xs font-semibold"
-              : "text-muted-foreground hover:text-foreground"
+              ? "bg-card text-foreground border-border font-semibold"
+              : "text-muted-foreground hover:text-foreground border-transparent"
           )}
         >
-          <Palette className="w-3.5 h-3.5" />
+          <Palette className="w-3.5 h-3.5" strokeWidth={1.5} />
           Themes & Accents
         </button>
 
@@ -266,13 +268,13 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
           type="button"
           onClick={() => setActiveTab("layout")}
           className={cn(
-            "px-3.5 py-1.5 text-xs font-medium rounded-md transition-all cursor-pointer flex items-center gap-1.5",
+            "px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer flex items-center gap-1.5 border",
             activeTab === "layout"
-              ? "bg-card text-foreground shadow-xs font-semibold"
-              : "text-muted-foreground hover:text-foreground"
+              ? "bg-card text-foreground border-border font-semibold"
+              : "text-muted-foreground hover:text-foreground border-transparent"
           )}
         >
-          <Layers className="w-3.5 h-3.5" />
+          <Layers className="w-3.5 h-3.5" strokeWidth={1.5} />
           Layout & Density
         </button>
 
@@ -280,13 +282,13 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
           type="button"
           onClick={() => setActiveTab("motion")}
           className={cn(
-            "px-3.5 py-1.5 text-xs font-medium rounded-md transition-all cursor-pointer flex items-center gap-1.5",
+            "px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer flex items-center gap-1.5 border",
             activeTab === "motion"
-              ? "bg-card text-foreground shadow-xs font-semibold"
-              : "text-muted-foreground hover:text-foreground"
+              ? "bg-card text-foreground border-border font-semibold"
+              : "text-muted-foreground hover:text-foreground border-transparent"
           )}
         >
-          <Gauge className="w-3.5 h-3.5" />
+          <Gauge className="w-3.5 h-3.5" strokeWidth={1.5} />
           Motion & Effects
         </button>
 
@@ -294,13 +296,13 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
           type="button"
           onClick={() => setActiveTab("custom")}
           className={cn(
-            "px-3.5 py-1.5 text-xs font-medium rounded-md transition-all cursor-pointer flex items-center gap-1.5",
+            "px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer flex items-center gap-1.5 border tabular-nums",
             activeTab === "custom"
-              ? "bg-card text-foreground shadow-xs font-semibold"
-              : "text-muted-foreground hover:text-foreground"
+              ? "bg-card text-foreground border-border font-semibold"
+              : "text-muted-foreground hover:text-foreground border-transparent"
           )}
         >
-          <Sparkle className="w-3.5 h-3.5" />
+          <Bookmark className="w-3.5 h-3.5" strokeWidth={1.5} />
           Custom Themes ({currentSettings.customThemes.length})
         </button>
       </div>
@@ -313,8 +315,8 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
           {/* Section 1: Appearance Mode */}
           <div className="space-y-3">
             <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Appearance Mode
+              <h3 className="text-xs font-semibold text-foreground">
+                Appearance mode
               </h3>
               <p className="text-xs text-muted-foreground">
                 Select your workspace canvas luminance or sync with your operating system.
@@ -356,9 +358,9 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
                     aria-checked={isSelected}
                     onClick={() => handleModeChange(opt.id)}
                     className={cn(
-                      "p-3.5 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-3",
+                      "p-4 rounded-xl border text-left transition-colors cursor-pointer flex items-start gap-3",
                       isSelected
-                        ? "border-primary bg-primary/5 shadow-xs ring-1 ring-primary"
+                        ? "border-primary bg-primary/5 ring-1 ring-primary"
                         : "border-border bg-card hover:border-border/80 hover:bg-muted/30"
                     )}
                   >
@@ -391,16 +393,16 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
           <div className="space-y-3 pt-2">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  Preset Colour Palettes (12 Curated Themes)
+                <h3 className="text-xs font-semibold text-foreground">
+                  Preset color palettes (12 themes)
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  Carefully balanced contrast, background surfaces, borders, and accents.
+                  Balanced contrast, background surfaces, borders, and accents
                 </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4 gap-3">
               {PRESET_THEME_LIST.map((preset) => {
                 const isSelected =
                   currentSettings.preset === preset.id && !currentSettings.customAccent;
@@ -413,9 +415,9 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
                     type="button"
                     onClick={() => handlePresetSelect(preset.id)}
                     className={cn(
-                      "p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between group relative overflow-hidden",
+                      "p-3 rounded-xl border text-left transition-colors cursor-pointer flex flex-col justify-between group relative overflow-hidden",
                       isSelected
-                        ? "border-primary bg-card ring-2 ring-primary/80 shadow-xs"
+                        ? "border-primary bg-card ring-1 ring-primary"
                         : "border-border bg-card hover:border-primary/50 hover:bg-muted/20"
                     )}
                   >
@@ -428,7 +430,7 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
                         {preset.name}
                       </span>
                       {isSelected && (
-                        <span className="flex items-center gap-1 text-[10px] font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded-full shrink-0">
+                        <span className="flex items-center gap-1 text-[10px] font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded-md shrink-0">
                           <Check className="w-2.5 h-2.5" />
                           <span>Active</span>
                         </span>
@@ -436,9 +438,9 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
                     </div>
 
                     {/* Preview Swatch Bar */}
-                    <div className="w-full h-10 rounded-lg overflow-hidden border border-border/80 flex shadow-2xs mb-2.5">
+                    <div className="w-full h-10 rounded-lg overflow-hidden border border-border/80 flex mb-2.5">
                       <div
-                        className="flex-1 flex items-center justify-center text-[10px] font-bold"
+                        className="flex-1 flex items-center justify-center text-[10px] font-semibold"
                         style={{ backgroundColor: primaryColor, color: "#ffffff" }}
                         title="Primary Color"
                       >
@@ -471,13 +473,12 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
           <div className="p-4 rounded-xl border border-border bg-card space-y-4">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                  <Sliders className="w-3.5 h-3.5 text-primary" />
-                  Custom Accent Colour & Contrast Validation
+                <h3 className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                  <Sliders className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
+                  Custom accent color & contrast validation
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Pick any custom brand or personal accent. Evaluates WCAG 2.1 AA & AAA
-                  compliance in real time.
+                  Pick a custom accent color. Evaluates WCAG 2.1 AA and AAA contrast in real time.
                 </p>
               </div>
 
@@ -523,7 +524,7 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
                     }}
                     placeholder="#3B82F6"
                     maxLength={7}
-                    className="w-24 font-mono text-xs px-2.5 py-2 rounded-lg bg-muted/60 border border-border text-foreground uppercase tracking-wider focus:outline-hidden focus:ring-1 focus:ring-primary"
+                    className="w-24 font-mono text-xs px-2.5 py-2 rounded-lg bg-muted/60 border border-border text-foreground uppercase focus:outline-hidden focus:ring-1 focus:ring-ring"
                     aria-label="Hex color code"
                   />
                 </div>
@@ -545,29 +546,29 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
                   <span className="text-muted-foreground whitespace-nowrap">
                     WCAG Contrast:
                   </span>
-                  <span className="font-bold text-foreground font-mono whitespace-nowrap">
+                  <span className="font-semibold text-foreground font-mono tabular-nums whitespace-nowrap">
                     {contrastAnalysis.ratio}:1
                   </span>
                   {contrastAnalysis.level === "AAA" ? (
                     <Badge
-                      variant="outline"
-                      className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-[10px] whitespace-nowrap"
+                      variant="success"
+                      className="text-[11px] whitespace-nowrap"
                     >
-                      <ShieldCheck className="w-3 h-3 mr-1" /> AAA Compliant
+                      <ShieldCheck className="w-3 h-3 mr-1" strokeWidth={1.5} /> AAA compliant
                     </Badge>
                   ) : contrastAnalysis.level === "AA" ? (
                     <Badge
-                      variant="outline"
-                      className="bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20 text-[10px] whitespace-nowrap"
+                      variant="info"
+                      className="text-[11px] whitespace-nowrap"
                     >
-                      <CheckCircle2 className="w-3 h-3 mr-1" /> AA Compliant
+                      <CheckCircle2 className="w-3 h-3 mr-1" strokeWidth={1.5} /> AA compliant
                     </Badge>
                   ) : (
                     <Badge
-                      variant="outline"
-                      className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 text-[10px] whitespace-nowrap"
+                      variant="warning"
+                      className="text-[11px] whitespace-nowrap"
                     >
-                      <AlertCircle className="w-3 h-3 mr-1" /> Low Contrast
+                      <AlertCircle className="w-3 h-3 mr-1" strokeWidth={1.5} /> Low contrast
                     </Badge>
                   )}
                 </div>
@@ -587,7 +588,7 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
                         setAccentInput(col);
                         setCustomAccent(col);
                       }}
-                      className="w-5 h-5 rounded-full border border-border shadow-xs hover:scale-110 transition-transform cursor-pointer relative"
+                      className="w-5 h-5 rounded-full border border-border transition-opacity hover:opacity-85 cursor-pointer relative"
                       style={{ backgroundColor: col }}
                       title={`Use accent ${col}`}
                     >
@@ -611,8 +612,8 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
           {/* Section A: Interface Density */}
           <div className="space-y-3">
             <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Interface Information Density
+              <h3 className="text-xs font-semibold text-foreground">
+                Interface information density
               </h3>
               <p className="text-xs text-muted-foreground">
                 Adjust table cell height, card padding, and navigation item spacing across
@@ -645,9 +646,9 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
                     type="button"
                     onClick={() => setDensity(opt.id)}
                     className={cn(
-                      "p-3.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between",
+                      "p-4 rounded-xl border text-left transition-colors cursor-pointer flex flex-col justify-between",
                       isSelected
-                        ? "border-primary bg-primary/5 ring-1 ring-primary shadow-xs"
+                        ? "border-primary bg-primary/5 ring-1 ring-primary"
                         : "border-border bg-card hover:border-border/80 hover:bg-muted/20"
                     )}
                   >
@@ -693,8 +694,8 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
           {/* Section B: Surface Background Presets */}
           <div className="space-y-3 pt-2">
             <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Surface Background Tone & Contrast
+              <h3 className="text-xs font-semibold text-foreground">
+                Surface background tone & contrast
               </h3>
               <p className="text-xs text-muted-foreground">
                 Fine-tune background temperature and contrast without changing your
@@ -737,9 +738,9 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
                     type="button"
                     onClick={() => setBackgroundPreset(bgOpt.id)}
                     className={cn(
-                      "p-3 rounded-xl border text-left transition-all cursor-pointer",
+                      "p-3 rounded-xl border text-left transition-colors cursor-pointer",
                       isSelected
-                        ? "border-primary bg-primary/5 ring-1 ring-primary shadow-xs"
+                        ? "border-primary bg-primary/5 ring-1 ring-primary"
                         : "border-border bg-card hover:border-border/80 hover:bg-muted/20"
                     )}
                   >
@@ -766,8 +767,8 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
           {/* Section A: Motion Preferences */}
           <div className="space-y-3">
             <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Motion & Transition Behavior
+              <h3 className="text-xs font-semibold text-foreground">
+                Motion & transition behavior
               </h3>
               <p className="text-xs text-muted-foreground">
                 Control interface transitions, drawer animations, and circular ripple
@@ -800,9 +801,9 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
                     type="button"
                     onClick={() => setMotion(mOpt.id)}
                     className={cn(
-                      "p-3.5 rounded-xl border text-left transition-all cursor-pointer",
+                      "p-4 rounded-xl border text-left transition-colors cursor-pointer",
                       isSelected
-                        ? "border-primary bg-primary/5 ring-1 ring-primary shadow-xs"
+                        ? "border-primary bg-primary/5 ring-1 ring-primary"
                         : "border-border bg-card hover:border-border/80 hover:bg-muted/20"
                     )}
                   >
@@ -822,8 +823,8 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
           {/* Section B: Ambient Particle Field */}
           <div className="space-y-3 pt-2">
             <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Ambient Background Particle Field
+              <h3 className="text-xs font-semibold text-foreground">
+                Ambient background particle field
               </h3>
               <p className="text-xs text-muted-foreground">
                 Configures the subtle animated node-link particle canvas rendered in the
@@ -845,9 +846,9 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
                     type="button"
                     onClick={() => setParticleIntensity(pOpt.id)}
                     className={cn(
-                      "p-3 rounded-xl border text-center transition-all cursor-pointer text-xs font-medium",
+                      "p-3 rounded-xl border text-center transition-colors cursor-pointer text-xs font-medium",
                       isSelected
-                        ? "border-primary bg-primary text-primary-foreground font-semibold shadow-xs"
+                        ? "border-primary bg-primary text-primary-foreground font-semibold"
                         : "border-border bg-card text-foreground hover:bg-muted/40"
                     )}
                   >
@@ -867,8 +868,8 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Saved Custom Themes
+              <h3 className="text-xs font-semibold text-foreground">
+                Saved custom themes
               </h3>
               <p className="text-xs text-muted-foreground">
                 Create, export, and share personalized themes with customized colors and
@@ -885,7 +886,7 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
                 title="Copy all custom themes to clipboard as JSON"
               >
                 <Download className="w-3.5 h-3.5 mr-1" />
-                {copiedExport ? "Copied JSON!" : "Export Themes"}
+                {copiedExport ? "JSON copied" : "Export Themes"}
               </Button>
 
               <Button
@@ -912,12 +913,12 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
           {/* List of Custom Themes */}
           {currentSettings.customThemes.length === 0 ? (
             <div className="p-8 rounded-xl border border-dashed border-border text-center space-y-2">
-              <Sparkles className="w-6 h-6 text-muted-foreground mx-auto" />
-              <h4 className="text-xs font-bold text-foreground">
-                No Custom Themes Saved Yet
+              <Palette className="w-5 h-5 text-muted-foreground mx-auto" strokeWidth={1.5} />
+              <h4 className="text-xs font-semibold text-foreground">
+                No custom themes saved yet
               </h4>
               <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                Customize your accent colour or background preset, then click &ldquo;Save
+                Customize your accent color or background preset, then click &ldquo;Save
                 Current Look&rdquo; to save it as a reusable theme preset.
               </p>
             </div>
@@ -929,7 +930,7 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
                   <div
                     key={ct.id}
                     className={cn(
-                      "p-3.5 rounded-xl border transition-all flex flex-col justify-between gap-3",
+                      "p-4 rounded-xl border transition-colors flex flex-col justify-between gap-3",
                       isActive
                         ? "border-primary bg-primary/5 ring-1 ring-primary"
                         : "border-border bg-card"
@@ -937,13 +938,13 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-foreground truncate">
+                        <span className="text-xs font-semibold text-foreground truncate">
                           {ct.name}
                         </span>
                         {isActive && (
-                          <span className="text-[10px] font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded-full">
+                          <Badge variant="primary" size="sm">
                             Active
-                          </span>
+                          </Badge>
                         )}
                       </div>
 
@@ -1011,166 +1012,138 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
           )}
 
           {/* Modal: Save Current Look as Custom Theme */}
-          {showSaveModal && (
-            <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-              <form
-                onSubmit={handleSaveCustomTheme}
-                className="w-full max-w-sm rounded-xl border border-border bg-card p-5 shadow-xl space-y-4 animate-in fade-in zoom-in-95"
-              >
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-primary" />
-                    Save as Custom Theme
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={() => setShowSaveModal(false)}
-                    className="text-muted-foreground hover:text-foreground cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
+          <Modal
+            isOpen={showSaveModal}
+            onClose={() => setShowSaveModal(false)}
+            title="Save as custom theme"
+            maxWidth="sm"
+          >
+            <form onSubmit={handleSaveCustomTheme} className="space-y-4">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="custom-theme-name"
+                  className="text-xs font-medium text-foreground"
+                >
+                  Theme name
+                </label>
+                <input
+                  id="custom-theme-name"
+                  type="text"
+                  required
+                  value={customThemeName}
+                  onChange={(e) => setCustomThemeName(e.target.value)}
+                  placeholder="e.g., Slate Monograph"
+                  className="w-full text-xs px-3 py-2 rounded-lg bg-background border border-input text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
+                  autoFocus
+                />
+              </div>
 
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="custom-theme-name"
-                    className="text-xs font-semibold text-foreground"
-                  >
-                    Theme Name
-                  </label>
-                  <input
-                    id="custom-theme-name"
-                    type="text"
-                    required
-                    value={customThemeName}
-                    onChange={(e) => setCustomThemeName(e.target.value)}
-                    placeholder="e.g., Deep Space Cyberpunk"
-                    className="w-full text-xs px-3 py-2 rounded-lg bg-muted/60 border border-border text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
-                    autoFocus
-                  />
+              <div className="p-3 rounded-lg bg-surface-muted border border-border text-[11px] text-muted-foreground space-y-1">
+                <div>
+                  Accent:{" "}
+                  <strong className="font-medium text-foreground font-mono">
+                    {currentSettings.customAccent || "Palette default"}
+                  </strong>
                 </div>
+                <div>
+                  Base preset:{" "}
+                  <strong className="font-medium text-foreground capitalize">
+                    {currentSettings.preset.replace("_", " ")}
+                  </strong>
+                </div>
+                <div>
+                  Surface:{" "}
+                  <strong className="font-medium text-foreground capitalize">
+                    {currentSettings.backgroundPreset}
+                  </strong>
+                </div>
+              </div>
 
-                <div className="p-3 rounded-lg bg-muted/40 border border-border/80 text-[11px] text-muted-foreground space-y-1">
-                  <div>
-                    Accent:{" "}
-                    <strong className="text-foreground">
-                      {currentSettings.customAccent || "Palette default"}
-                    </strong>
-                  </div>
-                  <div>
-                    Base Preset:{" "}
-                    <strong className="text-foreground capitalize">
-                      {currentSettings.preset.replace("_", " ")}
-                    </strong>
-                  </div>
-                  <div>
-                    Surface:{" "}
-                    <strong className="text-foreground capitalize">
-                      {currentSettings.backgroundPreset}
-                    </strong>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-end gap-2 pt-2">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setShowSaveModal(false)}
-                    className="text-xs cursor-pointer"
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    size="sm"
-                    className="text-xs bg-primary text-primary-foreground hover:bg-primary-hover cursor-pointer"
-                  >
-                    Save Custom Theme
-                  </Button>
-                </div>
-              </form>
-            </div>
-          )}
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowSaveModal(false)}
+                  className="text-xs cursor-pointer"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  className="text-xs bg-primary text-primary-foreground hover:bg-primary-hover cursor-pointer"
+                >
+                  Save custom theme
+                </Button>
+              </div>
+            </form>
+          </Modal>
 
           {/* Modal: Import Themes JSON */}
-          {showImportModal && (
-            <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-              <form
-                onSubmit={handleImportSubmit}
-                className="w-full max-w-md rounded-xl border border-border bg-card p-5 shadow-xl space-y-4 animate-in fade-in zoom-in-95"
-              >
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-                    <Upload className="w-4 h-4 text-primary" />
-                    Import Custom Themes JSON
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowImportModal(false);
-                      setImportStatus(null);
-                    }}
-                    className="text-muted-foreground hover:text-foreground cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
+          <Modal
+            isOpen={showImportModal}
+            onClose={() => {
+              setShowImportModal(false);
+              setImportStatus(null);
+            }}
+            title="Import custom themes JSON"
+            maxWidth="md"
+          >
+            <form onSubmit={handleImportSubmit} className="space-y-4">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="import-json-area"
+                  className="text-xs font-medium text-foreground"
+                >
+                  Paste themes JSON array
+                </label>
+                <textarea
+                  id="import-json-area"
+                  rows={6}
+                  value={importJsonText}
+                  onChange={(e) => setImportJsonText(e.target.value)}
+                  placeholder='[{ "name": "Slate Monograph", "accentColor": "#06B6D4" }]'
+                  className="w-full font-mono text-[11px] p-2.5 rounded-lg bg-background border border-input text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
+                />
+              </div>
 
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="import-json-area"
-                    className="text-xs font-semibold text-foreground"
-                  >
-                    Paste Themes JSON Array
-                  </label>
-                  <textarea
-                    id="import-json-area"
-                    rows={6}
-                    value={importJsonText}
-                    onChange={(e) => setImportJsonText(e.target.value)}
-                    placeholder='[{ "name": "My Theme", "accentColor": "#06B6D4" }]'
-                    className="w-full font-mono text-[11px] p-2.5 rounded-lg bg-muted/60 border border-border text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
-                  />
+              {importStatus && (
+                <div
+                  className={cn(
+                    "p-2.5 rounded-lg text-xs font-medium border",
+                    importStatus.success
+                      ? "bg-success-muted text-success border-success/25"
+                      : "bg-destructive-muted text-destructive border-destructive/25"
+                  )}
+                >
+                  {importStatus.message}
                 </div>
+              )}
 
-                {importStatus && (
-                  <div
-                    className={cn(
-                      "p-2.5 rounded-lg text-xs font-medium",
-                      importStatus.success
-                        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
-                        : "bg-destructive/10 text-destructive border border-destructive/20"
-                    )}
-                  >
-                    {importStatus.message}
-                  </div>
-                )}
-
-                <div className="flex items-center justify-end gap-2 pt-2">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      setShowImportModal(false);
-                      setImportStatus(null);
-                    }}
-                    className="text-xs cursor-pointer"
-                  >
-                    Close
-                  </Button>
-                  <Button
-                    type="submit"
-                    size="sm"
-                    className="text-xs bg-primary text-primary-foreground hover:bg-primary-hover cursor-pointer"
-                  >
-                    Import Themes
-                  </Button>
-                </div>
-              </form>
-            </div>
-          )}
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setShowImportModal(false);
+                    setImportStatus(null);
+                  }}
+                  className="text-xs cursor-pointer"
+                >
+                  Close
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  className="text-xs bg-primary text-primary-foreground hover:bg-primary-hover cursor-pointer"
+                >
+                  Import themes
+                </Button>
+              </div>
+            </form>
+          </Modal>
         </div>
       )}
     </div>

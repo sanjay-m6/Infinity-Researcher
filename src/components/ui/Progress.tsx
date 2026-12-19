@@ -26,7 +26,7 @@ export const Progress = forwardRef<HTMLDivElement, ProgressProps>(
       >
         <div
           className={cn(
-            "h-full w-full flex-1 bg-primary transition-all duration-300 ease-in-out",
+            "h-full w-full flex-1 bg-primary transition-transform duration-300 ease-out",
             indeterminate ? "w-1/3 animate-pulse bg-primary/80" : ""
           )}
           style={{

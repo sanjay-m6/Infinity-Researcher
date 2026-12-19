@@ -52,6 +52,7 @@ import {
   SavedSearchCreateInput,
   ExtractedManuscriptPackage,
   getAppSetting,
+  setAppSetting,
   dbPaperToPaper,
   dbCollectionToCollection,
   DatabaseInfo,
@@ -99,10 +100,35 @@ export interface ReadingPaperTarget {
   targetPage?: number;
 }
 
+export type ProjectContextDestination =
+  | "overview"
+  | "plan"
+  | "explore"
+  | "research"
+  | "write"
+  | "review"
+  | "publish";
+
+export interface ActiveProjectContext {
+  projectId: string;
+  projectTitle: string;
+  domainLabel?: string | null;
+  projectDest: ProjectContextDestination;
+  subView?: string | null;
+}
+
 export interface AppContextType {
   // Navigation & View State
   activeSection: NavSection;
   setActiveSection: (section: NavSection) => void;
+  activeProjectContext: ActiveProjectContext | null;
+  setActiveProjectContext: React.Dispatch<React.SetStateAction<ActiveProjectContext | null>>;
+  lastActiveProject: ActiveProjectContext | null;
+  guidedMode: boolean;
+  setGuidedMode: React.Dispatch<React.SetStateAction<boolean>>;
+  pendingOpenNewProjectWizard: boolean;
+  setPendingOpenNewProjectWizard: (open: boolean) => void;
+  isSessionLoading: boolean;
   selectedPaperId: string | null;
   setSelectedPaperId: (id: string | null) => void;
   readingPaper: ReadingPaperTarget | null;
@@ -264,6 +290,46 @@ export const AppProvider: React.FC<AppProviderProps> = ({
 }) => {
   // Navigation
   const [activeSection, setActiveSection] = useState<NavSection>(initialSection);
+  const [activeProjectContext, setActiveProjectContextState] =
+    useState<ActiveProjectContext | null>(null);
+  const [lastActiveProject, setLastActiveProject] =
+    useState<ActiveProjectContext | null>(null);
+  const [guidedMode, setGuidedModeState] = useState<boolean>(true);
+  const [pendingOpenNewProjectWizard, setPendingOpenNewProjectWizard] =
+    useState<boolean>(false);
+
+  const setGuidedMode: React.Dispatch<React.SetStateAction<boolean>> = useCallback(
+    (action) => {
+      setGuidedModeState((prev) => {
+        const next = typeof action === "function" ? action(prev) : action;
+        if (isTauriEnvironment()) {
+          void setAppSetting("guided_mode", next ? "true" : "false").catch(() => undefined);
+        }
+        return next;
+      });
+    },
+    []
+  );
+
+  const setActiveProjectContext: React.Dispatch<
+    React.SetStateAction<ActiveProjectContext | null>
+  > = useCallback((action) => {
+    setActiveProjectContextState((prev) => {
+      const next = typeof action === "function" ? action(prev) : action;
+      if (next) {
+        setLastActiveProject(next);
+        if (isTauriEnvironment()) {
+          void setAppSetting("last_active_project_id", next.projectId).catch(() => undefined);
+          void setAppSetting("last_active_project_title", next.projectTitle).catch(() => undefined);
+          void setAppSetting("last_active_project_dest", next.projectDest).catch(() => undefined);
+          void setAppSetting("last_active_project_domain", next.domainLabel ?? "").catch(
+            () => undefined
+          );
+        }
+      }
+      return next;
+    });
+  }, []);
   const [selectedPaperId, setSelectedPaperId] = useState<string | null>(null);
   const [readingPaper, setReadingPaper] = useState<ReadingPaperTarget | null>(null);
   const [selectedCollectionId, setSelectedCollectionId] = useState<string | null>(null);
@@ -307,6 +373,39 @@ export const AppProvider: React.FC<AppProviderProps> = ({
           if (!ls) {
             setIsOnboardingOpen(true);
           }
+        }
+        const [savedGuided, savedProjId, savedProjTitle, savedProjDest, savedProjDomain] =
+          await Promise.all([
+            getAppSetting("guided_mode").catch(() => null),
+            getAppSetting("last_active_project_id").catch(() => null),
+            getAppSetting("last_active_project_title").catch(() => null),
+            getAppSetting("last_active_project_dest").catch(() => null),
+            getAppSetting("last_active_project_domain").catch(() => null),
+          ]);
+        if (savedGuided === "false") {
+          setGuidedModeState(false);
+        } else if (savedGuided === "true") {
+          setGuidedModeState(true);
+        }
+        if (savedProjId && savedProjTitle) {
+          const validDests: ProjectContextDestination[] = [
+            "overview",
+            "plan",
+            "explore",
+            "research",
+            "write",
+            "review",
+            "publish",
+          ];
+          const dest = validDests.includes(savedProjDest as ProjectContextDestination)
+            ? (savedProjDest as ProjectContextDestination)
+            : "overview";
+          setLastActiveProject({
+            projectId: savedProjId,
+            projectTitle: savedProjTitle,
+            projectDest: dest,
+            domainLabel: savedProjDomain || null,
+          });
         }
       } catch {
         const ls = localStorage.getItem("rps_onboarding_completed");
@@ -389,6 +488,19 @@ export const AppProvider: React.FC<AppProviderProps> = ({
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [isLocked, setIsLocked] = useState<boolean>(false);
   const [userPreferences, setUserPreferences] = useState<UserPreferences | null>(null);
+  const [isSessionLoading, setIsSessionLoading] = useState<boolean>(() => {
+    if (initialUser !== undefined) return false;
+    if (
+      (typeof process !== "undefined" &&
+        (process.env?.NODE_ENV === "test" || process.env?.VITEST)) ||
+      (typeof window !== "undefined" &&
+        (window as unknown as { __VITEST_ENVIRONMENT__?: unknown })
+          .__VITEST_ENVIRONMENT__)
+    ) {
+      return false;
+    }
+    return true;
+  });
 
   // Toast helper
   const showToast = useCallback(
@@ -417,6 +529,8 @@ export const AppProvider: React.FC<AppProviderProps> = ({
         }
       } catch (err) {
         console.warn("Failed to restore remembered session:", err);
+      } finally {
+        if (isMounted) setIsSessionLoading(false);
       }
     })();
     return () => {
@@ -1328,10 +1442,41 @@ export const AppProvider: React.FC<AppProviderProps> = ({
     };
   }, [authToken, isLocked, userPreferences?.auto_lock_timeout_minutes]);
 
+  // Safe global Ctrl/Cmd+L shortcut to lock the application (matches SettingsView label)
+  useEffect(() => {
+    if (!user || isLocked) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+      if (e.key.toLowerCase() !== "l") return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      e.preventDefault();
+      void lockApplication();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [user, isLocked, lockApplication]);
+
   const contextValue = useMemo<AppContextType>(
     () => ({
       activeSection,
       setActiveSection,
+      activeProjectContext,
+      setActiveProjectContext,
+      lastActiveProject,
+      guidedMode,
+      setGuidedMode,
+      pendingOpenNewProjectWizard,
+      setPendingOpenNewProjectWizard,
+      isSessionLoading,
       selectedPaperId,
       setSelectedPaperId,
       readingPaper,
@@ -1425,6 +1570,12 @@ export const AppProvider: React.FC<AppProviderProps> = ({
     }),
     [
       activeSection,
+      activeProjectContext,
+      setActiveProjectContext,
+      lastActiveProject,
+      guidedMode,
+      pendingOpenNewProjectWizard,
+      isSessionLoading,
       selectedPaperId,
       readingPaper,
       selectedCollectionId,

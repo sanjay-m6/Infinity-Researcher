@@ -116,7 +116,7 @@ export const CPMSettings: React.FC<CPMSettingsProps> = ({
         </div>
 
         {error && (
-          <div className="rounded-lg border border-red-500/35 bg-red-500/10 p-2.5 text-red-700 dark:text-red-300">
+          <div className="rounded-lg border border-destructive/35 bg-destructive/10 p-2.5 text-destructive">
             {error}
           </div>
         )}
@@ -312,7 +312,7 @@ export const CPMSettings: React.FC<CPMSettingsProps> = ({
                     })
                   }
                   aria-label="Remove holiday"
-                  className="p-1 text-muted-foreground hover:text-red-500"
+                  className="p-1 text-muted-foreground hover:text-destructive"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>

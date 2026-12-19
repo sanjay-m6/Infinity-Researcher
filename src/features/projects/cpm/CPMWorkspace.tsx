@@ -9,7 +9,7 @@ import {
   Network,
   Settings,
   Sliders,
-  Sparkles,
+  Wand2,
   Table2,
 } from "lucide-react";
 import { Modal } from "../../../components/ui";
@@ -68,7 +68,7 @@ const SUB_VIEWS: Array<{ id: CpmSubView; label: string; icon: React.ReactNode }>
   { id: "simulator", label: "What-If Simulator", icon: <Sliders className="h-3.5 w-3.5" /> },
   { id: "pert", label: "PERT & Monte Carlo", icon: <Dice5 className="h-3.5 w-3.5" /> },
   { id: "baselines", label: "Baselines", icon: <Archive className="h-3.5 w-3.5" /> },
-  { id: "assistant", label: "AI Insights", icon: <Sparkles className="h-3.5 w-3.5" /> },
+  { id: "assistant", label: "AI Insights", icon: <Wand2 className="h-3.5 w-3.5" /> },
   { id: "settings", label: "Schedule Settings", icon: <Settings className="h-3.5 w-3.5" /> },
 ];
 
@@ -96,6 +96,7 @@ export const CPMWorkspace: React.FC<CPMWorkspaceProps> = ({
   const [simPreselectTaskId, setSimPreselectTaskId] = useState<string | null>(null);
   const [deleteTargetTask, setDeleteTargetTask] = useState<CPMTaskResult | null>(null);
   const [insights, setInsights] = useState<CpmAiInsightsResult | null>(null);
+  const [insightsKey, setInsightsKey] = useState<string>("");
   const [reducedMotion, setReducedMotion] = useState(false);
 
   const sched = useProjectSchedule(project.id, showToast);
@@ -140,16 +141,20 @@ export const CPMWorkspace: React.FC<CPMWorkspaceProps> = ({
     [project.id]
   );
 
-  // Load summary AI insights quietly for overview card
+  // Load summary AI insights once per schedule version (prevents duplicate calls with CPMAssistant)
   useEffect(() => {
     if (!sched.schedule || !sched.schedule.is_valid || sched.schedule.tasks.length === 0) {
       setInsights(null);
+      setInsightsKey("");
       return;
     }
+    const nextKey = `${project.id}:${sched.schedule.schedule_version}`;
+    if (nextKey === insightsKey) return;
+    setInsightsKey(nextKey);
     void aiExplainCpmInsights(project.id)
       .then(setInsights)
       .catch(() => {});
-  }, [project.id, sched.schedule]);
+  }, [project.id, sched.schedule, insightsKey]);
 
   // Global keyboard shortcuts (Ctrl+Enter recalc, Escape closes drawers/fullscreen)
   useEffect(() => {
@@ -193,7 +198,14 @@ export const CPMWorkspace: React.FC<CPMWorkspaceProps> = ({
 
   const handleDuplicateTask = async (task: CPMTaskResult) => {
     if (!sched.schedule) return;
-    const baseCode = `${task.activity_code}2`.slice(0, 12);
+    const existingCodes = new Set(sched.schedule.tasks.map((t) => t.activity_code));
+    let suffix = 2;
+    let baseCode = `${task.activity_code}${suffix}`.slice(0, 12);
+    while (existingCodes.has(baseCode) && suffix < 100) {
+      suffix += 1;
+      const tail = String(suffix);
+      baseCode = `${task.activity_code.slice(0, Math.max(1, 12 - tail.length))}${tail}`;
+    }
     const ok = await sched.createActivity({
       task: {
         project_id: project.id,
@@ -487,6 +499,8 @@ export const CPMWorkspace: React.FC<CPMWorkspaceProps> = ({
           {subView === "assistant" && (
             <CPMAssistant
               schedule={s}
+              initialInsights={insights}
+              onInsightsUpdated={setInsights}
               onImported={() => {
                 void sched.reload(true);
                 onTasksMutated();
@@ -573,6 +587,13 @@ export const CPMWorkspace: React.FC<CPMWorkspaceProps> = ({
             lag_minutes: 0,
           })
         }
+        onRemoveDependency={async (taskId, predId) => {
+          const edge = s.edges.find(
+            (d) => d.to_task_id === taskId && d.from_task_id === predId
+          );
+          if (!edge) return true;
+          return sched.removeDependency(edge.id);
+        }}
       />
 
       <CPMTemplatePickerModal
@@ -631,12 +652,16 @@ export const CPMWorkspace: React.FC<CPMWorkspaceProps> = ({
                 onClick={async () => {
                   const id = deleteTargetTask.task_id;
                   setDeleteTargetTask(null);
-                  await deleteProjectTask(id);
-                  await sched.reload(true);
-                  onTasksMutated();
-                  showToast("Activity deleted and schedule updated.", "info");
+                  try {
+                    await deleteProjectTask(id);
+                    await sched.reload(true);
+                    onTasksMutated();
+                    showToast("Activity deleted and schedule updated.", "info");
+                  } catch {
+                    showToast("Failed to delete activity. Please retry.", "error");
+                  }
                 }}
-                className="rounded-lg bg-red-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-red-700"
+                className="rounded-lg bg-destructive px-4 py-1.5 text-xs font-medium text-white hover:bg-destructive"
               >
                 Confirm Delete
               </button>
@@ -650,7 +675,7 @@ export const CPMWorkspace: React.FC<CPMWorkspaceProps> = ({
               Are you sure you want to delete <strong>{deleteTargetTask.title}</strong>?
             </p>
             {impactedSuccessors.length > 0 && (
-              <div className="rounded-lg border border-amber-500/35 bg-amber-500/10 p-2.5 text-amber-800 dark:text-amber-200">
+              <div className="rounded-lg border border-warning/35 bg-warning/10 p-2.5 text-warning">
                 <div className="font-semibold mb-1">
                   Impacted downstream activities ({impactedSuccessors.length}):
                 </div>

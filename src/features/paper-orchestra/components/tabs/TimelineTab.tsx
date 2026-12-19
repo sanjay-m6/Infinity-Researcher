@@ -141,9 +141,9 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                 st === "running"
                   ? "border-primary bg-primary/5"
                   : st === "completed"
-                  ? "border-emerald-500/40 bg-emerald-500/5"
+                  ? "border-success/40 bg-success/5"
                   : st === "failed"
-                  ? "border-rose-500/40 bg-rose-500/5"
+                  ? "border-destructive/40 bg-destructive/5"
                   : "border-border bg-card"
               }`}
             >
@@ -175,7 +175,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
       {timeBreakdown && (
         <div className="rounded-xl border border-border bg-card p-4 flex flex-col gap-3">
           <div className="flex items-center justify-between">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <h4 className="text-xs font-semibold text-muted-foreground">
               Stage Timing Breakdown (`time_breakdown.json`)
             </h4>
             <span className="text-xs font-mono font-medium">
@@ -191,7 +191,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                 </span>
                 <div className="col-span-7 sm:col-span-9 h-3 rounded bg-muted overflow-hidden">
                   <div
-                    className="h-full rounded transition-all"
+                    className="h-full rounded transition-colors"
                     style={{
                       width: `${Math.max(2, (bar.secs / maxSecs) * 100)}%`,
                       backgroundColor: bar.color,
@@ -234,23 +234,23 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
           )}
         </div>
         {expandedStage !== null && (
-          <div className="max-h-80 overflow-y-auto p-3 font-mono text-[11px] bg-slate-950 text-slate-200 space-y-1">
+          <div className="max-h-80 overflow-y-auto p-3 font-mono text-[11px] bg-background text-foreground space-y-1">
             {filteredLogs.length === 0 ? (
-              <div className="text-slate-500">Waiting for pipeline log events...</div>
+              <div className="text-muted-foreground">Waiting for pipeline log events...</div>
             ) : (
               filteredLogs.map((entry, idx) => (
                 <div key={idx} className="flex gap-2 leading-relaxed">
-                  <span className="text-slate-500 shrink-0">
+                  <span className="text-muted-foreground shrink-0">
                     {entry.timestamp.slice(11, 19)}
                   </span>
-                  <span className="text-sky-400 shrink-0">[{entry.stage}]</span>
+                  <span className="text-info shrink-0">[{entry.stage}]</span>
                   <span
                     className={
                       entry.level === "error"
-                        ? "text-rose-400"
+                        ? "text-destructive"
                         : entry.level === "warn"
-                        ? "text-amber-300"
-                        : "text-slate-200"
+                        ? "text-warning"
+                        : "text-foreground"
                     }
                   >
                     {entry.message}
@@ -268,14 +268,14 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
 const StageIcon: React.FC<{ status: PipelineStageStatus }> = ({ status }) => {
   switch (status) {
     case "completed":
-      return <CheckCircle2 className="w-4 h-4 text-emerald-500" />;
+      return <CheckCircle2 className="w-4 h-4 text-success" />;
     case "running":
       return <Loader2 className="w-4 h-4 text-primary animate-spin" />;
     case "failed":
     case "cancelled":
-      return <XCircle className="w-4 h-4 text-rose-500" />;
+      return <XCircle className="w-4 h-4 text-destructive" />;
     case "skipped":
-      return <SkipForward className="w-4 h-4 text-amber-500" />;
+      return <SkipForward className="w-4 h-4 text-warning" />;
     default:
       return <Clock className="w-4 h-4 text-muted-foreground" />;
   }

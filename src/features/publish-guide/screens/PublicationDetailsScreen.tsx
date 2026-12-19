@@ -162,11 +162,11 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
   if (!venueDetails) {
     return (
       <CardPanel className="p-8 text-center space-y-3">
-        <BookOpen className="w-10 h-10 mx-auto text-slate-400" />
-        <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+        <BookOpen className="w-10 h-10 mx-auto text-muted-foreground" />
+        <h2 className="text-base font-semibold text-foreground">
           No Venue Selected
         </h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+        <p className="text-xs text-muted-foreground max-w-md mx-auto">
           Select a journal or conference in the Explorer or Followed list to inspect
           indexing provenance, fees, author rules, and policy history.
         </p>
@@ -196,10 +196,10 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
                 </Badge>
               )}
             </div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+            <h2 className="text-base font-bold text-foreground">
               {venue.name}
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-muted-foreground">
               {venue.publisher || "Unknown Publisher"}
               {venue.issn ? ` · ISSN: ${venue.issn}` : ""}
               {venue.eissn ? ` · eISSN: ${venue.eissn}` : ""}
@@ -227,7 +227,7 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
             >
               {venue.is_followed ? (
                 <>
-                  <BellRing className="w-3.5 h-3.5 text-cyan-500" />
+                  <BellRing className="w-3.5 h-3.5 text-info" />
                   <span>Following</span>
                 </>
               ) : (
@@ -242,7 +242,7 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
               size="xs"
               variant="primary"
               onClick={() => onCheckReadiness(venue.id)}
-              className="bg-[#2563EB] text-white"
+              className="bg-primary text-white"
             >
               <ClipboardCheck className="w-3.5 h-3.5" />
               <span>Check Readiness</span>
@@ -267,7 +267,7 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
         <div
           role="tablist"
           aria-label="Publication detail sections"
-          className="flex flex-wrap gap-1 pt-2 border-t border-slate-100 dark:border-slate-800"
+          className="flex flex-wrap gap-1 pt-2 border-t border-border-subtle"
         >
           {DETAILS_TABS.map((tab) => {
             const active = activeTab === tab.id;
@@ -280,8 +280,8 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
                 onClick={() => setActiveTab(tab.id)}
                 className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                   active
-                    ? "bg-[#2563EB] text-white"
-                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    ? "bg-primary text-white"
+                    : "text-foreground hover:bg-surface-muted"
                 }`}
               >
                 {tab.label}
@@ -295,38 +295,38 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
       {activeTab === "overview" && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <CardPanel className="p-4 space-y-3 text-xs">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+            <h3 className="text-sm font-semibold text-foreground">
               Identifiers & Official Links
             </h3>
             <dl className="grid grid-cols-2 gap-2">
               <div>
-                <dt className="text-slate-500 dark:text-slate-400">OpenAlex Source</dt>
-                <dd className="font-mono text-slate-900 dark:text-slate-100 truncate">
+                <dt className="text-muted-foreground">OpenAlex Source</dt>
+                <dd className="font-mono text-foreground truncate">
                   {venue.openalex_source_id || "Not linked"}
                 </dd>
               </div>
               <div>
-                <dt className="text-slate-500 dark:text-slate-400">Crossref ISSN</dt>
-                <dd className="font-mono text-slate-900 dark:text-slate-100">
+                <dt className="text-muted-foreground">Crossref ISSN</dt>
+                <dd className="font-mono text-foreground">
                   {venue.crossref_issn || "Not linked"}
                 </dd>
               </div>
               <div>
-                <dt className="text-slate-500 dark:text-slate-400">ISSN-L</dt>
-                <dd className="font-mono text-slate-900 dark:text-slate-100">
+                <dt className="text-muted-foreground">ISSN-L</dt>
+                <dd className="font-mono text-foreground">
                   {venue.issn_l || "Not reported"}
                 </dd>
               </div>
               <div>
-                <dt className="text-slate-500 dark:text-slate-400">Monitor Status</dt>
-                <dd className="text-slate-900 dark:text-slate-100">
+                <dt className="text-muted-foreground">Monitor Status</dt>
+                <dd className="text-foreground">
                   {monitor
                     ? `${monitor.status} (every ${monitor.poll_interval_hours}h)`
                     : "Not followed"}
                 </dd>
               </div>
             </dl>
-            <div className="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div className="flex flex-wrap gap-1.5 pt-2 border-t border-border-subtle">
               <ExternalSafeLinkButton
                 url={venue.homepage_url}
                 label="Homepage"
@@ -351,25 +351,25 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
           </CardPanel>
 
           <CardPanel className="p-4 space-y-3 text-xs">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+            <h3 className="text-sm font-semibold text-foreground">
               Metrics & Provenance
             </h3>
             {venue.metrics ? (
               <dl className="grid grid-cols-2 gap-2">
                 <div>
-                  <dt className="text-slate-500 dark:text-slate-400">Works Count</dt>
+                  <dt className="text-muted-foreground">Works Count</dt>
                   <dd className="font-semibold">
                     {venue.metrics.works_count?.toLocaleString() ?? "Not reported"}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-slate-500 dark:text-slate-400">h-index</dt>
+                  <dt className="text-muted-foreground">h-index</dt>
                   <dd className="font-semibold">
                     {venue.metrics.h_index ?? "Not reported"}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-slate-500 dark:text-slate-400">
+                  <dt className="text-muted-foreground">
                     2-Yr Mean Citedness
                   </dt>
                   <dd className="font-semibold">
@@ -379,20 +379,20 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-slate-500 dark:text-slate-400">Metrics Source</dt>
+                  <dt className="text-muted-foreground">Metrics Source</dt>
                   <dd className="font-semibold">
                     {venue.metrics.metrics_source || "Unverified"}
                   </dd>
                 </div>
               </dl>
             ) : (
-              <p className="text-slate-500 dark:text-slate-400">
+              <p className="text-muted-foreground">
                 No external bibliometric metrics recorded yet.
               </p>
             )}
             {venue.sources_provenance.length > 0 && (
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1">
-                <p className="font-semibold text-slate-600 dark:text-slate-300">
+              <div className="pt-2 border-t border-border-subtle space-y-1">
+                <p className="font-semibold text-foreground">
                   Registry Provenance
                 </p>
                 {venue.sources_provenance.map((p, i) => (
@@ -404,7 +404,7 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
                       {p.source_name}{" "}
                       {p.source_record_id ? `(${p.source_record_id})` : ""}
                     </span>
-                    <span className="text-slate-500 dark:text-slate-400">
+                    <span className="text-muted-foreground">
                       {formatShortDateTime(p.fetched_at)}
                     </span>
                   </div>
@@ -418,12 +418,12 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
       {/* Tab 2: Scope & Topics */}
       {activeTab === "scope" && (
         <CardPanel className="p-4 space-y-3 text-xs">
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+          <h3 className="text-sm font-semibold text-foreground">
             Scope, Topics & Peer Review
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <span className="text-slate-500 dark:text-slate-400 block">
+              <span className="text-muted-foreground block">
                 Peer Review Policy
               </span>
               <span className="font-semibold">
@@ -431,7 +431,7 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
               </span>
             </div>
             <div>
-              <span className="text-slate-500 dark:text-slate-400 block">
+              <span className="text-muted-foreground block">
                 Review Turnaround
               </span>
               <span className="font-semibold">
@@ -441,7 +441,7 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
               </span>
             </div>
             <div>
-              <span className="text-slate-500 dark:text-slate-400 block">
+              <span className="text-muted-foreground block">
                 Acceptance Rate
               </span>
               <span className="font-semibold">
@@ -453,7 +453,7 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
             </div>
           </div>
           {venue.topics.length === 0 ? (
-            <p className="text-slate-500 dark:text-slate-400">
+            <p className="text-muted-foreground">
               No topic tags indexed for this venue yet.
             </p>
           ) : (
@@ -473,29 +473,29 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
       {activeTab === "verification" && (
         <CardPanel className="p-4 space-y-3 text-xs">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+            <h3 className="text-sm font-semibold text-foreground">
               Registry & Integrity Verification Signals
             </h3>
             <VenueStatusBadge status={venue.verification_status} />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl border border-slate-100 dark:border-slate-800 p-3 bg-slate-50/70 dark:bg-slate-900/50">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl border border-border-subtle p-3 bg-background/70">
             <div>
-              <span className="text-slate-500 dark:text-slate-400 block">DOAJ</span>
+              <span className="text-muted-foreground block">DOAJ</span>
               <span className="font-semibold">{venue.doaj_status || "Unverified"}</span>
             </div>
             <div>
-              <span className="text-slate-500 dark:text-slate-400 block">Scopus</span>
+              <span className="text-muted-foreground block">Scopus</span>
               <span className="font-semibold">{venue.scopus_status || "Unverified"}</span>
             </div>
             <div>
-              <span className="text-slate-500 dark:text-slate-400 block">
+              <span className="text-muted-foreground block">
                 Web of Science
               </span>
               <span className="font-semibold">{venue.wos_status || "Unverified"}</span>
             </div>
           </div>
           {venue.verification_signals.length === 0 ? (
-            <p className="text-slate-500 dark:text-slate-400">
+            <p className="text-muted-foreground">
               No verification checks run yet. Click <strong>Re-verify</strong> to check
               ISSN check-digits, DOAJ/OpenAlex/Crossref records, and official URLs.
             </p>
@@ -504,15 +504,15 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
               {venue.verification_signals.map((sig, idx) => (
                 <div
                   key={`${sig.signal_key}-${idx}`}
-                  className="rounded-xl border border-slate-200 dark:border-slate-700/70 p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
+                  className="rounded-xl border border-border p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
                 >
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-2">
                       <span className="font-semibold">{sig.source_name}</span>
                       <Badge variant="outline">{sig.status}</Badge>
                     </div>
-                    <p className="text-slate-600 dark:text-slate-300">{sig.summary}</p>
-                    <p className="text-[10px] text-slate-400">
+                    <p className="text-foreground">{sig.summary}</p>
+                    <p className="text-[10px] text-muted-foreground">
                       Checked {formatShortDateTime(sig.checked_at)}
                     </p>
                   </div>
@@ -532,10 +532,10 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
       {activeTab === "fees" && (
         <CardPanel className="p-4 space-y-3 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+            <h3 className="text-sm font-semibold text-foreground">
               Transparent Fees & Waiver Policy
             </h3>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400">
+            <span className="text-[11px] text-muted-foreground">
               Fee verified: {formatShortDateTime(venue.fee_last_verified_at)}
             </span>
           </div>
@@ -549,14 +549,14 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
             ].map((item) => (
               <div
                 key={item.title}
-                className="rounded-xl border border-slate-200 dark:border-slate-700/70 p-3 space-y-1 bg-slate-50/60 dark:bg-slate-900/50"
+                className="rounded-xl border border-border p-3 space-y-1 bg-background/60"
               >
-                <p className="text-slate-500 dark:text-slate-400">{item.title}</p>
-                <p className="text-sm font-bold text-slate-900 dark:text-white">
+                <p className="text-muted-foreground">{item.title}</p>
+                <p className="text-sm font-bold text-foreground">
                   {formatFeeAmount(item.fee)}
                 </p>
                 {item.fee?.notes && (
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="text-[11px] text-muted-foreground">
                     {item.fee.notes}
                   </p>
                 )}
@@ -567,15 +567,15 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
             <div className="space-y-1">
               <p className="font-semibold">Extra Charges (Page / Color / Auxiliary)</p>
               {venue.extra_charges.map((ch, idx) => (
-                <p key={idx} className="text-slate-700 dark:text-slate-300">
+                <p key={idx} className="text-foreground">
                   {ch.label || "Charge"}: {formatFeeAmount(ch)}
                 </p>
               ))}
             </div>
           )}
-          <div className="rounded-xl border border-slate-200 dark:border-slate-700/70 p-3 space-y-1">
+          <div className="rounded-xl border border-border p-3 space-y-1">
             <p className="font-semibold">Waiver & Discount Policy</p>
-            <p className="text-slate-600 dark:text-slate-300">
+            <p className="text-foreground">
               {venue.waiver_policy || "No explicit waiver statement recorded."}
             </p>
             <ExternalSafeLinkButton
@@ -592,10 +592,10 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
         <CardPanel className="p-4 space-y-3 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+              <h3 className="text-sm font-semibold text-foreground">
                 Parsed Author Guidelines
               </h3>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] text-muted-foreground">
                 {currentGuideline
                   ? `Version v${currentGuideline.version_number} · Retrieved ${formatShortDateTime(currentGuideline.retrieved_at)}`
                   : "No guideline snapshot fetched yet."}
@@ -615,47 +615,47 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
 
           {rules ? (
             <div className="space-y-3">
-              <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-xl border border-slate-100 dark:border-slate-800 p-3 bg-slate-50/70 dark:bg-slate-900/50">
+              <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-xl border border-border-subtle p-3 bg-background/70">
                 <div>
-                  <dt className="text-slate-500 dark:text-slate-400">Page Limit</dt>
+                  <dt className="text-muted-foreground">Page Limit</dt>
                   <dd className="font-semibold">
                     {rules.page_limit ?? "Not specified"}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-slate-500 dark:text-slate-400">Word Limit</dt>
+                  <dt className="text-muted-foreground">Word Limit</dt>
                   <dd className="font-semibold">
                     {rules.word_limit ?? "Not specified"}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-slate-500 dark:text-slate-400">Column Layout</dt>
+                  <dt className="text-muted-foreground">Column Layout</dt>
                   <dd className="font-semibold">
                     {rules.column_layout || "Not specified"}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-slate-500 dark:text-slate-400">Citation Style</dt>
+                  <dt className="text-muted-foreground">Citation Style</dt>
                   <dd className="font-semibold">
                     {rules.citation_style || "Not specified"}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-slate-500 dark:text-slate-400">Font Spec</dt>
+                  <dt className="text-muted-foreground">Font Spec</dt>
                   <dd className="font-semibold">{rules.font_spec || "Not specified"}</dd>
                 </div>
                 <div>
-                  <dt className="text-slate-500 dark:text-slate-400">Margin Spec</dt>
+                  <dt className="text-muted-foreground">Margin Spec</dt>
                   <dd className="font-semibold">
                     {rules.margin_spec || "Not specified"}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-slate-500 dark:text-slate-400">Page Size</dt>
+                  <dt className="text-muted-foreground">Page Size</dt>
                   <dd className="font-semibold">{rules.page_size || "Not specified"}</dd>
                 </div>
                 <div>
-                  <dt className="text-slate-500 dark:text-slate-400">Review Mode</dt>
+                  <dt className="text-muted-foreground">Review Mode</dt>
                   <dd className="font-semibold">
                     {rules.review_mode || "Not specified"}
                   </dd>
@@ -676,9 +676,9 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
               )}
 
               {rules.ai_policy_summary && (
-                <div className="rounded-xl border border-slate-200 dark:border-slate-700/70 p-3">
+                <div className="rounded-xl border border-border p-3">
                   <p className="font-semibold">AI Usage Policy</p>
-                  <p className="mt-1 text-slate-600 dark:text-slate-300">
+                  <p className="mt-1 text-foreground">
                     {rules.ai_policy_summary}
                   </p>
                 </div>
@@ -687,7 +687,7 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
               {rules.formatting_notes.length > 0 && (
                 <div>
                   <p className="font-semibold mb-1">Formatting Notes</p>
-                  <ul className="list-disc pl-5 space-y-0.5 text-slate-700 dark:text-slate-300">
+                  <ul className="list-disc pl-5 space-y-0.5 text-foreground">
                     {rules.formatting_notes.map((n, idx) => (
                       <li key={idx}>{n}</li>
                     ))}
@@ -696,7 +696,7 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
               )}
             </div>
           ) : (
-            <p className="text-slate-500 dark:text-slate-400">
+            <p className="text-muted-foreground">
               Click <strong>Poll Guidelines Now</strong> to fetch and structure official
               author rules.
             </p>
@@ -707,7 +707,7 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
       {/* Tab 6: Submission Procedure */}
       {activeTab === "submission" && (
         <CardPanel className="p-4 space-y-3 text-xs">
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+          <h3 className="text-sm font-semibold text-foreground">
             Submission Procedure & Pre-Submit Checklist
           </h3>
           <div className="space-y-2">
@@ -734,7 +734,7 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
               </div>
             ) : null}
           </div>
-          <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex flex-wrap gap-2 pt-2 border-t border-border-subtle">
             <ExternalSafeLinkButton
               url={venue.submission_url}
               label="Open Submission Portal"
@@ -757,11 +757,11 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
       {/* Tab 7: Policy History */}
       {activeTab === "history" && (
         <CardPanel className="p-4 space-y-3 text-xs">
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+          <h3 className="text-sm font-semibold text-foreground">
             Guideline Version History ({guidelineVersions.length})
           </h3>
           {guidelineVersions.length === 0 ? (
-            <p className="text-slate-500 dark:text-slate-400">
+            <p className="text-muted-foreground">
               No archived guideline versions for this venue yet.
             </p>
           ) : (
@@ -771,7 +771,7 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
                 return (
                   <div
                     key={gv.id}
-                    className="rounded-xl border border-slate-200 dark:border-slate-700/70 p-3 space-y-1.5"
+                    className="rounded-xl border border-border p-3 space-y-1.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
@@ -779,12 +779,12 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
                         {gv.is_current && <Badge variant="primary">Current</Badge>}
                         <Badge variant={sev.variant}>{sev.label}</Badge>
                       </div>
-                      <span className="text-slate-500 dark:text-slate-400">
+                      <span className="text-muted-foreground">
                         {formatShortDateTime(gv.retrieved_at)}
                       </span>
                     </div>
                     {gv.change_summary && (
-                      <p className="text-slate-700 dark:text-slate-300">
+                      <p className="text-foreground">
                         {gv.change_summary}
                       </p>
                     )}
@@ -830,8 +830,8 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <BarChart3 className="w-4 h-4 text-blue-600 dark:text-cyan-400" />
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                  <BarChart3 className="w-4 h-4 text-info" />
+                  <h3 className="text-sm font-semibold text-foreground">
                     Annual Publication Volume & Citation Counts
                   </h3>
                   {uniqueSources.map((src) => (
@@ -840,7 +840,7 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
                     </Badge>
                   ))}
                 </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="text-[11px] text-muted-foreground">
                   Live counts from OpenAlex / Crossref registries (never fabricated).
                   {statsForVenue?.publication_frequency
                     ? ` · Frequency: ${statsForVenue.publication_frequency}`
@@ -861,7 +861,7 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
                     lastRequestedKeyRef.current = `${venue.id}:${nextYear ?? "default"}`;
                     void runLoadAnnualStats(venue.id, nextYear);
                   }}
-                  className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-info/40"
                 >
                   <option value="">Last 10 Years (Default)</option>
                   <option value="2021">Since 2021</option>
@@ -887,7 +887,7 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
             {resolvedError && (
               <div
                 role="alert"
-                className="rounded-xl border border-rose-200 dark:border-rose-800/70 bg-rose-50 dark:bg-rose-950/30 p-3 flex items-start gap-2 text-rose-700 dark:text-rose-300"
+                className="rounded-xl border border-destructive/25 bg-destructive-muted p-3 flex items-start gap-2 text-destructive"
               >
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{resolvedError}</span>
@@ -897,7 +897,7 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
             {statsForVenue && statsForVenue.warnings.length > 0 && (
               <div
                 role="status"
-                className="rounded-xl border border-amber-200 dark:border-amber-800/70 bg-amber-50/80 dark:bg-amber-950/30 p-3 space-y-1 text-amber-800 dark:text-amber-300"
+                className="rounded-xl border border-warning/25 bg-warning-muted p-3 space-y-1 text-warning"
               >
                 <p className="font-semibold flex items-center gap-1.5">
                   <AlertTriangle className="w-4 h-4 shrink-0" />
@@ -912,15 +912,15 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
             )}
 
             {resolvedLoading && sortedStats.length === 0 ? (
-              <div className="rounded-xl border border-slate-200 dark:border-slate-700/70 p-6 text-center text-slate-500 dark:text-slate-400">
+              <div className="rounded-xl border border-border p-6 text-center text-muted-foreground">
                 Fetching annual publication statistics from OpenAlex / Crossref...
               </div>
             ) : sortedStats.length === 0 ? (
               <div
                 data-testid="annual-stats-empty"
-                className="rounded-xl border border-dashed border-slate-200 dark:border-slate-700 p-6 text-center space-y-2 text-slate-500 dark:text-slate-400"
+                className="rounded-xl border border-dashed border-border p-6 text-center space-y-2 text-muted-foreground"
               >
-                <p className="font-semibold text-slate-700 dark:text-slate-200">
+                <p className="font-semibold text-foreground">
                   No Annual Publication Counts Available
                 </p>
                 <p>
@@ -933,9 +933,9 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
                 {/* Visual Proportional Bar Chart */}
                 <div
                   data-testid="annual-stats-chart"
-                  className="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-[#0F172A]/70 p-3.5 space-y-2.5"
+                  className="rounded-xl border border-border bg-background/70 p-3.5 space-y-2.5"
                 >
-                  <p className="font-semibold text-slate-800 dark:text-slate-200">
+                  <p className="font-semibold text-foreground">
                     Yearly Published Articles (Proportional Scale)
                   </p>
                   <div className="space-y-2">
@@ -950,7 +950,7 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
                           key={row.year}
                           className="grid grid-cols-[88px_1fr_92px] items-center gap-3"
                         >
-                          <div className="flex items-center gap-1.5 font-mono font-semibold text-slate-800 dark:text-slate-200">
+                          <div className="flex items-center gap-1.5 font-mono font-semibold text-foreground">
                             <span>{row.year}</span>
                             {row.partial_year && (
                               <Badge variant="warning" size="sm">
@@ -958,17 +958,17 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
                               </Badge>
                             )}
                           </div>
-                          <div className="h-3 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                          <div className="h-3 rounded-full bg-muted overflow-hidden">
                             <div
-                              className={`h-full rounded-full transition-all ${
+                              className={`h-full rounded-full transition-colors ${
                                 row.partial_year
-                                  ? "bg-amber-500 dark:bg-amber-400"
-                                  : "bg-[#2563EB] dark:bg-cyan-400"
+                                  ? "bg-warning"
+                                  : "bg-primary"
                               }`}
                               style={{ width: `${pct}%` }}
                             />
                           </div>
-                          <div className="text-right font-mono font-semibold text-slate-900 dark:text-white">
+                          <div className="text-right font-mono font-semibold text-foreground">
                             {count !== null
                               ? count.toLocaleString()
                               : row.status === "failed"
@@ -988,7 +988,7 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
                     className="w-full text-left border-collapse"
                   >
                     <thead>
-                      <tr className="border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400">
+                      <tr className="border-b border-border text-muted-foreground">
                         <th className="py-2 pr-3 font-semibold">Year</th>
                         <th className="py-2 pr-3 font-semibold">Published Articles</th>
                         <th className="py-2 pr-3 font-semibold">Cited By Count</th>
@@ -996,10 +996,10 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
                         <th className="py-2 font-semibold">Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    <tbody className="divide-y divide-border-subtle">
                       {sortedStats.map((row) => (
                         <tr key={row.year}>
-                          <td className="py-2 pr-3 font-mono font-semibold text-slate-900 dark:text-white">
+                          <td className="py-2 pr-3 font-mono font-semibold text-foreground">
                             <span className="inline-flex items-center gap-1.5">
                               <span>{row.year}</span>
                               {row.partial_year && (
@@ -1009,12 +1009,12 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
                               )}
                             </span>
                           </td>
-                          <td className="py-2 pr-3 font-mono text-slate-800 dark:text-slate-200">
+                          <td className="py-2 pr-3 font-mono text-foreground">
                             {row.published_articles !== null
                               ? row.published_articles.toLocaleString()
                               : "Unavailable"}
                           </td>
-                          <td className="py-2 pr-3 font-mono text-slate-600 dark:text-slate-300">
+                          <td className="py-2 pr-3 font-mono text-foreground">
                             {row.cited_by_count !== null
                               ? row.cited_by_count.toLocaleString()
                               : "—"}
@@ -1026,15 +1026,15 @@ export const PublicationDetailsScreen: React.FC<PublicationDetailsScreenProps> =
                           </td>
                           <td className="py-2">
                             {row.status === "failed" ? (
-                              <span className="text-rose-600 dark:text-rose-400">
+                              <span className="text-destructive">
                                 Failed{row.error ? `: ${row.error}` : ""}
                               </span>
                             ) : row.partial_year ? (
-                              <span className="text-amber-700 dark:text-amber-300 font-medium">
+                              <span className="text-warning font-medium">
                                 Partial YTD
                               </span>
                             ) : (
-                              <span className="text-emerald-700 dark:text-emerald-300 font-medium">
+                              <span className="text-success font-medium">
                                 Complete
                               </span>
                             )}

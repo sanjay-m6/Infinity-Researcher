@@ -111,7 +111,7 @@ export const CPMHeader: React.FC<CPMHeaderProps> = ({
               {schedule.schedule_version}
             </span>
             {isStale && (
-              <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-300">
+              <span className="rounded-md bg-warning/15 px-2 py-0.5 text-[11px] font-medium text-warning">
                 Outdated — Recalculate
               </span>
             )}
@@ -256,7 +256,7 @@ export const CPMHeader: React.FC<CPMHeaderProps> = ({
               <div className="text-base font-bold tracking-tight text-foreground tabular-nums">
                 {schedule.total_scheduled_tasks}
                 {schedule.completed_task_count > 0 && (
-                  <span className="ml-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                  <span className="ml-1.5 text-xs font-medium text-success">
                     ({schedule.completed_task_count} done)
                   </span>
                 )}
@@ -265,7 +265,7 @@ export const CPMHeader: React.FC<CPMHeaderProps> = ({
           </div>
 
           <div className="flex items-center gap-3 px-4 py-3">
-            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-red-500/20 bg-red-500/10 text-red-500">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-destructive/20 bg-destructive/10 text-destructive">
               <Flame className="h-4 w-4" />
             </span>
             <div className="min-w-0">

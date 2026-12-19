@@ -10,7 +10,7 @@ import {
   Trash2,
   ExternalLink,
   Shield,
-  Sparkles,
+  Lightbulb,
   ScanText,
 } from "lucide-react";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -210,48 +210,48 @@ export const Panel1Collection: React.FC = () => {
     switch (status) {
       case "extracted":
         return (
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-1.5 py-0.5 rounded-md">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-foreground bg-surface-muted border border-border px-1.5 py-0.5 rounded-md">
+            <span className="w-1.5 h-1.5 rounded-full bg-success" />
             Extracted
           </span>
         );
       case "extracting":
         return (
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-1.5 py-0.5 rounded-md">
-            <RefreshCw className="w-2.5 h-2.5 animate-spin text-slate-500" />
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-foreground bg-surface-muted border border-border px-1.5 py-0.5 rounded-md">
+            <RefreshCw className="w-2.5 h-2.5 animate-spin text-muted-foreground" />
             Extracting
           </span>
         );
       case "ocr_required":
         return (
           <span
-            className="inline-flex items-center gap-1.5 text-[10px] font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-1.5 py-0.5 rounded-md"
+            className="inline-flex items-center gap-1.5 text-[10px] font-medium text-foreground bg-surface-muted border border-border px-1.5 py-0.5 rounded-md"
             title="Scanned PDF requires OCR"
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+            <span className="w-1.5 h-1.5 rounded-full bg-warning" />
             OCR required
           </span>
         );
       case "partially_extracted":
         return (
           <span
-            className="inline-flex items-center gap-1.5 text-[10px] font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-1.5 py-0.5 rounded-md"
+            className="inline-flex items-center gap-1.5 text-[10px] font-medium text-foreground bg-surface-muted border border-border px-1.5 py-0.5 rounded-md"
             title={warning || "Metadata only"}
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+            <span className="w-1.5 h-1.5 rounded-full bg-warning" />
             Metadata only
           </span>
         );
       case "failed":
         return (
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-rose-700 dark:text-rose-400 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-1.5 py-0.5 rounded-md">
-            <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-destructive bg-destructive-muted border border-destructive/25 px-1.5 py-0.5 rounded-md">
+            <span className="w-1.5 h-1.5 rounded-full bg-destructive" />
             Failed
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-1.5 py-0.5 rounded-md">
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-muted-foreground bg-surface-muted border border-border px-1.5 py-0.5 rounded-md">
             Queued
           </span>
         );
@@ -262,32 +262,32 @@ export const Panel1Collection: React.FC = () => {
     <div
       role="region"
       aria-label="Panel 1 Collection"
-      className="flex flex-col h-full bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 select-none"
+      className="flex flex-col h-full bg-card border-r border-border select-none"
     >
       {/* 1. Header Toolbar */}
-      <div className="p-3 border-b border-slate-200 dark:border-slate-800 space-y-2">
+      <div className="p-3 border-b border-border space-y-2">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1 p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs">
+          <div className="flex items-center gap-1 p-0.5 rounded-lg bg-surface-muted text-xs">
             <button
               type="button"
               onClick={() => setActiveMode("collection")}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${activeMode === "collection"
-                  ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs"
-                  : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+              className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${activeMode === "collection"
+                  ? "bg-card text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
                 }`}
             >
-              <Library className="w-3.5 h-3.5" />
-              <span>Project ({papers.length})</span>
+              <Library className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <span className="tabular-nums">Project ({papers.length})</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveMode("discovery")}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${activeMode === "discovery"
-                  ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs"
-                  : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+              className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${activeMode === "discovery"
+                  ? "bg-card text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
                 }`}
             >
-              <Compass className="w-3.5 h-3.5" />
+              <Compass className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>Discover</span>
             </button>
           </div>
@@ -300,7 +300,7 @@ export const Panel1Collection: React.FC = () => {
                 size="sm"
                 onClick={importLibraryPapers}
                 title={`Import ${appPapersCount - papers.length} papers from your local library`}
-                className="h-7 text-xs px-2 text-slate-700 dark:text-slate-300 font-medium"
+                className="h-7 text-xs px-2 text-foreground font-medium tabular-nums"
               >
                 + Library ({appPapersCount})
               </Button>
@@ -322,9 +322,9 @@ export const Panel1Collection: React.FC = () => {
               className="h-7 text-xs px-2"
             >
               {isUploadingPdfs ? (
-                <RefreshCw className="w-3 h-3 mr-1 animate-spin text-slate-500" />
+                <RefreshCw className="w-3 h-3 mr-1 animate-spin text-muted-foreground" />
               ) : (
-                <Upload className="w-3 h-3 mr-1 text-slate-500" />
+                <Upload className="w-3 h-3 mr-1 text-muted-foreground" />
               )}
               {isUploadingPdfs ? "Extracting..." : "Upload PDF"}
             </Button>
@@ -334,26 +334,26 @@ export const Panel1Collection: React.FC = () => {
         {/* Search Input */}
         {activeMode === "collection" ? (
           <div className="relative">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" strokeWidth={1.5} />
             <input
               type="text"
               value={searchFilter}
               onChange={(e) => setSearchFilter(e.target.value)}
               placeholder="Search collected papers, authors, methods..."
-              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-hidden focus:border-slate-400"
+              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-input bg-surface-muted text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-ring"
             />
           </div>
         ) : (
           <div className="flex items-center gap-1.5">
             <div className="relative flex-1">
-              <Compass className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Compass className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" strokeWidth={1.5} />
               <input
                 type="text"
                 value={onlineQuery}
                 onChange={(e) => setOnlineQuery(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleRunOnlineDiscovery()}
                 placeholder="Query arXiv, IEEE, PubMed, bioRxiv..."
-                className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-hidden focus:border-slate-400"
+                className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-input bg-surface-muted text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-ring"
               />
             </div>
             <Button
@@ -381,9 +381,9 @@ export const Panel1Collection: React.FC = () => {
             <button
               type="button"
               onClick={() => setSelectedTag(null)}
-              className={`px-2 py-0.5 rounded-md text-xs font-medium shrink-0 cursor-pointer transition-colors ${selectedTag === null
-                  ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700"
+              className={`px-2 py-0.5 rounded-md text-xs font-medium shrink-0 cursor-pointer transition-colors tabular-nums ${selectedTag === null
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-surface-muted text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
             >
               All ({papers.length})
@@ -394,8 +394,8 @@ export const Panel1Collection: React.FC = () => {
                 type="button"
                 onClick={() => setSelectedTag(selectedTag === t ? null : t)}
                 className={`px-2 py-0.5 rounded-md text-xs font-medium shrink-0 cursor-pointer transition-colors ${selectedTag === t
-                    ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700"
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-surface-muted text-muted-foreground hover:bg-muted hover:text-foreground"
                   }`}
               >
                 {t}
@@ -406,12 +406,12 @@ export const Panel1Collection: React.FC = () => {
       </div>
 
       {/* 2. Paper List View */}
-      <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60 p-2 space-y-1">
+      <div className="flex-1 overflow-y-auto divide-y divide-border-subtle p-2 space-y-1">
         {activeMode === "collection" ? (
           filteredPapers.length === 0 ? (
-            <div className="p-6 text-center text-xs text-slate-400 space-y-2">
-              <FileText className="w-6 h-6 mx-auto opacity-30 text-slate-400" />
-              <p>No papers match the current search or filters.</p>
+            <div className="p-6 text-center text-xs text-muted-foreground space-y-2">
+              <FileText className="w-6 h-6 mx-auto opacity-40 text-muted-foreground" strokeWidth={1.5} />
+              <p>No papers match the current search or filters</p>
               <Button
                 variant="ghost"
                 size="sm"
@@ -419,9 +419,9 @@ export const Panel1Collection: React.FC = () => {
                   setSearchFilter("");
                   setSelectedTag(null);
                 }}
-                className="text-xs text-slate-600 dark:text-slate-400"
+                className="text-xs text-muted-foreground"
               >
-                Clear Filters
+                Clear filters
               </Button>
             </div>
           ) : (
@@ -432,34 +432,34 @@ export const Panel1Collection: React.FC = () => {
                   key={paper.id}
                   onClick={() => selectPaper(paper.id)}
                   className={`p-3 rounded-lg transition-colors cursor-pointer space-y-1.5 border ${isSelected
-                      ? "bg-slate-100/90 dark:bg-slate-800/80 border-slate-300 dark:border-slate-700 shadow-xs"
-                      : "hover:bg-slate-50 dark:hover:bg-slate-800/40 border-transparent text-slate-700 dark:text-slate-300"
+                      ? "bg-accent border-border shadow-xs"
+                      : "hover:bg-surface-muted border-transparent text-foreground"
                     }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <h4 className="text-xs font-semibold text-slate-900 dark:text-slate-100 line-clamp-2 leading-snug">
+                    <h4 className="text-xs font-semibold text-foreground line-clamp-2 leading-snug">
                       {paper.title}
                     </h4>
-                    <span className="text-[10px] font-mono tabular-nums text-slate-400 shrink-0">
+                    <span className="text-[10px] font-mono tabular-nums text-muted-foreground shrink-0">
                       {paper.publicationYear}
                     </span>
                   </div>
 
-                  <p className="text-[11px] text-slate-500 line-clamp-1">
+                  <p className="text-[11px] text-muted-foreground line-clamp-1">
                     {paper.authors.join(", ")}
                   </p>
 
-                  <div className="flex flex-wrap items-center justify-between gap-1 pt-1 border-t border-slate-100 dark:border-slate-800/60">
+                  <div className="flex flex-wrap items-center justify-between gap-1 pt-1 border-t border-border-subtle">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       {getStatusBadge(paper.extractionStatus, paper.extractionWarning)}
                       {surveyRows.some((r) => r.paperId === paper.id) && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-1.5 py-0.5 rounded-md">
-                          <CheckCircle2 className="w-2.5 h-2.5 text-emerald-500" /> In
+                        <span className="inline-flex items-center gap-1 text-[10px] font-medium text-foreground bg-surface-muted border border-border px-1.5 py-0.5 rounded-md">
+                          <CheckCircle2 className="w-2.5 h-2.5 text-success" /> In
                           matrix
                         </span>
                       )}
                       {paper.isOpenAccess && (
-                        <span className="text-[10px] font-mono text-slate-500 border border-slate-200 dark:border-slate-700 px-1 py-0.5 rounded">
+                        <span className="text-[10px] font-mono text-paper-oa bg-paper-oa-bg border border-paper-oa/25 px-1 py-0.5 rounded">
                           OA
                         </span>
                       )}
@@ -475,7 +475,7 @@ export const Panel1Collection: React.FC = () => {
                             void extractAssetsForPaper(paper.id, true, true);
                           }}
                           disabled={isExtractingAssets}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-amber-50 hover:bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 dark:text-amber-300 border border-amber-300 dark:border-amber-700 transition-colors cursor-pointer disabled:opacity-50"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-warning-muted hover:bg-warning/20 text-warning border border-warning/25 transition-colors cursor-pointer disabled:opacity-50"
                           title="Run Hybrid PDF OCR and re-extract figures, tables & text"
                         >
                           <ScanText className="w-2.5 h-2.5" />
@@ -490,10 +490,10 @@ export const Panel1Collection: React.FC = () => {
                           void explainPaperWithAi(paper.id);
                         }}
                         disabled={isExplainingPaper}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-blue-50 hover:bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:hover:bg-blue-900/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800 transition-colors"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-info-muted hover:bg-info/20 text-info border border-info/25 transition-colors cursor-pointer disabled:opacity-50"
                         title="Explain everything in this PDF using AI (Simple Terms / Researcher / Technical)"
                       >
-                        <Sparkles className="w-2.5 h-2.5" />
+                        <Lightbulb className="w-2.5 h-2.5" strokeWidth={1.5} />
                         AI Explain
                       </button>
 
@@ -504,11 +504,11 @@ export const Panel1Collection: React.FC = () => {
                           reviewPaperWithAi(paper.id);
                         }}
                         disabled={reviewingPaperId === paper.id}
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium transition-colors ${reviewingPaperId === paper.id
-                            ? "bg-slate-100 text-slate-400 dark:bg-slate-800 cursor-not-allowed"
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium transition-colors cursor-pointer ${reviewingPaperId === paper.id
+                            ? "bg-muted text-muted-foreground cursor-not-allowed"
                             : surveyRows.some((r) => r.paperId === paper.id)
-                              ? "bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
-                              : "bg-slate-900 hover:bg-slate-800 text-white dark:bg-slate-100 dark:hover:bg-slate-200 dark:text-slate-900 shadow-2xs"
+                              ? "bg-secondary hover:bg-secondary-hover text-secondary-foreground border border-border"
+                              : "bg-primary hover:bg-primary-hover text-primary-foreground"
                           }`}
                         title={
                           surveyRows.some((r) => r.paperId === paper.id)
@@ -536,7 +536,7 @@ export const Panel1Collection: React.FC = () => {
                           setPanel3Tab("details");
                         }}
                         title="View Paper Details & Metadata"
-                        className="p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                        className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                       >
                         <ExternalLink className="w-3 h-3" />
                       </button>
@@ -547,7 +547,7 @@ export const Panel1Collection: React.FC = () => {
                           removePaper(paper.id);
                         }}
                         title="Remove paper from project"
-                        className="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                        className="p-1 rounded text-muted-foreground hover:text-destructive hover:bg-muted transition-colors"
                       >
                         <Trash2 className="w-3 h-3" />
                       </button>
@@ -560,19 +560,19 @@ export const Panel1Collection: React.FC = () => {
         ) : (
           /* Online Discovery Mode Results */
           <div className="space-y-2 p-1">
-            <div className="flex items-center justify-between text-xs text-slate-500 px-1">
-              <span>Discovered papers ({onlineResults.length})</span>
+            <div className="flex items-center justify-between text-xs text-muted-foreground px-1">
+              <span className="tabular-nums">Discovered papers ({onlineResults.length})</span>
               <span>Live multi-source search</span>
             </div>
             {discoveryError && (
-              <div className="p-2 rounded-md border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-[11px] text-rose-700 dark:text-rose-300">
+              <div className="p-2 rounded-md border border-destructive/25 bg-destructive-muted text-[11px] text-destructive">
                 {discoveryError}
               </div>
             )}
             {onlineResults.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-400 space-y-2">
-                <Compass className="w-6 h-6 mx-auto opacity-30 text-slate-400" />
-                <p>Enter research keywords to discover relevant literature online.</p>
+              <div className="p-6 text-center text-xs text-muted-foreground space-y-2">
+                <Compass className="w-6 h-6 mx-auto opacity-40 text-muted-foreground" strokeWidth={1.5} />
+                <p>Enter research keywords to discover relevant literature online</p>
               </div>
             ) : (
               onlineResults.map((result) => {
@@ -582,23 +582,23 @@ export const Panel1Collection: React.FC = () => {
                 return (
                   <div
                     key={result.id}
-                    className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2"
+                    className="p-3 rounded-lg border border-border bg-card space-y-2"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <h4 className="text-xs font-semibold text-slate-900 dark:text-slate-100 line-clamp-2">
+                      <h4 className="text-xs font-semibold text-foreground line-clamp-2">
                         {result.title}
                       </h4>
-                      <span className="text-[10px] font-mono tabular-nums text-slate-400 shrink-0">
+                      <span className="text-[10px] font-mono tabular-nums text-muted-foreground shrink-0">
                         {result.publicationYear}
                       </span>
                     </div>
 
-                    <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">
+                    <p className="text-[11px] text-muted-foreground line-clamp-2 leading-relaxed">
                       {result.abstract}
                     </p>
 
                     <div className="flex items-center justify-between pt-1">
-                      <span className="text-[10px] text-slate-400">
+                      <span className="text-[10px] text-muted-foreground">
                         {result.venue || "Academic source"}
                       </span>
                       <Button
@@ -620,10 +620,10 @@ export const Panel1Collection: React.FC = () => {
       </div>
 
       {/* 3. Footer Summary */}
-      <div className="p-2.5 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 flex items-center justify-between">
+      <div className="p-3 border-t border-border text-xs text-muted-foreground flex items-center justify-between">
         <span className="tabular-nums font-mono">{papers.length} papers in project</span>
-        <span className="flex items-center gap-1.5 text-slate-500">
-          <Shield className="w-3.5 h-3.5 text-slate-400" />
+        <span className="flex items-center gap-1.5 text-muted-foreground">
+          <Shield className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
           Local storage
         </span>
       </div>

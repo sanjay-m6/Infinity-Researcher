@@ -225,65 +225,64 @@ export const PdfLeftPanel: React.FC<PdfLeftPanelProps> = ({
   return (
     <div
       data-testid="pdf-left-panel"
-      className="w-64 sm:w-72 bg-slate-50 dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col h-full shrink-0 select-none overflow-hidden"
+      className="w-64 sm:w-72 bg-surface-muted border-r border-border flex flex-col h-full shrink-0 select-none overflow-hidden"
     >
       {/* Panel Tab Strip */}
-      <div className="flex items-center border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-1 text-xs gap-1">
+      <div className="flex items-center border-b border-border bg-card p-1 text-xs gap-1">
         <button
           type="button"
           onClick={() => setActiveTab("outline")}
-          className={`flex-1 py-1.5 px-2 rounded-md font-semibold text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+          className={`flex-1 py-1.5 px-2 rounded-md font-medium text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
             activeTab === "outline"
-              ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 shadow-2xs"
-              : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+              ? "bg-primary/10 text-primary"
+              : "text-muted-foreground hover:text-foreground hover:bg-muted"
           }`}
           title="Document Outline / Table of Contents"
         >
-          <ListTree className="w-3.5 h-3.5" />
+          <ListTree className="w-3.5 h-3.5" strokeWidth={1.5} />
           <span>Outline</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("thumbnails")}
-          className={`flex-1 py-1.5 px-2 rounded-md font-semibold text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+          className={`flex-1 py-1.5 px-2 rounded-md font-medium text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
             activeTab === "thumbnails"
-              ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 shadow-2xs"
-              : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+              ? "bg-primary/10 text-primary"
+              : "text-muted-foreground hover:text-foreground hover:bg-muted"
           }`}
           title="Page Thumbnails"
         >
-          <LayoutGrid className="w-3.5 h-3.5" />
-          <span>Pages ({numPages})</span>
+          <LayoutGrid className="w-3.5 h-3.5" strokeWidth={1.5} />
+          <span className="tabular-nums">Pages ({numPages})</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("bookmarks")}
-          className={`flex-1 py-1.5 px-2 rounded-md font-semibold text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+          className={`flex-1 py-1.5 px-2 rounded-md font-medium text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
             activeTab === "bookmarks"
-              ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 shadow-2xs"
-              : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+              ? "bg-primary/10 text-primary"
+              : "text-muted-foreground hover:text-foreground hover:bg-muted"
           }`}
           title="Saved Page Bookmarks"
         >
-          <Bookmark className="w-3.5 h-3.5" />
-          <span>Bookmarks {bookmarks.length > 0 && `(${bookmarks.length})`}</span>
+          <Bookmark className="w-3.5 h-3.5" strokeWidth={1.5} />
+          <span className="tabular-nums">Bookmarks {bookmarks.length > 0 && `(${bookmarks.length})`}</span>
         </button>
       </div>
 
       {/* Tab 1: Document Outline */}
       {activeTab === "outline" && (
-        <div className="flex-1 overflow-y-auto p-2.5 space-y-1 text-xs">
+        <div className="flex-1 overflow-y-auto p-3 space-y-1 text-xs">
           {outline.length === 0 ? (
-            <div className="p-4 text-center text-slate-400 space-y-2">
-              <ListTree className="w-8 h-8 mx-auto text-slate-300 dark:text-slate-600" />
-              <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                No Document Outline Found
+            <div className="p-4 text-center text-muted-foreground space-y-2">
+              <ListTree className="w-8 h-8 mx-auto opacity-40" strokeWidth={1.5} />
+              <p className="text-xs font-medium text-foreground">
+                No document outline found
               </p>
-              <p className="text-[11px] text-slate-400">
-                This academic document does not contain an embedded structural table of
-                contents.
+              <p className="text-[11px] text-muted-foreground">
+                This academic document does not contain an embedded table of contents
               </p>
             </div>
           ) : (
@@ -296,7 +295,7 @@ export const PdfLeftPanel: React.FC<PdfLeftPanelProps> = ({
 
       {/* Tab 2: Page Thumbnails */}
       {activeTab === "thumbnails" && (
-        <div ref={thumbScrollRef} className="flex-1 overflow-y-auto p-2.5 space-y-2.5">
+        <div ref={thumbScrollRef} className="flex-1 overflow-y-auto p-3 space-y-3">
           {Array.from({ length: numPages }, (_, i) => i + 1).map((p) => {
             const isSelected = p === currentPage;
             const thumbUrl = thumbnailsByPage[p];
@@ -307,13 +306,13 @@ export const PdfLeftPanel: React.FC<PdfLeftPanelProps> = ({
                 type="button"
                 data-thumb-page={p}
                 onClick={() => goToPage(p)}
-                className={`w-full flex flex-col gap-2 p-2 rounded-xl border transition-all text-left cursor-pointer ${
+                className={`w-full flex flex-col gap-2 p-2 rounded-xl border transition-colors text-left cursor-pointer ${
                   isSelected
-                    ? "border-indigo-600 bg-indigo-50/80 dark:bg-indigo-950/60 shadow-xs ring-1 ring-indigo-500"
-                    : "border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-800/40"
+                    ? "border-primary bg-primary/10 ring-1 ring-primary/30"
+                    : "border-border hover:border-foreground/25 bg-card"
                 }`}
               >
-                <div className="w-full rounded-lg overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xs relative flex items-center justify-center min-h-[132px]">
+                <div className="w-full rounded-lg overflow-hidden bg-card border border-border relative flex items-center justify-center min-h-[132px]">
                   {thumbUrl ? (
                     <>
                       <img
@@ -321,11 +320,11 @@ export const PdfLeftPanel: React.FC<PdfLeftPanelProps> = ({
                         alt={`Page ${p} original PDF preview`}
                         className="w-full h-auto max-h-56 object-contain mx-auto block"
                       />
-                      <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-slate-900/75 text-white text-[10px] font-mono font-semibold">
+                      <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/70 text-white text-[10px] font-mono font-semibold tabular-nums">
                         p.{p}
                       </span>
                       {isSelected && (
-                        <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[10px] font-semibold shadow-2xs">
+                        <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-primary text-primary-foreground text-[10px] font-medium">
                           Viewing
                         </span>
                       )}
@@ -334,35 +333,35 @@ export const PdfLeftPanel: React.FC<PdfLeftPanelProps> = ({
                     <div
                       className={`w-full py-6 flex flex-col items-center justify-center text-[11px] font-mono ${
                         pdfDoc && !hasFailed
-                          ? "bg-slate-50 dark:bg-slate-800/60 text-slate-400 animate-pulse"
-                          : "bg-slate-100 dark:bg-slate-800 text-slate-500"
+                          ? "bg-surface-muted text-muted-foreground"
+                          : "bg-muted text-muted-foreground"
                       }`}
                     >
-                      <FileText className="w-5 h-5 text-slate-400 mb-1" />
-                      <span>p.{p}</span>
+                      <FileText className="w-5 h-5 mb-1 opacity-70" strokeWidth={1.5} />
+                      <span className="tabular-nums">p.{p}</span>
                       {pdfDoc && !hasFailed && (
-                        <span className="text-[10px] text-slate-400 font-sans mt-0.5">
+                        <span className="text-[10px] text-muted-foreground font-sans mt-1">
                           Rendering preview...
                         </span>
                       )}
                     </div>
                   )}
                 </div>
-                <div className="w-full flex items-center justify-between gap-2 px-0.5">
+                <div className="w-full flex items-center justify-between gap-2 px-1">
                   <span
-                    className={`text-xs font-medium truncate ${
+                    className={`text-xs truncate tabular-nums ${
                       isSelected
-                        ? "text-indigo-700 dark:text-indigo-300 font-bold"
-                        : "text-slate-700 dark:text-slate-300"
+                        ? "text-primary font-semibold"
+                        : "text-foreground font-medium"
                     }`}
                   >
                     Page {p}
                   </span>
                   <span
-                    className={`text-[10px] shrink-0 ${
+                    className={`text-[11px] shrink-0 ${
                       isSelected
-                        ? "text-indigo-600 dark:text-indigo-300 font-medium"
-                        : "text-slate-400"
+                        ? "text-primary font-medium"
+                        : "text-muted-foreground"
                     }`}
                   >
                     {isSelected ? "Currently viewing" : "Click to view page"}
@@ -376,23 +375,23 @@ export const PdfLeftPanel: React.FC<PdfLeftPanelProps> = ({
 
       {/* Tab 3: Saved Page Bookmarks */}
       {activeTab === "bookmarks" && (
-        <div className="flex-1 overflow-y-auto p-2.5 space-y-3 flex flex-col">
+        <div className="flex-1 overflow-y-auto p-3 space-y-3 flex flex-col">
           {/* Add Bookmark Action */}
           {!isAddingBookmark ? (
             <button
               type="button"
               onClick={() => setIsAddingBookmark(true)}
-              className="w-full py-1.5 px-3 rounded-lg border border-dashed border-indigo-300 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400 bg-indigo-50/50 dark:bg-indigo-950/30 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              className="w-full py-1.5 px-3 rounded-lg border border-dashed border-primary/40 text-primary bg-primary/5 hover:bg-primary/10 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Bookmark Page {currentPage}</span>
+              <Plus className="w-4 h-4" strokeWidth={1.5} />
+              <span className="tabular-nums">Bookmark Page {currentPage}</span>
             </button>
           ) : (
             <form
               onSubmit={handleCreateBookmark}
-              className="p-2.5 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-950/40 space-y-2 text-xs"
+              className="p-3 rounded-lg border border-primary/25 bg-primary/5 space-y-2 text-xs"
             >
-              <span className="font-semibold text-slate-700 dark:text-slate-200 block text-[11px]">
+              <span className="font-medium text-foreground block text-[11px] tabular-nums">
                 Bookmark Page {currentPage}
               </span>
               <input
@@ -401,19 +400,19 @@ export const PdfLeftPanel: React.FC<PdfLeftPanelProps> = ({
                 placeholder="Label (e.g. Methodology, Theorem 1)..."
                 value={newBookmarkLabel}
                 onChange={(e) => setNewBookmarkLabel(e.target.value)}
-                className="w-full px-2 py-1 text-xs rounded border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
+                className="w-full px-2 py-1 text-xs rounded border border-input bg-background text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
               />
               <div className="flex items-center justify-end gap-1.5 pt-1">
                 <button
                   type="button"
                   onClick={() => setIsAddingBookmark(false)}
-                  className="px-2 py-1 text-[11px] rounded text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                  className="px-2 py-1 text-[11px] rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-2.5 py-1 text-[11px] font-semibold rounded bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer shadow-2xs"
+                  className="px-2.5 py-1 text-[11px] font-medium rounded bg-primary hover:bg-primary-hover text-primary-foreground cursor-pointer transition-colors"
                 >
                   Save
                 </button>
@@ -422,22 +421,22 @@ export const PdfLeftPanel: React.FC<PdfLeftPanelProps> = ({
           )}
 
           {/* Bookmarks List */}
-          <div className="space-y-1.5 flex-1">
+          <div className="space-y-2 flex-1">
             {bookmarks.length === 0 ? (
-              <div className="p-4 text-center text-slate-400 space-y-1.5">
-                <Bookmark className="w-8 h-8 mx-auto text-slate-300 dark:text-slate-600" />
-                <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                  No Bookmarks Saved
+              <div className="p-4 text-center text-muted-foreground space-y-1.5">
+                <Bookmark className="w-8 h-8 mx-auto opacity-40" strokeWidth={1.5} />
+                <p className="text-xs font-medium text-foreground">
+                  No bookmarks saved
                 </p>
-                <p className="text-[11px] text-slate-400">
-                  Bookmark key pages, theorems, or tables to quickly return to them.
+                <p className="text-[11px] text-muted-foreground">
+                  Bookmark key pages, theorems, or tables to return to them quickly
                 </p>
               </div>
             ) : (
               bookmarks.map((b) => (
                 <div
                   key={b.id}
-                  className="flex items-center justify-between p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/50 hover:border-slate-300 dark:hover:border-slate-700 transition-colors group"
+                  className="flex items-center justify-between p-2 rounded-lg border border-border bg-card hover:border-foreground/25 transition-colors group"
                 >
                   <button
                     type="button"
@@ -445,10 +444,10 @@ export const PdfLeftPanel: React.FC<PdfLeftPanelProps> = ({
                     className="flex-1 text-left min-w-0 cursor-pointer"
                   >
                     <div className="flex items-center gap-1.5">
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-                        P. {b.pageNumber}
+                      <span className="px-1.5 py-0.5 rounded text-[11px] font-mono font-medium bg-primary/10 text-primary border border-primary/20 tabular-nums">
+                        p.{b.pageNumber}
                       </span>
-                      <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
+                      <span className="text-xs font-medium text-foreground truncate">
                         {b.label}
                       </span>
                     </div>
@@ -458,9 +457,9 @@ export const PdfLeftPanel: React.FC<PdfLeftPanelProps> = ({
                     type="button"
                     onClick={() => onRemoveBookmark(b.id)}
                     title="Delete bookmark"
-                    className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-600 transition-opacity cursor-pointer"
+                    className="opacity-0 group-hover:opacity-100 p-1 text-muted-foreground hover:text-destructive transition-opacity cursor-pointer"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                   </button>
                 </div>
               ))
@@ -491,20 +490,20 @@ const OutlineNode: React.FC<OutlineNodeProps> = ({ item, goToPage, level = 0 }) 
   return (
     <div className="space-y-0.5">
       <div
-        className={`flex items-center gap-1 py-1 px-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors ${
-          level > 0 ? "ml-3 border-l border-slate-200 dark:border-slate-800 pl-2" : ""
+        className={`flex items-center gap-1 py-1 px-1.5 rounded-md hover:bg-muted transition-colors ${
+          level > 0 ? "ml-3 border-l border-border pl-2" : ""
         }`}
       >
         {hasChildren ? (
           <button
             type="button"
             onClick={() => setIsOpen(!isOpen)}
-            className="p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+            className="p-0.5 text-muted-foreground hover:text-foreground cursor-pointer"
           >
             {isOpen ? (
-              <ChevronDown className="w-3 h-3" />
+              <ChevronDown className="w-3 h-3" strokeWidth={1.5} />
             ) : (
-              <ChevronRight className="w-3 h-3" />
+              <ChevronRight className="w-3 h-3" strokeWidth={1.5} />
             )}
           </button>
         ) : (
@@ -514,14 +513,14 @@ const OutlineNode: React.FC<OutlineNodeProps> = ({ item, goToPage, level = 0 }) 
         <button
           type="button"
           onClick={handleClick}
-          className="flex-1 text-left text-xs text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 truncate cursor-pointer font-medium"
+          className="flex-1 text-left text-xs text-foreground/85 hover:text-primary truncate cursor-pointer font-medium transition-colors"
           title={item.title}
         >
           {item.title}
         </button>
 
         {item.pageNumber && (
-          <span className="text-[10px] text-slate-400 shrink-0 font-mono">
+          <span className="text-[11px] text-muted-foreground shrink-0 font-mono tabular-nums">
             {item.pageNumber}
           </span>
         )}

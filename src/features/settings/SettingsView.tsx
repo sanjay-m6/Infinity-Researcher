@@ -55,6 +55,7 @@ import {
   MonitorDown,
   Power,
   ScanText,
+  X,
 } from "lucide-react";
 import applicationIcon from "../../assets/application.png";
 import { UpdateSettingsCard } from "../updater/UpdateSettingsCard";
@@ -497,18 +498,18 @@ export const SettingsView: React.FC = () => {
         />
 
         {/* View Switcher Pill */}
-        <div className="flex items-center gap-1.5 self-start sm:self-auto p-1 bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] rounded-lg text-xs">
+        <div className="flex items-center gap-1 self-start sm:self-auto p-1 bg-muted border border-border rounded-lg text-xs">
           <button
             type="button"
             onClick={() => setActiveCategory("all")}
             className={cn(
-              "flex items-center gap-1.5 px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer",
+              "flex items-center gap-1.5 px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer border",
               activeCategory === "all"
-                ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-2xs font-semibold"
-                : "text-slate-500 hover:text-slate-900 dark:hover:text-white"
+                ? "bg-card text-foreground border-border font-semibold"
+                : "text-muted-foreground hover:text-foreground border-transparent"
             )}
           >
-            <Columns2 className="w-3.5 h-3.5" />
+            <Columns2 className="w-3.5 h-3.5" strokeWidth={1.5} />
             <span>Side-by-Side</span>
           </button>
           <button
@@ -517,13 +518,13 @@ export const SettingsView: React.FC = () => {
               setActiveCategory(activeCategory === "all" ? "appearance" : activeCategory)
             }
             className={cn(
-              "flex items-center gap-1.5 px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer",
+              "flex items-center gap-1.5 px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer border",
               activeCategory !== "all"
-                ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-2xs font-semibold"
-                : "text-slate-500 hover:text-slate-900 dark:hover:text-white"
+                ? "bg-card text-foreground border-border font-semibold"
+                : "text-muted-foreground hover:text-foreground border-transparent"
             )}
           >
-            <Sliders className="w-3.5 h-3.5" />
+            <Sliders className="w-3.5 h-3.5" strokeWidth={1.5} />
             <span>Categorized</span>
           </button>
         </div>
@@ -535,21 +536,22 @@ export const SettingsView: React.FC = () => {
         <aside className="w-full lg:w-64 xl:w-72 shrink-0 space-y-4 lg:sticky lg:top-4">
           {/* Quick Settings Search Input */}
           <div className="relative">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" strokeWidth={1.5} />
             <input
               type="text"
               placeholder="Search settings & options..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
+              className="w-full pl-8 pr-8 py-1.5 text-xs rounded-lg border border-input bg-background text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
             />
             {searchQuery && (
               <button
                 type="button"
+                aria-label="Clear search"
                 onClick={() => setSearchQuery("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded text-muted-foreground hover:text-foreground cursor-pointer"
               >
-                ✕
+                <X className="w-3.5 h-3.5" strokeWidth={1.5} />
               </button>
             )}
           </div>
@@ -557,10 +559,10 @@ export const SettingsView: React.FC = () => {
           {/* Navigation Category Items */}
           <nav
             aria-label="Settings categories"
-            className="p-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900/90 shadow-2xs space-y-0.5"
+            className="p-2 rounded-xl border border-border bg-card space-y-0.5"
           >
-            <div className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-              Settings Panels
+            <div className="px-2.5 py-1.5 text-[11px] font-medium text-muted-foreground">
+              Settings panels
             </div>
             {SETTINGS_CATEGORIES.map((item) => {
               const Icon = item.icon;
@@ -576,8 +578,8 @@ export const SettingsView: React.FC = () => {
                   className={cn(
                     "w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-left text-xs transition-colors cursor-pointer select-none",
                     isSelected
-                      ? "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-semibold border-l-2 border-indigo-600 dark:border-indigo-400"
-                      : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.04] hover:text-slate-900 dark:hover:text-slate-200"
+                      ? "bg-primary/10 text-primary font-semibold border-l-2 border-primary"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
                   )}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -585,8 +587,8 @@ export const SettingsView: React.FC = () => {
                       className={cn(
                         "w-4 h-4 shrink-0",
                         isSelected
-                          ? "text-indigo-600 dark:text-indigo-400"
-                          : "text-slate-400 dark:text-slate-500"
+                          ? "text-primary"
+                          : "text-muted-foreground"
                       )}
                     />
                     <div className="min-w-0">
@@ -594,7 +596,7 @@ export const SettingsView: React.FC = () => {
                     </div>
                   </div>
                   {isSelected && (
-                    <ChevronRight className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                    <ChevronRight className="w-3.5 h-3.5 text-primary shrink-0" strokeWidth={1.5} />
                   )}
                 </button>
               );
@@ -602,41 +604,41 @@ export const SettingsView: React.FC = () => {
           </nav>
 
           {/* Live System Status Summary Card */}
-          <div className="p-3.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.02] space-y-2.5 text-xs">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 dark:text-slate-500 block">
+          <div className="p-4 rounded-xl border border-border bg-surface-muted space-y-2.5 text-xs">
+            <span className="text-[11px] font-medium text-muted-foreground block">
               Core Runtime Status
             </span>
 
             {/* SQLite Health */}
             <div className="flex items-center justify-between">
-              <span className="text-slate-600 dark:text-slate-400 flex items-center gap-1.5 text-[11px]">
-                <Database className="w-3 h-3 text-indigo-500" />
+              <span className="text-muted-foreground flex items-center gap-1.5 text-[11px]">
+                <Database className="w-3.5 h-3.5" strokeWidth={1.5} />
                 SQLite Engine
               </span>
-              <span className="font-mono text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />v
-                {databaseInfo?.schema_version || 14} (WAL)
+              <span className="font-mono text-[11px] text-success font-medium flex items-center gap-1.5 tabular-nums">
+                <span className="w-1.5 h-1.5 rounded-full bg-success inline-block" aria-hidden="true" />
+                v{databaseInfo?.schema_version || 14} (WAL)
               </span>
             </div>
 
             {/* Rust Core */}
             <div className="flex items-center justify-between">
-              <span className="text-slate-600 dark:text-slate-400 flex items-center gap-1.5 text-[11px]">
-                <Activity className="w-3 h-3 text-violet-500" />
+              <span className="text-muted-foreground flex items-center gap-1.5 text-[11px]">
+                <Activity className="w-3.5 h-3.5" strokeWidth={1.5} />
                 Tauri / Rust Bridge
               </span>
-              <span className="font-mono text-[10px] text-slate-700 dark:text-slate-300 font-medium">
+              <span className="font-mono text-[11px] text-foreground font-medium tabular-nums">
                 {isTauri ? `v${backendHealth?.app_version || "0.2.0"}` : "Preview"}
               </span>
             </div>
 
             {/* Storage Boundary */}
-            <div className="flex items-center justify-between pt-1 border-t border-slate-200/80 dark:border-white/5">
-              <span className="text-slate-600 dark:text-slate-400 flex items-center gap-1.5 text-[11px]">
-                <ShieldCheck className="w-3 h-3 text-emerald-500" />
+            <div className="flex items-center justify-between pt-2 border-t border-border-subtle">
+              <span className="text-muted-foreground flex items-center gap-1.5 text-[11px]">
+                <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.5} />
                 Storage Privacy
               </span>
-              <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-[11px] font-medium text-success">
                 100% Local-First
               </span>
             </div>
@@ -647,21 +649,21 @@ export const SettingsView: React.FC = () => {
         <main className="flex-1 min-w-0 w-full space-y-6">
           {/* Active Category Header when in single category mode */}
           {activeCategory !== "all" && (
-            <div className="flex items-center justify-between p-3.5 rounded-xl border border-indigo-100 dark:border-indigo-950/40 bg-indigo-50/40 dark:bg-indigo-950/20 text-xs">
+            <div className="flex items-center justify-between p-4 rounded-xl border border-primary/20 bg-primary/5 text-xs">
               <div className="flex items-center gap-2">
-                <span className="text-slate-500 dark:text-slate-400">
-                  Showing Category:
+                <span className="text-muted-foreground">
+                  Showing category
                 </span>
-                <strong className="text-indigo-700 dark:text-indigo-300 font-semibold capitalize">
+                <strong className="text-foreground font-semibold">
                   {SETTINGS_CATEGORIES.find((c) => c.id === activeCategory)?.label}
                 </strong>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveCategory("all")}
-                className="text-indigo-600 dark:text-indigo-400 hover:underline font-medium cursor-pointer"
+                className="text-primary hover:underline font-medium cursor-pointer"
               >
-                View All Side-by-Side →
+                View All Side-by-Side
               </button>
             </div>
           )}
@@ -685,7 +687,7 @@ export const SettingsView: React.FC = () => {
                 "colors",
                 "styling",
               ]) && (
-                <section className="p-6 rounded-xl border border-border bg-card shadow-2xs">
+                <section className="p-6 rounded-xl border border-border bg-card">
                   <ThemeSettingsControl
                     onThemeChanged={(newTheme) => {
                       showToast(
@@ -708,35 +710,35 @@ export const SettingsView: React.FC = () => {
                 "password",
                 "remember me",
               ]) && (
-                <section className="p-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-4">
+                <section className="p-6 rounded-xl border border-border bg-card space-y-4">
                   <div>
-                    <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                      <Lock className="w-4 h-4 text-amber-500" />
+                    <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                      <Lock className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />
                       Local Account & Application Lock
                     </h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    <p className="text-xs text-muted-foreground mt-1">
                       Configure inactivity timeout, secure OS Remember Me, and screen
                       locking behavior.
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 space-y-2">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        <User className="w-4 h-4 text-indigo-500" />
-                        <span>Active Account Profile</span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="p-4 rounded-xl bg-surface-muted border border-border space-y-2">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+                        <User className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />
+                        <span>Active account profile</span>
                       </div>
                       <div className="space-y-1">
-                        <p className="text-xs font-mono font-medium text-slate-900 dark:text-white">
+                        <p className="text-xs font-mono font-medium text-foreground">
                           User ID:{" "}
-                          <span className="text-indigo-600 dark:text-indigo-400">
+                          <span className="text-primary">
                             {user?.username || "admin"}
                           </span>
                         </p>
-                        <p className="text-[11px] text-slate-500 truncate">
+                        <p className="text-[11px] text-muted-foreground truncate">
                           Email: {user?.email || "Offline User"}
                         </p>
-                        <p className="text-[10px] text-slate-400">
+                        <p className="text-[11px] text-muted-foreground tabular-nums">
                           Created:{" "}
                           {user?.created_at
                             ? new Date(user.created_at).toLocaleDateString()
@@ -745,17 +747,17 @@ export const SettingsView: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 flex flex-col justify-between">
+                    <div className="p-4 rounded-xl bg-surface-muted border border-border flex flex-col justify-between">
                       <div>
-                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                          Lock Application Now
+                        <span className="text-xs font-semibold text-foreground block mb-1">
+                          Lock application now
                         </span>
-                        <p className="text-[11px] text-slate-500">
-                          Manually lock the workspace right now (Shortcut:{" "}
-                          <kbd className="font-mono text-[10px] bg-slate-200 dark:bg-white/10 px-1 py-0.5 rounded">
+                        <p className="text-[11px] text-muted-foreground">
+                          Manually lock the workspace right now (shortcut{" "}
+                          <kbd className="font-mono text-[10px] bg-muted border border-border px-1 py-0.5 rounded">
                             Ctrl+L
                           </kbd>
-                          ).
+                          )
                         </p>
                       </div>
                       <div className="pt-3">
@@ -763,22 +765,22 @@ export const SettingsView: React.FC = () => {
                           variant="outline"
                           size="sm"
                           onClick={() => void lockApplication()}
-                          className="text-xs text-amber-600 dark:text-amber-400 border-amber-300 dark:border-amber-500/30 hover:bg-amber-500/10 cursor-pointer"
+                          className="text-xs cursor-pointer"
                         >
-                          <Lock className="w-3.5 h-3.5 mr-1" />
-                          Lock Workspace
+                          <Lock className="w-3.5 h-3.5 mr-1" strokeWidth={1.5} />
+                          Lock workspace
                         </Button>
                       </div>
                     </div>
                   </div>
 
-                  <div className="pt-2 border-t border-slate-200 dark:border-slate-800/80 space-y-3">
+                  <div className="pt-3 border-t border-border-subtle space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div>
-                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 block">
-                          Auto-Lock Inactivity Timeout
+                        <span className="text-xs font-semibold text-foreground block">
+                          Auto-lock inactivity timeout
                         </span>
-                        <span className="text-[11px] text-slate-500">
+                        <span className="text-[11px] text-muted-foreground">
                           Automatically lock screen and protect sensitive data after
                           inactivity.
                         </span>
@@ -786,7 +788,7 @@ export const SettingsView: React.FC = () => {
                       <select
                         value={lockTimeout}
                         onChange={(e) => setLockTimeout(Number(e.target.value))}
-                        className="px-3 py-1.5 text-xs rounded-lg bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:outline-hidden focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+                        className="px-3 py-1.5 text-xs rounded-lg bg-background border border-input text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring cursor-pointer tabular-nums"
                       >
                         <option value={5}>5 minutes</option>
                         <option value={10}>10 minutes (Default)</option>
@@ -799,19 +801,19 @@ export const SettingsView: React.FC = () => {
 
                     <div className="flex items-center justify-between">
                       <div>
-                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 block">
-                          Remember Me (OS Credential Store)
+                        <span className="text-xs font-semibold text-foreground block">
+                          Remember me (OS credential store)
                         </span>
-                        <span className="text-[11px] text-slate-500">
-                          Securely persist session in Windows Credential Locker without
-                          plaintext tokens.
+                        <span className="text-[11px] text-muted-foreground">
+                          Persist session in Windows Credential Locker without plaintext
+                          tokens.
                         </span>
                       </div>
                       <input
                         type="checkbox"
                         checked={rememberMePref}
                         onChange={(e) => setRememberMePref(e.target.checked)}
-                        className="w-4 h-4 rounded-sm border-slate-300 dark:border-white/20 text-indigo-600 focus:ring-indigo-500 dark:bg-white/5 cursor-pointer"
+                        className="w-4 h-4 rounded-sm border-input text-primary focus:ring-ring cursor-pointer"
                       />
                     </div>
 
@@ -821,8 +823,8 @@ export const SettingsView: React.FC = () => {
                         onClick={handleSaveSecuritySettings}
                         className="text-xs cursor-pointer"
                       >
-                        <Check className="w-3.5 h-3.5 mr-1" />
-                        Save Security Preferences
+                        <Check className="w-3.5 h-3.5 mr-1" strokeWidth={1.5} />
+                        Save security preferences
                       </Button>
                     </div>
                   </div>
@@ -841,14 +843,14 @@ export const SettingsView: React.FC = () => {
                 "ollama",
                 "gemini",
               ]) && (
-                <section className="p-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-4">
+                <section className="p-6 rounded-xl border border-border bg-card space-y-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                        <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                      <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                        <ShieldCheck className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />
                         AI Privacy &amp; Context Sharing Guards
                       </h2>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      <p className="text-xs text-muted-foreground mt-0.5">
                         Controls enforced by the Rust backend before paper passages or cropped
                         figures leave your device.
                       </p>
@@ -859,17 +861,17 @@ export const SettingsView: React.FC = () => {
                       onClick={() => navigateToAiSettings(setActiveSection, "providers")}
                       className="text-xs shrink-0 cursor-pointer"
                     >
-                      Open AI Hub →
+                      Open AI Hub
                     </Button>
                   </div>
 
-                  <div className="space-y-2.5 text-xs">
-                    <label className="flex items-start justify-between gap-4 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 cursor-pointer">
+                  <div className="space-y-2 text-xs">
+                    <label className="flex items-start justify-between gap-4 p-3 rounded-lg bg-surface-muted border border-border cursor-pointer">
                       <div>
-                        <span className="font-semibold text-slate-800 dark:text-slate-100 block">
-                          Cloud Paper Context Sharing
+                        <span className="font-semibold text-foreground block">
+                          Cloud paper context sharing
                         </span>
-                        <span className="text-[11px] text-slate-500">
+                        <span className="text-[11px] text-muted-foreground">
                           Allow sending extracted paper excerpts and figure crops to permitted
                           cloud AI models (required for cloud figure explanations and drafting).
                         </span>
@@ -885,18 +887,18 @@ export const SettingsView: React.FC = () => {
                             e.target.checked
                           )
                         }
-                        className="w-4 h-4 mt-0.5 text-indigo-600 rounded cursor-pointer"
+                        className="w-4 h-4 mt-0.5 text-primary border-input rounded cursor-pointer"
                       />
                     </label>
 
-                    <label className="flex items-start justify-between gap-4 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 cursor-pointer">
+                    <label className="flex items-start justify-between gap-4 p-3 rounded-lg bg-surface-muted border border-border cursor-pointer">
                       <div>
-                        <span className="font-semibold text-slate-800 dark:text-slate-100 block">
-                          Local-Only AI Mode
+                        <span className="font-semibold text-foreground block">
+                          Local-only AI mode
                         </span>
-                        <span className="text-[11px] text-slate-500">
-                          Block all outbound cloud AI requests and restrict generation to
-                          In-App Local, Ollama, LM Studio, or llama.cpp runtimes.
+                        <span className="text-[11px] text-muted-foreground">
+                          Block outbound cloud AI requests and restrict generation to
+                          in-app local, Ollama, LM Studio, or llama.cpp runtimes.
                         </span>
                       </div>
                       <input
@@ -907,16 +909,16 @@ export const SettingsView: React.FC = () => {
                         onChange={(e) =>
                           void handleAiPrivacyToggle("local_only_mode", e.target.checked)
                         }
-                        className="w-4 h-4 mt-0.5 text-indigo-600 rounded cursor-pointer"
+                        className="w-4 h-4 mt-0.5 text-primary border-input rounded cursor-pointer"
                       />
                     </label>
 
-                    <label className="flex items-start justify-between gap-4 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 cursor-pointer">
+                    <label className="flex items-start justify-between gap-4 p-3 rounded-lg bg-surface-muted border border-border cursor-pointer">
                       <div>
-                        <span className="font-semibold text-slate-800 dark:text-slate-100 block">
-                          Never Use Paid APIs
+                        <span className="font-semibold text-foreground block">
+                          Never use paid APIs
                         </span>
-                        <span className="text-[11px] text-slate-500">
+                        <span className="text-[11px] text-muted-foreground">
                           Block providers classified as paid so only local or free-tier endpoints
                           can execute.
                         </span>
@@ -929,7 +931,7 @@ export const SettingsView: React.FC = () => {
                         onChange={(e) =>
                           void handleAiPrivacyToggle("never_use_paid_apis", e.target.checked)
                         }
-                        className="w-4 h-4 mt-0.5 text-indigo-600 rounded cursor-pointer"
+                        className="w-4 h-4 mt-0.5 text-primary border-input rounded cursor-pointer"
                       />
                     </label>
                   </div>
@@ -948,29 +950,28 @@ export const SettingsView: React.FC = () => {
                 "clear",
                 "export",
               ]) && (
-                <section className="p-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-4">
+                <section className="p-6 rounded-xl border border-border bg-card space-y-4">
                   <div>
-                    <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                      <Database className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                    <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                      <Database className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />
                       Local-First SQLite Database & Storage
                     </h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      Your entire scholarly research library, collections, notes, and tags
-                      are stored in a local SQLite 3 database with WAL mode and FTS5
-                      search.
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Your research library, collections, notes, and tags are stored in a
+                      local SQLite 3 database with WAL mode and FTS5 search.
                     </p>
                   </div>
 
-                  <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 space-y-4">
+                  <div className="p-4 rounded-lg bg-surface-muted border border-border space-y-4">
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                          Database File Path:
+                        <span className="text-xs font-medium text-muted-foreground">
+                          Database file path
                         </span>
                         <Badge
                           variant="outline"
                           size="sm"
-                          className="font-mono text-[10px]"
+                          className="font-mono text-[11px] tabular-nums"
                         >
                           {databaseInfo
                             ? `SQLite 3 · v${databaseInfo.schema_version}`
@@ -979,7 +980,7 @@ export const SettingsView: React.FC = () => {
                               : "Local Storage"}
                         </Badge>
                       </div>
-                      <p className="text-xs font-mono bg-white dark:bg-slate-900 px-3 py-2 rounded-md border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 truncate select-all">
+                      <p className="text-xs font-mono bg-background px-3 py-2 rounded-md border border-border text-foreground truncate select-all">
                         {databaseInfo?.path ||
                           (backendHealth?.default_storage_dir
                             ? `${backendHealth?.default_storage_dir}\\research-paper-scraper.sqlite3`
@@ -988,35 +989,35 @@ export const SettingsView: React.FC = () => {
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
-                      <div className="p-2.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-                        <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                          Journal Mode
+                      <div className="p-3 rounded-lg bg-card border border-border">
+                        <span className="text-[11px] font-medium text-muted-foreground block">
+                          Journal mode
                         </span>
-                        <span className="text-xs font-mono font-semibold text-emerald-600 dark:text-emerald-400 uppercase">
+                        <span className="text-xs font-mono font-semibold text-foreground uppercase">
                           {databaseInfo?.journal_mode || "WAL"}
                         </span>
                       </div>
-                      <div className="p-2.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-                        <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                          Foreign Keys
+                      <div className="p-3 rounded-lg bg-card border border-border">
+                        <span className="text-[11px] font-medium text-muted-foreground block">
+                          Foreign keys
                         </span>
-                        <span className="text-xs font-mono font-semibold text-indigo-600 dark:text-indigo-400">
-                          {databaseInfo?.foreign_keys ? "ENABLED (ON)" : "ACTIVE"}
+                        <span className="text-xs font-mono font-semibold text-foreground">
+                          {databaseInfo?.foreign_keys ? "Enabled (ON)" : "Active"}
                         </span>
                       </div>
-                      <div className="p-2.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-                        <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                          Full-Text Search
+                      <div className="p-3 rounded-lg bg-card border border-border">
+                        <span className="text-[11px] font-medium text-muted-foreground block">
+                          Full-text search
                         </span>
-                        <span className="text-xs font-mono font-semibold text-violet-600 dark:text-violet-400">
+                        <span className="text-xs font-mono font-semibold text-foreground">
                           FTS5 (Unicode)
                         </span>
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-800/80">
-                      <span className="text-[11px] text-slate-500">
-                        Zero cloud telemetry. Complete local privacy.
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-border-subtle">
+                      <span className="text-[11px] text-muted-foreground">
+                        No telemetry. Local storage only.
                       </span>
                       <div className="flex items-center gap-2">
                         <Button
@@ -1024,12 +1025,12 @@ export const SettingsView: React.FC = () => {
                           size="sm"
                           onClick={() => {
                             void refreshDatabase();
-                            showToast("Database diagnostics refreshed.", "info");
+                            showToast("Database diagnostics refreshed", "info");
                           }}
                           isLoading={isDbLoading}
                           className="text-xs cursor-pointer"
                         >
-                          <RotateCcw className="w-3.5 h-3.5 mr-1" />
+                          <RotateCcw className="w-3.5 h-3.5 mr-1" strokeWidth={1.5} />
                           Refresh DB
                         </Button>
                         <Button
@@ -1039,10 +1040,10 @@ export const SettingsView: React.FC = () => {
                             void clearAllData();
                           }}
                           isLoading={isDbLoading}
-                          className="text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 border-rose-200 dark:border-rose-900 cursor-pointer"
+                          className="text-xs text-destructive hover:bg-destructive-muted border-destructive/25 cursor-pointer"
                         >
-                          <Trash2 className="w-3.5 h-3.5 mr-1" />
-                          Clear Data
+                          <Trash2 className="w-3.5 h-3.5 mr-1" strokeWidth={1.5} />
+                          Clear data
                         </Button>
                         <Button
                           variant="secondary"
@@ -1053,8 +1054,8 @@ export const SettingsView: React.FC = () => {
                           isLoading={isDbLoading}
                           className="text-xs cursor-pointer"
                         >
-                          <Database className="w-3.5 h-3.5 mr-1" />
-                          Seed Sample Data
+                          <Database className="w-3.5 h-3.5 mr-1" strokeWidth={1.5} />
+                          Seed sample data
                         </Button>
                       </div>
                     </div>
@@ -1079,46 +1080,46 @@ export const SettingsView: React.FC = () => {
                 "rate limit",
                 "quota",
               ]) && (
-                <section className="p-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-4">
+                <section className="p-6 rounded-xl border border-border bg-card space-y-4">
                   <div>
-                    <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                      <Key className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                    <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                      <Key className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />
                       Academic Provider API Keys (Optional)
                     </h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    <p className="text-xs text-muted-foreground mt-0.5">
                       OpenAlex, Crossref, Semantic Scholar, arXiv, and Europe PMC work
                       without accounts. Providing optional keys unlocks increased rate
                       limits.
                     </p>
                   </div>
 
-                  <div className="space-y-3.5">
+                  <div className="space-y-4">
                     {/* Semantic Scholar Key */}
-                    <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    <div className="p-4 rounded-lg bg-surface-muted border border-border space-y-2.5">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-semibold text-foreground">
                             Semantic Scholar Academic Graph
                           </span>
                           {providerStatuses.find(
                             (p) => p.provider_id === "semantic_scholar"
                           )?.is_configured ? (
                             <Badge variant="success" size="sm">
-                              <ShieldCheck className="w-3 h-3 mr-1" />
-                              Key Configured (10 req/s)
+                              <ShieldCheck className="w-3 h-3 mr-1" strokeWidth={1.5} />
+                              Key configured (10 req/s)
                             </Badge>
                           ) : (
-                            <Badge variant="default" size="sm">
-                              Public Pool (1 req/s)
+                            <Badge variant="default" size="sm" className="tabular-nums">
+                              Public pool (1 req/s)
                             </Badge>
                           )}
                         </div>
-                        <span className="text-[10px] text-slate-400">
+                        <span className="text-[11px] text-muted-foreground font-mono">
                           Header: x-api-key
                         </span>
                       </div>
 
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                      <p className="text-[11px] text-muted-foreground leading-relaxed">
                         Provides citation graphs and open access PDF detection.
                         Unauthenticated access is paced at 1 req/s; an API key unlocks 10
                         req/s.
@@ -1131,12 +1132,12 @@ export const SettingsView: React.FC = () => {
                             providerStatuses.find(
                               (p) => p.provider_id === "semantic_scholar"
                             )?.is_configured
-                              ? "•••••••••••••••••••••••• (configured)"
-                              : "Enter Semantic Scholar API Key..."
+                              ? "Configured"
+                              : "Enter Semantic Scholar API key"
                           }
                           value={s2KeyInput}
                           onChange={(e) => setS2KeyInput(e.target.value)}
-                          className="w-full text-xs px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-slate-800 dark:text-slate-200"
+                          className="w-full text-xs px-3 py-1.5 rounded-lg border border-input bg-background font-mono text-foreground placeholder:text-muted-foreground"
                         />
                         <Button
                           variant="outline"
@@ -1149,36 +1150,36 @@ export const SettingsView: React.FC = () => {
                           }
                           className="shrink-0 text-xs cursor-pointer"
                         >
-                          {savingProviderId === "semantic_scholar" ? "Saving..." : "Save Key"}
+                          {savingProviderId === "semantic_scholar" ? "Saving..." : "Save key"}
                         </Button>
                       </div>
                     </div>
 
                     {/* OpenAlex Key */}
-                    <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    <div className="p-4 rounded-lg bg-surface-muted border border-border space-y-2.5">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-semibold text-foreground">
                             OpenAlex Global Scholarly Graph
                           </span>
                           {providerStatuses.find((p) => p.provider_id === "openalex")
                             ?.is_configured ? (
                             <Badge variant="success" size="sm">
-                              <ShieldCheck className="w-3 h-3 mr-1" />
-                              Key Configured (50 req/s)
+                              <ShieldCheck className="w-3 h-3 mr-1" strokeWidth={1.5} />
+                              Key configured (50 req/s)
                             </Badge>
                           ) : (
-                            <Badge variant="default" size="sm">
-                              Polite Pool (10 req/s)
+                            <Badge variant="default" size="sm" className="tabular-nums">
+                              Polite pool (10 req/s)
                             </Badge>
                           )}
                         </div>
-                        <span className="text-[10px] text-slate-400">
+                        <span className="text-[11px] text-muted-foreground font-mono">
                           Header: api_key
                         </span>
                       </div>
 
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                      <p className="text-[11px] text-muted-foreground leading-relaxed">
                         Provides 250M+ records. Default polite pool provides 10 req/s; an
                         OpenAlex key unlocks 50 req/s.
                       </p>
@@ -1189,12 +1190,12 @@ export const SettingsView: React.FC = () => {
                           placeholder={
                             providerStatuses.find((p) => p.provider_id === "openalex")
                               ?.is_configured
-                              ? "•••••••••••••••••••••••• (configured)"
-                              : "Enter OpenAlex API Key..."
+                              ? "Configured"
+                              : "Enter OpenAlex API key"
                           }
                           value={openAlexKeyInput}
                           onChange={(e) => setOpenAlexKeyInput(e.target.value)}
-                          className="w-full text-xs px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-slate-800 dark:text-slate-200"
+                          className="w-full text-xs px-3 py-1.5 rounded-lg border border-input bg-background font-mono text-foreground placeholder:text-muted-foreground"
                         />
                         <Button
                           variant="outline"
@@ -1207,23 +1208,23 @@ export const SettingsView: React.FC = () => {
                           }
                           className="shrink-0 text-xs cursor-pointer"
                         >
-                          {savingProviderId === "openalex" ? "Saving..." : "Save Key"}
+                          {savingProviderId === "openalex" ? "Saving..." : "Save key"}
                         </Button>
                       </div>
                     </div>
 
                     {/* CORE Institutional Repository Key */}
-                    <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-2.5">
+                    <div className="p-4 rounded-lg bg-surface-muted border border-border space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-semibold text-foreground">
                             CORE Institutional Repositories API
                           </span>
                           {providerStatuses.find((p) => p.provider_id === "core")
                             ?.is_configured ? (
                             <Badge variant="success" size="sm">
-                              <ShieldCheck className="w-3 h-3 mr-1" />
-                              Key Configured
+                              <ShieldCheck className="w-3 h-3 mr-1" strokeWidth={1.5} />
+                              Key configured
                             </Badge>
                           ) : (
                             <Badge variant="default" size="sm">
@@ -1231,12 +1232,12 @@ export const SettingsView: React.FC = () => {
                             </Badge>
                           )}
                         </div>
-                        <span className="text-[10px] text-slate-400">
-                          Bearer Token
+                        <span className="text-[11px] text-muted-foreground">
+                          Bearer token
                         </span>
                       </div>
 
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                      <p className="text-[11px] text-muted-foreground leading-relaxed">
                         Unlocks Green Open Access repository matching across university
                         repositories during OA mirror recovery.
                       </p>
@@ -1248,12 +1249,12 @@ export const SettingsView: React.FC = () => {
                           placeholder={
                             providerStatuses.find((p) => p.provider_id === "core")
                               ?.is_configured
-                              ? "•••••••••••••••••••••••• (configured)"
-                              : "Enter CORE API v3 Key..."
+                              ? "Configured"
+                              : "Enter CORE API v3 key"
                           }
                           value={coreKeyInput}
                           onChange={(e) => setCoreKeyInput(e.target.value)}
-                          className="min-w-0 flex-1 text-xs px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-slate-800 dark:text-slate-200"
+                          className="min-w-0 flex-1 text-xs px-3 py-1.5 rounded-lg border border-input bg-background font-mono text-foreground placeholder:text-muted-foreground"
                         />
                         <Button
                           variant="outline"
@@ -1262,36 +1263,36 @@ export const SettingsView: React.FC = () => {
                           disabled={savingProviderId === "core" || !coreKeyInput.trim()}
                           className="shrink-0 text-xs cursor-pointer"
                         >
-                          {savingProviderId === "core" ? "Saving..." : "Save Key"}
+                          {savingProviderId === "core" ? "Saving..." : "Save key"}
                         </Button>
                       </div>
                     </div>
 
                     {/* Unpaywall Polite Contact Email */}
-                    <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-2.5">
+                    <div className="p-4 rounded-lg bg-surface-muted border border-border space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-semibold text-foreground">
                             Unpaywall API Contact Email
                           </span>
                           {providerStatuses.find((p) => p.provider_id === "unpaywall")
                             ?.is_configured ? (
                             <Badge variant="success" size="sm">
-                              <ShieldCheck className="w-3 h-3 mr-1" />
+                              <ShieldCheck className="w-3 h-3 mr-1" strokeWidth={1.5} />
                               Configured
                             </Badge>
                           ) : (
                             <Badge variant="default" size="sm">
-                              Default Contact
+                              Default contact
                             </Badge>
                           )}
                         </div>
-                        <span className="text-[10px] text-slate-400">
+                        <span className="text-[11px] text-muted-foreground font-mono">
                           Query: email=
                         </span>
                       </div>
 
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                      <p className="text-[11px] text-muted-foreground leading-relaxed">
                         Optional contact email passed to Unpaywall v2 for higher reliability
                         when resolving DOI OA mirrors.
                       </p>
@@ -1305,7 +1306,7 @@ export const SettingsView: React.FC = () => {
                           placeholder="researcher@university.edu"
                           value={unpaywallEmailInput}
                           onChange={(e) => setUnpaywallEmailInput(e.target.value)}
-                          className="min-w-0 flex-1 text-xs px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-slate-800 dark:text-slate-200"
+                          className="min-w-0 flex-1 text-xs px-3 py-1.5 rounded-lg border border-input bg-background font-mono text-foreground placeholder:text-muted-foreground"
                         />
                         <Button
                           variant="outline"
@@ -1319,39 +1320,39 @@ export const SettingsView: React.FC = () => {
                           }
                           className="shrink-0 text-xs cursor-pointer"
                         >
-                          {savingProviderId === "unpaywall" ? "Saving..." : "Save Email"}
+                          {savingProviderId === "unpaywall" ? "Saving..." : "Save email"}
                         </Button>
                       </div>
                     </div>
 
                     {/* Institutional Library Proxy / OpenURL Prefix */}
-                    <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-2.5">
+                    <div className="p-4 rounded-lg bg-surface-muted border border-border space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-semibold text-foreground">
                             Institutional Proxy / OpenURL Prefix
                           </span>
                           {providerStatuses.find(
                             (p) => p.provider_id === "institutional_proxy"
                           )?.is_configured ? (
                             <Badge variant="success" size="sm">
-                              <ShieldCheck className="w-3 h-3 mr-1" />
-                              Proxy Ready
+                              <ShieldCheck className="w-3 h-3 mr-1" strokeWidth={1.5} />
+                              Proxy ready
                             </Badge>
                           ) : (
                             <Badge variant="default" size="sm">
-                              Not Configured
+                              Not configured
                             </Badge>
                           )}
                         </div>
-                        <span className="text-[10px] text-slate-400">
-                          HTTPS Browser Launch
+                        <span className="text-[11px] text-muted-foreground">
+                          HTTPS browser launch
                         </span>
                       </div>
 
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                      <p className="text-[11px] text-muted-foreground leading-relaxed">
                         Optional university EZproxy / OpenURL login prefix (must use{" "}
-                        <code>https://</code>). Enables one-click authenticated access for
+                        <code className="font-mono">https://</code>). Enables one-click authenticated access for
                         Publisher Access Required papers in your default browser.
                       </p>
 
@@ -1362,7 +1363,7 @@ export const SettingsView: React.FC = () => {
                           placeholder="https://ezproxy.example.edu/login?url="
                           value={institutionalProxyInput}
                           onChange={(e) => setInstitutionalProxyInput(e.target.value)}
-                          className="min-w-0 flex-1 text-xs px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-slate-800 dark:text-slate-200"
+                          className="min-w-0 flex-1 text-xs px-3 py-1.5 rounded-lg border border-input bg-background font-mono text-foreground placeholder:text-muted-foreground"
                         />
                         <Button
                           variant="outline"
@@ -1381,7 +1382,7 @@ export const SettingsView: React.FC = () => {
                         >
                           {savingProviderId === "institutional_proxy"
                             ? "Saving..."
-                            : "Save Proxy"}
+                            : "Save proxy"}
                         </Button>
                         {providerStatuses.find(
                           (p) => p.provider_id === "institutional_proxy"
@@ -1393,7 +1394,7 @@ export const SettingsView: React.FC = () => {
                               void handleSaveApiKey("institutional_proxy", "", true)
                             }
                             disabled={savingProviderId === "institutional_proxy"}
-                            className="shrink-0 text-xs text-slate-500 cursor-pointer"
+                            className="shrink-0 text-xs text-muted-foreground cursor-pointer"
                           >
                             Clear
                           </Button>
@@ -1402,11 +1403,11 @@ export const SettingsView: React.FC = () => {
                     </div>
 
                     {/* Fully Open Providers notice */}
-                    <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 text-xs text-slate-600 dark:text-slate-400 flex items-center gap-2">
-                      <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
+                    <div className="p-3 rounded-lg border border-border bg-surface-muted text-xs text-muted-foreground flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 text-success shrink-0" strokeWidth={1.5} />
                       <span>
-                        <strong>arXiv, Crossref, and Europe PMC</strong> are fully open
-                        with automated polite pacing.
+                        <strong className="font-medium text-foreground">arXiv, Crossref, and Europe PMC</strong>{" "}
+                        are fully open with automated polite pacing.
                       </span>
                     </div>
                   </div>
@@ -1428,19 +1429,19 @@ export const SettingsView: React.FC = () => {
               ]) && (
                 <section
                   aria-label="Global PDF OCR and Data Extraction"
-                  className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs transition-all"
+                  className="bg-card rounded-xl border border-border p-6"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
                     <div className="flex items-start gap-3">
-                      <div className="p-2.5 rounded-lg bg-cyan-50 dark:bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-100 dark:border-cyan-500/20">
-                        <ScanText className="w-5 h-5" />
+                      <div className="p-2 rounded-lg bg-surface-muted text-muted-foreground border border-border">
+                        <ScanText className="w-4 h-4" strokeWidth={1.5} />
                       </div>
                       <div>
-                        <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                        <h3 className="text-base font-semibold text-foreground">
                           Global PDF OCR & Extraction
                         </h3>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
-                          Hybrid offline OS OCR + multimodal AI Vision for scanned manuscripts & citations
+                        <p className="text-xs text-muted-foreground">
+                          Hybrid offline OS OCR + multimodal AI Vision for scanned manuscripts and citations
                         </p>
                       </div>
                     </div>
@@ -1448,7 +1449,7 @@ export const SettingsView: React.FC = () => {
                       variant={ocrSettings.enabled ? "success" : "default"}
                       size="sm"
                     >
-                      {ocrSettings.enabled ? "OCR Enabled" : "OCR Disabled"}
+                      {ocrSettings.enabled ? "OCR enabled" : "OCR disabled"}
                     </Badge>
                   </div>
 
@@ -1486,12 +1487,12 @@ export const SettingsView: React.FC = () => {
                   <div className="space-y-4">
                     {/* Global Enable & Auto-Scan Toggles */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <label className="flex items-center justify-between p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 cursor-pointer">
+                      <label className="flex items-center justify-between p-3 rounded-lg border border-border bg-surface-muted cursor-pointer">
                         <div>
-                          <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                          <div className="text-xs font-semibold text-foreground">
                             Enable Global PDF OCR
                           </div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          <div className="text-[11px] text-muted-foreground">
                             Allow OCR across Reader, RAG, Literature & Import
                           </div>
                         </div>
@@ -1502,17 +1503,17 @@ export const SettingsView: React.FC = () => {
                           onChange={(e) =>
                             void handleOcrPatch({ enabled: e.target.checked })
                           }
-                          className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                          className="h-4 w-4 rounded border-input text-primary focus:ring-ring"
                         />
                       </label>
 
-                      <label className="flex items-center justify-between p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 cursor-pointer">
+                      <label className="flex items-center justify-between p-3 rounded-lg border border-border bg-surface-muted cursor-pointer">
                         <div>
-                          <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                          <div className="text-xs font-semibold text-foreground">
                             Auto-OCR Scanned PDFs
                           </div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                            Automatically trigger OCR when sparse text is detected
+                          <div className="text-[11px] text-muted-foreground">
+                            Trigger OCR when sparse text is detected
                           </div>
                         </div>
                         <input
@@ -1522,7 +1523,7 @@ export const SettingsView: React.FC = () => {
                           onChange={(e) =>
                             void handleOcrPatch({ auto_on_scanned: e.target.checked })
                           }
-                          className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                          className="h-4 w-4 rounded border-input text-primary focus:ring-ring"
                         />
                       </label>
                     </div>
@@ -1532,9 +1533,9 @@ export const SettingsView: React.FC = () => {
                       <div>
                         <label
                           htmlFor="ocr-engine-mode"
-                          className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1"
+                          className="block text-[11px] font-medium text-muted-foreground mb-1"
                         >
-                          Engine Strategy
+                          Engine strategy
                         </label>
                         <select
                           id="ocr-engine-mode"
@@ -1545,7 +1546,7 @@ export const SettingsView: React.FC = () => {
                               engine_mode: e.target.value as OcrEngineMode,
                             })
                           }
-                          className="w-full px-2.5 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+                          className="w-full px-2.5 py-2 text-xs rounded-lg border border-input bg-background text-foreground"
                         >
                           <option value="hybrid_auto">Hybrid Auto (Local + Vision fallback)</option>
                           <option value="offline_only">Offline Local Only (Private)</option>
@@ -1556,9 +1557,9 @@ export const SettingsView: React.FC = () => {
                       <div>
                         <label
                           htmlFor="ocr-language"
-                          className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1"
+                          className="block text-[11px] font-medium text-muted-foreground mb-1"
                         >
-                          OCR Language
+                          OCR language
                         </label>
                         <select
                           id="ocr-language"
@@ -1567,7 +1568,7 @@ export const SettingsView: React.FC = () => {
                           onChange={(e) =>
                             void handleOcrPatch({ language: e.target.value })
                           }
-                          className="w-full px-2.5 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+                          className="w-full px-2.5 py-2 text-xs rounded-lg border border-input bg-background text-foreground"
                         >
                           {Array.from(
                             new Set([
@@ -1592,7 +1593,7 @@ export const SettingsView: React.FC = () => {
                       <div>
                         <label
                           htmlFor="ocr-render-dpi"
-                          className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1"
+                          className="block text-[11px] font-medium text-muted-foreground mb-1"
                         >
                           Raster DPI
                         </label>
@@ -1605,7 +1606,7 @@ export const SettingsView: React.FC = () => {
                               render_dpi: Number(e.target.value) || 200,
                             })
                           }
-                          className="w-full px-2.5 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+                          className="w-full px-2.5 py-2 text-xs rounded-lg border border-input bg-background text-foreground tabular-nums"
                         >
                           <option value={150}>150 DPI (Fast)</option>
                           <option value={200}>200 DPI (Balanced)</option>
@@ -1616,9 +1617,9 @@ export const SettingsView: React.FC = () => {
                       <div>
                         <label
                           htmlFor="ocr-max-pages"
-                          className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1"
+                          className="block text-[11px] font-medium text-muted-foreground mb-1"
                         >
-                          Max Pages / Run
+                          Max pages / run
                         </label>
                         <input
                           id="ocr-max-pages"
@@ -1632,24 +1633,24 @@ export const SettingsView: React.FC = () => {
                               max_pages: Math.max(1, Math.min(200, Number(e.target.value) || 30)),
                             })
                           }
-                          className="w-full px-2.5 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+                          className="w-full px-2.5 py-2 text-xs rounded-lg border border-input bg-background text-foreground tabular-nums"
                         />
                       </div>
                     </div>
 
                     {/* Cache Telemetry & Batch Actions */}
-                    <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
-                      <div className="text-xs text-slate-600 dark:text-slate-400">
-                        <strong className="text-slate-900 dark:text-slate-100">
+                    <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg border border-border bg-surface-muted">
+                      <div className="text-xs text-muted-foreground tabular-nums">
+                        <strong className="font-medium text-foreground">
                           {ocrMetrics.cached_pages}
                         </strong>{" "}
                         cached OCR pages across{" "}
-                        <strong className="text-slate-900 dark:text-slate-100">
+                        <strong className="font-medium text-foreground">
                           {ocrMetrics.cached_files}
                         </strong>{" "}
                         PDFs
                         {ocrJobs.length > 0 && (
-                          <span className="ml-2 text-slate-500">
+                          <span className="ml-2">
                             · Last job: {ocrJobs[0].file_name} ({ocrJobs[0].status})
                           </span>
                         )}
@@ -1661,8 +1662,8 @@ export const SettingsView: React.FC = () => {
                           onClick={() => void handleBatchLibraryOcr()}
                           disabled={isRunningBatchOcr || !ocrSettings.enabled}
                         >
-                          <ScanText className="w-3.5 h-3.5 mr-1.5" />
-                          {isRunningBatchOcr ? "Scanning Library..." : "Scan Library Scanned PDFs"}
+                          <ScanText className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.5} />
+                          {isRunningBatchOcr ? "Scanning library..." : "Scan library scanned PDFs"}
                         </Button>
                         <Button
                           variant="ghost"
@@ -1670,8 +1671,8 @@ export const SettingsView: React.FC = () => {
                           onClick={() => void handleClearOcrCache()}
                           disabled={ocrMetrics.cached_pages === 0}
                         >
-                          <Trash2 className="w-3.5 h-3.5 mr-1.5" />
-                          Clear Cache
+                          <Trash2 className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.5} />
+                          Clear cache
                         </Button>
                       </div>
                     </div>
@@ -1689,14 +1690,14 @@ export const SettingsView: React.FC = () => {
                 "memory",
                 "os",
               ]) && (
-                <section className="p-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-4">
+                <section className="p-6 rounded-xl border border-border bg-card space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                        <Activity className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                      <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                        <Activity className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />
                         Tauri 2 & Rust Core Health
                       </h2>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      <p className="text-xs text-muted-foreground mt-0.5">
                         Live status from the native Rust command bridge.
                       </p>
                     </div>
@@ -1709,7 +1710,7 @@ export const SettingsView: React.FC = () => {
                         isLoading={isHealthLoading}
                         className="text-xs cursor-pointer"
                       >
-                        <RotateCcw className="w-3.5 h-3.5 mr-1" />
+                        <RotateCcw className="w-3.5 h-3.5 mr-1" strokeWidth={1.5} />
                         Re-probe
                       </Button>
                       <Button
@@ -1718,49 +1719,49 @@ export const SettingsView: React.FC = () => {
                         onClick={() => setIsDiagnosticModalOpen(true)}
                         className="text-xs cursor-pointer"
                       >
-                        Deep Diagnostics
+                        Deep diagnostics
                       </Button>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
-                      <span className="text-[10px] text-slate-400 block font-medium uppercase">
-                        Rust Backend Status
+                    <div className="p-3 rounded-lg border border-border bg-surface-muted">
+                      <span className="text-[11px] text-muted-foreground block font-medium">
+                        Rust backend status
                       </span>
                       <div className="flex items-center gap-1.5 mt-1">
                         {isTauri && backendHealth?.status === "ok" ? (
                           <>
-                            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                            <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                              Active & Responding
+                            <CheckCircle2 className="w-4 h-4 text-success" strokeWidth={1.5} />
+                            <span className="text-xs font-semibold text-foreground">
+                              Active & responding
                             </span>
                           </>
                         ) : (
                           <>
-                            <AlertTriangle className="w-4 h-4 text-amber-500" />
-                            <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                              {isTauri ? "Unavailable" : "Browser Preview"}
+                            <AlertTriangle className="w-4 h-4 text-warning" strokeWidth={1.5} />
+                            <span className="text-xs font-semibold text-foreground">
+                              {isTauri ? "Unavailable" : "Browser preview"}
                             </span>
                           </>
                         )}
                       </div>
                     </div>
 
-                    <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
-                      <span className="text-[10px] text-slate-400 block font-medium uppercase">
-                        App Version
+                    <div className="p-3 rounded-lg border border-border bg-surface-muted">
+                      <span className="text-[11px] text-muted-foreground block font-medium">
+                        App version
                       </span>
-                      <span className="text-xs font-semibold font-mono text-slate-800 dark:text-slate-200 mt-1 block">
+                      <span className="text-xs font-semibold font-mono text-foreground mt-1 block tabular-nums">
                         v{backendHealth?.app_version || "0.2.0"}
                       </span>
                     </div>
 
-                    <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
-                      <span className="text-[10px] text-slate-400 block font-medium uppercase">
-                        Operating System
+                    <div className="p-3 rounded-lg border border-border bg-surface-muted">
+                      <span className="text-[11px] text-muted-foreground block font-medium">
+                        Operating system
                       </span>
-                      <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 mt-1 block truncate">
+                      <span className="text-xs font-semibold text-foreground mt-1 block truncate">
                         {backendHealth?.platform || "Windows 64-bit"}
                       </span>
                     </div>
@@ -1782,15 +1783,15 @@ export const SettingsView: React.FC = () => {
               ]) && (
                 <section
                   aria-label="System Tray and Startup Settings"
-                  className="p-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-4"
+                  className="p-6 rounded-xl border border-border bg-card space-y-4"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                        <MonitorDown className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                      <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                        <MonitorDown className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />
                         System Tray, Close Alert & Auto-Start
                       </h2>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      <p className="text-xs text-muted-foreground mt-0.5">
                         Control close confirmation prompts, background tray hiding, and OS login startup.
                       </p>
                     </div>
@@ -1802,22 +1803,22 @@ export const SettingsView: React.FC = () => {
                         onClick={() => void hideWindowToTray()}
                         className="text-xs shrink-0 cursor-pointer"
                       >
-                        <MonitorDown className="w-3.5 h-3.5 mr-1.5" />
-                        Hide to Tray
+                        <MonitorDown className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.5} />
+                        Hide to tray
                       </Button>
                     )}
                   </div>
 
                   <div className="space-y-3 pt-1">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-4 rounded-xl bg-surface-muted border border-border">
                       <div>
                         <label
                           htmlFor="close-behavior-select"
-                          className="text-xs font-semibold text-slate-800 dark:text-slate-200 block"
+                          className="text-xs font-semibold text-foreground block"
                         >
                           When Closing Window
                         </label>
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                        <span className="text-[11px] text-muted-foreground">
                           Choose whether closing prompts an alert, hides to tray, or exits immediately.
                         </span>
                       </div>
@@ -1830,7 +1831,7 @@ export const SettingsView: React.FC = () => {
                             e.target.value as WindowCloseBehavior
                           )
                         }
-                        className="px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+                        className="px-3 py-1.5 text-xs rounded-lg bg-background border border-input text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring cursor-pointer"
                       >
                         <option value="ask">Ask before closing (Close Alert)</option>
                         <option value="minimize_to_tray">Minimize to system tray</option>
@@ -1838,17 +1839,17 @@ export const SettingsView: React.FC = () => {
                       </select>
                     </div>
 
-                    <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800">
+                    <div className="flex items-center justify-between gap-3 p-4 rounded-xl bg-surface-muted border border-border">
                       <div className="flex items-start gap-2.5">
-                        <Power className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                        <Power className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" strokeWidth={1.5} />
                         <div>
                           <label
                             htmlFor="autostart-toggle"
-                            className="text-xs font-semibold text-slate-800 dark:text-slate-200 block cursor-pointer"
+                            className="text-xs font-semibold text-foreground block cursor-pointer"
                           >
                             Launch at System Startup (Auto-Start)
                           </label>
-                          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                          <span className="text-[11px] text-muted-foreground">
                             Automatically start Infinity Researcher when you sign in to your computer.
                           </span>
                         </div>
@@ -1859,22 +1860,22 @@ export const SettingsView: React.FC = () => {
                         disabled={!systemBehavior.autostart_supported || isSavingSystemBehavior}
                         checked={systemBehavior.autostart_enabled}
                         onChange={(e) => void handleAutostartToggle(e.target.checked)}
-                        className="w-4 h-4 rounded-sm border-slate-300 dark:border-white/20 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                        className="w-4 h-4 rounded-sm border-input text-primary focus:ring-ring cursor-pointer"
                       />
                     </div>
 
-                    <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800">
+                    <div className="flex items-center justify-between gap-3 p-4 rounded-xl bg-surface-muted border border-border">
                       <div className="flex items-start gap-2.5">
-                        <MonitorDown className="w-4 h-4 text-indigo-500 shrink-0 mt-0.5" />
+                        <MonitorDown className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" strokeWidth={1.5} />
                         <div>
                           <label
                             htmlFor="start-minimized-toggle"
-                            className="text-xs font-semibold text-slate-800 dark:text-slate-200 block cursor-pointer"
+                            className="text-xs font-semibold text-foreground block cursor-pointer"
                           >
                             Start Minimized in System Tray
                           </label>
-                          <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                            When launched automatically at login, start discreetly inside the system tray.
+                          <span className="text-[11px] text-muted-foreground">
+                            When launched automatically at login, start inside the system tray.
                           </span>
                         </div>
                       </div>
@@ -1884,7 +1885,7 @@ export const SettingsView: React.FC = () => {
                         disabled={isSavingSystemBehavior}
                         checked={systemBehavior.start_minimized_to_tray}
                         onChange={(e) => void handleStartMinimizedToggle(e.target.checked)}
-                        className="w-4 h-4 rounded-sm border-slate-300 dark:border-white/20 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                        className="w-4 h-4 rounded-sm border-input text-primary focus:ring-ring cursor-pointer"
                       />
                     </div>
                   </div>
@@ -1915,9 +1916,9 @@ export const SettingsView: React.FC = () => {
                 "setup",
                 "bug",
               ]) && (
-                <section className="p-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-4">
+                <section className="p-6 rounded-xl border border-border bg-card space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                    <div className="flex items-start gap-3.5">
+                    <div className="flex items-start gap-4">
                       <div className="w-12 h-12 shrink-0 flex items-center justify-center">
                         <img
                           src={applicationIcon}
@@ -1927,18 +1928,18 @@ export const SettingsView: React.FC = () => {
                       </div>
                       <div className="space-y-1 flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                          <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                          <h2 className="text-sm font-semibold text-foreground">
                             Infinity Researcher
                           </h2>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 font-mono">
+                          <Badge variant="primary" size="sm" className="font-mono tabular-nums">
                             v{backendHealth?.app_version || "0.2.0"}
-                          </span>
+                          </Badge>
                         </div>
-                        <p className="text-xs text-indigo-600 dark:text-indigo-400 font-medium">
+                        <p className="text-xs text-primary font-medium">
                           Discover. Understand. Research.
                         </p>
-                        <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                          An AI-powered academic workspace created by Sanjay.
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                          A local-first academic research workspace created by Sanjay.
                         </p>
                       </div>
                     </div>
@@ -1950,7 +1951,7 @@ export const SettingsView: React.FC = () => {
                         onClick={() => openFeedbackCenter("bug")}
                         className="text-xs cursor-pointer"
                       >
-                        <Bug className="w-3.5 h-3.5 mr-1.5 text-rose-500" />
+                        <Bug className="w-3.5 h-3.5 mr-1.5 text-muted-foreground" strokeWidth={1.5} />
                         <span>Bug / Feedback</span>
                       </Button>
 
@@ -1960,8 +1961,8 @@ export const SettingsView: React.FC = () => {
                         onClick={() => setIsOnboardingOpen(true)}
                         className="text-xs cursor-pointer"
                       >
-                        <Compass className="w-3.5 h-3.5 mr-1.5 text-indigo-500" />
-                        <span>Setup Wizard</span>
+                        <Compass className="w-3.5 h-3.5 mr-1.5 text-muted-foreground" strokeWidth={1.5} />
+                        <span>Setup wizard</span>
                       </Button>
 
                       <Button
@@ -1970,34 +1971,34 @@ export const SettingsView: React.FC = () => {
                         onClick={() => setIsAboutModalOpen(true)}
                         className="text-xs cursor-pointer"
                       >
-                        <HelpCircle className="w-3.5 h-3.5 mr-1.5 text-slate-500" />
-                        <span>About Info</span>
+                        <HelpCircle className="w-3.5 h-3.5 mr-1.5 text-muted-foreground" strokeWidth={1.5} />
+                        <span>About info</span>
                       </Button>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 text-xs">
-                    <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800">
-                      <span className="text-[10px] uppercase font-semibold text-slate-400 dark:text-slate-500 block">
-                        Author & Creator
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs">
+                    <div className="p-3 rounded-lg bg-surface-muted border border-border">
+                      <span className="text-[11px] font-medium text-muted-foreground block">
+                        Author & creator
                       </span>
-                      <p className="font-semibold text-slate-800 dark:text-slate-200 mt-0.5">
+                      <p className="font-semibold text-foreground mt-0.5">
                         Sanjay
                       </p>
                     </div>
-                    <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800">
-                      <span className="text-[10px] uppercase font-semibold text-slate-400 dark:text-slate-500 block">
+                    <div className="p-3 rounded-lg bg-surface-muted border border-border">
+                      <span className="text-[11px] font-medium text-muted-foreground block">
                         Publisher
                       </span>
-                      <p className="font-semibold text-slate-800 dark:text-slate-200 mt-0.5 truncate">
+                      <p className="font-semibold text-foreground mt-0.5 truncate">
                         Infinity Web Tech
                       </p>
                     </div>
-                    <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800">
-                      <span className="text-[10px] uppercase font-semibold text-slate-400 dark:text-slate-500 block">
+                    <div className="p-3 rounded-lg bg-surface-muted border border-border">
+                      <span className="text-[11px] font-medium text-muted-foreground block">
                         Copyright
                       </span>
-                      <p className="font-semibold text-slate-800 dark:text-slate-200 mt-0.5">
+                      <p className="font-semibold text-foreground mt-0.5 tabular-nums">
                         © 2026 Sanjay
                       </p>
                     </div>

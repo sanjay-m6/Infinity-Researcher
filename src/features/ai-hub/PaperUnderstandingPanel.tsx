@@ -250,8 +250,8 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
   const renderEvidenceBadges = (evidenceList: VerifiedEvidence[]) => {
     if (!evidenceList || evidenceList.length === 0) return null;
     return (
-      <div className="mt-4 pt-3.5 border-t border-slate-200 dark:border-slate-800 space-y-2">
-        <h4 className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+      <div className="mt-4 pt-3.5 border-t border-border space-y-2">
+        <h4 className="text-xs font-semibold text-foreground flex items-center gap-1.5">
           <Award className="w-3.5 h-3.5 text-primary" strokeWidth={1.75} />
           <span>Grounded Evidence &amp; Page Citations</span>
         </h4>
@@ -263,15 +263,15 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
               onClick={() => handleJumpToPage(ev.page_number, ev.snippet)}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
                 ev.is_verified
-                  ? "bg-emerald-50/70 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100/80"
-                  : "bg-amber-50/70 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 border-amber-200 dark:border-amber-800 hover:bg-amber-100/80"
+                  ? "bg-success-muted text-success border-success/25 hover:bg-success-muted"
+                  : "bg-warning-muted text-warning border-warning/25 hover:bg-warning-muted"
               }`}
               title={ev.snippet}
             >
               {ev.is_verified ? (
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-success shrink-0" />
               ) : (
-                <AlertCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                <AlertCircle className="w-3.5 h-3.5 text-warning shrink-0" />
               )}
               <span className="tabular-nums">Page {ev.page_number}</span>
               <span className="text-xs opacity-75">
@@ -286,12 +286,12 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
 
   if (!activePaper) {
     return (
-      <div className="flex flex-col items-center justify-center p-12 text-center text-slate-400">
-        <BookOpen className="w-12 h-12 mb-3 text-slate-300 dark:text-slate-600" />
-        <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+      <div className="flex flex-col items-center justify-center p-12 text-center text-muted-foreground">
+        <BookOpen className="w-12 h-12 mb-3 text-muted-foreground" />
+        <h3 className="text-sm font-semibold text-foreground">
           No Paper Selected
         </h3>
-        <p className="text-xs max-w-sm mt-1 text-slate-500">
+        <p className="text-xs max-w-sm mt-1 text-muted-foreground">
           Select a research paper from your library to perform grounded synthesis,
           methodology inspection, and limitations extraction.
         </p>
@@ -304,16 +304,16 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
   return (
     <div className="space-y-5 max-w-6xl mx-auto">
       {/* Top Paper Header Card */}
-      <header className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <header className="bg-card border border-border rounded-xl p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1.5 min-w-0">
           <div className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
             <BookOpen className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
             <span>Paper Understanding Engine</span>
           </div>
-          <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-100 leading-snug">
+          <h2 className="text-lg font-semibold tracking-tight text-foreground leading-snug">
             {activePaper.title}
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+          <p className="text-xs text-muted-foreground tabular-nums">
             {Array.isArray(activePaper.authors)
               ? activePaper.authors.join(", ")
               : activePaper.authors || "Unknown authors"}{" "}
@@ -326,12 +326,12 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
             <button
               type="button"
               onClick={handleCopyActiveSection}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/70 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-border bg-surface-muted text-foreground hover:bg-background transition-colors cursor-pointer"
             >
               {copiedSection ? (
-                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                <Check className="w-3.5 h-3.5 text-success" />
               ) : (
-                <Copy className="w-3.5 h-3.5 text-slate-500" />
+                <Copy className="w-3.5 h-3.5 text-muted-foreground" />
               )}
               <span>{copiedSection ? "Copied" : "Copy Breakdown"}</span>
             </button>
@@ -361,7 +361,7 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
       <div
         role="tablist"
         aria-label="Paper Understanding Dimensions"
-        className="flex items-center gap-1 border-b border-slate-200 dark:border-slate-800 overflow-x-auto scrollbar-none"
+        className="flex items-center gap-1 border-b border-border overflow-x-auto scrollbar-none"
       >
         {[
           { id: "summary", label: "Structured Summary", icon: FileText },
@@ -383,8 +383,8 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
               onClick={() => handleTabChange(tab.id as UnderstandingSubTab)}
               className={`inline-flex items-center gap-2 px-3.5 py-2.5 text-xs font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
                 isActive
-                  ? "border-primary text-slate-900 dark:text-slate-100 font-semibold"
-                  : "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:border-slate-300 dark:hover:border-slate-700"
+                  ? "border-primary text-foreground font-semibold"
+                  : "border-transparent text-muted-foreground hover:text-foreground hover:border-border"
               }`}
             >
               <Icon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
@@ -398,7 +398,7 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
       {errorMessage && (
         <div
           role="alert"
-          className="p-3.5 rounded-lg bg-red-50/80 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-300 text-xs flex flex-wrap items-center justify-between gap-2"
+          className="p-3.5 rounded-lg bg-destructive-muted border border-destructive/25 text-destructive text-xs flex flex-wrap items-center justify-between gap-2"
         >
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
@@ -420,7 +420,7 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
 
       {/* Loading state */}
       {isLoading && (
-        <div className="p-8 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div className="p-8 text-center bg-card rounded-xl border border-border shadow-xs">
           <AITypingIndicator
             visible={isLoading}
             activityState="analyzing"
@@ -440,8 +440,8 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
           className="space-y-4"
         >
           {!summaryData ? (
-            <div className="p-6 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+            <div className="p-6 text-center bg-card rounded-xl border border-border space-y-3">
+              <p className="text-xs text-muted-foreground">
                 Structured summary has not been generated yet.
               </p>
               <button
@@ -456,32 +456,32 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
             <div className="space-y-4">
               {/* Asymmetric Executive Core */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                <section className="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-l-[3px] border-l-primary rounded-xl p-4 shadow-2xs space-y-2">
-                  <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">
+                <section className="lg:col-span-5 bg-card border border-border border-l-[3px] border-l-primary rounded-xl p-4 shadow-2xs space-y-2">
+                  <h3 className="text-[13px] font-semibold text-foreground">
                     Core Problem Addressed
                   </h3>
-                  <p className="text-[13px] leading-relaxed text-slate-700 dark:text-slate-300">
+                  <p className="text-[13px] leading-relaxed text-foreground">
                     {summaryData.core_problem}
                   </p>
                 </section>
 
-                <section className="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-2xs space-y-2">
-                  <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">
+                <section className="lg:col-span-7 bg-card border border-border rounded-xl p-4 shadow-2xs space-y-2">
+                  <h3 className="text-[13px] font-semibold text-foreground">
                     Proposed Method
                   </h3>
-                  <p className="text-[13px] leading-relaxed text-slate-700 dark:text-slate-300">
+                  <p className="text-[13px] leading-relaxed text-foreground">
                     {summaryData.proposed_method}
                   </p>
                 </section>
               </div>
 
               {/* Connected Editorial Strip */}
-              <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs">
+              <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-border rounded-xl border border-border bg-card shadow-2xs">
                 <section className="p-4 space-y-2">
-                  <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">
+                  <h3 className="text-[13px] font-semibold text-foreground">
                     Primary Objectives
                   </h3>
-                  <ul className="list-disc pl-4 space-y-1.5 text-[13px] text-slate-700 dark:text-slate-300 leading-relaxed">
+                  <ul className="list-disc pl-4 space-y-1.5 text-[13px] text-foreground leading-relaxed">
                     {summaryData.primary_objectives.map((obj, i) => (
                       <li key={i}>{obj}</li>
                     ))}
@@ -489,10 +489,10 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
                 </section>
 
                 <section className="p-4 space-y-2">
-                  <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">
+                  <h3 className="text-[13px] font-semibold text-foreground">
                     Key Scientific Contributions
                   </h3>
-                  <ul className="list-disc pl-4 space-y-1.5 text-[13px] text-slate-700 dark:text-slate-300 leading-relaxed">
+                  <ul className="list-disc pl-4 space-y-1.5 text-[13px] text-foreground leading-relaxed">
                     {summaryData.key_contributions.map((con, i) => (
                       <li key={i}>{con}</li>
                     ))}
@@ -501,11 +501,11 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
               </div>
 
               {/* Empirical Findings */}
-              <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-2xs space-y-2">
-                <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">
+              <section className="bg-card border border-border rounded-xl p-4 shadow-2xs space-y-2">
+                <h3 className="text-[13px] font-semibold text-foreground">
                   Empirical Findings &amp; Metrics
                 </h3>
-                <ul className="list-disc pl-4 space-y-1.5 text-[13px] text-slate-700 dark:text-slate-300 leading-relaxed tabular-nums">
+                <ul className="list-disc pl-4 space-y-1.5 text-[13px] text-foreground leading-relaxed tabular-nums">
                   {summaryData.empirical_findings.map((fin, i) => (
                     <li key={i}>{fin}</li>
                   ))}
@@ -526,8 +526,8 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
           className="space-y-4"
         >
           {!methodologyData ? (
-            <div className="p-6 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+            <div className="p-6 text-center bg-card rounded-xl border border-border space-y-3">
+              <p className="text-xs text-muted-foreground">
                 Methodology analysis not generated yet.
               </p>
               <button
@@ -541,19 +541,19 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
           ) : (
             <div className="space-y-4">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                <section className="lg:col-span-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-l-[3px] border-l-primary rounded-xl p-4 shadow-2xs space-y-2">
-                  <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">
+                <section className="lg:col-span-8 bg-card border border-border border-l-[3px] border-l-primary rounded-xl p-4 shadow-2xs space-y-2">
+                  <h3 className="text-[13px] font-semibold text-foreground">
                     Study Design &amp; Theoretical Framework
                   </h3>
-                  <p className="text-[13px] leading-relaxed text-slate-700 dark:text-slate-300">
-                    <span className="font-semibold text-slate-900 dark:text-slate-100">
+                  <p className="text-[13px] leading-relaxed text-foreground">
+                    <span className="font-semibold text-foreground">
                       Design:
                     </span>{" "}
                     {methodologyData.research_design}
                   </p>
                   {methodologyData.theoretical_framework && (
-                    <p className="text-[13px] leading-relaxed text-slate-700 dark:text-slate-300">
-                      <span className="font-semibold text-slate-900 dark:text-slate-100">
+                    <p className="text-[13px] leading-relaxed text-foreground">
+                      <span className="font-semibold text-foreground">
                         Theory:
                       </span>{" "}
                       {methodologyData.theoretical_framework}
@@ -561,12 +561,12 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
                   )}
                 </section>
 
-                <section className="lg:col-span-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-2xs space-y-2 flex flex-col justify-center">
-                  <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">
+                <section className="lg:col-span-4 bg-card border border-border rounded-xl p-4 shadow-2xs space-y-2 flex flex-col justify-center">
+                  <h3 className="text-[13px] font-semibold text-foreground">
                     Reproducibility Assessment
                   </h3>
-                  <div className="inline-flex items-start gap-2 px-3 py-2 rounded-lg text-xs font-medium bg-slate-50 dark:bg-slate-800/60 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                  <div className="inline-flex items-start gap-2 px-3 py-2 rounded-lg text-xs font-medium bg-background text-foreground border border-border">
+                    <CheckCircle2 className="w-4 h-4 text-success shrink-0 mt-0.5" />
                     <span className="leading-snug">
                       {methodologyData.reproducibility_assessment}
                     </span>
@@ -574,12 +574,12 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
                 </section>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs">
+              <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-border rounded-xl border border-border bg-card shadow-2xs">
                 <section className="p-4 space-y-2">
-                  <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">
+                  <h3 className="text-[13px] font-semibold text-foreground">
                     Datasets &amp; Experimental Materials
                   </h3>
-                  <ul className="list-disc pl-4 space-y-1.5 text-[13px] text-slate-700 dark:text-slate-300 leading-relaxed">
+                  <ul className="list-disc pl-4 space-y-1.5 text-[13px] text-foreground leading-relaxed">
                     {methodologyData.datasets_or_materials.map((d, i) => (
                       <li key={i}>{d}</li>
                     ))}
@@ -587,12 +587,12 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
                 </section>
 
                 <section className="p-4 space-y-2">
-                  <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">
+                  <h3 className="text-[13px] font-semibold text-foreground">
                     Baseline Comparisons &amp; Metrics
                   </h3>
-                  <dl className="text-[13px] text-slate-700 dark:text-slate-300 space-y-2 leading-relaxed">
+                  <dl className="text-[13px] text-foreground space-y-2 leading-relaxed">
                     <div>
-                      <dt className="font-semibold text-slate-900 dark:text-slate-100 inline">
+                      <dt className="font-semibold text-foreground inline">
                         Baselines:{" "}
                       </dt>
                       <dd className="inline">
@@ -600,7 +600,7 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
                       </dd>
                     </div>
                     <div>
-                      <dt className="font-semibold text-slate-900 dark:text-slate-100 inline">
+                      <dt className="font-semibold text-foreground inline">
                         Metrics:{" "}
                       </dt>
                       <dd className="inline tabular-nums">
@@ -611,11 +611,11 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
                 </section>
               </div>
 
-              <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-2xs space-y-2">
-                <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">
+              <section className="bg-card border border-border rounded-xl p-4 shadow-2xs space-y-2">
+                <h3 className="text-[13px] font-semibold text-foreground">
                   Experimental Protocol &amp; Execution Setup
                 </h3>
-                <p className="text-[13px] leading-relaxed text-slate-700 dark:text-slate-300">
+                <p className="text-[13px] leading-relaxed text-foreground">
                   {methodologyData.experimental_protocol}
                 </p>
                 {renderEvidenceBadges(methodologyData.evidence)}
@@ -634,8 +634,8 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
           className="space-y-4"
         >
           {!resultsData ? (
-            <div className="p-6 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+            <div className="p-6 text-center bg-card rounded-xl border border-border space-y-3">
+              <p className="text-xs text-muted-foreground">
                 Empirical results not extracted yet.
               </p>
               <button
@@ -650,12 +650,12 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
             <div className="space-y-4">
               {/* Metrics Table */}
               {resultsData.key_metrics && resultsData.key_metrics.length > 0 && (
-                <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-2xs overflow-x-auto space-y-3">
-                  <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">
+                <section className="bg-card border border-border rounded-xl p-4 shadow-2xs overflow-x-auto space-y-3">
+                  <h3 className="text-[13px] font-semibold text-foreground">
                     Extracted Performance Benchmarks
                   </h3>
-                  <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
-                    <thead className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 text-slate-900 dark:text-slate-100 font-semibold">
+                  <table className="w-full text-left text-xs text-foreground">
+                    <thead className="border-b border-border bg-background text-foreground font-semibold">
                       <tr>
                         <th scope="col" className="py-2.5 px-3 rounded-tl-md">
                           Metric Name
@@ -671,22 +671,22 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    <tbody className="divide-y divide-border-subtle">
                       {resultsData.key_metrics.map((m, i) => (
                         <tr
                           key={i}
-                          className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                          className="hover:bg-background/70"
                         >
-                          <td className="py-2.5 px-3 font-medium text-slate-900 dark:text-slate-100">
+                          <td className="py-2.5 px-3 font-medium text-foreground">
                             {m.name}
                           </td>
                           <td className="py-2.5 px-3 font-mono tabular-nums text-primary font-semibold">
                             {m.value}
                           </td>
-                          <td className="py-2.5 px-3 font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                          <td className="py-2.5 px-3 font-mono tabular-nums text-muted-foreground">
                             {m.baseline_value || "—"}
                           </td>
-                          <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400">
+                          <td className="py-2.5 px-3 text-foreground">
                             {m.context || "Standard test split"}
                           </td>
                         </tr>
@@ -696,12 +696,12 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
                 </section>
               )}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs">
+              <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-border rounded-xl border border-border bg-card shadow-2xs">
                 <section className="p-4 space-y-2">
-                  <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">
+                  <h3 className="text-[13px] font-semibold text-foreground">
                     Ablation &amp; Component Analysis
                   </h3>
-                  <ul className="list-disc pl-4 space-y-1.5 text-[13px] text-slate-700 dark:text-slate-300 leading-relaxed tabular-nums">
+                  <ul className="list-disc pl-4 space-y-1.5 text-[13px] text-foreground leading-relaxed tabular-nums">
                     {resultsData.ablation_insights.map((ab, i) => (
                       <li key={i}>{ab}</li>
                     ))}
@@ -709,16 +709,16 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
                 </section>
 
                 <section className="p-4 space-y-2">
-                  <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">
+                  <h3 className="text-[13px] font-semibold text-foreground">
                     Statistical Significance &amp; Unexpected Findings
                   </h3>
-                  <p className="text-[13px] text-slate-700 dark:text-slate-300 leading-relaxed">
-                    <span className="font-semibold text-slate-900 dark:text-slate-100">
+                  <p className="text-[13px] text-foreground leading-relaxed">
+                    <span className="font-semibold text-foreground">
                       Significance:
                     </span>{" "}
                     {resultsData.statistical_significance || "Not stated"}
                   </p>
-                  <ul className="list-disc pl-4 space-y-1.5 text-[13px] text-slate-700 dark:text-slate-300 leading-relaxed">
+                  <ul className="list-disc pl-4 space-y-1.5 text-[13px] text-foreground leading-relaxed">
                     {resultsData.unexpected_outcomes.map((un, i) => (
                       <li key={i}>{un}</li>
                     ))}
@@ -741,8 +741,8 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
           className="space-y-4"
         >
           {!limitationsData ? (
-            <div className="p-6 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+            <div className="p-6 text-center bg-card rounded-xl border border-border space-y-3">
+              <p className="text-xs text-muted-foreground">
                 Limitations analysis not generated yet.
               </p>
               <button
@@ -757,12 +757,12 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
             <div className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Author-Acknowledged */}
-                <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-l-[3px] border-l-emerald-500 rounded-xl p-4 shadow-2xs space-y-2">
-                  <h3 className="flex items-center gap-1.5 text-slate-900 dark:text-slate-100 font-semibold text-[13px]">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <section className="bg-card border border-border border-l-[3px] border-l-success/40 rounded-xl p-4 shadow-2xs space-y-2">
+                  <h3 className="flex items-center gap-1.5 text-foreground font-semibold text-[13px]">
+                    <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
                     <span>Author-Acknowledged Limitations</span>
                   </h3>
-                  <ul className="list-disc pl-4 space-y-1.5 text-[13px] text-slate-700 dark:text-slate-300 leading-relaxed">
+                  <ul className="list-disc pl-4 space-y-1.5 text-[13px] text-foreground leading-relaxed">
                     {limitationsData.author_acknowledged.map((item, i) => (
                       <li key={i}>{item}</li>
                     ))}
@@ -770,12 +770,12 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
                 </section>
 
                 {/* Inferred Methodological */}
-                <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-l-[3px] border-l-amber-500 rounded-xl p-4 shadow-2xs space-y-2">
-                  <h3 className="flex items-center gap-1.5 text-slate-900 dark:text-slate-100 font-semibold text-[13px]">
-                    <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                <section className="bg-card border border-border border-l-[3px] border-l-warning/40 rounded-xl p-4 shadow-2xs space-y-2">
+                  <h3 className="flex items-center gap-1.5 text-foreground font-semibold text-[13px]">
+                    <AlertCircle className="w-4 h-4 text-warning shrink-0" />
                     <span>Inferred Methodological Vulnerabilities</span>
                   </h3>
-                  <ul className="list-disc pl-4 space-y-1.5 text-[13px] text-slate-700 dark:text-slate-300 leading-relaxed">
+                  <ul className="list-disc pl-4 space-y-1.5 text-[13px] text-foreground leading-relaxed">
                     {limitationsData.inferred_methodological.map((item, i) => (
                       <li key={i}>{item}</li>
                     ))}
@@ -783,12 +783,12 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
                 </section>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs">
+              <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-border rounded-xl border border-border bg-card shadow-2xs">
                 <section className="p-4 space-y-2">
-                  <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">
+                  <h3 className="text-[13px] font-semibold text-foreground">
                     Scope Boundaries &amp; Unaddressed Contexts
                   </h3>
-                  <ul className="list-disc pl-4 space-y-1.5 text-[13px] text-slate-700 dark:text-slate-300 leading-relaxed">
+                  <ul className="list-disc pl-4 space-y-1.5 text-[13px] text-foreground leading-relaxed">
                     {limitationsData.inferred_scope_boundaries.map((item, i) => (
                       <li key={i}>{item}</li>
                     ))}
@@ -796,10 +796,10 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
                 </section>
 
                 <section className="p-4 space-y-2">
-                  <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">
+                  <h3 className="text-[13px] font-semibold text-foreground">
                     Computational &amp; Data Constraints
                   </h3>
-                  <ul className="list-disc pl-4 space-y-1.5 text-[13px] text-slate-700 dark:text-slate-300 leading-relaxed">
+                  <ul className="list-disc pl-4 space-y-1.5 text-[13px] text-foreground leading-relaxed">
                     {limitationsData.computational_or_data_constraints.map((item, i) => (
                       <li key={i}>{item}</li>
                     ))}
@@ -821,8 +821,8 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
           aria-labelledby="understanding-tab-terminology"
           className="space-y-4"
         >
-          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-2xs space-y-2.5">
-            <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">
+          <section className="bg-card border border-border rounded-xl p-4 shadow-2xs space-y-2.5">
+            <h3 className="text-[13px] font-semibold text-foreground">
               Explain Technical Term from Paper
             </h3>
             <form
@@ -841,7 +841,7 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
                 placeholder="e.g. FlashAttention, LoRA, Contrastive Loss..."
                 value={termQuery}
                 onChange={(e) => setTermQuery(e.target.value)}
-                className="flex-1 px-3.5 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary text-slate-800 dark:text-slate-100"
+                className="flex-1 px-3.5 py-2 text-xs rounded-lg border border-border bg-background focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary text-foreground"
               />
               <button
                 type="submit"
@@ -855,34 +855,34 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
           </section>
 
           {termData && (
-            <article className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-2xs space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2.5">
+            <article className="bg-card border border-border rounded-xl p-5 shadow-2xs space-y-4">
+              <div className="flex items-center justify-between border-b border-border pb-2.5">
                 <h3 className="text-sm font-semibold text-primary">
                   Concept: {termData.term}
                 </h3>
               </div>
 
               <div className="space-y-1.5">
-                <h4 className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <h4 className="text-xs font-semibold text-foreground">
                   How This Paper Defines It
                 </h4>
-                <p className="text-[13px] leading-relaxed text-slate-800 dark:text-slate-200 bg-slate-50 dark:bg-slate-800/50 p-3.5 rounded-lg border border-slate-200/70 dark:border-slate-700/60">
+                <p className="text-[13px] leading-relaxed text-foreground bg-background p-3.5 rounded-lg border border-border">
                   {termData.paper_definition}
                 </p>
               </div>
 
               <div className="space-y-1.5">
-                <h4 className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <h4 className="text-xs font-semibold text-foreground">
                   Simplified Plain-English Explanation
                 </h4>
-                <p className="text-[13px] leading-relaxed text-slate-700 dark:text-slate-300">
+                <p className="text-[13px] leading-relaxed text-foreground">
                   {termData.simplified_explanation}
                 </p>
               </div>
 
               {termData.related_concepts && termData.related_concepts.length > 0 && (
                 <div className="space-y-2">
-                  <h4 className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <h4 className="text-xs font-semibold text-foreground">
                     Related Concepts
                   </h4>
                   <div className="flex flex-wrap gap-1.5">
@@ -894,7 +894,7 @@ export const PaperUnderstandingPanel: React.FC<PaperUnderstandingPanelProps> = (
                           setTermQuery(rc);
                           void runTermExplanation(rc);
                         }}
-                        className="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-indigo-50 hover:text-indigo-700 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-300 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+                        className="px-2.5 py-1 rounded-md text-xs font-medium bg-surface-muted text-foreground hover:bg-primary/10 hover:text-primary border border-border transition-colors cursor-pointer"
                       >
                         {rc}
                       </button>

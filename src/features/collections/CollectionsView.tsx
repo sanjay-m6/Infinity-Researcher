@@ -143,34 +143,34 @@ export const CollectionsView: React.FC = () => {
         {/* Collection detail search */}
         <div className="flex items-center justify-between gap-4">
           <div className="relative max-w-sm flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+            <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-2.5 pointer-events-none" strokeWidth={1.5} />
             <input
               type="text"
               value={detailSearch}
               onChange={(e) => setDetailSearch(e.target.value)}
               placeholder="Search inside this collection..."
-              className="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-lg border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             />
           </div>
-          <span className="text-xs text-slate-500">
+          <span className="text-xs text-muted-foreground tabular-nums">
             {filteredColPapers.length} of {colPapers.length} papers
           </span>
         </div>
 
         {/* Collection papers list */}
         {filteredColPapers.length > 0 ? (
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden shadow-2xs">
+          <div className="rounded-xl border border-border bg-card divide-y divide-border-subtle overflow-hidden">
             {filteredColPapers.map((paper) => (
               <div
                 key={paper.id}
                 onClick={() => setSelectedPaperId(paper.id)}
-                className="flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer group"
+                className="flex items-center justify-between p-4 hover:bg-surface-muted transition-colors cursor-pointer group"
               >
                 <div className="min-w-0 pr-4 space-y-1">
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors truncate">
+                  <h3 className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors truncate">
                     {paper.title}
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                  <p className="text-xs text-muted-foreground truncate tabular-nums">
                     {paper.authors.join(", ")} • {paper.venue} ({paper.year})
                   </p>
                 </div>
@@ -185,7 +185,7 @@ export const CollectionsView: React.FC = () => {
                       removePaperFromCollection(paper.id, activeCollection.id);
                     }}
                     title="Remove paper from this collection (paper stays in Library)"
-                    className="text-xs text-slate-400 hover:text-rose-600"
+                    className="text-xs text-muted-foreground hover:text-destructive"
                   >
                     Remove
                   </Button>
@@ -195,7 +195,7 @@ export const CollectionsView: React.FC = () => {
           </div>
         ) : (
           <EmptyState
-            icon={<BookOpen className="w-6 h-6" />}
+            icon={<BookOpen className="w-6 h-6" strokeWidth={1.5} />}
             title="No papers in this collection"
             description="Open paper details in Discover or Library to add papers into this research collection."
           />
@@ -225,12 +225,12 @@ export const CollectionsView: React.FC = () => {
     <div className="space-y-6 animate-in fade-in duration-200">
       {/* Page Header */}
       <PageHeader
-        title="Research Collections"
+        title="Research collections"
         description="Organize papers by topic, grant, experiment, or literature review."
         actions={
           <Button variant="primary" size="sm" onClick={handleOpenCreateModal}>
-            <FolderPlus className="w-4 h-4" />
-            <span>New Collection</span>
+            <FolderPlus className="w-4 h-4" strokeWidth={1.5} />
+            <span>New collection</span>
           </Button>
         }
       />
@@ -245,16 +245,16 @@ export const CollectionsView: React.FC = () => {
               tabIndex={0}
               onClick={() => setSelectedCollectionId(col.id)}
               onKeyDown={(e) => e.key === "Enter" && setSelectedCollectionId(col.id)}
-              className="p-5 hover:border-primary transition-all shadow-2xs cursor-pointer flex flex-col justify-between group"
+              className="p-5 hover:border-primary/50 transition-colors cursor-pointer flex flex-col justify-between group"
             >
               <div className="space-y-2">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex items-center gap-2 min-w-0">
                     <span
-                      className="w-3.5 h-3.5 rounded-full shrink-0 shadow-xs"
+                      className="w-3 h-3 rounded-full shrink-0"
                       style={{ backgroundColor: col.colorHex }}
                     />
-                    <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors truncate">
+                    <h3 className="text-base font-semibold text-foreground group-hover:text-primary transition-colors truncate">
                       {col.name}
                     </h3>
                   </div>
@@ -265,9 +265,9 @@ export const CollectionsView: React.FC = () => {
                       onClick={(e) => handleOpenEditModal(col, e)}
                       title="Edit collection"
                       aria-label="Edit collection"
-                      className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded"
+                      className="p-1 text-muted-foreground hover:text-foreground rounded transition-colors cursor-pointer"
                     >
-                      <Edit2 className="w-3.5 h-3.5" />
+                      <Edit2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                     </button>
                     <button
                       type="button"
@@ -277,21 +277,21 @@ export const CollectionsView: React.FC = () => {
                       }}
                       title="Delete collection"
                       aria-label="Delete collection"
-                      className="p-1 text-slate-400 hover:text-rose-600 rounded"
+                      className="p-1 text-muted-foreground hover:text-destructive rounded transition-colors cursor-pointer"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                     </button>
                   </div>
                 </div>
 
-                <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
                   {col.description || "No description provided."}
                 </p>
               </div>
 
-              <div className="pt-4 border-t border-slate-100 dark:border-slate-800/80 mt-4 flex items-center justify-between text-xs text-slate-400">
-                <div className="flex items-center gap-1 font-medium text-slate-600 dark:text-slate-300">
-                  <BookOpen className="w-3.5 h-3.5 text-indigo-500" />
+              <div className="pt-4 border-t border-border-subtle mt-4 flex items-center justify-between text-xs text-muted-foreground tabular-nums">
+                <div className="flex items-center gap-1 font-medium text-foreground">
+                  <BookOpen className="w-3.5 h-3.5 text-primary" strokeWidth={1.5} />
                   <span>{col.paperIds.length} papers</span>
                 </div>
                 <span className="text-[11px] font-mono">
@@ -303,10 +303,10 @@ export const CollectionsView: React.FC = () => {
         </div>
       ) : (
         <EmptyState
-          icon={<FolderOpen className="w-6 h-6" />}
+          icon={<FolderOpen className="w-6 h-6" strokeWidth={1.5} />}
           title="No collections created yet"
           description="Create custom collections to categorize research literature by topic or project."
-          actionLabel="Create First Collection"
+          actionLabel="Create first collection"
           onAction={handleOpenCreateModal}
         />
       )}
@@ -315,7 +315,7 @@ export const CollectionsView: React.FC = () => {
       <Modal
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
-        title="Create New Research Collection"
+        title="Create research collection"
         description="Define a label and topic for grouping academic papers."
         footer={
           <>
@@ -327,14 +327,14 @@ export const CollectionsView: React.FC = () => {
               Cancel
             </Button>
             <Button variant="primary" size="sm" onClick={handleCreateSubmit}>
-              Create Collection
+              Create collection
             </Button>
           </>
         }
       >
         <form onSubmit={handleCreateSubmit} className="space-y-4">
           <Input
-            label="Collection Name"
+            label="Collection name"
             placeholder="e.g. Deep Learning Transformers"
             value={newColName}
             onChange={(e) => setNewColName(e.target.value)}
@@ -343,21 +343,21 @@ export const CollectionsView: React.FC = () => {
           />
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              Description (Optional)
+            <label className="block text-xs font-medium text-foreground mb-1">
+              Description (optional)
             </label>
             <textarea
               rows={3}
               value={newColDesc}
               onChange={(e) => setNewColDesc(e.target.value)}
               placeholder="Brief summary of research focus or review objectives..."
-              className="w-full text-xs sm:text-sm p-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full text-xs sm:text-sm p-3 rounded-lg border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-              Badge Color Accent
+            <label className="block text-xs font-medium text-foreground mb-2">
+              Badge color accent
             </label>
             <div className="flex items-center gap-2">
               {[
@@ -373,9 +373,9 @@ export const CollectionsView: React.FC = () => {
                   key={c}
                   type="button"
                   onClick={() => setNewColColor(c)}
-                  className={`w-6 h-6 rounded-full transition-transform ${
+                  className={`w-6 h-6 rounded-full transition-colors cursor-pointer ${
                     newColColor === c
-                      ? "ring-2 ring-offset-2 ring-indigo-500 scale-110"
+                      ? "ring-2 ring-offset-2 ring-offset-card ring-ring"
                       : ""
                   }`}
                   style={{ backgroundColor: c }}
@@ -391,21 +391,21 @@ export const CollectionsView: React.FC = () => {
       <Modal
         isOpen={Boolean(editingColId)}
         onClose={() => setEditingColId(null)}
-        title="Edit Collection"
+        title="Edit collection"
         footer={
           <>
             <Button variant="outline" size="sm" onClick={() => setEditingColId(null)}>
               Cancel
             </Button>
             <Button variant="primary" size="sm" onClick={handleEditSubmit}>
-              Save Changes
+              Save changes
             </Button>
           </>
         }
       >
         <form onSubmit={handleEditSubmit} className="space-y-4">
           <Input
-            label="Collection Name"
+            label="Collection name"
             value={editColName}
             onChange={(e) => setEditColName(e.target.value)}
             error={editError || undefined}
@@ -413,14 +413,14 @@ export const CollectionsView: React.FC = () => {
           />
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            <label className="block text-xs font-medium text-foreground mb-1">
               Description
             </label>
             <textarea
               rows={3}
               value={editColDesc}
               onChange={(e) => setEditColDesc(e.target.value)}
-              className="w-full text-xs sm:text-sm p-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full text-xs sm:text-sm p-3 rounded-lg border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             />
           </div>
         </form>

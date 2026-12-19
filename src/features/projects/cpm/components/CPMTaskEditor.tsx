@@ -28,6 +28,10 @@ interface CPMTaskEditorProps {
     taskId: string,
     dependsOnTaskId: string
   ) => Promise<boolean>;
+  onRemoveDependency?: (
+    taskId: string,
+    dependsOnTaskId: string
+  ) => Promise<boolean>;
 }
 
 const PHASES = [
@@ -50,6 +54,7 @@ export const CPMTaskEditor: React.FC<CPMTaskEditorProps> = ({
   onCreateTask,
   onUpdateTask,
   onAddDependency,
+  onRemoveDependency,
 }) => {
   const dayMins = schedule.settings.working_minutes_per_day;
   const isEdit = Boolean(editingTask);
@@ -271,6 +276,13 @@ export const CPMTaskEditor: React.FC<CPMTaskEditorProps> = ({
               await onAddDependency(editingTask.task_id, p);
             }
           }
+          if (onRemoveDependency) {
+            for (const existingPred of editingTask.predecessor_ids) {
+              if (!selectedPreds.includes(existingPred)) {
+                await onRemoveDependency(editingTask.task_id, existingPred);
+              }
+            }
+          }
           onClose();
         }
       } else {
@@ -361,7 +373,7 @@ export const CPMTaskEditor: React.FC<CPMTaskEditorProps> = ({
     >
       <div className="space-y-4 text-xs">
         {validationError && (
-          <div className="rounded-lg border border-red-500/35 bg-red-500/10 p-3 text-red-700 dark:text-red-300 font-medium">
+          <div className="rounded-lg border border-destructive/35 bg-destructive/10 p-3 text-destructive font-medium">
             {validationError}
           </div>
         )}

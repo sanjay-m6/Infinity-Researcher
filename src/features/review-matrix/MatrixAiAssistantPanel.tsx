@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import {
-  Sparkles,
+  BookOpen,
+  Lightbulb,
   Send,
   Square,
   Trash2,
@@ -335,23 +336,23 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
   })();
 
   return (
-    <div className="flex flex-col h-full bg-white dark:bg-slate-900 overflow-hidden">
+    <div className="flex flex-col h-full bg-card overflow-hidden">
       {/* Header */}
-      <div className="p-4 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 sticky top-0 z-10 space-y-2.5">
+      <div className="p-4 border-b border-border bg-card sticky top-0 z-10 space-y-2">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-cyan-100 dark:bg-cyan-950/70 text-cyan-600 dark:text-cyan-400">
-              <Sparkles className="w-4 h-4" />
+          <div className="flex items-center gap-2">
+            <div className="p-2 rounded-lg bg-primary/10 text-primary border border-primary/20">
+              <BookOpen className="w-4 h-4" strokeWidth={1.5} />
             </div>
             <div>
-              <h3 className="font-semibold text-slate-900 dark:text-white text-sm flex items-center gap-1.5">
+              <h3 className="font-semibold text-foreground text-sm flex items-center gap-1.5">
                 <span>AI Research Assistant</span>
-                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-cyan-50 dark:bg-cyan-950/70 border border-cyan-200 dark:border-cyan-800 text-cyan-700 dark:text-cyan-300 font-medium">
+                <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-primary/10 border border-primary/20 text-primary font-medium">
                   Grounded
                 </span>
               </h3>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Authoritative synthesis from {rows.length} matrix papers
+              <p className="text-[11px] text-muted-foreground tabular-nums">
+                Synthesis from {rows.length} matrix papers
               </p>
             </div>
           </div>
@@ -360,16 +361,16 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
             <button
               onClick={() => setShowClearConfirm(true)}
               title="Clear conversation"
-              className="p-1 rounded-md text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              className="p-1 rounded-md text-muted-foreground hover:text-destructive hover:bg-muted transition-colors cursor-pointer"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
             </button>
             <button
               onClick={onClose}
               aria-label="Close assistant"
-              className="p-1 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" strokeWidth={1.5} />
             </button>
           </div>
         </div>
@@ -378,21 +379,21 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
         {showClearConfirm && (
           <div
             role="alert"
-            className="p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 flex items-center justify-between gap-2 text-xs text-rose-800 dark:text-rose-200"
+            className="p-3 rounded-lg bg-destructive-muted border border-destructive/25 flex items-center justify-between gap-2 text-xs text-destructive"
           >
             <span>Clear all messages in this session?</span>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={handleClearHistory}
-                className="px-2.5 py-1 rounded bg-rose-600 text-white font-medium hover:bg-rose-700 text-xs cursor-pointer"
+                className="px-2.5 py-1 rounded bg-destructive text-destructive-foreground font-medium hover:bg-destructive/90 text-xs cursor-pointer"
               >
                 Clear
               </button>
               <button
                 type="button"
                 onClick={() => setShowClearConfirm(false)}
-                className="px-2.5 py-1 rounded text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 text-xs cursor-pointer"
+                className="px-2.5 py-1 rounded text-foreground hover:bg-muted text-xs cursor-pointer"
               >
                 Cancel
               </button>
@@ -402,12 +403,12 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
 
         {/* Context Scope Selector */}
         <div className="space-y-1">
-          <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+          <div className="flex items-center justify-between text-[11px] text-muted-foreground font-medium">
             <span className="flex items-center gap-1">
-              <Layers className="w-3 h-3 text-cyan-500" />
+              <Layers className="w-3 h-3 text-primary" strokeWidth={1.5} />
               <span>Context Scope:</span>
             </span>
-            <span className="text-slate-400">
+            <span className="text-muted-foreground tabular-nums">
               {activeScope === "entire_matrix"
                 ? `${rows.length} papers`
                 : activeScope === "selected_paper"
@@ -421,7 +422,7 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
           <div
             role="group"
             aria-label="Context Scope"
-            className="grid grid-cols-4 gap-1 p-0.5 bg-slate-100 dark:bg-slate-800/60 rounded-lg text-[11px]"
+            className="grid grid-cols-4 gap-1 p-0.5 bg-surface-muted rounded-lg text-[11px]"
           >
             <button
               type="button"
@@ -429,8 +430,8 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
               onClick={() => setActiveScope("entire_matrix")}
               className={`py-1 px-1.5 rounded-md font-medium text-center truncate transition-colors cursor-pointer ${
                 activeScope === "entire_matrix"
-                  ? "bg-white dark:bg-slate-900 text-primary shadow-xs"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
+                  ? "bg-card text-primary shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               All Papers
@@ -447,10 +448,10 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
               }
               className={`py-1 px-1.5 rounded-md font-medium text-center truncate transition-colors ${
                 activeScope === "selected_paper"
-                  ? "bg-white dark:bg-slate-900 text-primary shadow-xs"
+                  ? "bg-card text-primary shadow-xs"
                   : selectedPaper
-                    ? "text-slate-600 dark:text-slate-400 hover:text-slate-900 cursor-pointer"
-                    : "text-slate-300 dark:text-slate-600 cursor-not-allowed"
+                    ? "text-muted-foreground hover:text-foreground cursor-pointer"
+                    : "text-muted-foreground/40 cursor-not-allowed"
               }`}
             >
               Paper
@@ -467,10 +468,10 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
               }
               className={`py-1 px-1.5 rounded-md font-medium text-center truncate transition-colors ${
                 activeScope === "selected_cell"
-                  ? "bg-white dark:bg-slate-900 text-primary shadow-xs"
+                  ? "bg-card text-primary shadow-xs"
                   : selectedCell
-                    ? "text-slate-600 dark:text-slate-400 hover:text-slate-900 cursor-pointer"
-                    : "text-slate-300 dark:text-slate-600 cursor-not-allowed"
+                    ? "text-muted-foreground hover:text-foreground cursor-pointer"
+                    : "text-muted-foreground/40 cursor-not-allowed"
               }`}
             >
               Cell
@@ -487,10 +488,10 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
               }
               className={`py-1 px-1.5 rounded-md font-medium text-center truncate transition-colors ${
                 activeScope === "filtered"
-                  ? "bg-white dark:bg-slate-900 text-primary shadow-xs"
+                  ? "bg-card text-primary shadow-xs"
                   : hasFilterActive
-                    ? "text-slate-600 dark:text-slate-400 hover:text-slate-900 cursor-pointer"
-                    : "text-slate-300 dark:text-slate-600 cursor-not-allowed"
+                    ? "text-muted-foreground hover:text-foreground cursor-pointer"
+                    : "text-muted-foreground/40 cursor-not-allowed"
               }`}
             >
               Filtered
@@ -500,8 +501,8 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
       </div>
 
       {/* Suggested Quick Questions */}
-      <div className="px-4 py-2 bg-slate-50 dark:bg-slate-800/30 border-b border-slate-200 dark:border-slate-800 overflow-x-auto flex items-center gap-1.5 text-xs">
-        <span className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold shrink-0">
+      <div className="px-4 py-2 bg-surface-muted border-b border-border overflow-x-auto flex items-center gap-1.5 text-xs">
+        <span className="text-[11px] text-muted-foreground font-medium shrink-0">
           Suggested:
         </span>
         {quickPrompts.map((promptText, idx) => (
@@ -509,7 +510,7 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
             key={idx}
             onClick={() => handleSend(promptText)}
             disabled={isLoading}
-            className="px-2.5 py-1 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-cyan-500 dark:hover:border-cyan-400 text-slate-700 dark:text-slate-300 hover:text-cyan-600 dark:hover:text-cyan-300 whitespace-nowrap text-[11px] transition-colors shrink-0"
+            className="px-2.5 py-1 rounded-md bg-card border border-border hover:border-primary text-foreground hover:text-primary whitespace-nowrap text-[11px] transition-colors shrink-0 cursor-pointer"
           >
             {promptText}
           </button>
@@ -532,22 +533,22 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
           return (
             <div
               key={msg.id}
-              className={`flex gap-2.5 ${isAssistant ? "items-start" : "items-start justify-end"}`}
+              className={`flex gap-2 ${isAssistant ? "items-start" : "items-start justify-end"}`}
             >
               {isAssistant && (
                 <div
                   data-testid="assistant-avatar"
-                  className="w-7 h-7 rounded-full bg-linear-to-tr from-cyan-500/10 to-blue-500/10 dark:from-cyan-950/60 dark:to-blue-950/60 border border-cyan-200/80 dark:border-cyan-800/80 flex items-center justify-center shrink-0 mt-0.5 shadow-xs overflow-hidden ring-1 ring-cyan-500/10"
+                  className="w-7 h-7 rounded-full bg-surface-muted border border-border flex items-center justify-center shrink-0 mt-0.5 overflow-hidden"
                 >
                   <LiveOrb size={22} interactive={false} blink variant="webgl" />
                 </div>
               )}
 
               <div
-                className={`max-w-[88%] rounded-xl p-3.5 text-xs leading-relaxed space-y-2.5 ${
+                className={`max-w-[88%] rounded-xl p-4 text-xs leading-relaxed space-y-2 ${
                   isAssistant
-                    ? "bg-slate-50 dark:bg-slate-800/60 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700/60 shadow-xs"
-                    : "bg-cyan-600 text-white rounded-br-none shadow-xs"
+                    ? "bg-surface-muted text-foreground border border-border"
+                    : "bg-primary text-primary-foreground"
                 }`}
               >
                 {isAssistant ? (
@@ -558,9 +559,9 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
 
                 {/* Evidence Citations Chips */}
                 {isAssistant && evidenceList.length > 0 && (
-                  <div className="pt-2 border-t border-slate-200/80 dark:border-slate-700/60 space-y-2">
+                  <div className="pt-2 border-t border-border space-y-2">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      <span className="text-[11px] font-medium text-muted-foreground">
                         Citations:
                       </span>
                       {evidenceList.map((ev, i) => (
@@ -572,12 +573,12 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
                             }
                           }}
                           title={`Click to open page ${ev.page_number || 1} in PDF Reader`}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-cyan-50 dark:bg-cyan-950/80 text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800 hover:bg-cyan-100 dark:hover:bg-cyan-900 transition-colors"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-info-muted text-info border border-info/25 hover:bg-info/15 transition-colors cursor-pointer"
                         >
                           <FileText className="w-2.5 h-2.5" />
                           <span className="truncate max-w-[150px]">{ev.paper_title}</span>
                           {ev.page_number && (
-                            <span className="font-mono">· p.{ev.page_number}</span>
+                            <span className="font-mono tabular-nums">· p.{ev.page_number}</span>
                           )}
                           <ExternalLink className="w-2.5 h-2.5 ml-0.5 opacity-60" />
                         </button>
@@ -588,7 +589,7 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
                     <div>
                       <button
                         onClick={() => toggleEvidence(msg.id)}
-                        className="inline-flex items-center gap-1 text-[11px] font-medium text-cyan-600 dark:text-cyan-400 hover:underline"
+                        className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline cursor-pointer tabular-nums"
                       >
                         <span>Inspect {evidenceList.length} supporting passages</span>
                         {isEvidenceOpen ? (
@@ -603,24 +604,24 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
                           {evidenceList.map((ev, evIdx) => (
                             <div
                               key={evIdx}
-                              className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-[11px] space-y-1.5"
+                              className="p-3 rounded-lg bg-card border border-border text-[11px] space-y-1.5"
                             >
-                              <div className="flex items-center justify-between text-slate-500">
-                                <span className="font-medium text-slate-700 dark:text-slate-300 truncate max-w-[200px]">
+                              <div className="flex items-center justify-between text-muted-foreground">
+                                <span className="font-medium text-foreground truncate max-w-[200px]">
                                   {ev.paper_title}
                                 </span>
                                 <div className="flex items-center gap-1.5">
                                   {ev.page_number && (
-                                    <span className="font-mono px-1 rounded bg-slate-100 dark:bg-slate-800 text-[10px]">
+                                    <span className="font-mono tabular-nums px-1 rounded bg-surface-muted text-[10px] text-foreground">
                                       Page {ev.page_number}
                                     </span>
                                   )}
-                                  <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+                                  <span className="text-success font-medium tabular-nums">
                                     {Math.round(ev.confidence * 100)}% match
                                   </span>
                                 </div>
                               </div>
-                              <p className="font-serif italic text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-950 p-2 rounded border border-slate-100 dark:border-slate-800/80">
+                              <p className="text-foreground bg-surface-muted p-2 rounded border border-border-subtle">
                                 "{ev.passage}"
                               </p>
                               {onNavigateToPdf && ev.page_number && (
@@ -628,7 +629,7 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
                                   onClick={() =>
                                     onNavigateToPdf(ev.paper_id, ev.page_number!)
                                   }
-                                  className="text-[10px] text-cyan-600 dark:text-cyan-400 hover:underline font-medium inline-flex items-center gap-1"
+                                  className="text-[10px] text-primary hover:underline font-medium inline-flex items-center gap-1 cursor-pointer tabular-nums"
                                 >
                                   <ExternalLink className="w-2.5 h-2.5" />
                                   <span>Open Page {ev.page_number} in PDF Reader</span>
@@ -644,16 +645,16 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
 
                 {/* Assistant Message Actions */}
                 {isAssistant && msg.id !== "msg_welcome" && (
-                  <div className="pt-2 border-t border-slate-200/80 dark:border-slate-700/60 flex items-center justify-end gap-2 text-[10px] text-slate-500 dark:text-slate-400">
+                  <div className="pt-2 border-t border-border flex items-center justify-end gap-2 text-[10px] text-muted-foreground">
                     <button
                       onClick={() => handleCopyResponse(msg.id, msg.content)}
-                      className="hover:text-cyan-600 flex items-center gap-1 transition-colors"
+                      className="hover:text-primary flex items-center gap-1 transition-colors cursor-pointer"
                       title="Copy response text"
                     >
                       {copiedMsgId === msg.id ? (
                         <>
-                          <Check className="w-3 h-3 text-emerald-500" />
-                          <span className="text-emerald-600 font-medium">Copied!</span>
+                          <Check className="w-3 h-3 text-success" />
+                          <span className="text-success font-medium">Copied</span>
                         </>
                       ) : (
                         <>
@@ -666,14 +667,14 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
                     {evidenceList.length > 0 && (
                       <button
                         onClick={() => handleCopyCitations(msg.id, evidenceList)}
-                        className="hover:text-cyan-600 flex items-center gap-1 transition-colors"
+                        className="hover:text-primary flex items-center gap-1 transition-colors cursor-pointer"
                         title="Copy citations to clipboard"
                       >
                         {copiedCitationsId === msg.id ? (
                           <>
-                            <Check className="w-3 h-3 text-emerald-500" />
-                            <span className="text-emerald-600 font-medium">
-                              Citations Copied!
+                            <Check className="w-3 h-3 text-success" />
+                            <span className="text-success font-medium">
+                              Citations copied
                             </span>
                           </>
                         ) : (
@@ -692,21 +693,21 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
                         className="hover:text-primary flex items-center gap-1 transition-colors cursor-pointer"
                         title="Open in Research Idea & Proposal Studio"
                       >
-                        <Sparkles className="w-3 h-3" />
+                        <Lightbulb className="w-3 h-3" strokeWidth={1.5} />
                         <span>Draft Proposal</span>
                       </button>
                     )}
 
                     <button
                       onClick={() => handleSaveAsNote(msg.id, msg.content)}
-                      className="hover:text-cyan-600 flex items-center gap-1 transition-colors"
+                      className="hover:text-primary flex items-center gap-1 transition-colors cursor-pointer"
                       title="Save response as research note"
                     >
                       {savedNoteMsgId === msg.id ? (
                         <>
-                          <Check className="w-3 h-3 text-emerald-500" />
-                          <span className="text-emerald-600 font-medium">
-                            Saved to Notes!
+                          <Check className="w-3 h-3 text-success" />
+                          <span className="text-success font-medium">
+                            Saved to notes
                           </span>
                         </>
                       ) : (
@@ -721,8 +722,8 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
               </div>
 
               {!isAssistant && (
-                <div className="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0 mt-0.5">
-                  <User className="w-4 h-4" />
+                <div className="w-7 h-7 rounded-lg bg-muted text-foreground flex items-center justify-center shrink-0 mt-0.5">
+                  <User className="w-4 h-4" strokeWidth={1.5} />
                 </div>
               )}
             </div>
@@ -742,7 +743,7 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
               <button
                 type="button"
                 onClick={handleStopGeneration}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-md font-medium transition-colors"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] text-destructive hover:bg-destructive-muted rounded-md font-medium transition-colors cursor-pointer"
               >
                 <Square className="w-3 h-3 fill-current" />
                 <span>Stop Generation</span>
@@ -755,7 +756,7 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
       </div>
 
       {/* Input Area */}
-      <div className="p-3 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95">
+      <div className="p-3 border-t border-border bg-card">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -782,13 +783,13 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
               }
               rows={2}
               disabled={isLoading}
-              className="w-full p-2.5 pr-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-cyan-500 resize-none leading-relaxed"
+              className="w-full p-3 pr-10 rounded-xl border border-input bg-surface-muted text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring resize-none leading-relaxed"
             />
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-[10px] text-slate-400">
-              Shift + Enter for new line • Enter to send
+            <span className="text-[10px] text-muted-foreground">
+              Shift + Enter for new line · Enter to send
             </span>
 
             <div className="flex items-center gap-1.5">
@@ -798,9 +799,9 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
                   variant="secondary"
                   size="sm"
                   onClick={handleStopGeneration}
-                  className="flex items-center gap-1 text-xs text-rose-600"
+                  className="flex items-center gap-1 text-xs text-destructive"
                 >
-                  <Square className="w-3 h-3 fill-rose-600" />
+                  <Square className="w-3 h-3 fill-current" />
                   <span>Stop</span>
                 </Button>
               ) : (
@@ -809,9 +810,9 @@ export const MatrixAiAssistantPanel: React.FC<MatrixAiAssistantPanelProps> = ({
                   variant="primary"
                   size="sm"
                   disabled={!inputQuery.trim() || isLoading}
-                  className="flex items-center gap-1.5 text-xs shadow-xs"
+                  className="flex items-center gap-1.5 text-xs"
                 >
-                  <Send className="w-3 h-3" />
+                  <Send className="w-3 h-3" strokeWidth={1.5} />
                   <span>Ask AI</span>
                 </Button>
               )}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   getAiEngineStatus,
   listAiProviders,
@@ -55,6 +55,7 @@ export function isAiProviderConfiguredAndReady(
 
 export function useAiToolReadiness(): AiToolReadinessState {
   const [isLoading, setIsLoading] = useState(true);
+  const hasLoadedOnceRef = useRef(false);
   const [providers, setProviders] = useState<AiProvider[]>(() =>
     normalizeOrchestratorProviders([])
   );
@@ -62,7 +63,9 @@ export function useAiToolReadiness(): AiToolReadinessState {
   const [installedModels, setInstalledModels] = useState<InstalledModelInfo[]>([]);
 
   const refreshReadiness = useCallback(async () => {
-    setIsLoading(true);
+    if (!hasLoadedOnceRef.current) {
+      setIsLoading(true);
+    }
     try {
       const [provRes, engineRes, modelsRes] = await Promise.allSettled([
         listAiProviders(),
@@ -82,6 +85,7 @@ export function useAiToolReadiness(): AiToolReadinessState {
       setEngineStatus(nextEngine);
       setInstalledModels(nextModels);
     } finally {
+      hasLoadedOnceRef.current = true;
       setIsLoading(false);
     }
   }, []);

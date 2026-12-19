@@ -133,7 +133,7 @@ export const CPMDurationConversionModal: React.FC<CPMDurationConversionModalProp
       }
     >
       <div className="space-y-4 text-xs">
-        <div className="flex items-start gap-2 rounded-lg border border-blue-500/30 bg-blue-500/10 p-3 text-blue-700 dark:text-blue-300">
+        <div className="flex items-start gap-2 rounded-lg border border-info/30 bg-info/10 p-3 text-info">
           <Info className="h-4 w-4 shrink-0 mt-0.5" />
           <p>
             Existing tasks have no explicit CPM scheduling duration yet. Because researcher

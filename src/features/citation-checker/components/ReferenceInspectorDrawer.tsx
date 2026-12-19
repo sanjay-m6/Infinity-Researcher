@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { X, ExternalLink, Copy, Check } from "lucide-react";
 import { ParsedReference, CitationStyleType, InTextCitation } from "../types";
 import { formatReferenceInStyle } from "../styleFormatters";
+import { openExternalSafeUrl } from "../../../lib/desktop-api";
 import { Button } from "../../../components/ui/Button";
 
 interface ReferenceInspectorDrawerProps {
@@ -33,19 +34,19 @@ export const ReferenceInspectorDrawer: React.FC<ReferenceInspectorDrawerProps> =
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden bg-slate-950/40 backdrop-blur-xs flex justify-end animate-in fade-in duration-200">
-      <div className="w-full max-w-lg bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 h-full flex flex-col shadow-2xl">
+    <div className="fixed inset-0 z-50 overflow-hidden bg-background/40 backdrop-blur-xs flex justify-end animate-in fade-in duration-200">
+      <div className="w-full max-w-lg bg-card border-l border-border h-full flex flex-col shadow-2xl">
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div className="p-4 sm:p-5 border-b border-border flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center font-bold text-xs text-indigo-600 dark:text-indigo-400">
+            <div className="w-7 h-7 rounded-lg bg-primary/10 border border-primary/25 flex items-center justify-center font-bold text-xs text-primary">
               {reference.key}
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              <h3 className="text-sm font-bold text-foreground">
                 Reference Inspector
               </h3>
-              <span className="text-[11px] text-slate-400 font-medium">
+              <span className="text-[11px] text-muted-foreground font-medium">
                 {reference.inTextCitationCount} citation instance(s) in body text
               </span>
             </div>
@@ -54,7 +55,7 @@ export const ReferenceInspectorDrawer: React.FC<ReferenceInspectorDrawerProps> =
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-muted transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -63,53 +64,53 @@ export const ReferenceInspectorDrawer: React.FC<ReferenceInspectorDrawerProps> =
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 text-xs">
           {/* Raw Text Card */}
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-1.5">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+          <div className="p-3.5 rounded-xl bg-background border border-border space-y-1.5">
+            <span className="text-[10px] font-bold text-muted-foreground block">
               Manuscript Raw Entry
             </span>
-            <p className="text-slate-800 dark:text-slate-200 font-sans leading-relaxed">
+            <p className="text-foreground font-sans leading-relaxed">
               {reference.rawText}
             </p>
           </div>
 
           {/* Parsed Metadata Breakdown */}
-          <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2.5">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+          <div className="p-3.5 rounded-xl border border-border bg-card space-y-2.5">
+            <span className="text-[10px] font-bold text-muted-foreground block">
               Bibliographic Fields
             </span>
 
             <div className="grid grid-cols-2 gap-2.5 text-[11px]">
               <div>
-                <span className="text-slate-400 block">Title</span>
-                <span className="font-semibold text-slate-800 dark:text-slate-200">
+                <span className="text-muted-foreground block">Title</span>
+                <span className="font-semibold text-foreground">
                   {reference.title || (
-                    <span className="text-amber-500 italic">Missing Title</span>
+                    <span className="text-warning italic">Missing Title</span>
                   )}
                 </span>
               </div>
               <div>
-                <span className="text-slate-400 block">Publication Year</span>
-                <span className="font-semibold text-slate-800 dark:text-slate-200">
+                <span className="text-muted-foreground block">Publication Year</span>
+                <span className="font-semibold text-foreground">
                   {reference.year || (
-                    <span className="text-rose-500 italic">Missing Year</span>
+                    <span className="text-destructive italic">Missing Year</span>
                   )}
                 </span>
               </div>
               <div>
-                <span className="text-slate-400 block">Venue / Journal</span>
-                <span className="font-semibold text-slate-800 dark:text-slate-200">
+                <span className="text-muted-foreground block">Venue / Journal</span>
+                <span className="font-semibold text-foreground">
                   {reference.venue || (
-                    <span className="text-amber-500 italic">Missing Venue</span>
+                    <span className="text-warning italic">Missing Venue</span>
                   )}
                 </span>
               </div>
               <div>
-                <span className="text-slate-400 block">Authors</span>
-                <span className="font-semibold text-slate-800 dark:text-slate-200">
+                <span className="text-muted-foreground block">Authors</span>
+                <span className="font-semibold text-foreground">
                   {reference.authors.length > 0 ? (
                     reference.authors.join(", ")
                   ) : (
-                    <span className="text-rose-500 italic">Missing Authors</span>
+                    <span className="text-destructive italic">Missing Authors</span>
                   )}
                 </span>
               </div>
@@ -120,23 +121,23 @@ export const ReferenceInspectorDrawer: React.FC<ReferenceInspectorDrawerProps> =
           <div
             className={`p-3.5 rounded-xl border space-y-2 ${
               reference.doiStatus.syntaxValid && reference.doiStatus.resolved
-                ? "bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800"
+                ? "bg-success-muted border-success/25"
                 : !reference.doiStatus.syntaxValid && reference.doi
-                  ? "bg-rose-50/50 dark:bg-rose-950/20 border-rose-200 dark:border-rose-800"
-                  : "bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800"
+                  ? "bg-destructive-muted border-destructive/25"
+                  : "bg-background border-border"
             }`}
           >
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <span className="text-[10px] font-bold text-muted-foreground">
                 DOI & Registry Status
               </span>
               <span
                 className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                   reference.doiStatus.syntaxValid && reference.doiStatus.resolved
-                    ? "bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200"
+                    ? "bg-success-muted text-success"
                     : !reference.doiStatus.syntaxValid && reference.doi
-                      ? "bg-rose-100 dark:bg-rose-900/60 text-rose-800 dark:text-rose-200"
-                      : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
+                      ? "bg-destructive-muted text-destructive"
+                      : "bg-muted text-foreground"
                 }`}
               >
                 {reference.doiStatus.resolutionStatusLabel}
@@ -146,29 +147,33 @@ export const ReferenceInspectorDrawer: React.FC<ReferenceInspectorDrawerProps> =
             {reference.doi ? (
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">
+                  <span className="font-mono text-[11px] font-semibold text-primary">
                     {reference.doi}
                   </span>
                   {reference.doiStatus.canonicalDoi && (
-                    <a
-                      href={`https://doi.org/${reference.doiStatus.canonicalDoi}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 inline-flex items-center gap-1"
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void openExternalSafeUrl(
+                          `https://doi.org/${reference.doiStatus.canonicalDoi}`
+                        )
+                      }
+                      aria-label={`Open DOI ${reference.doiStatus.canonicalDoi}`}
+                      className="text-muted-foreground hover:text-primary inline-flex items-center gap-1 cursor-pointer"
                     >
                       <ExternalLink className="w-3 h-3" />
-                    </a>
+                    </button>
                   )}
                 </div>
 
                 {reference.doiStatus.syntaxErrorNote && (
-                  <p className="text-[11px] text-rose-600 dark:text-rose-400 font-medium">
+                  <p className="text-[11px] text-destructive font-medium">
                     {reference.doiStatus.syntaxErrorNote}
                   </p>
                 )}
 
                 {reference.doiStatus.verifiedMetadata && (
-                  <div className="mt-2 pt-2 border-t border-emerald-200/60 dark:border-emerald-800/60 text-[11px] text-emerald-900 dark:text-emerald-200 space-y-1">
+                  <div className="mt-2 pt-2 border-t border-success/25 text-[11px] text-success space-y-1">
                     <span className="font-bold block">Canonical Registry Record:</span>
                     <div>Title: {reference.doiStatus.verifiedMetadata.title}</div>
                     <div>
@@ -179,7 +184,7 @@ export const ReferenceInspectorDrawer: React.FC<ReferenceInspectorDrawerProps> =
                 )}
               </div>
             ) : (
-              <p className="text-slate-400 text-[11px] italic">
+              <p className="text-muted-foreground text-[11px] italic">
                 No DOI attached to this reference. Adding a canonical DOI improves
                 citation indexability.
               </p>
@@ -188,21 +193,21 @@ export const ReferenceInspectorDrawer: React.FC<ReferenceInspectorDrawerProps> =
 
           {/* In-Text Occurrence Sentences */}
           <div className="space-y-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+            <span className="text-[10px] font-bold text-muted-foreground block">
               In-Text Mentions ({matchedCitations.length})
             </span>
 
             {matchedCitations.length === 0 ? (
-              <div className="p-3 rounded-xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-[11px]">
+              <div className="p-3 rounded-xl bg-warning-muted border border-warning/25 text-warning text-[11px]">
                 This reference is never cited in the body of the manuscript.
               </div>
             ) : (
               matchedCitations.map((c) => (
                 <div
                   key={c.id}
-                  className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 text-[11px] leading-relaxed"
+                  className="p-3 rounded-xl bg-background border border-border text-[11px] leading-relaxed"
                 >
-                  <span className="text-indigo-600 dark:text-indigo-400 font-bold mr-1">
+                  <span className="text-primary font-bold mr-1">
                     {c.raw}:
                   </span>
                   <span>"{c.contextSentence}"</span>
@@ -212,9 +217,9 @@ export const ReferenceInspectorDrawer: React.FC<ReferenceInspectorDrawerProps> =
           </div>
 
           {/* Modular Re-Formatter */}
-          <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2.5">
+          <div className="p-3.5 rounded-xl border border-border bg-card space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <span className="text-[10px] font-bold text-muted-foreground">
                 Reformat in Standard Styles
               </span>
               <div className="flex items-center gap-1">
@@ -234,8 +239,8 @@ export const ReferenceInspectorDrawer: React.FC<ReferenceInspectorDrawerProps> =
                     onClick={() => setSelectedStyle(st)}
                     className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase cursor-pointer ${
                       selectedStyle === st
-                        ? "bg-indigo-600 text-white"
-                        : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-surface-muted text-foreground"
                     }`}
                   >
                     {st}
@@ -244,7 +249,7 @@ export const ReferenceInspectorDrawer: React.FC<ReferenceInspectorDrawerProps> =
               </div>
             </div>
 
-            <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 font-mono text-[11px] leading-relaxed break-words whitespace-pre-wrap select-text">
+            <div className="p-3 rounded-lg bg-background border border-border font-mono text-[11px] leading-relaxed break-words whitespace-pre-wrap select-text">
               {reformatted}
             </div>
 
@@ -255,7 +260,7 @@ export const ReferenceInspectorDrawer: React.FC<ReferenceInspectorDrawerProps> =
               className="w-full text-xs h-8"
             >
               {hasCopied ? (
-                <Check className="w-3.5 h-3.5 text-emerald-500 mr-1" />
+                <Check className="w-3.5 h-3.5 text-success mr-1" />
               ) : (
                 <Copy className="w-3.5 h-3.5 mr-1" />
               )}

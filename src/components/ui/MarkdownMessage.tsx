@@ -250,7 +250,7 @@ export const MarkdownMessage: React.FC<MarkdownMessageProps> = ({
         tokens.push(
           <code
             key={`c-${keyIdx++}`}
-            className="px-1 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700/80 text-[11px] font-mono text-cyan-600 dark:text-cyan-400 font-semibold"
+            className="px-1 py-0.5 rounded bg-muted/80 text-[11px] font-mono text-info font-semibold"
           >
             {codeMatch[1]}
           </code>
@@ -265,7 +265,7 @@ export const MarkdownMessage: React.FC<MarkdownMessageProps> = ({
         tokens.push(
           <strong
             key={`b-${keyIdx++}`}
-            className="font-semibold text-slate-900 dark:text-slate-100"
+            className="font-semibold text-foreground"
           >
             {boldMatch[2]}
           </strong>
@@ -278,7 +278,7 @@ export const MarkdownMessage: React.FC<MarkdownMessageProps> = ({
       const italicMatch = remaining.match(/^(\*|_)(.+?)\1/);
       if (italicMatch) {
         tokens.push(
-          <em key={`i-${keyIdx++}`} className="italic text-slate-600 dark:text-slate-400">
+          <em key={`i-${keyIdx++}`} className="italic text-foreground">
             {italicMatch[2]}
           </em>
         );
@@ -312,7 +312,7 @@ export const MarkdownMessage: React.FC<MarkdownMessageProps> = ({
             return (
               <h1
                 key={idx}
-                className="text-sm font-bold text-slate-900 dark:text-white pt-1 pb-0.5 border-b border-slate-200/80 dark:border-slate-700/80"
+                className="text-sm font-bold text-foreground pt-1 pb-0.5 border-b border-border"
               >
                 {renderInline(b.text)}
               </h1>
@@ -321,7 +321,7 @@ export const MarkdownMessage: React.FC<MarkdownMessageProps> = ({
             return (
               <h2
                 key={idx}
-                className="text-xs font-bold text-slate-900 dark:text-white pt-1 text-cyan-800 dark:text-cyan-200"
+                className="text-xs font-bold text-foreground pt-1 text-info"
               >
                 {renderInline(b.text)}
               </h2>
@@ -330,9 +330,9 @@ export const MarkdownMessage: React.FC<MarkdownMessageProps> = ({
             return (
               <h3
                 key={idx}
-                className="text-xs font-bold text-slate-900 dark:text-white pt-0.5 text-cyan-700 dark:text-cyan-300 flex items-center gap-1.5"
+                className="text-xs font-bold text-foreground pt-0.5 text-info flex items-center gap-1.5"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 inline-block shrink-0" />
+                <span className="w-1.5 h-1.5 rounded-full bg-info inline-block shrink-0" />
                 <span>{renderInline(b.text)}</span>
               </h3>
             );
@@ -340,7 +340,7 @@ export const MarkdownMessage: React.FC<MarkdownMessageProps> = ({
             return (
               <h4
                 key={idx}
-                className="text-[11px] font-semibold text-slate-800 dark:text-slate-200 pt-0.5"
+                className="text-[11px] font-semibold text-foreground pt-0.5"
               >
                 {renderInline(b.text)}
               </h4>
@@ -349,14 +349,14 @@ export const MarkdownMessage: React.FC<MarkdownMessageProps> = ({
             return (
               <blockquote
                 key={idx}
-                className="border-l-2 border-cyan-500/70 pl-2.5 py-1 my-1 text-slate-600 dark:text-slate-300 italic bg-cyan-50/40 dark:bg-cyan-950/20 rounded-r text-[11px]"
+                className="border-l-2 border-info/70 pl-2.5 py-1 my-1 text-foreground italic bg-info-muted rounded-r text-[11px]"
               >
                 {renderInline(b.text)}
               </blockquote>
             );
           case "hr":
             return (
-              <hr key={idx} className="my-2 border-slate-200 dark:border-slate-700/60" />
+              <hr key={idx} className="my-2 border-border" />
             );
           case "ul":
             return (
@@ -367,7 +367,7 @@ export const MarkdownMessage: React.FC<MarkdownMessageProps> = ({
                     style={{ paddingLeft: `${it.indent * 12}px` }}
                     className="flex items-start gap-1.5"
                   >
-                    <span className="text-cyan-500 font-bold shrink-0 leading-relaxed">
+                    <span className="text-info font-bold shrink-0 leading-relaxed">
                       •
                     </span>
                     <span className="flex-1">{renderInline(it.text)}</span>
@@ -384,7 +384,7 @@ export const MarkdownMessage: React.FC<MarkdownMessageProps> = ({
                     style={{ paddingLeft: `${it.indent * 12}px` }}
                     className="flex items-start gap-1.5"
                   >
-                    <span className="font-semibold text-cyan-600 dark:text-cyan-400 shrink-0 font-mono text-[11px] leading-relaxed">
+                    <span className="font-semibold text-info shrink-0 font-mono text-[11px] leading-relaxed">
                       {it.number}.
                     </span>
                     <span className="flex-1">{renderInline(it.text)}</span>
@@ -395,7 +395,7 @@ export const MarkdownMessage: React.FC<MarkdownMessageProps> = ({
           case "p":
           default:
             return (
-              <p key={idx} className="text-slate-700 dark:text-slate-300">
+              <p key={idx} className="text-foreground">
                 {renderInline(b.text)}
               </p>
             );

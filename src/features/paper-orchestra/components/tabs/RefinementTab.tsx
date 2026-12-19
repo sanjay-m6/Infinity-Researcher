@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ChevronDown, ChevronRight, Download, Eye, Sparkles } from "lucide-react";
+import { ChevronDown, ChevronRight, Download, Eye, Wand2 } from "lucide-react";
 import { Badge } from "../../../../components/ui/Badge";
 import { Button } from "../../../../components/ui/Button";
 import { readPipelineBinaryFile } from "../../../../lib/desktop-api/paperOrchestra";
@@ -109,8 +109,8 @@ export const RefinementTab: React.FC<RefinementTabProps> = ({
       <section className="rounded-xl border border-border bg-card p-4 flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-primary" />
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <Wand2 className="w-4 h-4 text-primary" />
+            <h3 className="text-xs font-semibold text-muted-foreground">
               AgentReview Score Trajectory (`V0..Vn`, Overall 1–10)
             </h3>
           </div>
@@ -376,7 +376,7 @@ export const RefinementTab: React.FC<RefinementTabProps> = ({
       {/* Format Refinement Audit */}
       <section className="rounded-xl border border-border bg-card p-4 flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <h4 className="text-xs font-semibold text-muted-foreground">
             Visual Format Refinement Audit (`format_refinement_worklog.json`)
           </h4>
           <Badge size="sm" variant="outline">
@@ -407,11 +407,11 @@ export const RefinementTab: React.FC<RefinementTabProps> = ({
                     {fmt.outcome}
                   </Badge>
                 </div>
-                <pre className="rounded bg-slate-950 text-slate-200 p-2.5 text-[11px] font-mono overflow-auto max-h-56">
+                <pre className="rounded bg-background text-foreground p-2.5 text-[11px] font-mono overflow-auto max-h-56">
                   {JSON.stringify(fmt.review, null, 2)}
                 </pre>
                 {fmt.compile_error && (
-                  <div className="text-rose-600 dark:text-rose-400 font-mono text-[11px]">
+                  <div className="text-destructive font-mono text-[11px]">
                     {fmt.compile_error}
                   </div>
                 )}
@@ -476,7 +476,7 @@ const SubAxesRow: React.FC<{
               {delta !== undefined && delta !== 0 && (
                 <span
                   className={
-                    delta > 0 ? "text-emerald-600 text-[10px]" : "text-rose-500 text-[10px]"
+                    delta > 0 ? "text-success text-[10px]" : "text-destructive text-[10px]"
                   }
                 >
                   {delta > 0 ? `+${delta}` : delta}

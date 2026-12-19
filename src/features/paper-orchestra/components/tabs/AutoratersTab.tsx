@@ -221,7 +221,7 @@ export const AutoratersTab: React.FC<AutoratersTabProps> = ({
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-600 dark:text-rose-300">
+        <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
           {error}
         </div>
       )}
@@ -229,14 +229,14 @@ export const AutoratersTab: React.FC<AutoratersTabProps> = ({
       {resultJson && (
         <div className="rounded-xl border border-border bg-card p-4 flex flex-col gap-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <span className="text-xs font-semibold text-muted-foreground">
               Autorater Output
             </span>
             <Badge size="sm" variant="success">
               Completed
             </Badge>
           </div>
-          <pre className="rounded-lg bg-slate-950 text-slate-200 p-4 text-[11px] font-mono overflow-auto max-h-[60vh]">
+          <pre className="rounded-lg bg-background text-foreground p-4 text-[11px] font-mono overflow-auto max-h-[60vh]">
             {JSON.stringify(resultJson, null, 2)}
           </pre>
         </div>

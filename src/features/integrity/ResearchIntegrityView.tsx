@@ -30,6 +30,8 @@ import {
 import {
   ingestDocumentContent,
   saveIntegrityReportDb,
+  bindRecordToProject,
+  listScopedRecordIds,
   updateIntegrityFindingReviewDb,
   listSavedIntegrityReportsDb,
   verifyCitationsLive,
@@ -47,7 +49,9 @@ import { PreviousReportsDrawer } from "./components/PreviousReportsDrawer";
 import { Button } from "../../components/ui/Button";
 
 export const ResearchIntegrityView: React.FC = () => {
-  const { showToast, uploadedManuscript, selectedManuscriptScope } = useApp();
+  const { showToast, uploadedManuscript, selectedManuscriptScope, activeProjectContext } =
+    useApp();
+  const activeProjectId = activeProjectContext?.projectId ?? null;
   const readiness = useAiToolReadiness();
   const {
     openNativeDocumentDialog,
@@ -75,7 +79,15 @@ export const ResearchIntegrityView: React.FC = () => {
     try {
       if (isTauriEnvironment()) {
         const dbReports = await listSavedIntegrityReportsDb();
-        setSavedCount(dbReports.length);
+        if (activeProjectId) {
+          const scopedIds = await listScopedRecordIds("integrity_report", activeProjectId).catch(
+            () => [] as string[]
+          );
+          const allowed = new Set(scopedIds);
+          setSavedCount(dbReports.filter((r) => allowed.has(r.id)).length);
+        } else {
+          setSavedCount(dbReports.length);
+        }
       } else {
         const saved = loadSavedReportsFromStorage();
         setSavedCount(saved.length);
@@ -83,7 +95,7 @@ export const ResearchIntegrityView: React.FC = () => {
     } catch {
       setSavedCount(0);
     }
-  }, []);
+  }, [activeProjectId]);
 
   // Initialize with saved counts on mount
   useEffect(() => {
@@ -145,6 +157,11 @@ export const ResearchIntegrityView: React.FC = () => {
                 created_at: newReport.analyzedAt,
               })),
             });
+            await bindRecordToProject(
+              "integrity_report",
+              newReport.id,
+              activeProjectContext?.projectId ?? null
+            );
           }
 
           refreshSavedCount();
@@ -381,6 +398,49 @@ export const ResearchIntegrityView: React.FC = () => {
       };
       setReport(mergedReport);
       saveReportToStorage(mergedReport);
+      if (isTauriEnvironment()) {
+        try {
+          const meta = await ingestDocumentContent(
+            fileName || "document.txt",
+            "txt",
+            rawText
+          );
+          await saveIntegrityReportDb({
+            id: mergedReport.id,
+            document_hash: meta.document_hash,
+            file_name: mergedReport.fileName,
+            title: mergedReport.title,
+            word_count: mergedReport.wordCount,
+            dimensions_json: JSON.stringify(mergedReport.dimensions),
+            ethical_disclaimer: mergedReport.ethicalDisclaimer,
+            findings_count: mergedReport.findings.length,
+            unreviewed_count: mergedReport.findings.filter((f) => !f.isReviewed).length,
+            created_at: mergedReport.analyzedAt,
+            updated_at: new Date().toISOString(),
+            findings: mergedReport.findings.map((f) => ({
+              id: f.id,
+              report_id: mergedReport.id,
+              dimension: f.dimension,
+              title: f.title,
+              description: f.description,
+              status: f.status,
+              severity: f.severity,
+              confidence: f.confidence,
+              evidence: f.evidence,
+              location: f.location,
+              suggested_action: f.suggestedAction,
+              is_reviewed: f.isReviewed,
+              reviewed_at: f.reviewedAt,
+              reviewer_notes: f.reviewerNotes,
+              created_at: mergedReport.analyzedAt,
+            })),
+          });
+          await bindRecordToProject("integrity_report", mergedReport.id, activeProjectId);
+          void refreshSavedCount();
+        } catch (err) {
+          console.warn("Could not persist deep integrity report to SQLite:", err);
+        }
+      }
       showToast("Live API & Model verification completed.", "success");
     } finally {
       setIsRunningLiveChecks(false);
@@ -494,19 +554,19 @@ export const ResearchIntegrityView: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto bg-slate-50 dark:bg-slate-950 p-4 md:p-6 lg:p-8 space-y-6">
+    <div className="flex-1 overflow-y-auto bg-background p-4 md:p-6 lg:p-8 space-y-6">
       {/* Top Header & Actions */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-indigo-600 dark:bg-indigo-500 rounded-xl text-white shadow-xs">
+            <div className="p-2 bg-primary rounded-xl text-white shadow-xs">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
+              <h1 className="text-xl font-semibold text-foreground tracking-tight">
                 Research Integrity Auditor
               </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-muted-foreground">
                 Multi-dimensional academic manuscript audit: similarity, AI signals,
                 citations, metadata, and structural rigor.
               </p>
@@ -618,13 +678,13 @@ export const ResearchIntegrityView: React.FC = () => {
       </div>
 
       {/* Ethical Guardrails & Advisory Disclaimer Banner */}
-      <div className="bg-blue-50/80 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/60 rounded-xl p-4 flex items-start gap-3 text-xs text-blue-950 dark:text-blue-200">
-        <Info className="w-4 h-4 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
+      <div className="bg-info-muted border border-info/25 rounded-xl p-4 flex items-start gap-3 text-xs text-info">
+        <Info className="w-4 h-4 text-info mt-0.5 shrink-0" />
         <div className="space-y-1">
-          <p className="font-semibold text-blue-900 dark:text-blue-100">
+          <p className="font-semibold text-info">
             Transparent Multi-Dimensional Integrity Protocol
           </p>
-          <p className="text-blue-800/90 dark:text-blue-300/90 leading-relaxed">
+          <p className="text-info/90 leading-relaxed">
             {report?.ethicalDisclaimer ||
               "Automated checks provide traceable diagnostics across independent statistical, structural, and bibliographic dimensions. The system never generates an unexplained aggregate score and never claims to prove dishonesty or misconduct. Primary evidence must be inspected by authors and peer reviewers."}
           </p>
@@ -655,15 +715,15 @@ export const ResearchIntegrityView: React.FC = () => {
       />
 
       {/* Manuscript Input & Metadata Bar */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
-        <div className="p-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800">
+      <div className="bg-card rounded-xl border border-border shadow-xs overflow-hidden">
+        <div className="p-4 flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle">
           <div className="flex items-center gap-3">
-            <FileText className="w-4 h-4 text-indigo-500" />
+            <FileText className="w-4 h-4 text-primary" />
             <div>
-              <span className="text-xs font-bold text-slate-800 dark:text-slate-200 mr-2">
+              <span className="text-xs font-bold text-foreground mr-2">
                 Document:
               </span>
-              <span className="text-xs text-slate-600 dark:text-slate-400 font-medium">
+              <span className="text-xs text-foreground font-medium">
                 {fileName} (
                 {report ? `${report.wordCount.toLocaleString()} words` : "Unprocessed"})
               </span>
@@ -693,10 +753,10 @@ export const ResearchIntegrityView: React.FC = () => {
         </div>
 
         {isEditorExpanded && (
-          <div className="p-4 space-y-3 bg-slate-50/50 dark:bg-slate-900/50">
+          <div className="p-4 space-y-3 bg-background/50">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                <label className="block text-[11px] font-bold text-muted-foreground mb-1">
                   Manuscript Title
                 </label>
                 <input
@@ -704,11 +764,11 @@ export const ResearchIntegrityView: React.FC = () => {
                   value={docTitle}
                   onChange={(e) => setDocTitle(e.target.value)}
                   placeholder="e.g. Study on Distributed Deep Learning"
-                  className="w-full text-xs px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  className="w-full text-xs px-3 py-1.5 rounded-lg border border-border bg-surface-muted text-foreground focus:outline-none focus:ring-1 focus:ring-primary/40"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                <label className="block text-[11px] font-bold text-muted-foreground mb-1">
                   File Name
                 </label>
                 <input
@@ -716,13 +776,13 @@ export const ResearchIntegrityView: React.FC = () => {
                   value={fileName}
                   onChange={(e) => setFileName(e.target.value)}
                   placeholder="document.txt"
-                  className="w-full text-xs px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  className="w-full text-xs px-3 py-1.5 rounded-lg border border-border bg-surface-muted text-foreground focus:outline-none focus:ring-1 focus:ring-primary/40"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+              <label className="block text-[11px] font-bold text-muted-foreground mb-1">
                 Manuscript Full Text & References
               </label>
               <textarea
@@ -730,7 +790,7 @@ export const ResearchIntegrityView: React.FC = () => {
                 value={rawText}
                 onChange={(e) => setRawText(e.target.value)}
                 placeholder="Paste complete manuscript text including abstract, sections, and bibliography..."
-                className="w-full text-xs p-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-mono leading-relaxed focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="w-full text-xs p-3 rounded-lg border border-border bg-surface-muted text-foreground font-mono leading-relaxed focus:outline-none focus:ring-1 focus:ring-primary/40"
               />
             </div>
 
@@ -761,14 +821,14 @@ export const ResearchIntegrityView: React.FC = () => {
           {/* Dimension Summary Cards */}
           <div>
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <h3 className="text-xs font-bold text-muted-foreground">
                 Audited Dimensions (7 Independent Dimensions)
               </h3>
               {selectedDimension !== "all" && (
                 <button
                   type="button"
                   onClick={() => setSelectedDimension("all")}
-                  className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
+                  className="text-xs text-primary hover:underline font-semibold"
                 >
                   Show All Dimensions
                 </button>
@@ -784,7 +844,7 @@ export const ResearchIntegrityView: React.FC = () => {
           {/* Traceable Findings Table */}
           <div>
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <h3 className="text-xs font-bold text-muted-foreground">
                 Traceable Findings & Evidence ({report.findings.length} total)
               </h3>
             </div>
@@ -812,6 +872,7 @@ export const ResearchIntegrityView: React.FC = () => {
       <PreviousReportsDrawer
         isOpen={isHistoryDrawerOpen}
         onClose={() => setIsHistoryDrawerOpen(false)}
+        activeProjectId={activeProjectId}
         onSelectReport={(r) => {
           setReport(r);
           setRawText("");

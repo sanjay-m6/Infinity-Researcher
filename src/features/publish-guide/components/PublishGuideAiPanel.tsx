@@ -7,7 +7,7 @@ import {
   Plus,
   Send,
   ShieldCheck,
-  Sparkles,
+  Wand2,
   Trash2,
 } from "lucide-react";
 import { Badge } from "../../../components/ui/Badge";
@@ -106,13 +106,13 @@ export const PublishGuideAiPanel: React.FC<PublishGuideAiPanelProps> = ({
     <aside
       aria-label="Publish Guide AI Assistant"
       style={{ width: `${width}px` }}
-      className="shrink-0 h-full border-l border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-[#0F172A] flex flex-col min-h-0 overflow-hidden"
+      className="shrink-0 h-full border-l border-border bg-background/90 dark:bg-surface-muted flex flex-col min-h-0 overflow-hidden"
     >
       {/* Header */}
-      <div className="h-11 px-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+      <div className="h-11 px-3 border-b border-border flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2 min-w-0">
-          <Bot className="w-4 h-4 text-blue-600 dark:text-cyan-400 shrink-0" />
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200 truncate">
+          <Bot className="w-4 h-4 text-info shrink-0" />
+          <span className="text-xs font-semibold text-foreground truncate">
             Publish Guide AI
           </span>
         </div>
@@ -123,7 +123,7 @@ export const PublishGuideAiPanel: React.FC<PublishGuideAiPanelProps> = ({
             onClick={onNewSession}
             title="New guidance session"
             aria-label="New guidance session"
-            className="p-1 rounded-lg text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-cyan-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="p-1 rounded-lg text-muted-foreground hover:text-info hover:bg-muted/60 transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
           </button>
@@ -132,7 +132,7 @@ export const PublishGuideAiPanel: React.FC<PublishGuideAiPanelProps> = ({
             onClick={onCollapse}
             title="Collapse AI assistant panel"
             aria-label="Collapse AI assistant panel"
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
           >
             <PanelRightClose className="w-4 h-4" />
           </button>
@@ -140,22 +140,22 @@ export const PublishGuideAiPanel: React.FC<PublishGuideAiPanelProps> = ({
       </div>
 
       {/* Bound Context Pills & Session History */}
-      <div className="p-3 border-b border-slate-200 dark:border-slate-800 space-y-2 bg-white/70 dark:bg-[#101827] shrink-0">
+      <div className="p-3 border-b border-border space-y-2 bg-white/70 dark:bg-[#101827] shrink-0">
         <div className="flex flex-wrap gap-1.5 text-[11px]">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-[#1E293B] text-slate-700 dark:text-slate-200 max-w-full">
-            <strong className="text-blue-600 dark:text-cyan-400">Analysis:</strong>
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-border bg-surface-muted dark:bg-card text-foreground max-w-full">
+            <strong className="text-info">Analysis:</strong>
             <span className="truncate max-w-[160px]">
               {activeAnalysis ? activeAnalysis.title || activeAnalysis.file_name : "None"}
             </span>
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-[#1E293B] text-slate-700 dark:text-slate-200 max-w-full">
-            <strong className="text-blue-600 dark:text-cyan-400">Venue:</strong>
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-border bg-surface-muted dark:bg-card text-foreground max-w-full">
+            <strong className="text-info">Venue:</strong>
             <span className="truncate max-w-[160px]">
               {activeVenue ? activeVenue.name : "None"}
             </span>
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-[#1E293B] text-slate-700 dark:text-slate-200">
-            <strong className="text-blue-600 dark:text-cyan-400">Guideline Version:</strong>
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-border bg-surface-muted dark:bg-card text-foreground">
+            <strong className="text-info">Guideline Version:</strong>
             <span>
               {activeGuideline
                 ? `v${activeGuideline.version_number} (${formatShortDate(activeGuideline.retrieved_at)})`
@@ -189,7 +189,7 @@ export const PublishGuideAiPanel: React.FC<PublishGuideAiPanelProps> = ({
                 onClick={() => onDeleteSession(activeSessionId)}
                 aria-label="Delete active guidance session"
                 title="Delete session"
-                className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg border border-border text-muted-foreground hover:text-destructive transition-colors cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -202,12 +202,12 @@ export const PublishGuideAiPanel: React.FC<PublishGuideAiPanelProps> = ({
       <div className="flex-1 overflow-y-auto p-3 space-y-3">
         {messages.length === 0 ? (
           <div className="space-y-3">
-            <div className="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#1E293B] p-3 text-xs space-y-1.5">
-              <p className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-blue-600 dark:text-cyan-400" />
+            <div className="rounded-xl border border-border bg-white dark:bg-card p-3 text-xs space-y-1.5">
+              <p className="font-semibold text-foreground flex items-center gap-1.5">
+                <Wand2 className="w-3.5 h-3.5 text-info" />
                 <span>Grounded Publication Assistant</span>
               </p>
-              <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-foreground leading-relaxed">
                 Responses separate <strong>Verified Facts</strong> (with clickable
                 official citations), <strong>Recommendations</strong>, and{" "}
                 <strong>Unverified / Missing Information</strong> without fabricating
@@ -216,7 +216,7 @@ export const PublishGuideAiPanel: React.FC<PublishGuideAiPanelProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] font-semibold text-muted-foreground">
                 Suggested Prompts
               </p>
               {PUBLISH_GUIDE_SUGGESTED_PROMPTS.map((prompt) => (
@@ -225,7 +225,7 @@ export const PublishGuideAiPanel: React.FC<PublishGuideAiPanelProps> = ({
                   type="button"
                   disabled={isAsking}
                   onClick={() => void onAskPrompt(prompt)}
-                  className="w-full text-left px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#1E293B] hover:border-blue-400 dark:hover:border-cyan-500/70 text-xs text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                  className="w-full text-left px-3 py-2 rounded-xl border border-border bg-white dark:bg-card hover:border-info/40 text-xs text-foreground transition-colors cursor-pointer"
                 >
                   {prompt}
                 </button>
@@ -242,12 +242,12 @@ export const PublishGuideAiPanel: React.FC<PublishGuideAiPanelProps> = ({
                   data-testid={`guidance-msg-${msg.id}`}
                   className={`rounded-2xl p-3 text-xs space-y-2 ${
                     isUser
-                      ? "bg-[#2563EB] text-white ml-6"
-                      : "bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700/80 text-slate-800 dark:text-slate-100 mr-2"
+                      ? "bg-primary text-white ml-6"
+                      : "bg-white dark:bg-card border border-border text-foreground mr-2"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 text-[10px]">
-                    <span className="font-semibold uppercase tracking-wider opacity-80">
+                    <span className="font-semibold opacity-80">
                       {isUser ? "You" : "Publish Guide AI"}
                     </span>
                     {!isUser && (
@@ -275,8 +275,8 @@ export const PublishGuideAiPanel: React.FC<PublishGuideAiPanelProps> = ({
 
                   {/* Clickable Verified Citations [Source | Date] */}
                   {!isUser && msg.citations.length > 0 && (
-                    <div className="pt-2 border-t border-slate-100 dark:border-slate-700/70 space-y-1.5">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <div className="pt-2 border-t border-border-subtle space-y-1.5">
+                      <p className="text-[10px] font-semibold text-muted-foreground">
                         Verified Guideline Sources
                       </p>
                       <div className="flex flex-wrap gap-1.5">
@@ -292,8 +292,8 @@ export const PublishGuideAiPanel: React.FC<PublishGuideAiPanelProps> = ({
                               onClick={() => void handleCitationClick(cit.source_url)}
                               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-medium border transition-colors ${
                                 safe
-                                  ? "border-blue-200 dark:border-cyan-700/60 bg-blue-50/70 dark:bg-cyan-950/35 text-blue-700 dark:text-cyan-300 hover:bg-blue-100 dark:hover:bg-cyan-900/40 cursor-pointer"
-                                  : "border-rose-200 dark:border-rose-800 text-rose-500 cursor-not-allowed"
+                                  ? "border-info/25 bg-info-muted text-info hover:bg-info-muted cursor-pointer"
+                                  : "border-destructive/25 text-destructive cursor-not-allowed"
                               }`}
                             >
                               <ExternalLink className="w-2.5 h-2.5 shrink-0" />
@@ -320,7 +320,7 @@ export const PublishGuideAiPanel: React.FC<PublishGuideAiPanelProps> = ({
       </div>
 
       {/* Quick Prompts Strip (compact when conversation active) + Input Form */}
-      <div className="p-3 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-[#101827] space-y-2 shrink-0">
+      <div className="p-3 border-t border-border bg-white dark:bg-[#101827] space-y-2 shrink-0">
         {messages.length > 0 && (
           <div className="flex gap-1.5 overflow-x-auto pb-1">
             {PUBLISH_GUIDE_SUGGESTED_PROMPTS.map((prompt) => (
@@ -329,7 +329,7 @@ export const PublishGuideAiPanel: React.FC<PublishGuideAiPanelProps> = ({
                 type="button"
                 disabled={isAsking}
                 onClick={() => void onAskPrompt(prompt)}
-                className="shrink-0 px-2 py-1 rounded-full border border-slate-200 dark:border-slate-700 text-[10px] text-slate-600 dark:text-slate-300 hover:border-blue-400 dark:hover:border-cyan-400 cursor-pointer"
+                className="shrink-0 px-2 py-1 rounded-full border border-border text-[10px] text-foreground hover:border-info/40 cursor-pointer"
               >
                 {prompt}
               </button>
@@ -350,7 +350,7 @@ export const PublishGuideAiPanel: React.FC<PublishGuideAiPanelProps> = ({
             }}
             placeholder="Ask about venue fit, fees, verification, or readiness..."
             aria-label="Ask Publish Guide AI"
-            className="flex-1 resize-none rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="flex-1 resize-none rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-info/40"
           />
           <Button
             type="submit"
@@ -359,7 +359,7 @@ export const PublishGuideAiPanel: React.FC<PublishGuideAiPanelProps> = ({
             isLoading={isAsking}
             disabled={!input.trim()}
             aria-label="Send guidance question"
-            className="bg-[#2563EB] hover:bg-blue-700 text-white h-9 px-3"
+            className="bg-primary hover:bg-info text-info-foreground h-9 px-3"
           >
             <Send className="w-3.5 h-3.5" />
           </Button>

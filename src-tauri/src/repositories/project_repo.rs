@@ -279,7 +279,13 @@ impl ProjectRepository {
                 |r| r.get(0),
             )
             .unwrap_or(0);
-        let open_tasks: i64 = total_tasks - completed_tasks;
+        let open_tasks: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM project_tasks WHERE project_id = ?1 AND status NOT IN ('completed', 'cancelled')",
+                params![id],
+                |r| r.get(0),
+            )
+            .unwrap_or(0);
         let overdue_tasks: i64 = conn.query_row(
             "SELECT COUNT(*) FROM project_tasks WHERE project_id = ?1 AND status NOT IN ('completed', 'cancelled') AND due_date IS NOT NULL AND due_date < date('now')",
             params![id],
@@ -301,6 +307,18 @@ impl ProjectRepository {
                 |r| r.get(0),
             )
             .unwrap_or(0);
+        let has_published_submission: bool = conn
+            .query_row(
+                "SELECT COUNT(*) FROM project_submissions
+                 WHERE project_id = ?1
+                   AND status = 'published'
+                   AND decision_evidence IS NOT NULL
+                   AND TRIM(decision_evidence) != ''",
+                params![id],
+                |r| r.get::<_, i64>(0),
+            )
+            .unwrap_or(0)
+            > 0;
 
         Ok(Some(ProjectWithDetails {
             project,
@@ -313,6 +331,7 @@ impl ProjectRepository {
             total_milestones,
             completed_milestones,
             linked_papers_count,
+            has_published_submission,
         }))
     }
 
@@ -383,7 +402,7 @@ impl ProjectRepository {
     ) -> Result<f64, AppError> {
         let total_tasks: i64 = conn
             .query_row(
-                "SELECT COUNT(*) FROM project_tasks WHERE project_id = ?1",
+                "SELECT COUNT(*) FROM project_tasks WHERE project_id = ?1 AND status != 'cancelled'",
                 params![project_id],
                 |r| r.get(0),
             )
@@ -877,17 +896,19 @@ impl ProjectRepository {
 
             let mut dependencies = Vec::new();
             let mut dependency_titles = Vec::new();
-            let mut is_blocked = false;
+            let mut unmet_dependency_titles = Vec::new();
+            let task_is_terminal = task.status == "completed" || task.status == "cancelled";
 
             for r in dep_rows {
                 if let Ok((d_id, d_title, d_status)) = r {
                     dependencies.push(d_id);
-                    dependency_titles.push(d_title);
-                    if d_status != "completed" {
-                        is_blocked = true;
+                    dependency_titles.push(d_title.clone());
+                    if !task_is_terminal && d_status != "completed" && d_status != "cancelled" {
+                        unmet_dependency_titles.push(d_title);
                     }
                 }
             }
+            let is_blocked = !unmet_dependency_titles.is_empty();
 
             // Linked papers
             let linked_papers = Self::list_task_papers(conn, &task.id)?;
@@ -912,6 +933,7 @@ impl ProjectRepository {
                 milestone_title,
                 dependencies,
                 dependency_titles,
+                unmet_dependency_titles,
                 is_blocked,
                 linked_papers,
                 subtask_count,
@@ -1200,7 +1222,7 @@ impl ProjectRepository {
         project_id: &str,
     ) -> Result<Vec<ProjectPaper>, AppError> {
         let mut stmt = conn.prepare(
-            "SELECT pp.id, pp.project_id, pp.paper_id, p.title, p.publication_year, p.venue, pp.relationship_type, pp.notes, pp.added_at
+            "SELECT pp.id, pp.project_id, pp.paper_id, p.title, p.publication_year, p.venue, pp.relationship_type, pp.screening_status, pp.notes, pp.added_at
              FROM project_papers pp
              JOIN papers p ON pp.paper_id = p.id
              WHERE pp.project_id = ?1
@@ -1217,14 +1239,26 @@ impl ProjectRepository {
                 row.get::<_, Option<i32>>(4)?,
                 row.get::<_, Option<String>>(5)?,
                 row.get::<_, String>(6)?,
-                row.get::<_, Option<String>>(7)?,
-                row.get::<_, String>(8)?,
+                row.get::<_, String>(7)?,
+                row.get::<_, Option<String>>(8)?,
+                row.get::<_, String>(9)?,
             ))
         })?;
 
         let mut list = Vec::new();
         for r in rows {
-            let (id, proj_id, paper_id, title, year, venue, rel_type, notes, added_at) = r?;
+            let (
+                id,
+                proj_id,
+                paper_id,
+                title,
+                year,
+                venue,
+                rel_type,
+                screening_status,
+                notes,
+                added_at,
+            ) = r?;
             // Fetch authors
             let mut auth_stmt = conn.prepare(
                 "SELECT a.full_name FROM authors a JOIN paper_authors pa ON a.id = pa.author_id WHERE pa.paper_id = ?1 ORDER BY pa.author_order ASC"
@@ -1243,6 +1277,7 @@ impl ProjectRepository {
                 publication_year: year,
                 venue,
                 relationship_type: rel_type,
+                screening_status,
                 notes,
                 added_at,
             });

@@ -225,6 +225,19 @@ Rules:
         let verified_optimizations = find_simulator_verified_optimizations(base_input, result);
         let deterministic = build_deterministic_insights(result, &verified_optimizations, day_mins);
 
+        let bottleneck_codes = result
+            .bottleneck_task_ids
+            .iter()
+            .map(|id| {
+                result
+                    .tasks
+                    .iter()
+                    .find(|t| &t.task_id == id)
+                    .map(|t| t.activity_code.as_str())
+                    .unwrap_or(id.as_str())
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
         // If user enabled a compatible AI provider and we have a valid schedule, enrich narrative
         let summary_context = format!(
             "Project: {}\nScheduled duration: {} working days ({} min)\nCritical tasks: {}/{}\nCritical paths ({} total): {}\nDeadline buffer: {:?} min\nBottleneck codes: {}\nSimulator-verified reductions: {}",
@@ -236,7 +249,7 @@ Rules:
             result.total_critical_path_count,
             result.critical_paths.iter().take(3).map(|p| p.activity_codes.join(" -> ")).collect::<Vec<_>>().join(" | "),
             result.deadline_buffer_minutes,
-            result.bottleneck_task_ids.len(),
+            if bottleneck_codes.is_empty() { "None" } else { bottleneck_codes.as_str() },
             verified_optimizations.iter().map(|v| format!("{}: saves {}m", v.title, v.verified_time_saved_minutes)).collect::<Vec<_>>().join("; ")
         );
 
@@ -698,7 +711,9 @@ fn build_deterministic_schedule_fallback(
     let chosen = if lower.contains("deep learning") || lower.contains("neural") {
         templates.iter().find(|t| t.id == "deep_learning_research")
     } else if lower.contains("machine learning") || lower.contains("model") {
-        templates.iter().find(|t| t.id == "ml_research")
+        templates
+            .iter()
+            .find(|t| t.id == "machine_learning_research")
     } else if lower.contains("systematic") || lower.contains("survey") {
         templates
             .iter()

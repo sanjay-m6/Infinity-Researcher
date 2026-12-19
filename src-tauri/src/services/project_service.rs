@@ -385,6 +385,27 @@ impl ProjectService {
         conn: &Connection,
         input: &ApplyPlanInput,
     ) -> Result<usize, AppError> {
+        // Idempotency guard: prevent accidental double-apply when caller provides a token
+        let token_marker = input
+            .idempotency_token
+            .as_deref()
+            .map(str::trim)
+            .filter(|t| !t.is_empty())
+            .map(|t| format!("plan_token:{}", t));
+        if let Some(ref marker) = token_marker {
+            let already_applied: i64 = conn
+                .query_row(
+                    "SELECT COUNT(*) FROM project_activity
+                     WHERE project_id = ?1 AND activity_type = 'plan_generated' AND details LIKE ?2",
+                    rusqlite::params![input.project_id, format!("%{}%", marker)],
+                    |r| r.get(0),
+                )
+                .unwrap_or(0);
+            if already_applied > 0 {
+                return Ok(0);
+            }
+        }
+
         let mut created_task_count = 0;
         let today = chrono::Local::now().date_naive();
 
@@ -456,16 +477,25 @@ impl ProjectService {
             }
 
             ProjectRepository::recalculate_project_progress(conn, &input.project_id)?;
+            let activity_details = match &token_marker {
+                Some(marker) => format!(
+                    "Created {} milestones and {} tasks ({})",
+                    input.milestones.len(),
+                    created_task_count,
+                    marker
+                ),
+                None => format!(
+                    "Created {} milestones and {} tasks",
+                    input.milestones.len(),
+                    created_task_count
+                ),
+            };
             ProjectRepository::log_activity(
                 conn,
                 &input.project_id,
                 "plan_generated",
                 "Applied AI Research Roadmap",
-                Some(&format!(
-                    "Created {} milestones and {} tasks",
-                    input.milestones.len(),
-                    created_task_count
-                )),
+                Some(&activity_details),
             )?;
 
             Ok(created_task_count)

@@ -14,7 +14,7 @@ import {
   Lock,
   Milestone as MilestoneIcon,
   Network,
-  Sparkles,
+  Wand2,
   TrendingUp,
 } from "lucide-react";
 import {
@@ -537,7 +537,7 @@ export const CPMDashboard: React.FC<CPMDashboardProps> = ({
         <div className="rounded-xl border border-border bg-card p-4 space-y-2.5">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
-              <Sparkles className="h-4 w-4 text-primary" />
+              <Wand2 className="h-4 w-4 text-primary" />
               Bottlenecks & Recommendations
             </h3>
             <button

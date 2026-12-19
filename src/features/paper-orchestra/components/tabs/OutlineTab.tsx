@@ -51,14 +51,14 @@ export const OutlineTab: React.FC<OutlineTabProps> = ({ outline, outlineV1 }) =>
       </div>
 
       {viewMode === "json" ? (
-        <pre className="rounded-xl border border-border bg-slate-950 text-slate-200 p-4 text-[11px] font-mono overflow-auto max-h-[68vh]">
+        <pre className="rounded-xl border border-border bg-background text-foreground p-4 text-[11px] font-mono overflow-auto max-h-[68vh]">
           {JSON.stringify(active, null, 2)}
         </pre>
       ) : (
         <div className="flex flex-col gap-4">
           {/* Plotting Plan */}
           <section className="rounded-xl border border-border bg-card p-4 flex flex-col gap-2.5">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <h4 className="text-xs font-semibold text-muted-foreground">
               Plotting &amp; Visualization Plan ({active.plotting_plan.length})
             </h4>
             {active.plotting_plan.length === 0 ? (
@@ -96,7 +96,7 @@ export const OutlineTab: React.FC<OutlineTabProps> = ({ outline, outlineV1 }) =>
 
           {/* Intro & Related Work Strategy */}
           <section className="rounded-xl border border-border bg-card p-4 flex flex-col gap-3">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <h4 className="text-xs font-semibold text-muted-foreground">
               Introduction &amp; Related Work Investigation Graph
             </h4>
             <div className="rounded-lg border border-border bg-background p-3 text-xs space-y-1.5">
@@ -142,7 +142,7 @@ export const OutlineTab: React.FC<OutlineTabProps> = ({ outline, outlineV1 }) =>
 
           {/* Section Plan */}
           <section className="rounded-xl border border-border bg-card p-4 flex flex-col gap-3">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <h4 className="text-xs font-semibold text-muted-foreground">
               Section Plan ({active.section_plan.length})
             </h4>
             <div className="space-y-3">

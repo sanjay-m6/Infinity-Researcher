@@ -37,7 +37,7 @@ export const CardTitle = forwardRef<
     ref={ref}
     data-slot="card-title"
     className={cn(
-      "text-base font-bold text-foreground leading-none tracking-tight",
+      "text-base font-semibold text-foreground leading-none tracking-tight",
       className
     )}
     {...props}

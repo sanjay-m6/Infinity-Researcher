@@ -16,7 +16,7 @@ import {
 import { useApp } from "../../context/AppContext";
 import {
   Upload,
-  Sparkles,
+  Wand2,
   AlertTriangle,
   Link2,
   HardDrive,
@@ -330,7 +330,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
         {/* Drag and Drop / File Path Section (not needed in edit mode unless replacing file) */}
         {mode !== "edit" && (
           <div className="space-y-2">
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-bold text-foreground">
               Select or Drop Downloaded PDF File *
             </label>
 
@@ -340,12 +340,12 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
               onClick={() => fileInputRef.current?.click()}
-              className={`p-4 rounded-xl border-2 border-dashed transition-all cursor-pointer text-center space-y-2 ${
+              className={`p-4 rounded-xl border-2 border-dashed transition-colors cursor-pointer text-center space-y-2 ${
                 isDragOver
-                  ? "border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/40"
+                  ? "border-primary/40 bg-primary/10"
                   : filePath
-                    ? "border-emerald-300 dark:border-emerald-700 bg-emerald-50/40 dark:bg-emerald-950/20"
-                    : "border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 bg-slate-50/60 dark:bg-slate-800/40"
+                    ? "border-success/25 bg-success-muted"
+                    : "border-border hover:border-border bg-background/60"
               }`}
             >
               <input
@@ -356,21 +356,21 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                 className="hidden"
               />
 
-              <div className="w-10 h-10 rounded-full mx-auto flex items-center justify-center bg-white dark:bg-slate-700 shadow-xs text-indigo-600 dark:text-indigo-300">
+              <div className="w-10 h-10 rounded-full mx-auto flex items-center justify-center bg-muted shadow-xs text-primary">
                 {filePath ? (
-                  <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                  <CheckCircle2 className="w-5 h-5 text-success" />
                 ) : (
                   <Upload className="w-5 h-5" />
                 )}
               </div>
 
               <div>
-                <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                <p className="text-xs font-semibold text-foreground">
                   {filePath
                     ? filePath.split(/[/\\]/).pop()
                     : "Click to choose PDF or drag & drop file here"}
                 </p>
-                <p className="text-[10px] text-slate-400 mt-0.5">
+                <p className="text-[10px] text-muted-foreground mt-0.5">
                   Accepts valid PDF documents (%PDF- header verified)
                 </p>
               </div>
@@ -384,7 +384,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                   placeholder="Or enter absolute path: e.g. C:\Downloads\paper.pdf"
                   value={filePath}
                   onChange={(e) => setFilePath(e.target.value)}
-                  className="w-full px-3 py-1.5 text-xs font-mono rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
+                  className="w-full px-3 py-1.5 text-xs font-mono rounded-lg border border-border bg-card text-foreground"
                 />
               </div>
 
@@ -399,7 +399,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                 {isExtracting ? (
                   <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
                 ) : (
-                  <Sparkles className="w-3.5 h-3.5 mr-1.5 text-indigo-600 dark:text-indigo-400" />
+                  <Wand2 className="w-3.5 h-3.5 mr-1.5 text-primary" />
                 )}
                 {isExtracting ? "Extracting..." : "Auto-Extract Metadata"}
               </Button>
@@ -407,9 +407,9 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
 
             {/* Extraction Diagnostics Strip */}
             {extractionResult && (
-              <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[11px] space-y-1">
+              <div className="p-2.5 rounded-lg border border-border bg-surface-muted text-[11px] space-y-1">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-slate-700 dark:text-slate-300">
+                  <span className="font-semibold text-foreground">
                     PDF Extraction Diagnostics:
                   </span>
                   <Badge
@@ -425,7 +425,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                     {extractionResult.status.toUpperCase()}
                   </Badge>
                 </div>
-                <div className="text-slate-500 dark:text-slate-400 flex flex-wrap gap-x-3 gap-y-0.5">
+                <div className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-0.5">
                   <span>
                     Pages: <strong>{extractionResult.page_count}</strong>
                   </span>
@@ -433,7 +433,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                     Words: <strong>{extractionResult.word_count}</strong>
                   </span>
                   {extractionResult.ocr_applied && (
-                    <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                    <span className="text-success font-semibold">
                       OCR Applied ({extractionResult.ocr_engine_used || "Hybrid OCR"}
                       {extractionResult.ocr_confidence != null
                         ? ` · ${Math.round(extractionResult.ocr_confidence * 100)}%`
@@ -442,19 +442,19 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                     </span>
                   )}
                   {extractionResult.is_scanned && (
-                    <span className="text-amber-600 font-semibold">
+                    <span className="text-warning font-semibold">
                       Scanned / Image-Only PDF detected
                     </span>
                   )}
                   {extractionResult.is_encrypted && (
-                    <span className="text-rose-600 font-semibold">
+                    <span className="text-destructive font-semibold">
                       Encrypted / Password-protected
                     </span>
                   )}
                 </div>
                 {extractionResult.is_scanned && !extractionResult.ocr_applied && (
-                  <div className="pt-1.5 flex items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-700/70">
-                    <span className="text-amber-700 dark:text-amber-300">
+                  <div className="pt-1.5 flex items-center justify-between gap-2 border-t border-border-subtle">
+                    <span className="text-warning">
                       Run offline/hybrid OCR to recover title, authors, DOI &amp; abstract?
                     </span>
                     <Button
@@ -477,16 +477,16 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
 
         {/* Storage Strategy: Link in Place vs Copy into Library */}
         {mode !== "edit" && (
-          <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 space-y-2">
-            <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
+          <div className="p-3 rounded-xl border border-border bg-background/70 space-y-2">
+            <span className="text-xs font-bold text-foreground block">
               Storage Mode
             </span>
             <div className="grid grid-cols-2 gap-2">
               <label
-                className={`p-2.5 rounded-lg border text-left cursor-pointer transition-all flex items-start gap-2 ${
+                className={`p-2.5 rounded-lg border text-left cursor-pointer transition-colors flex items-start gap-2 ${
                   !copyToLibrary
-                    ? "bg-white dark:bg-slate-700 border-indigo-500 shadow-xs"
-                    : "bg-slate-100/60 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-slate-300"
+                    ? "bg-muted border-primary/40 shadow-xs"
+                    : "bg-surface-muted/60 border-border hover:border-border"
                 }`}
               >
                 <input
@@ -494,14 +494,14 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                   name="storage_mode"
                   checked={!copyToLibrary}
                   onChange={() => setCopyToLibrary(false)}
-                  className="mt-0.5 text-indigo-600"
+                  className="mt-0.5 text-primary"
                 />
                 <div>
-                  <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1">
-                    <Link2 className="w-3.5 h-3.5 text-indigo-500" />
+                  <div className="text-xs font-semibold text-foreground flex items-center gap-1">
+                    <Link2 className="w-3.5 h-3.5 text-primary" />
                     <span>Link in Place (Zero Copy)</span>
                   </div>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                  <p className="text-[10px] text-muted-foreground mt-0.5 leading-snug">
                     Reads directly from your existing download path. No extra disk storage
                     used.
                   </p>
@@ -509,10 +509,10 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
               </label>
 
               <label
-                className={`p-2.5 rounded-lg border text-left cursor-pointer transition-all flex items-start gap-2 ${
+                className={`p-2.5 rounded-lg border text-left cursor-pointer transition-colors flex items-start gap-2 ${
                   copyToLibrary
-                    ? "bg-white dark:bg-slate-700 border-indigo-500 shadow-xs"
-                    : "bg-slate-100/60 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-slate-300"
+                    ? "bg-muted border-primary/40 shadow-xs"
+                    : "bg-surface-muted/60 border-border hover:border-border"
                 }`}
               >
                 <input
@@ -520,14 +520,14 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                   name="storage_mode"
                   checked={copyToLibrary}
                   onChange={() => setCopyToLibrary(true)}
-                  className="mt-0.5 text-indigo-600"
+                  className="mt-0.5 text-primary"
                 />
                 <div>
-                  <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1">
-                    <HardDrive className="w-3.5 h-3.5 text-indigo-500" />
+                  <div className="text-xs font-semibold text-foreground flex items-center gap-1">
+                    <HardDrive className="w-3.5 h-3.5 text-primary" />
                     <span>Copy to Library (Save Offline)</span>
                   </div>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                  <p className="text-[10px] text-muted-foreground mt-0.5 leading-snug">
                     Copies file to application data storage for permanent offline reading.
                   </p>
                 </div>
@@ -537,14 +537,14 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
         )}
 
         {/* Editable Metadata Fields Grid */}
-        <div className="space-y-3 pt-1 border-t border-slate-200 dark:border-slate-700">
-          <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
+        <div className="space-y-3 pt-1 border-t border-border">
+          <span className="text-xs font-bold text-foreground block">
             Paper Metadata (Review & Correct)
           </span>
 
           <div className="space-y-2">
             <div>
-              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+              <label className="block text-[11px] font-medium text-foreground mb-1">
                 Paper Title *
               </label>
               <input
@@ -553,12 +553,12 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. Deep Residual Learning for Image Recognition"
-                className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-medium"
+                className="w-full px-3 py-1.5 text-xs rounded-lg border border-border bg-card text-foreground font-medium"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+              <label className="block text-[11px] font-medium text-foreground mb-1">
                 Authors (comma-separated)
               </label>
               <input
@@ -566,13 +566,13 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                 value={authors}
                 onChange={(e) => setAuthors(e.target.value)}
                 placeholder="e.g. Kaiming He, Xiangyu Zhang, Shaoqing Ren, Jian Sun"
-                className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
+                className="w-full px-3 py-1.5 text-xs rounded-lg border border-border bg-card text-foreground"
               />
             </div>
 
             <div className="grid grid-cols-3 gap-2">
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                <label className="block text-[11px] font-medium text-foreground mb-1">
                   Year
                 </label>
                 <input
@@ -580,12 +580,12 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                   value={publicationYear}
                   onChange={(e) => setPublicationYear(e.target.value)}
                   placeholder="2024"
-                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
+                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-border bg-card text-foreground"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                <label className="block text-[11px] font-medium text-foreground mb-1">
                   Venue / Conference
                 </label>
                 <input
@@ -593,12 +593,12 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                   value={venue}
                   onChange={(e) => setVenue(e.target.value)}
                   placeholder="e.g. IEEE Access / CVPR"
-                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
+                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-border bg-card text-foreground"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                <label className="block text-[11px] font-medium text-foreground mb-1">
                   Canonical DOI
                 </label>
                 <input
@@ -606,13 +606,13 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                   value={canonicalDoi}
                   onChange={(e) => setCanonicalDoi(e.target.value)}
                   placeholder="10.1109/ACCESS.2024.1234567"
-                  className="w-full px-3 py-1.5 text-xs font-mono rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
+                  className="w-full px-3 py-1.5 text-xs font-mono rounded-lg border border-border bg-card text-foreground"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+              <label className="block text-[11px] font-medium text-foreground mb-1">
                 Abstract
               </label>
               <textarea
@@ -620,13 +620,13 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                 value={abstractText}
                 onChange={(e) => setAbstractText(e.target.value)}
                 placeholder="Abstract text extracted from PDF or copied from official paper page..."
-                className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 leading-relaxed"
+                className="w-full px-3 py-1.5 text-xs rounded-lg border border-border bg-card text-foreground leading-relaxed"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                <label className="block text-[11px] font-medium text-foreground mb-1">
                   Source Article URL
                 </label>
                 <input
@@ -634,12 +634,12 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                   value={sourcePageUrl}
                   onChange={(e) => setSourcePageUrl(e.target.value)}
                   placeholder="https://doi.org/..."
-                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
+                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-border bg-card text-foreground"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                <label className="block text-[11px] font-medium text-foreground mb-1">
                   License
                 </label>
                 <input
@@ -647,7 +647,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                   value={licenseName}
                   onChange={(e) => setLicenseName(e.target.value)}
                   placeholder="CC-BY 4.0 or Open Access"
-                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
+                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-border bg-card text-foreground"
                 />
               </div>
             </div>
@@ -655,13 +655,13 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
             {/* Optional Collection assignment & user notes */}
             {collections.length > 0 && mode !== "edit" && (
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                <label className="block text-[11px] font-medium text-foreground mb-1">
                   Assign to Collection
                 </label>
                 <select
                   value={targetCollectionId}
                   onChange={(e) => setTargetCollectionId(e.target.value)}
-                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
+                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-border bg-card text-foreground"
                 >
                   <option value="">None (Library Root)</option>
                   {collections.map((c) => (
@@ -675,7 +675,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
 
             {mode !== "edit" && (
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                <label className="block text-[11px] font-medium text-foreground mb-1">
                   Personal Research Notes
                 </label>
                 <input
@@ -683,7 +683,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                   value={userNotes}
                   onChange={(e) => setUserNotes(e.target.value)}
                   placeholder="Initial remarks, methodology notes, or relevance..."
-                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
+                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-border bg-card text-foreground"
                 />
               </div>
             )}
@@ -692,20 +692,20 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
 
         {/* Open Access Confirmation Checkbox */}
         {mode !== "edit" && (
-          <label className="flex items-start gap-2.5 p-3 rounded-xl border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50/50 dark:bg-emerald-950/20 cursor-pointer">
+          <label className="flex items-start gap-2.5 p-3 rounded-xl border border-success/25 bg-success-muted cursor-pointer">
             <input
               type="checkbox"
               required
               checked={userConfirmedOa}
               onChange={(e) => setUserConfirmedOa(e.target.checked)}
-              className="mt-0.5 text-emerald-600 rounded"
+              className="mt-0.5 text-success rounded"
             />
             <div className="text-xs">
-              <span className="font-semibold text-emerald-950 dark:text-emerald-200">
+              <span className="font-semibold text-success">
                 I confirm this paper is Open Access or authorized for personal academic
                 research *
               </span>
-              <p className="text-[11px] text-emerald-800/80 dark:text-emerald-400 mt-0.5">
+              <p className="text-[11px] text-success/80 mt-0.5">
                 This verification establishes lawful access evidence in your local SQLite
                 library records.
               </p>
@@ -715,14 +715,14 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
 
         {/* Error notification */}
         {errorMsg && (
-          <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600" />
+          <div className="p-3 rounded-lg bg-destructive-muted border border-destructive/25 text-xs text-destructive flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0 text-destructive" />
             <span>{errorMsg}</span>
           </div>
         )}
 
         {/* Modal Footer Actions */}
-        <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
           <Button type="button" variant="ghost" onClick={onClose}>
             Cancel
           </Button>

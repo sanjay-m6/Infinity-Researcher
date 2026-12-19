@@ -57,7 +57,7 @@ export const CitationMapTab: React.FC<CitationMapTabProps> = ({
       {/* Verified Citation Map Table */}
       <div className="rounded-xl border border-border bg-card overflow-x-auto">
         <table className="w-full text-left text-xs border-collapse">
-          <thead className="bg-muted/50 border-b border-border text-[11px] uppercase tracking-wider text-muted-foreground">
+          <thead className="bg-muted/50 border-b border-border text-[11px] text-muted-foreground">
             <tr>
               <th className="py-2.5 px-3">Citation Key</th>
               <th className="py-2.5 px-3">Title &amp; Abstract</th>
@@ -121,7 +121,7 @@ export const CitationMapTab: React.FC<CitationMapTabProps> = ({
           >
             {copiedBib ? (
               <>
-                <Check className="w-3.5 h-3.5 text-emerald-500" />
+                <Check className="w-3.5 h-3.5 text-success" />
                 Copied
               </>
             ) : (
@@ -132,7 +132,7 @@ export const CitationMapTab: React.FC<CitationMapTabProps> = ({
             )}
           </Button>
         </div>
-        <pre className="p-4 text-[11px] font-mono bg-slate-950 text-slate-200 overflow-auto max-h-72">
+        <pre className="p-4 text-[11px] font-mono bg-background text-foreground overflow-auto max-h-72">
           {referencesBib || "% references.bib not generated yet."}
         </pre>
       </section>

@@ -13,20 +13,20 @@ interface CPMMetricCardProps {
 
 const ACCENT_BORDER: Record<NonNullable<CPMMetricCardProps["accentColor"]>, string> = {
   default: "border-border hover:border-primary/40",
-  red: "border-red-500/30 hover:border-red-500/60",
-  amber: "border-amber-500/30 hover:border-amber-500/60",
-  blue: "border-blue-500/30 hover:border-blue-500/60",
-  green: "border-emerald-500/30 hover:border-emerald-500/60",
-  orange: "border-orange-500/30 hover:border-orange-500/60",
+  red: "border-destructive/30 hover:border-destructive/60",
+  amber: "border-warning/30 hover:border-warning/60",
+  blue: "border-info/30 hover:border-info/60",
+  green: "border-success/30 hover:border-success/60",
+  orange: "border-warning/30 hover:border-warning/60",
 };
 
 const ICON_BG: Record<NonNullable<CPMMetricCardProps["accentColor"]>, string> = {
   default: "bg-muted text-foreground",
-  red: "bg-red-500/12 text-red-600 dark:text-red-400",
-  amber: "bg-amber-500/12 text-amber-600 dark:text-amber-400",
-  blue: "bg-blue-500/12 text-blue-600 dark:text-blue-400",
-  green: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
-  orange: "bg-orange-500/12 text-orange-600 dark:text-orange-400",
+  red: "bg-destructive/12 text-destructive",
+  amber: "bg-warning/12 text-warning",
+  blue: "bg-info/12 text-info",
+  green: "bg-success/12 text-success",
+  orange: "bg-warning/12 text-warning",
 };
 
 export const CPMMetricCard: React.FC<CPMMetricCardProps> = ({
@@ -44,7 +44,7 @@ export const CPMMetricCard: React.FC<CPMMetricCardProps> = ({
       type={onClick ? "button" : undefined}
       onClick={onClick}
       aria-label={ariaLabel ?? title}
-      className={`group relative flex flex-col justify-between rounded-xl border bg-card p-4 text-left transition-all duration-150 ${ACCENT_BORDER[accentColor]} ${
+      className={`group relative flex flex-col justify-between rounded-xl border bg-card p-4 text-left transition-colors duration-150 ${ACCENT_BORDER[accentColor]} ${
         onClick ? "cursor-pointer hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" : ""
       }`}
     >

@@ -305,6 +305,16 @@ pub async fn unlink_paper_from_task(
         .map_err(CommandError::from)
 }
 
+#[tauri::command]
+pub async fn list_task_papers(
+    state: State<'_, AppState>,
+    task_id: String,
+) -> Result<Vec<TaskPaper>, CommandError> {
+    let db = state.db()?;
+    let conn = db.lock()?;
+    ProjectRepository::list_task_papers(&conn, &task_id).map_err(CommandError::from)
+}
+
 // -----------------------------------------------------------------------------
 // Activity
 // -----------------------------------------------------------------------------

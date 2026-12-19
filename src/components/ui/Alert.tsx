@@ -10,12 +10,12 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(
     const variantStyles = {
       default: "bg-card text-foreground border-border",
       destructive:
-        "bg-rose-50 text-rose-900 border-rose-200 dark:bg-rose-950/40 dark:text-rose-200 dark:border-rose-900/60 [&>svg]:text-rose-600 dark:[&>svg]:text-rose-400",
+        "bg-destructive-muted text-foreground border-destructive/25 [&>svg]:text-destructive",
       success:
-        "bg-emerald-50 text-emerald-900 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-200 dark:border-emerald-900/60 [&>svg]:text-emerald-600 dark:[&>svg]:text-emerald-400",
+        "bg-success-muted text-foreground border-success/25 [&>svg]:text-success",
       warning:
-        "bg-amber-50 text-amber-900 border-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-900/60 [&>svg]:text-amber-600 dark:[&>svg]:text-amber-400",
-      info: "bg-sky-50 text-sky-900 border-sky-200 dark:bg-sky-950/40 dark:text-sky-200 dark:border-sky-900/60 [&>svg]:text-sky-600 dark:[&>svg]:text-sky-400",
+        "bg-warning-muted text-foreground border-warning/25 [&>svg]:text-warning",
+      info: "bg-info-muted text-foreground border-info/25 [&>svg]:text-info",
     }[variant];
 
     return (

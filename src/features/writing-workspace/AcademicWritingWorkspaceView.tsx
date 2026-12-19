@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useApp } from "../../context/AppContext";
 import {
-  Sparkles,
+  Loader2,
+  Wand2,
   PenTool,
   RefreshCw,
   Undo2,
@@ -65,7 +66,13 @@ interface AcademicWritingWorkspaceViewProps {
 export const AcademicWritingWorkspaceView: React.FC<
   AcademicWritingWorkspaceViewProps
 > = ({ toolId }) => {
-  const { papers, showToast, uploadedManuscript, selectedManuscriptScope } = useApp();
+  const {
+    papers,
+    showToast,
+    uploadedManuscript,
+    selectedManuscriptScope,
+    activeProjectContext,
+  } = useApp();
   const readiness = useAiToolReadiness();
 
   // Mode List based on toolId
@@ -189,10 +196,15 @@ export const AcademicWritingWorkspaceView: React.FC<
   ]);
   const [historyPointer, setHistoryPointer] = useState<number>(0);
 
-  // Revision Snapshots
+  // Revision Snapshots — scoped by activeProjectContext when inside a project
+  const activeProjectId = activeProjectContext?.projectId ?? null;
   const [snapshots, setSnapshots] = useState<RevisionSnapshot[]>([]);
   const [isHistoryDrawerOpen, setIsHistoryDrawerOpen] = useState(false);
-  const sessionId = useMemo(() => `session_${toolId}`, [toolId]);
+  const sessionId = useMemo(
+    () => (activeProjectId ? `proj_${activeProjectId}_${toolId}` : `session_${toolId}`),
+    [activeProjectId, toolId]
+  );
+  const manualHistoryTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Load prior revisions from SQLite
   useEffect(() => {
@@ -281,14 +293,51 @@ export const AcademicWritingWorkspaceView: React.FC<
     }
   };
 
-  // Handle Original text edits
+  // Safe Undo / Redo keyboard shortcuts (Ctrl/Cmd+Z, Ctrl/Cmd+Y, Ctrl/Cmd+Shift+Z)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (!target || target.tagName !== "TEXTAREA") return;
+      const k = e.key.toLowerCase();
+      if (k === "z" && !e.shiftKey) {
+        if (historyPointer > 0) {
+          e.preventDefault();
+          const nextPtr = historyPointer - 1;
+          setHistoryPointer(nextPtr);
+          setOriginalText(historyStack[nextPtr].orig);
+          setRevisedText(historyStack[nextPtr].rev);
+        }
+      } else if (k === "y" || (k === "z" && e.shiftKey)) {
+        if (historyPointer < historyStack.length - 1) {
+          e.preventDefault();
+          const nextPtr = historyPointer + 1;
+          setHistoryPointer(nextPtr);
+          setOriginalText(historyStack[nextPtr].orig);
+          setRevisedText(historyStack[nextPtr].rev);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [historyPointer, historyStack]);
+
+  // Handle Original text edits (debounced undo history snapshot)
   const handleOriginalChange = (val: string) => {
     setOriginalText(val);
+    if (manualHistoryTimerRef.current) clearTimeout(manualHistoryTimerRef.current);
+    manualHistoryTimerRef.current = setTimeout(() => {
+      pushHistory(val, revisedText);
+    }, 450);
   };
 
-  // Handle Revised text edits
+  // Handle Revised text edits (debounced undo history snapshot)
   const handleRevisedChange = (val: string) => {
     setRevisedText(val);
+    if (manualHistoryTimerRef.current) clearTimeout(manualHistoryTimerRef.current);
+    manualHistoryTimerRef.current = setTimeout(() => {
+      pushHistory(originalText, val);
+    }, 450);
   };
 
   // Run Semantic & Token Preservation Guard
@@ -596,10 +645,10 @@ export const AcademicWritingWorkspaceView: React.FC<
           title: "AI Humanizer & Scholarly Flow",
           subtitle:
             "Restructure monotonous machine cadence and repetitive sentence structures into authentic peer-reviewed scholarly syntax.",
-          icon: Sparkles,
-          iconColor: "text-purple-600 dark:text-purple-400",
+          icon: Wand2,
+          iconColor: "text-primary",
           iconBg:
-            "bg-purple-50 dark:bg-purple-950/60 border-purple-200 dark:border-purple-800",
+            "bg-primary/10 border-primary/25",
           disclaimer:
             "Ethical Guardrail: This workspace improves natural rhythm, clarity, and scholarly syntax. It is NOT designed, guaranteed, or intended to bypass AI detectors or plagiarism detection systems.",
         };
@@ -609,8 +658,8 @@ export const AcademicWritingWorkspaceView: React.FC<
           subtitle:
             "Section-by-section scholarly manuscript polishing, argument structuring, and peer-review preparation.",
           icon: PenTool,
-          iconColor: "text-sky-600 dark:text-sky-400",
-          iconBg: "bg-sky-50 dark:bg-sky-950/60 border-sky-200 dark:border-sky-800",
+          iconColor: "text-info",
+          iconBg: "bg-info-muted border-info/25",
           disclaimer:
             "Manuscript Integrity: Users must provide source material and verify disciplinary accuracy of all generated statements.",
         };
@@ -620,9 +669,9 @@ export const AcademicWritingWorkspaceView: React.FC<
           subtitle:
             "Synthesize and rephrase literature concepts with strict preservation of citations, mathematical formulas, and scientific certainty.",
           icon: RefreshCw,
-          iconColor: "text-emerald-600 dark:text-emerald-400",
+          iconColor: "text-success",
           iconBg:
-            "bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800",
+            "bg-success-muted border-success/25",
           disclaimer:
             "Attribution Standard: Paraphrasing alters syntax and structure but requires formal attribution of the original author's intellectual ideas under academic integrity rules.",
         };
@@ -632,7 +681,7 @@ export const AcademicWritingWorkspaceView: React.FC<
   return (
     <div className="space-y-5 pb-16">
       {/* 1. Tool Master Header */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
+      <div className="bg-card rounded-2xl border border-border p-5 sm:p-6 shadow-xs space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5">
             <div
@@ -643,17 +692,17 @@ export const AcademicWritingWorkspaceView: React.FC<
 
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
+                <h1 className="text-xl sm:text-2xl font-semibold text-foreground tracking-tight">
                   {toolHeader.title}
                 </h1>
-                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-muted text-foreground border border-border">
                   {modeOptions.length} Modes
                 </span>
-                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-warning/15 text-warning border border-warning/30">
                   Beta
                 </span>
               </div>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-3xl leading-relaxed">
+              <p className="text-xs sm:text-sm text-foreground max-w-3xl leading-relaxed">
                 {toolHeader.subtitle}
               </p>
             </div>
@@ -662,13 +711,13 @@ export const AcademicWritingWorkspaceView: React.FC<
           {/* Quick Header Actions */}
           <div className="flex items-center gap-2 shrink-0 self-start md:self-center">
             {/* Undo / Redo */}
-            <div className="flex items-center bg-slate-100 dark:bg-slate-800 rounded-xl p-0.5 border border-slate-200 dark:border-slate-700">
+            <div className="flex items-center bg-surface-muted rounded-xl p-0.5 border border-border">
               <button
                 type="button"
                 onClick={handleUndo}
                 disabled={historyPointer === 0}
                 title="Undo (Ctrl+Z)"
-                className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg text-foreground hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
               >
                 <Undo2 className="w-4 h-4" />
               </button>
@@ -677,7 +726,7 @@ export const AcademicWritingWorkspaceView: React.FC<
                 onClick={handleRedo}
                 disabled={historyPointer >= historyStack.length - 1}
                 title="Redo (Ctrl+Y)"
-                className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg text-foreground hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
               >
                 <Redo2 className="w-4 h-4" />
               </button>
@@ -693,7 +742,7 @@ export const AcademicWritingWorkspaceView: React.FC<
               <History className="w-3.5 h-3.5" />
               <span>History</span>
               {snapshots.length > 0 && (
-                <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold text-[10px]">
+                <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-bold text-[10px]">
                   {snapshots.length}
                 </span>
               )}
@@ -726,8 +775,8 @@ export const AcademicWritingWorkspaceView: React.FC<
         </div>
 
         {/* Ethical Warning Banner */}
-        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/60 flex items-start gap-2 text-xs text-slate-600 dark:text-slate-400">
-          <Shield className="w-4 h-4 shrink-0 text-indigo-500 mt-0.5" />
+        <div className="p-3 rounded-xl bg-background border border-border flex items-start gap-2 text-xs text-foreground">
+          <Shield className="w-4 h-4 shrink-0 text-primary mt-0.5" />
           <p className="leading-snug">{toolHeader.disclaimer}</p>
         </div>
 
@@ -765,11 +814,11 @@ export const AcademicWritingWorkspaceView: React.FC<
         />
       ) : (
         <>
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs space-y-4">
+          <div className="bg-card rounded-2xl border border-border p-4 sm:p-5 shadow-xs space-y-4">
             <div className="space-y-4 min-w-0">
               {/* Mode Selector */}
               <div className="min-w-0 space-y-2">
-                <span className="text-[11px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider block">
+                <span className="text-[11px] font-bold text-muted-foreground block">
                   Rewriting Mode ({modeOptions.length} available)
                 </span>
                 <div className="flex flex-wrap gap-1.5 min-w-0">
@@ -780,17 +829,17 @@ export const AcademicWritingWorkspaceView: React.FC<
                         key={mode.id}
                         type="button"
                         onClick={() => setSelectedModeId(mode.id)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${isSelected
-                            ? "bg-indigo-600 text-white shadow-xs"
-                            : "bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700/80 border border-slate-200/60 dark:border-slate-700/60"
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${isSelected
+                          ? "bg-primary text-primary-foreground shadow-xs"
+                          : "bg-surface-muted text-foreground hover:bg-muted border border-border"
                           }`}
                       >
                         <span>{mode.label}</span>
                         {mode.badge && (
                           <span
-                            className={`text-[9px] px-1.5 py-0.2 rounded-full uppercase font-bold ${isSelected
-                                ? "bg-white/20 text-white"
-                                : "bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300"
+                            className={`text-[9px] px-1.5 py-0.5 rounded-full uppercase font-bold ${isSelected
+                              ? "bg-white/20 text-white"
+                              : "bg-primary/10 text-primary"
                               }`}
                           >
                             {mode.badge}
@@ -804,11 +853,10 @@ export const AcademicWritingWorkspaceView: React.FC<
 
               {/* AI Provider & Execution Controls */}
               <div
-                className={`pt-4 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 items-end gap-3 min-w-0 ${
-                  venues.length > 0
+                className={`pt-4 border-t border-border-subtle grid grid-cols-1 items-end gap-3 min-w-0 ${venues.length > 0
                     ? "md:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)_auto]"
                     : "md:grid-cols-[minmax(0,1fr)_auto]"
-                }`}
+                  }`}
               >
                 <div
                   className={
@@ -827,7 +875,7 @@ export const AcademicWritingWorkspaceView: React.FC<
 
                 {venues.length > 0 && (
                   <div className="min-w-0 space-y-1.5">
-                    <span className="text-[11px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider block">
+                    <span className="text-[11px] font-bold text-muted-foreground block">
                       Target Venue Rules
                     </span>
                     <div className="relative min-w-0">
@@ -836,18 +884,18 @@ export const AcademicWritingWorkspaceView: React.FC<
                         value={selectedVenueId}
                         disabled={isProcessing}
                         onChange={(e) => void handleVenueChange(e.target.value)}
-                        className="w-full min-w-0 h-9 appearance-none truncate text-xs font-medium pl-3 pr-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/40 cursor-pointer disabled:opacity-50"
+                        className="w-full min-w-0 h-9 appearance-none truncate text-xs font-medium pl-3 pr-8 rounded-xl bg-surface-muted text-foreground border border-border focus:outline-hidden focus:ring-2 focus:ring-primary/40 cursor-pointer disabled:opacity-50"
                       >
-                      <option value="">General Academic Style</option>
-                      {venues.map((v) => (
-                        <option key={v.id} value={v.id}>
-                          {v.name}
-                        </option>
-                      ))}
+                        <option value="">General Academic Style</option>
+                        {venues.map((v) => (
+                          <option key={v.id} value={v.id}>
+                            {v.name}
+                          </option>
+                        ))}
                       </select>
                       <ChevronDown
                         aria-hidden="true"
-                        className="pointer-events-none w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2"
+                        className="pointer-events-none w-3.5 h-3.5 text-muted-foreground absolute right-2.5 top-1/2 -translate-y-1/2"
                       />
                     </div>
                   </div>
@@ -866,9 +914,9 @@ export const AcademicWritingWorkspaceView: React.FC<
                         ? "Configure an API key or install/start a Local LLM first"
                         : "Run AI Rewriter"
                     }
-                    className="w-full md:w-auto bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 h-9 shadow-sm whitespace-nowrap"
+                    className="w-full md:w-auto bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold px-4 h-9 shadow-sm whitespace-nowrap"
                   >
-                    <Sparkles className="w-4 h-4 mr-1.5" />
+                    <Wand2 className="w-4 h-4 mr-1.5" />
                     <span>Run Rewriter</span>
                   </Button>
                 </div>
@@ -876,8 +924,8 @@ export const AcademicWritingWorkspaceView: React.FC<
             </div>
 
             {/* Selected Mode Description Bar */}
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
-              <p className="text-slate-500 dark:text-slate-400">
+            <div className="pt-3 border-t border-border-subtle flex flex-wrap items-center justify-between gap-3 text-xs">
+              <p className="text-muted-foreground">
                 <strong>Active Strategy:</strong>{" "}
                 {modeOptions.find((m) => m.id === selectedModeId)?.description}
               </p>
@@ -896,7 +944,7 @@ export const AcademicWritingWorkspaceView: React.FC<
                       }
                     }}
                     defaultValue=""
-                    className="text-[11px] px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
+                    className="text-[11px] px-2 py-1 rounded-lg bg-surface-muted text-foreground border border-border"
                   >
                     <option value="" disabled>
                       Load Paper from Library...
@@ -916,7 +964,7 @@ export const AcademicWritingWorkspaceView: React.FC<
                     setRevisedText("");
                     pushHistory("", "");
                   }}
-                  className="text-[11px] font-semibold text-slate-400 hover:text-rose-500 cursor-pointer"
+                  className="text-[11px] font-semibold text-muted-foreground hover:text-destructive cursor-pointer"
                 >
                   Clear Workspace
                 </button>
@@ -925,9 +973,9 @@ export const AcademicWritingWorkspaceView: React.FC<
 
             {/* Progress Stage Status */}
             {isProcessing && (
-              <div className="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-xs text-indigo-700 dark:text-indigo-300 flex items-center gap-2.5 animate-pulse">
-                <span className="w-2.5 h-2.5 rounded-full bg-indigo-600 animate-ping" />
-                <span className="font-semibold">
+              <div className="p-3 rounded-xl bg-primary/10 border border-primary/25 text-xs text-primary flex items-center gap-2.5">
+                <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" strokeWidth={1.5} />
+                <span className="font-medium">
                   {processingStage || "Transforming manuscript..."}
                 </span>
               </div>
@@ -952,9 +1000,9 @@ export const AcademicWritingWorkspaceView: React.FC<
 
           {/* 5. Revision Actions Bottom Bar */}
           {revisedText && (
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-xs text-slate-500">
-                <span className="font-semibold text-slate-700 dark:text-slate-300">
+            <div className="bg-card rounded-2xl border border-border p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <span className="font-semibold text-foreground">
                   Revision Ready
                 </span>
                 <span>·</span>
@@ -969,7 +1017,7 @@ export const AcademicWritingWorkspaceView: React.FC<
                   variant="outline"
                   size="sm"
                   onClick={handleDiscardRevision}
-                  className="text-xs text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-900/60 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                  className="text-xs text-destructive border-destructive/25 hover:bg-destructive-muted"
                 >
                   <Trash2 className="w-3.5 h-3.5 mr-1" />
                   <span>Discard Revision</span>
@@ -989,7 +1037,7 @@ export const AcademicWritingWorkspaceView: React.FC<
                   variant="primary"
                   size="sm"
                   onClick={() => setIsReplaceConfirmOpen(true)}
-                  className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+                  className="text-xs bg-success text-success-foreground font-bold"
                 >
                   <Check className="w-3.5 h-3.5 mr-1" />
                   <span>Accept & Replace Original</span>

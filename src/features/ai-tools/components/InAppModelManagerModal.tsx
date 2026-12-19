@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   Cpu,
   Download,
@@ -6,17 +6,16 @@ import {
   Zap,
   Play,
   Square,
-  X,
   Loader2,
   HardDrive,
   CheckCircle2,
-  Brain,
   ShieldCheck,
-  Sparkles,
+  Box,
 } from "lucide-react";
 import { Button } from "../../../components/ui/Button";
 import { Progress } from "../../../components/ui/Progress";
 import { Badge } from "../../../components/ui/Badge";
+import { Modal } from "../../../components/ui/Modal";
 import {
   getHardwareProfile,
   listInstalledAiModels,
@@ -48,94 +47,94 @@ export interface ModelTier {
   badge: string;
   highlight: string;
   category:
-    | "Reasoning SOTA"
-    | "Flagship Academic"
-    | "Scholarly Voice"
-    | "High Speed"
-    | "Function Calling";
+    | "Reasoning"
+    | "Extraction"
+    | "Writing"
+    | "Compact"
+    | "Tool Use";
   accentColor: string;
 }
 
 export const MODEL_TIERS: ModelTier[] = [
   {
     id: "deepseek-r1-8b",
-    tierName: "DeepSeek-R1 Distill (8B Reasoning SOTA)",
-    targetHardware: "8 GB – 16 GB RAM",
+    tierName: "DeepSeek-R1 Distill Qwen 8B",
+    targetHardware: "8–16 GB RAM",
     filename: "DeepSeek-R1-Distill-Qwen-8B-Q4_K_M.gguf",
     downloadSizeMb: 4920,
     downloadUrl:
       "https://huggingface.co/bartowski/DeepSeek-R1-Distill-Qwen-8B-GGUF/resolve/main/DeepSeek-R1-Distill-Qwen-8B-Q4_K_M.gguf",
     description:
-      "Global open reasoning champion with native Chain-of-Thought thinking. Unmatched at multi-document comparative synthesis, mathematical validation, and hypothesis extraction.",
+      "8B distilled reasoning model in Q4_K_M quantization with 32k context window (8k default in sidecar). Suited for step-by-step analysis, formula checks, and multi-paper comparison on CPU or GPU.",
     minRamGb: 8,
-    badge: "Reasoning SOTA",
-    highlight: "Native CoT Reasoning",
-    category: "Reasoning SOTA",
-    accentColor: "border-indigo-500 text-indigo-500 bg-indigo-500/10",
+    badge: "Recommended",
+    highlight: "Q4_K_M · 32k max ctx",
+    category: "Reasoning",
+    accentColor: "bg-primary/10 text-primary border-primary/20",
   },
   {
     id: "qwen2.5-7b",
-    tierName: "Qwen 2.5 (7B Academic Flagship)",
-    targetHardware: "8 GB – 16 GB RAM",
+    tierName: "Qwen 2.5 7B Instruct",
+    targetHardware: "8–16 GB RAM",
     filename: "qwen2.5-7b-instruct-q4_k_m.gguf",
     downloadSizeMb: 4680,
     downloadUrl:
       "https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF/resolve/main/qwen2.5-7b-instruct-q4_k_m.gguf",
     description:
-      "Leading 7B foundation model with 128k context support. World-class at structured academic extraction, review matrix synthesis, and strict citation grounding with near-zero hallucination.",
+      "7B instruction-tuned model in Q4_K_M quantization supporting up to 128k context (8k default in sidecar). Suited for structured JSON extraction, matrix summaries, and grounded QA on CPU or GPU.",
     minRamGb: 8,
-    badge: "128k Context",
-    highlight: "Top Extraction Benchmark",
-    category: "Flagship Academic",
-    accentColor: "border-purple-500 text-purple-500 bg-purple-500/10",
+    badge: "128k context",
+    highlight: "Q4_K_M · Structured output",
+    category: "Extraction",
+    accentColor: "bg-surface-muted border-border text-muted-foreground",
   },
   {
     id: "llama-3.1-8b",
-    tierName: "Llama 3.1 (8B Scholarly Voice)",
-    targetHardware: "8 GB – 16 GB RAM",
+    tierName: "Llama 3.1 8B Instruct",
+    targetHardware: "8–16 GB RAM",
     filename: "Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf",
     downloadSizeMb: 4920,
     downloadUrl:
       "https://huggingface.co/bartowski/Meta-Llama-3.1-8B-Instruct-GGUF/resolve/main/Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf",
     description:
-      "Meta's premier open foundation model. The global standard for publication-grade English academic prose, abstract synthesis, manuscript rewriting, and peer review critique.",
+      "8B instruction-tuned model in Q4_K_M quantization with 128k context support (8k default in sidecar). Suited for drafting, rewriting, summarization, and prose editing on CPU or GPU.",
     minRamGb: 8,
-    badge: "Publication Grade",
-    highlight: "Natural Scholarly Style",
-    category: "Scholarly Voice",
-    accentColor: "border-sky-500 text-sky-500 bg-sky-500/10",
+    badge: "General text",
+    highlight: "Q4_K_M · 128k max ctx",
+    category: "Writing",
+    accentColor: "bg-surface-muted border-border text-muted-foreground",
   },
   {
     id: "qwen2.5-3b",
-    tierName: "Qwen 2.5 (3B High-Speed Synthesis)",
-    targetHardware: "4 GB – 8 GB RAM",
+    tierName: "Qwen 2.5 3B Instruct",
+    targetHardware: "4–8 GB RAM",
     filename: "qwen2.5-3b-instruct-q4_k_m.gguf",
     downloadSizeMb: 2090,
     downloadUrl:
       "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf",
     description:
-      "Ultra-fast high-density model delivering 45+ tokens/sec on CPU. Outstanding balance of minimal RAM footprint and reliable academic question answering.",
+      "3B compact instruction model in Q4_K_M quantization with 32k context support. Uses about 2.1 GB on disk for lower-memory laptops running CPU-only summarization and short QA.",
     minRamGb: 4,
-    badge: "Ultra Fast",
-    highlight: "45+ tok/s on CPU",
-    category: "High Speed",
-    accentColor: "border-emerald-500 text-emerald-500 bg-emerald-500/10",
+    badge: "Low memory",
+    highlight: "Q4_K_M · Compact CPU",
+    category: "Compact",
+    accentColor: "bg-surface-muted border-border text-muted-foreground",
   },
   {
     id: "mistral-7b",
-    tierName: "Mistral 7B Instruct (v0.3 Core)",
-    targetHardware: "8 GB – 16 GB RAM",
+    tierName: "Mistral 7B Instruct v0.3",
+    targetHardware: "8–16 GB RAM",
     filename: "Mistral-7B-Instruct-v0.3-Q4_K_M.gguf",
     downloadSizeMb: 4400,
     downloadUrl:
       "https://huggingface.co/bartowski/Mistral-7B-Instruct-v0.3-GGUF/resolve/main/Mistral-7B-Instruct-v0.3-Q4_K_M.gguf",
     description:
-      "Renowned European foundation model featuring native function calling, tight citation tracking, and high contextual comprehension across diverse disciplines.",
+      "7B instruction model in Q4_K_M quantization with 32k context window and function-calling support. Suited for structured tool prompts, citation formatting, and general QA on CPU or GPU.",
     minRamGb: 8,
-    badge: "Function Calling",
-    highlight: "Tight Citation Tracking",
-    category: "Function Calling",
-    accentColor: "border-amber-500 text-amber-500 bg-amber-500/10",
+    badge: "Function calling",
+    highlight: "Q4_K_M · 32k max ctx",
+    category: "Tool Use",
+    accentColor: "bg-surface-muted border-border text-muted-foreground",
   },
 ];
 
@@ -165,9 +164,16 @@ export const InAppModelManagerModal: React.FC<InAppModelManagerModalProps> = ({
   const [groqKey, setGroqKey] = useState("");
   const [saveKeySuccess, setSaveKeySuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const onStatusChangeRef = useRef(onStatusChange);
+  const lastReportedStatusRef = useRef<string>("");
+
+  useEffect(() => {
+    onStatusChangeRef.current = onStatusChange;
+  }, [onStatusChange]);
 
   // Refresh hardware, installed models, and server status
-  const refreshState = useCallback(async () => {
+  // Stable ref avoids infinite effect loops when callers pass inline onStatusChange arrows.
+  const refreshState = useCallback(async (forceNotify = false) => {
     try {
       const [hw, installed, status] = await Promise.all([
         getHardwareProfile(),
@@ -177,20 +183,48 @@ export const InAppModelManagerModal: React.FC<InAppModelManagerModalProps> = ({
       setHardware(hw);
       setInstalledModels(installed);
       setEngineStatus(status);
-      onStatusChange?.(status);
+
+      const statusKey = `${status.is_running}|${status.port}|${status.active_model ?? ""}|${status.endpoint ?? ""}`;
+      if (forceNotify || statusKey !== lastReportedStatusRef.current) {
+        lastReportedStatusRef.current = statusKey;
+        onStatusChangeRef.current?.(status);
+      }
     } catch (err) {
       console.error("Failed to load local AI engine info:", err);
     }
-  }, [onStatusChange]);
+  }, []);
 
   useEffect(() => {
-    if (isOpen) {
-      void refreshState();
-      const saved = localStorage.getItem("groq_api_key") || "";
-      setGroqKey(saved);
-      setErrorMessage(null);
-    }
-  }, [isOpen, refreshState]);
+    if (!isOpen) return;
+    let active = true;
+    void (async () => {
+      try {
+        const [hw, installed, status] = await Promise.all([
+          getHardwareProfile(),
+          listInstalledAiModels(),
+          getAiEngineStatus(),
+        ]);
+        if (!active) return;
+        setHardware(hw);
+        setInstalledModels(installed);
+        setEngineStatus(status);
+
+        const statusKey = `${status.is_running}|${status.port}|${status.active_model ?? ""}|${status.endpoint ?? ""}`;
+        if (statusKey !== lastReportedStatusRef.current) {
+          lastReportedStatusRef.current = statusKey;
+          onStatusChangeRef.current?.(status);
+        }
+      } catch (err) {
+        console.error("Failed to load local AI engine info:", err);
+      }
+    })();
+    const saved = localStorage.getItem("groq_api_key") || "";
+    setGroqKey(saved);
+    setErrorMessage(null);
+    return () => {
+      active = false;
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -208,7 +242,7 @@ export const InAppModelManagerModal: React.FC<InAppModelManagerModalProps> = ({
       await downloadAiModel(tier.id, (prog) => {
         setDownloadProgress(prog);
       });
-      await refreshState();
+      await refreshState(true);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       setErrorMessage(`Download failed: ${msg}`);
@@ -254,434 +288,408 @@ export const InAppModelManagerModal: React.FC<InAppModelManagerModalProps> = ({
     if (!hw) return "Evaluating hardware...";
     const ramGb = hw.total_ram_mb / 1024;
     if (ramGb >= 12) {
-      return "Optimal Match: DeepSeek-R1 (8B) or Qwen 2.5 (7B Flagship)";
+      return "Suggested: DeepSeek-R1 8B or Qwen 2.5 7B";
     } else if (ramGb >= 7) {
-      return "Optimal Match: Qwen 2.5 (7B) or Llama 3.1 (8B)";
+      return "Suggested: Qwen 2.5 7B or Llama 3.1 8B";
     } else {
-      return "Optimal Match: Qwen 2.5 (3B High-Speed)";
+      return "Suggested: Qwen 2.5 3B";
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs select-none">
-      <div className="w-full max-w-3xl bg-white dark:bg-[#0b101b] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden select-text animate-in fade-in zoom-in-95 duration-150">
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between bg-slate-50/50 dark:bg-white/[0.02]">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/80 dark:text-indigo-400 border border-indigo-200/80 dark:border-indigo-800/60 shadow-xs">
-              <Brain className="w-5 h-5 stroke-[1.8]" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                  In-App AI Engine & Model Panel
-                </h2>
-                <Badge variant="primary" size="sm" className="font-mono text-[10px]">
-                  Local GGUF Runtime
-                </Badge>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="In-App AI Engine & Model Panel"
+      description="Local GGUF runtime (llama.cpp sidecar) — run quantized open-weight models on your machine without telemetry."
+      maxWidth="3xl"
+      bodyClassName="flex-1 min-h-0 flex flex-col overflow-hidden p-0"
+      footer={
+        <div className="flex items-center justify-between gap-4 w-full text-xs text-muted-foreground">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
+            <span className="truncate">
+              Auto-configures --mmap, 4-bit KV cache, and 8k context for 8–16 GB RAM
+            </span>
+          </div>
+          <Button variant="secondary" size="sm" onClick={onClose} className="text-xs shrink-0">
+            Done
+          </Button>
+        </div>
+      }
+    >
+      {/* Hardware Status Banner */}
+      <div className="px-6 py-3 bg-surface-muted border-b border-border flex flex-wrap items-center justify-between gap-3 text-xs shrink-0">
+        <div className="flex items-center gap-4">
+          <span className="text-muted-foreground flex items-center gap-1.5">
+            <Cpu className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
+            <span>System RAM:</span>{" "}
+            <strong className="text-foreground font-mono tabular-nums font-medium">
+              {hardware ? `${(hardware.total_ram_mb / 1024).toFixed(1)} GB` : "—"}
+            </strong>
+          </span>
+          <span className="text-muted-foreground flex items-center gap-1.5">
+            <HardDrive className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
+            <span>CPU cores:</span>{" "}
+            <strong className="text-foreground font-mono tabular-nums font-medium">
+              {hardware ? hardware.cpu_cores : "—"}
+            </strong>
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-[11px] px-2.5 py-1 rounded-md bg-card text-muted-foreground border border-border">
+            {getOptimalMatchLabel(hardware)}
+          </span>
+
+          {engineStatus.is_running && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono tabular-nums bg-success-muted text-success border border-success/25">
+              <span className="w-1.5 h-1.5 rounded-full bg-success" />
+              <span>Running :{engineStatus.port}</span>
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Panel Navigation Tabs */}
+      <div className="px-6 pt-3 border-b border-border flex items-center gap-2 bg-card shrink-0">
+        <button
+          type="button"
+          onClick={() => setPanelTab("catalog")}
+          className={`px-3 py-2 text-xs font-medium rounded-t-lg border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
+            panelTab === "catalog"
+              ? "border-primary text-primary bg-primary/5"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <Box className="w-3.5 h-3.5" strokeWidth={1.5} />
+          <span className="tabular-nums">Open-weight models ({MODEL_TIERS.length})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setPanelTab("installed")}
+          className={`px-3 py-2 text-xs font-medium rounded-t-lg border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
+            panelTab === "installed"
+              ? "border-primary text-primary bg-primary/5"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <HardDrive className="w-3.5 h-3.5" strokeWidth={1.5} />
+          <span className="tabular-nums">Installed storage ({installedModels.length})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setPanelTab("cloud")}
+          className={`px-3 py-2 text-xs font-medium rounded-t-lg border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
+            panelTab === "cloud"
+              ? "border-primary text-primary bg-primary/5"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <Zap className="w-3.5 h-3.5" strokeWidth={1.5} />
+          <span>Cloud API backup</span>
+        </button>
+      </div>
+
+      {/* Error Banner */}
+      {errorMessage && (
+        <div className="px-6 py-2.5 bg-destructive-muted border-b border-destructive/25 text-destructive text-xs flex items-center gap-2 shrink-0">
+          <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+          <span>{errorMessage}</span>
+        </div>
+      )}
+
+      {/* Tab 1: Catalog of Open-Weight Models */}
+      {panelTab === "catalog" && (
+        <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-3">
+          {MODEL_TIERS.map((tier) => {
+            const isInstalled = installedModels.some(
+              (m) => m.filename === tier.filename
+            );
+            const isActive =
+              engineStatus.is_running && engineStatus.active_model === tier.filename;
+            const isDownloading = downloadingId === tier.id;
+
+            return (
+              <div
+                key={tier.id}
+                className={`p-4 rounded-xl border transition-colors ${
+                  isActive
+                    ? "border-success/40 bg-success-muted/40"
+                    : "border-border bg-card hover:bg-surface-muted/50"
+                }`}
+              >
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                  <div className="space-y-2 min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-sm font-semibold text-foreground">
+                        {tier.tierName}
+                      </h3>
+                      <span
+                        className={`text-[11px] font-medium px-2 py-0.5 rounded-md border ${tier.accentColor}`}
+                      >
+                        {tier.badge}
+                      </span>
+                      <span className="text-[11px] font-mono tabular-nums px-2 py-0.5 rounded-md bg-surface-muted text-muted-foreground border border-border">
+                        {tier.targetHardware}
+                      </span>
+                      <span className="text-[11px] font-mono tabular-nums text-muted-foreground">
+                        {(tier.downloadSizeMb / 1024).toFixed(1)} GB
+                      </span>
+                      {isActive && (
+                        <span className="text-[11px] px-2 py-0.5 rounded-md bg-success-muted text-success border border-success/25 font-medium flex items-center gap-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-success" />
+                          Active model
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      {tier.description}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px] text-muted-foreground">
+                      <span className="font-mono bg-surface-muted px-2 py-0.5 rounded-md border border-border">
+                        {tier.filename}
+                      </span>
+                      <span>·</span>
+                      <span className="font-medium text-foreground">
+                        {tier.highlight}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Actions */}
+                  <div className="shrink-0 flex items-center gap-2 self-start sm:self-center">
+                    {isActive ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={handleStopEngine}
+                        className="text-xs text-destructive border-destructive/25 hover:bg-destructive-muted"
+                      >
+                        <Square className="w-3.5 h-3.5 mr-1 fill-current" strokeWidth={1.5} />
+                        Stop engine
+                      </Button>
+                    ) : isInstalled ? (
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        disabled={isStarting}
+                        onClick={() => handleStartEngine(tier.filename)}
+                        className="text-xs"
+                      >
+                        {isStarting ? (
+                          <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" strokeWidth={1.5} />
+                        ) : (
+                          <Play className="w-3.5 h-3.5 mr-1 fill-current" strokeWidth={1.5} />
+                        )}
+                        Start engine
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={isDownloading}
+                        onClick={() => handleStartDownload(tier)}
+                        className="text-xs"
+                      >
+                        {isDownloading ? (
+                          <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" strokeWidth={1.5} />
+                        ) : (
+                          <Download className="w-3.5 h-3.5 mr-1" strokeWidth={1.5} />
+                        )}
+                        {isDownloading ? "Downloading..." : "Download GGUF"}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Live Download Progress */}
+                {isDownloading && downloadProgress && (
+                  <div className="mt-3 pt-3 border-t border-border-subtle space-y-2">
+                    <div className="flex justify-between text-[11px] font-mono tabular-nums text-muted-foreground">
+                      <span>
+                        {(downloadProgress.downloaded_bytes / (1024 * 1024)).toFixed(1)}{" "}
+                        MB / {(downloadProgress.total_bytes / (1024 * 1024)).toFixed(1)}{" "}
+                        MB
+                      </span>
+                      <span className="font-semibold text-primary">
+                        {downloadProgress.percentage.toFixed(1)}%
+                      </span>
+                    </div>
+                    <Progress
+                      value={downloadProgress.percentage}
+                      max={100}
+                      className="h-1.5"
+                    />
+                  </div>
+                )}
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Run state-of-the-art open-source LLMs locally with zero telemetry.
-                High-fidelity academic synthesis and reasoning.
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-            aria-label="Close panel"
-          >
-            <X className="w-5 h-5" />
-          </button>
+            );
+          })}
         </div>
+      )}
 
-        {/* Hardware Status Banner */}
-        <div className="px-6 py-3 bg-slate-100/70 dark:bg-[#070b12] border-b border-slate-200 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-4">
-            <span className="text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
-              <Cpu className="w-3.5 h-3.5 text-slate-400" />
-              <span>System RAM:</span>{" "}
-              <strong className="text-slate-900 dark:text-white font-mono">
-                {hardware ? `${(hardware.total_ram_mb / 1024).toFixed(1)} GB` : "15.8 GB"}
-              </strong>
-            </span>
-            <span className="text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
-              <HardDrive className="w-3.5 h-3.5 text-slate-400" />
-              <span>CPU Cores:</span>{" "}
-              <strong className="text-slate-900 dark:text-white font-mono">
-                {hardware ? hardware.cpu_cores : "4"}
-              </strong>
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] font-mono px-2.5 py-1 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60">
-              {getOptimalMatchLabel(hardware)}
-            </span>
-
-            {engineStatus.is_running && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                <span>Running :{engineStatus.port}</span>
+      {/* Tab 2: Installed Models Storage */}
+      {panelTab === "installed" && (
+        <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-3">
+          <div className="p-3 rounded-xl bg-surface-muted border border-border flex items-center justify-between text-xs text-foreground">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-success" strokeWidth={1.5} />
+              <span className="tabular-nums">
+                {installedModels.length} local model
+                {installedModels.length === 1 ? "" : "s"} ready for offline inference
               </span>
-            )}
+            </div>
+            <span className="font-mono tabular-nums text-[11px] text-muted-foreground">
+              Total:{" "}
+              {(installedModels.reduce((acc, m) => acc + m.size_mb, 0) / 1024).toFixed(
+                2
+              )}{" "}
+              GB
+            </span>
           </div>
-        </div>
 
-        {/* Panel Navigation Tabs */}
-        <div className="px-6 pt-3 border-b border-slate-200 dark:border-slate-800/80 flex items-center gap-2 bg-white dark:bg-[#0b101b]">
-          <button
-            type="button"
-            onClick={() => setPanelTab("catalog")}
-            className={`px-3 py-2 text-xs font-semibold rounded-t-lg border-b-2 transition-all cursor-pointer flex items-center gap-1.5 ${
-              panelTab === "catalog"
-                ? "border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400 bg-indigo-50/40 dark:bg-indigo-950/20"
-                : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Open-Source Research Models (5)</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setPanelTab("installed")}
-            className={`px-3 py-2 text-xs font-semibold rounded-t-lg border-b-2 transition-all cursor-pointer flex items-center gap-1.5 ${
-              panelTab === "installed"
-                ? "border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400 bg-indigo-50/40 dark:bg-indigo-950/20"
-                : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-            }`}
-          >
-            <HardDrive className="w-3.5 h-3.5" />
-            <span>Installed Storage ({installedModels.length})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setPanelTab("cloud")}
-            className={`px-3 py-2 text-xs font-semibold rounded-t-lg border-b-2 transition-all cursor-pointer flex items-center gap-1.5 ${
-              panelTab === "cloud"
-                ? "border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400 bg-indigo-50/40 dark:bg-indigo-950/20"
-                : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-            }`}
-          >
-            <Zap className="w-3.5 h-3.5" />
-            <span>Cloud LPU Acceleration</span>
-          </button>
-        </div>
-
-        {/* Error Banner */}
-        {errorMessage && (
-          <div className="px-6 py-2.5 bg-rose-50 dark:bg-rose-950/40 border-b border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{errorMessage}</span>
-          </div>
-        )}
-
-        {/* Tab 1: Catalog of Top Performing Open-Source Models */}
-        {panelTab === "catalog" && (
-          <div className="flex-1 overflow-y-auto p-6 space-y-3.5">
-            {MODEL_TIERS.map((tier) => {
-              const isInstalled = installedModels.some(
-                (m) => m.filename === tier.filename
-              );
+          {installedModels.length === 0 ? (
+            <div className="p-8 text-center text-xs text-muted-foreground border border-dashed rounded-xl border-border">
+              No local models downloaded yet. Choose a model from the catalog tab
+            </div>
+          ) : (
+            installedModels.map((model) => {
               const isActive =
-                engineStatus.is_running && engineStatus.active_model === tier.filename;
-              const isDownloading = downloadingId === tier.id;
-
+                engineStatus.is_running && engineStatus.active_model === model.filename;
               return (
                 <div
-                  key={tier.id}
-                  className={`p-4 rounded-xl border transition-all ${
+                  key={model.filename}
+                  className={`p-4 rounded-xl border transition-colors ${
                     isActive
-                      ? "border-emerald-500 bg-emerald-50/15 dark:bg-emerald-950/20 shadow-xs ring-1 ring-emerald-500/50"
-                      : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 hover:border-slate-300 dark:hover:border-slate-700"
+                      ? "border-success/40 bg-success-muted/40"
+                      : "border-border bg-card"
                   }`}
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                    <div className="space-y-1.5 min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                          {tier.tierName}
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="text-sm font-medium text-foreground font-mono truncate">
+                          {model.filename}
                         </h3>
-                        <span
-                          className={`text-[10px] font-mono font-semibold px-2 py-0.5 rounded border ${tier.accentColor}`}
+                        <Badge
+                          variant="outline"
+                          size="sm"
+                          className="font-mono tabular-nums"
                         >
-                          {tier.badge}
-                        </span>
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
-                          {tier.targetHardware}
-                        </span>
-                        <span className="text-[10px] font-mono text-slate-400">
-                          ({(tier.downloadSizeMb / 1024).toFixed(1)} GB)
-                        </span>
+                          {model.size_mb} MB
+                        </Badge>
                         {isActive && (
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 font-bold flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                            Active Model
-                          </span>
+                          <Badge
+                            variant="success"
+                            size="sm"
+                            className="font-mono tabular-nums"
+                          >
+                            Active · Port 11435
+                          </Badge>
                         )}
                       </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                        {tier.description}
+                      <p className="text-[11px] text-muted-foreground truncate font-mono">
+                        {model.full_path}
                       </p>
-                      <div className="flex items-center gap-2 pt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                        <span className="font-mono text-[10px] bg-slate-50 dark:bg-slate-800/80 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700">
-                          {tier.filename}
-                        </span>
-                        <span>•</span>
-                        <span className="text-indigo-600 dark:text-indigo-400 font-medium">
-                          {tier.highlight}
-                        </span>
-                      </div>
                     </div>
 
-                    {/* Actions */}
-                    <div className="shrink-0 flex items-center gap-2 self-start sm:self-center">
+                    <div className="shrink-0 flex items-center gap-2">
                       {isActive ? (
                         <Button
-                          variant="secondary"
+                          variant="outline"
                           size="sm"
                           onClick={handleStopEngine}
-                          className="text-xs text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-900 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                          className="text-xs text-destructive border-destructive/25 hover:bg-destructive-muted"
                         >
-                          <Square className="w-3.5 h-3.5 mr-1 fill-current" />
-                          Stop Engine
+                          <Square className="w-3.5 h-3.5 mr-1 fill-current" strokeWidth={1.5} />
+                          Stop engine
                         </Button>
-                      ) : isInstalled ? (
+                      ) : (
                         <Button
                           variant="primary"
                           size="sm"
                           disabled={isStarting}
-                          onClick={() => handleStartEngine(tier.filename)}
-                          className="text-xs shadow-xs"
-                        >
-                          {isStarting ? (
-                            <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />
-                          ) : (
-                            <Play className="w-3.5 h-3.5 mr-1 fill-current" />
-                          )}
-                          Start Engine
-                        </Button>
-                      ) : (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={isDownloading}
-                          onClick={() => handleStartDownload(tier)}
+                          onClick={() => handleStartEngine(model.filename)}
                           className="text-xs"
                         >
-                          {isDownloading ? (
-                            <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />
+                          {isStarting ? (
+                            <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" strokeWidth={1.5} />
                           ) : (
-                            <Download className="w-3.5 h-3.5 mr-1" />
+                            <Play className="w-3.5 h-3.5 mr-1 fill-current" strokeWidth={1.5} />
                           )}
-                          {isDownloading ? "Downloading..." : "Download GGUF"}
+                          Start engine
                         </Button>
                       )}
                     </div>
                   </div>
-
-                  {/* Live Download Progress */}
-                  {isDownloading && downloadProgress && (
-                    <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
-                      <div className="flex justify-between text-[11px] font-mono text-slate-500">
-                        <span>
-                          {(downloadProgress.downloaded_bytes / (1024 * 1024)).toFixed(1)}{" "}
-                          MB / {(downloadProgress.total_bytes / (1024 * 1024)).toFixed(1)}{" "}
-                          MB
-                        </span>
-                        <span className="font-bold text-indigo-600 dark:text-indigo-400">
-                          {downloadProgress.percentage.toFixed(1)}%
-                        </span>
-                      </div>
-                      <Progress
-                        value={downloadProgress.percentage}
-                        max={100}
-                        className="h-1.5"
-                      />
-                    </div>
-                  )}
                 </div>
               );
-            })}
-          </div>
-        )}
-
-        {/* Tab 2: Installed Models Storage */}
-        {panelTab === "installed" && (
-          <div className="flex-1 overflow-y-auto p-6 space-y-3">
-            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/60 flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                <span>
-                  {installedModels.length} private model
-                  {installedModels.length === 1 ? "" : "s"} ready for offline inference.
-                </span>
-              </div>
-              <span className="font-mono text-[11px] text-slate-400">
-                Total:{" "}
-                {(installedModels.reduce((acc, m) => acc + m.size_mb, 0) / 1024).toFixed(
-                  2
-                )}{" "}
-                GB
-              </span>
-            </div>
-
-            {installedModels.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-400 border border-dashed rounded-xl border-slate-300 dark:border-slate-700">
-                No local models downloaded yet. Choose an open-source model from the
-                catalog tab.
-              </div>
-            ) : (
-              installedModels.map((model) => {
-                const isActive =
-                  engineStatus.is_running && engineStatus.active_model === model.filename;
-                return (
-                  <div
-                    key={model.filename}
-                    className={`p-4 rounded-xl border transition-all ${
-                      isActive
-                        ? "border-emerald-500 bg-emerald-50/15 dark:bg-emerald-950/20"
-                        : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="space-y-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="text-sm font-semibold text-slate-900 dark:text-white font-mono truncate">
-                            {model.filename}
-                          </h3>
-                          <Badge
-                            variant="outline"
-                            size="sm"
-                            className="font-mono text-[10px]"
-                          >
-                            {model.size_mb} MB
-                          </Badge>
-                          {isActive && (
-                            <Badge
-                              variant="success"
-                              size="sm"
-                              className="font-mono text-[10px]"
-                            >
-                              Active · Port 11435
-                            </Badge>
-                          )}
-                        </div>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate font-mono">
-                          {model.full_path}
-                        </p>
-                      </div>
-
-                      <div className="shrink-0 flex items-center gap-2">
-                        {isActive ? (
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={handleStopEngine}
-                            className="text-xs text-rose-600 dark:text-rose-400"
-                          >
-                            <Square className="w-3.5 h-3.5 mr-1 fill-current" />
-                            Stop Engine
-                          </Button>
-                        ) : (
-                          <Button
-                            variant="primary"
-                            size="sm"
-                            disabled={isStarting}
-                            onClick={() => handleStartEngine(model.filename)}
-                            className="text-xs"
-                          >
-                            {isStarting ? (
-                              <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />
-                            ) : (
-                              <Play className="w-3.5 h-3.5 mr-1 fill-current" />
-                            )}
-                            Start Engine
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        )}
-
-        {/* Tab 3: Cloud LPU Acceleration */}
-        {panelTab === "cloud" && (
-          <div className="flex-1 overflow-y-auto p-6 space-y-4">
-            <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20 space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-500">
-                    <Zap className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                      Groq Cloud LPU Acceleration (500+ tok/s)
-                    </h4>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Zero local RAM consumption. Useful for ultrabooks, battery saver
-                      mode, or rapid bulk extractions.
-                    </p>
-                  </div>
-                </div>
-                <Badge variant="warning" size="sm" className="font-mono text-[10px]">
-                  Cloud Backup
-                </Badge>
-              </div>
-
-              <div className="pt-2">
-                <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
-                  Groq API Key (Free tier supported):
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    type="password"
-                    placeholder="gsk_..."
-                    value={groqKey}
-                    onChange={(e) => setGroqKey(e.target.value)}
-                    className="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
-                  />
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={handleSaveGroqKey}
-                    className="text-xs px-4"
-                  >
-                    {saveKeySuccess ? "Saved!" : "Save Key"}
-                  </Button>
-                </div>
-              </div>
-
-              <div className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 space-y-1">
-                <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-semibold">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-                  <span>Privacy Safeguard</span>
-                </div>
-                <p>
-                  Keys are stored encrypted locally in your application storage. No
-                  tracking or telemetry is attached to your requests.
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Footer */}
-        <div className="px-6 py-3.5 border-t border-slate-200 dark:border-slate-800/80 bg-slate-50/70 dark:bg-white/[0.02] flex justify-between items-center text-[11px] text-slate-500">
-          <div className="flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
-            <span>
-              Auto-tunes parameters (--mmap, 4-bit KV cache, 8k context) for 8GB–16GB RAM.
-            </span>
-          </div>
-          <Button variant="secondary" size="sm" onClick={onClose} className="text-xs">
-            Done
-          </Button>
+            })
+          )}
         </div>
-      </div>
-    </div>
+      )}
+
+      {/* Tab 3: Cloud API Backup */}
+      {panelTab === "cloud" && (
+        <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-4">
+          <div className="p-4 rounded-xl border border-border bg-surface-muted/50 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <div className="p-1.5 rounded-lg bg-card border border-border text-muted-foreground">
+                  <Zap className="w-4 h-4" strokeWidth={1.5} />
+                </div>
+                <div>
+                  <h4 className="text-xs font-semibold text-foreground">
+                    Groq Cloud API backup
+                  </h4>
+                  <p className="text-[11px] text-muted-foreground">
+                    Runs remotely without local RAM usage for low-power machines or batch
+                    extraction.
+                  </p>
+                </div>
+              </div>
+              <Badge variant="outline" size="sm">
+                Cloud backup
+              </Badge>
+            </div>
+
+            <div className="pt-2">
+              <label className="text-[11px] font-medium text-foreground block mb-1.5">
+                Groq API key (free tier supported)
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="password"
+                  placeholder="gsk_..."
+                  value={groqKey}
+                  onChange={(e) => setGroqKey(e.target.value)}
+                  className="flex-1 px-3 py-2 text-xs rounded-lg border border-input bg-card text-foreground font-mono focus:outline-none focus:ring-2 focus:ring-ring"
+                />
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={handleSaveGroqKey}
+                  className="text-xs px-4"
+                >
+                  {saveKeySuccess ? "Saved" : "Save key"}
+                </Button>
+              </div>
+            </div>
+
+            <div className="p-3 rounded-lg bg-card border border-border text-[11px] text-muted-foreground space-y-1">
+              <div className="flex items-center gap-1.5 text-foreground font-medium">
+                <ShieldCheck className="w-3.5 h-3.5 text-success" strokeWidth={1.5} />
+                <span>Privacy note</span>
+              </div>
+              <p>
+                Keys are stored locally in application storage. Requests sent to Groq
+                leave your device.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+    </Modal>
   );
 };

@@ -56,7 +56,7 @@ export const GalleryTab: React.FC<GalleryTabProps> = ({
       {/* Unified Manifest Summary */}
       <section className="rounded-xl border border-border bg-card p-4 flex flex-col gap-2">
         <div className="flex items-center justify-between">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <h3 className="text-xs font-semibold text-muted-foreground">
             Unified LaTeX Manifest (`latex_writeup/figures/info.json`)
           </h3>
           <Badge variant="outline" size="sm">
@@ -84,7 +84,7 @@ export const GalleryTab: React.FC<GalleryTabProps> = ({
 
       {/* Generated PaperBanana Figures */}
       <section className="flex flex-col gap-3">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <h3 className="text-xs font-semibold text-muted-foreground">
           Generated PaperBanana Visuals &amp; Critic History
         </h3>
         {plottingResults.length === 0 ? (
@@ -180,7 +180,7 @@ export const GalleryTab: React.FC<GalleryTabProps> = ({
       {/* User-Uploaded Figures */}
       {uploadedFigures.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <h3 className="text-xs font-semibold text-muted-foreground">
             User-Supplied Figures
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">

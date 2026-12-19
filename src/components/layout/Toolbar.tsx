@@ -132,10 +132,15 @@ export const Toolbar: React.FC = () => {
       categorySection: "projects",
       title: "Research Collections",
     },
+    tasks: {
+      category: "Workspace",
+      categorySection: "tasks",
+      title: "My Tasks & To-Do",
+    },
     history: {
       category: "Workspace",
       categorySection: "history",
-      title: "History & Retrieval Jobs",
+      title: "History & Activity",
     },
     downloads: {
       category: "Workspace",
@@ -158,6 +163,11 @@ export const Toolbar: React.FC = () => {
       category: "System",
       categorySection: "ai_models",
       title: "AI Models & GPU Acceleration",
+    },
+    ai_diagnostics: {
+      category: "System",
+      categorySection: "ai_diagnostics",
+      title: "AI System Diagnostics",
     },
     ai_hub: { category: "System", categorySection: "ai_models", title: "AI Workspace" },
     sources: {
@@ -194,13 +204,13 @@ export const Toolbar: React.FC = () => {
   };
 
   return (
-    <header className="h-12 px-4 bg-white dark:bg-[#0b101b] border-b border-slate-200 dark:border-white/[0.06] flex items-center justify-between gap-4 shrink-0 select-none transition-colors duration-200">
+    <header className="h-12 px-4 bg-card border-b border-border flex items-center justify-between gap-4 shrink-0 select-none transition-colors duration-150">
       {/* Breadcrumbs Navigation */}
       <nav aria-label="Breadcrumbs" className="flex items-center gap-1.5 text-xs min-w-0">
         <button
           type="button"
           onClick={() => setActiveSection(currentMeta.categorySection)}
-          className="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors font-medium truncate cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-indigo-500 rounded px-1"
+          className="text-muted-foreground hover:text-foreground transition-colors font-medium truncate cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded px-1"
         >
           {currentMeta.category}
         </button>
@@ -208,10 +218,10 @@ export const Toolbar: React.FC = () => {
         <AppIcon
           icon={ChevronRight}
           size="xs"
-          className="text-slate-300 dark:text-slate-600 shrink-0"
+          className="text-muted-foreground/60 shrink-0"
         />
 
-        <h1 className="text-sm font-semibold text-slate-900 dark:text-slate-100 tracking-tight truncate">
+        <h1 className="text-sm font-semibold text-foreground tracking-tight truncate">
           {currentMeta.title}
         </h1>
       </nav>
@@ -226,7 +236,7 @@ export const Toolbar: React.FC = () => {
           <AppIcon
             icon={Search}
             size="sm"
-            className="text-slate-400 absolute left-3 pointer-events-none"
+            className="text-muted-foreground absolute left-3 pointer-events-none"
           />
           <input
             type="search"
@@ -234,7 +244,7 @@ export const Toolbar: React.FC = () => {
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search papers across all sources..."
             aria-label="Search papers across all sources"
-            className="w-full pl-9 pr-20 py-1.5 text-xs sm:text-sm rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:bg-white dark:focus:bg-white/[0.08] transition-all shadow-2xs"
+            className="w-full pl-9 pr-20 py-1.5 text-xs sm:text-sm rounded-lg border border-input bg-surface-muted text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:bg-card transition-colors"
           />
 
           <div className="absolute right-2 flex items-center gap-1">
@@ -245,7 +255,7 @@ export const Toolbar: React.FC = () => {
                 variant="ghost"
                 aria-label="Clear search query"
                 onClick={() => setSearchInput("")}
-                className="w-4 h-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                className="w-4 h-4 text-muted-foreground hover:text-foreground"
               />
             )}
             <Tooltip content="Open Command Palette" side="bottom">
@@ -253,7 +263,7 @@ export const Toolbar: React.FC = () => {
                 type="button"
                 onClick={() => setIsCommandPaletteOpen(true)}
                 aria-label="Open command palette"
-                className="px-1.5 py-0.5 rounded text-[10px] font-mono text-slate-400 bg-slate-200/60 dark:bg-white/10 hover:text-slate-600 dark:hover:text-white transition-colors flex items-center gap-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-indigo-500"
+                className="px-1.5 py-0.5 rounded text-[10px] font-mono text-muted-foreground bg-muted border border-border hover:text-foreground transition-colors flex items-center gap-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
                 {isMac ? (
                   <Command className="w-3 h-3" />
@@ -276,12 +286,12 @@ export const Toolbar: React.FC = () => {
             onClick={() => setActiveSection("ai_tools")}
             title="Open Research Tools"
             aria-label="Open Research Tools"
-            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700/80 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-slate-400"
+            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg bg-surface-muted hover:bg-muted text-foreground border border-border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             <AppIcon
               icon={Wrench}
               size="sm"
-              className="text-slate-500 dark:text-slate-400"
+              className="text-muted-foreground"
             />
             <span>Tools</span>
           </button>
@@ -297,12 +307,12 @@ export const Toolbar: React.FC = () => {
               type="button"
               onClick={() => setActiveSection("downloads")}
               aria-label={`${activeJobs.length} active download jobs`}
-              className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono rounded-lg bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-slate-400"
+              className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono tabular-nums rounded-lg bg-surface-muted text-foreground border border-border hover:bg-muted transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <AppIcon
                 icon={DownloadCloud}
                 size="sm"
-                className="text-slate-500 dark:text-slate-400"
+                className="text-muted-foreground"
               />
               <span className="hidden sm:inline">{activeJobs.length} active jobs</span>
               <span className="sm:hidden">{activeJobs.length}</span>

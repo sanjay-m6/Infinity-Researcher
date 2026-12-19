@@ -1044,7 +1044,7 @@ export const PublishGuideView: React.FC = () => {
   return (
     <div
       data-testid="publish-guide-workspace"
-      className="flex-1 h-full w-full flex flex-col min-h-0 overflow-hidden bg-slate-50 dark:bg-[#0F172A] text-slate-900 dark:text-slate-100"
+      className="flex-1 h-full w-full flex flex-col min-h-0 overflow-hidden bg-background dark:bg-surface-muted text-foreground"
     >
       <input
         ref={quickUploadFallbackRef}
@@ -1061,7 +1061,7 @@ export const PublishGuideView: React.FC = () => {
       />
 
       {/* Responsive Mobile/Tablet Column Switcher (< lg) */}
-      <div className="lg:hidden flex items-center gap-1 px-3 py-2 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#101827] shrink-0">
+      <div className="lg:hidden flex items-center gap-1 px-3 py-2 border-b border-border bg-white dark:bg-[#101827] shrink-0">
         {(
           [
             { id: "left", label: "Manuscripts & Filters" },
@@ -1075,8 +1075,8 @@ export const PublishGuideView: React.FC = () => {
             onClick={() => setMobilePane(col.id)}
             className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
               mobilePane === col.id
-                ? "bg-[#2563EB] text-white"
-                : "text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800"
+                ? "bg-primary text-white"
+                : "text-foreground bg-surface-muted"
             }`}
           >
             {col.label}
@@ -1088,17 +1088,17 @@ export const PublishGuideView: React.FC = () => {
       <div className="flex-1 flex min-h-0 w-full overflow-hidden">
         {/* LEFT COLUMN */}
         {storeState.isLeftPaneCollapsed ? (
-          <div className="hidden lg:flex w-9 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-[#101827] flex-col items-center py-3 select-none">
+          <div className="hidden lg:flex w-9 shrink-0 border-r border-border bg-white dark:bg-[#101827] flex-col items-center py-3 select-none">
             <button
               type="button"
               onClick={() => publishGuideStore.setState({ isLeftPaneCollapsed: false })}
               title="Expand manuscripts & filters panel"
               aria-label="Expand manuscripts & filters panel"
-              className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              className="p-1.5 rounded-lg text-foreground hover:bg-surface-muted cursor-pointer"
             >
               <FileText className="w-4 h-4" />
             </button>
-            <div className="mt-8 [writing-mode:vertical-rl] rotate-180 text-[10px] font-bold text-slate-400 tracking-wider uppercase">
+            <div className="mt-8 [writing-mode:vertical-rl] rotate-180 text-[10px] font-bold text-muted-foreground tracking-wider uppercase">
               Manuscripts
             </div>
           </div>
@@ -1165,14 +1165,14 @@ export const PublishGuideView: React.FC = () => {
             onMouseDown={handleLeftResizeStart}
             onDoubleClick={() => publishGuideStore.setState({ leftPaneWidth: 296 })}
             className={`hidden lg:flex relative group w-2 -ml-1 cursor-col-resize z-20 items-center justify-center select-none transition-colors shrink-0 ${
-              isDraggingLeft ? "bg-blue-600/30" : "hover:bg-blue-500/20"
+              isDraggingLeft ? "bg-info/30" : "hover:bg-info/20"
             }`}
           >
             <div
               className={`w-0.5 h-8 rounded-full transition-colors ${
                 isDraggingLeft
-                  ? "bg-blue-600 dark:bg-cyan-400"
-                  : "bg-slate-300 dark:bg-slate-700 group-hover:bg-blue-500"
+                  ? "bg-info"
+                  : "bg-accent group-hover:bg-primary"
               }`}
             />
           </div>
@@ -1183,13 +1183,13 @@ export const PublishGuideView: React.FC = () => {
           aria-label="Publish Guide Workspace"
           className={`${
             mobilePane === "center" ? "flex" : "hidden lg:flex"
-          } flex-1 min-w-0 h-full flex-col min-h-0 overflow-hidden bg-slate-50 dark:bg-[#101827]`}
+          } flex-1 min-w-0 h-full flex-col min-h-0 overflow-hidden bg-background dark:bg-[#101827]`}
         >
           {/* 7-Screen Workspace Switcher */}
           <div
             role="tablist"
             aria-label="Publish Guide sub-screens"
-            className="h-11 px-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F172A] flex items-center gap-1 overflow-x-auto shrink-0"
+            className="h-11 px-4 border-b border-border bg-white dark:bg-surface-muted flex items-center gap-1 overflow-x-auto shrink-0"
           >
             {WORKSPACE_TABS.map((tab) => {
               const Icon = tab.icon;
@@ -1203,18 +1203,18 @@ export const PublishGuideView: React.FC = () => {
                   onClick={() => publishGuideStore.setState({ activeTab: tab.id })}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                     isActive
-                      ? "bg-[#2563EB] text-white shadow-2xs"
-                      : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                      ? "bg-primary text-white shadow-2xs"
+                      : "text-foreground hover:bg-surface-muted"
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" />
                   <span>{tab.label}</span>
                   {tab.id === "notifications" && unreadCount > 0 && (
                     <span
-                      className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                      className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
                         isActive
                           ? "bg-white/20 text-white"
-                          : "bg-cyan-500/20 text-cyan-700 dark:text-cyan-300"
+                          : "bg-info/20 text-info"
                       }`}
                     >
                       {unreadCount}
@@ -1425,14 +1425,14 @@ export const PublishGuideView: React.FC = () => {
             onMouseDown={handleRightResizeStart}
             onDoubleClick={() => publishGuideStore.setState({ rightPaneWidth: 360 })}
             className={`hidden lg:flex relative group w-2 -mr-1 cursor-col-resize z-20 items-center justify-center select-none transition-colors shrink-0 ${
-              isDraggingRight ? "bg-blue-600/30" : "hover:bg-blue-500/20"
+              isDraggingRight ? "bg-info/30" : "hover:bg-info/20"
             }`}
           >
             <div
               className={`w-0.5 h-8 rounded-full transition-colors ${
                 isDraggingRight
-                  ? "bg-blue-600 dark:bg-cyan-400"
-                  : "bg-slate-300 dark:bg-slate-700 group-hover:bg-blue-500"
+                  ? "bg-info"
+                  : "bg-accent group-hover:bg-primary"
               }`}
             />
           </div>
@@ -1440,7 +1440,7 @@ export const PublishGuideView: React.FC = () => {
 
         {/* RIGHT COLUMN */}
         {storeState.isRightPaneCollapsed ? (
-          <div className="hidden lg:flex w-9 shrink-0 border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-[#101827] flex-col items-center py-3 select-none">
+          <div className="hidden lg:flex w-9 shrink-0 border-l border-border bg-white dark:bg-[#101827] flex-col items-center py-3 select-none">
             <button
               type="button"
               onClick={() =>
@@ -1448,11 +1448,11 @@ export const PublishGuideView: React.FC = () => {
               }
               title="Expand Publish Guide AI assistant"
               aria-label="Expand Publish Guide AI assistant"
-              className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              className="p-1.5 rounded-lg text-foreground hover:bg-surface-muted cursor-pointer"
             >
               <Bot className="w-4 h-4" />
             </button>
-            <div className="mt-8 [writing-mode:vertical-rl] text-[10px] font-bold text-slate-400 tracking-wider uppercase">
+            <div className="mt-8 [writing-mode:vertical-rl] text-[10px] font-bold text-muted-foreground tracking-wider uppercase">
               Publish Guide AI
             </div>
           </div>

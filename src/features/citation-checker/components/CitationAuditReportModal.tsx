@@ -102,7 +102,7 @@ Critical Issues: ${issues.filter((i) => i.severity === "critical").length} | War
             className="text-xs"
           >
             {hasCopied ? (
-              <Check className="w-3.5 h-3.5 text-emerald-500 mr-1" />
+              <Check className="w-3.5 h-3.5 text-success mr-1" />
             ) : (
               <Copy className="w-3.5 h-3.5 mr-1" />
             )}
@@ -124,7 +124,7 @@ Critical Issues: ${issues.filter((i) => i.severity === "critical").length} | War
               variant="primary"
               size="sm"
               onClick={() => handleDownload("md")}
-              className="text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-bold"
+              className="text-xs bg-primary hover:bg-primary-hover text-primary-foreground font-bold"
             >
               <FileText className="w-3.5 h-3.5 mr-1" />
               <span>Download .MD Report</span>
@@ -133,55 +133,55 @@ Critical Issues: ${issues.filter((i) => i.severity === "critical").length} | War
         </div>
       }
     >
-      <div className="space-y-4 text-xs text-slate-700 dark:text-slate-300 max-h-[70vh] overflow-y-auto pr-1">
+      <div className="space-y-4 text-xs text-foreground max-h-[70vh] overflow-y-auto pr-1">
         {/* Header KPI Grid */}
-        <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="p-4 rounded-xl bg-background border border-border grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div>
-            <span className="text-[10px] text-slate-400 uppercase font-bold block">
+            <span className="text-[10px] text-muted-foreground uppercase font-bold block">
               Health Score
             </span>
-            <span className="text-xl font-black text-indigo-600 dark:text-indigo-400">
+            <span className="text-xl font-semibold text-primary">
               {summary.overallHealthScore}/100
             </span>
           </div>
           <div>
-            <span className="text-[10px] text-slate-400 uppercase font-bold block">
+            <span className="text-[10px] text-muted-foreground uppercase font-bold block">
               Orphan Citations
             </span>
             <span
-              className={`text-xl font-black ${summary.orphanCitationsCount > 0 ? "text-rose-600" : "text-emerald-600"}`}
+              className={`text-xl font-semibold ${summary.orphanCitationsCount > 0 ? "text-destructive" : "text-success"}`}
             >
               {summary.orphanCitationsCount}
             </span>
           </div>
           <div>
-            <span className="text-[10px] text-slate-400 uppercase font-bold block">
+            <span className="text-[10px] text-muted-foreground uppercase font-bold block">
               Uncited References
             </span>
             <span
-              className={`text-xl font-black ${summary.uncitedReferencesCount > 0 ? "text-amber-600" : "text-emerald-600"}`}
+              className={`text-xl font-semibold ${summary.uncitedReferencesCount > 0 ? "text-warning" : "text-success"}`}
             >
               {summary.uncitedReferencesCount}
             </span>
           </div>
           <div>
-            <span className="text-[10px] text-slate-400 uppercase font-bold block">
+            <span className="text-[10px] text-muted-foreground uppercase font-bold block">
               Verified DOIs
             </span>
-            <span className="text-xl font-black text-emerald-600">
+            <span className="text-xl font-semibold text-success">
               {summary.verifiedDoiCount}
             </span>
           </div>
         </div>
 
         {/* Claim distinction notice */}
-        <div className="p-3 rounded-lg bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-[11px] leading-relaxed">
+        <div className="p-3 rounded-lg bg-warning-muted border border-warning/25 text-warning text-[11px] leading-relaxed">
           {summary.claimSupportDisclaimer}
         </div>
 
         {/* Issue list */}
         <div className="space-y-2">
-          <h4 className="font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider text-[11px]">
+          <h4 className="font-bold text-foreground text-[11px]">
             Audit Findings ({issues.length})
           </h4>
 
@@ -190,33 +190,33 @@ Critical Issues: ${issues.filter((i) => i.severity === "critical").length} | War
               key={issue.id}
               className={`p-3 rounded-xl border text-[11px] space-y-1 ${
                 issue.severity === "critical"
-                  ? "bg-rose-50/50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-900/60"
+                  ? "bg-destructive-muted border-destructive/25"
                   : issue.severity === "warning"
-                    ? "bg-amber-50/50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900/60"
-                    : "bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800"
+                    ? "bg-warning-muted border-warning/25"
+                    : "bg-background border-border"
               }`}
             >
               <div className="flex items-center justify-between">
-                <span className="font-bold text-slate-900 dark:text-slate-100">
+                <span className="font-bold text-foreground">
                   {issue.title}
                 </span>
                 <span
-                  className={`text-[9px] font-bold uppercase px-1.5 py-0.2 rounded ${
+                  className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${
                     issue.severity === "critical"
-                      ? "bg-rose-200 dark:bg-rose-900 text-rose-800 dark:text-rose-200"
+                      ? "bg-destructive-muted text-destructive"
                       : issue.severity === "warning"
-                        ? "bg-amber-200 dark:bg-amber-900 text-amber-800 dark:text-amber-200"
-                        : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
+                        ? "bg-warning-muted text-warning"
+                        : "bg-muted text-foreground"
                   }`}
                 >
                   {issue.severity}
                 </span>
               </div>
-              <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
+              <p className="text-foreground leading-relaxed">
                 {issue.description}
               </p>
               {issue.suggestedFix && (
-                <div className="text-indigo-600 dark:text-indigo-400 font-semibold pt-0.5">
+                <div className="text-primary font-semibold pt-0.5">
                   Action: {issue.suggestedFix}
                 </div>
               )}

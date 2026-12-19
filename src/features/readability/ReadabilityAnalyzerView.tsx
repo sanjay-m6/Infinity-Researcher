@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useApp } from "../../context/AppContext";
-import { BarChart2, Sparkles, Upload, Download, Info } from "lucide-react";
+import { BarChart2, Wand2, Upload, Download, Info } from "lucide-react";
 import { ReadabilityReport } from "./types";
 import { analyzeReadability } from "./readabilityEngine";
 import { Button } from "../../components/ui/Button";
 import {
   ingestDocumentContent,
   saveReadabilityReportDb,
+  bindRecordToProject,
   getReadabilityReportByHashDb,
   generateAiResponse,
 } from "../../lib/desktop-api";
@@ -24,7 +25,13 @@ import {
 } from "../../lib/desktop-api/publishGuide";
 
 export const ReadabilityAnalyzerView: React.FC = () => {
-  const { papers, showToast, uploadedManuscript, selectedManuscriptScope } = useApp();
+  const {
+    papers,
+    showToast,
+    uploadedManuscript,
+    selectedManuscriptScope,
+    activeProjectContext,
+  } = useApp();
   const readiness = useAiToolReadiness();
   const {
     openNativeDocumentDialog,
@@ -80,29 +87,24 @@ export const ReadabilityAnalyzerView: React.FC = () => {
             const vocabulary = JSON.parse(cached.vocabulary_json);
             const paragraphs = JSON.parse(cached.paragraphs_json);
             const recs = JSON.parse(cached.recommendations_json);
+            const recomputed = analyzeReadability(text, title);
             setReport({
               id: cached.id,
               rawText: text,
               title: cached.document_title,
               analyzedAt: cached.created_at,
-              language: {
-                detectedCode: cached.language_code,
-                languageName: cached.language_code === "en" ? "English" : "Non-English",
-                confidence: 0.98,
-                isEnglish: cached.language_code === "en",
-                limitationNotice: undefined,
-              },
+              language: recomputed.language,
               metrics,
               vocabulary,
               paragraphs,
-              sentences: [],
+              sentences: recomputed.sentences,
               totalParagraphs: paragraphs.length,
               actionableClarityRecommendations: recs,
               totalSentences: cached.sentence_count,
               avgSentenceLength: cached.sentence_count
                 ? Math.round(cached.word_count / cached.sentence_count)
                 : 0,
-              longSentencesCount: 0,
+              longSentencesCount: recomputed.longSentencesCount,
             });
             setIsProcessing(false);
             return;
@@ -114,8 +116,9 @@ export const ReadabilityAnalyzerView: React.FC = () => {
         const res = analyzeReadability(text, title);
         setReport(res);
 
+        const readId = `read_${Date.now()}`;
         saveReadabilityReportDb({
-          id: `read_${Date.now()}`,
+          id: readId,
           document_hash: docHash,
           document_title: title,
           language_code: res.language.detectedCode,
@@ -129,12 +132,20 @@ export const ReadabilityAnalyzerView: React.FC = () => {
           paragraphs_json: JSON.stringify(res.paragraphs),
           recommendations_json: JSON.stringify(res.actionableClarityRecommendations),
           created_at: new Date(res.analyzedAt).toISOString(),
-        }).catch((err) => console.warn("Failed to save readability report:", err));
+        })
+          .then(() =>
+            bindRecordToProject(
+              "readability_report",
+              readId,
+              activeProjectContext?.projectId ?? null
+            )
+          )
+          .catch((err) => console.warn("Failed to save readability report:", err));
       } finally {
         setIsProcessing(false);
       }
     },
-    [fileName]
+    [fileName, activeProjectContext?.projectId]
   );
 
   const handleManualRun = () => {
@@ -277,23 +288,23 @@ ${report.actionableClarityRecommendations.map((r, i) => `${i + 1}. ${r}`).join("
   return (
     <div className="space-y-5 pb-16">
       {/* 1. Header Card */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
+      <div className="bg-card rounded-2xl border border-border p-5 sm:p-6 shadow-xs space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5">
-            <div className="p-3 rounded-2xl border shrink-0 bg-blue-50 dark:bg-blue-950/60 border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400">
+            <div className="p-3 rounded-2xl border shrink-0 bg-info-muted border-info/25 text-info">
               <BarChart2 className="w-6 h-6" />
             </div>
 
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
+                <h1 className="text-xl sm:text-2xl font-semibold text-foreground tracking-tight">
                   Readability & Clarity Analyzer
                 </h1>
-                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-muted text-foreground border border-border">
                   Classical & Academic Metrics
                 </span>
               </div>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-3xl leading-relaxed">
+              <p className="text-xs sm:text-sm text-foreground max-w-3xl leading-relaxed">
                 Evaluates sentence cadences, paragraph densities, vocabulary complexity,
                 passive-voice distribution, and classical readability metrics (Flesch,
                 Gunning Fog, Kincaid, SMOG) with language-appropriate calibrations.
@@ -350,9 +361,9 @@ ${report.actionableClarityRecommendations.map((r, i) => `${i + 1}. ${r}`).join("
               size="sm"
               onClick={handleManualRun}
               isLoading={isProcessing}
-              className="text-xs h-9 bg-indigo-600 hover:bg-indigo-700 text-white font-bold gap-1.5 shadow-sm"
+              className="text-xs h-9 bg-primary hover:bg-primary-hover text-primary-foreground font-bold gap-1.5 shadow-sm"
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <Wand2 className="w-3.5 h-3.5" />
               <span>Analyze</span>
             </Button>
           </div>
@@ -363,12 +374,12 @@ ${report.actionableClarityRecommendations.map((r, i) => `${i + 1}. ${r}`).join("
           <div
             className={`p-3.5 rounded-xl border flex items-start gap-3 text-xs leading-relaxed ${
               report.language.isEnglish
-                ? "bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
-                : "bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200"
+                ? "bg-background border-border text-foreground"
+                : "bg-warning-muted border-warning/25 text-warning"
             }`}
           >
             <Info
-              className={`w-4 h-4 shrink-0 mt-0.5 ${report.language.isEnglish ? "text-indigo-500" : "text-amber-600"}`}
+              className={`w-4 h-4 shrink-0 mt-0.5 ${report.language.isEnglish ? "text-primary" : "text-warning"}`}
             />
             <div className="space-y-0.5">
               <span className="font-bold block">
@@ -409,79 +420,79 @@ ${report.actionableClarityRecommendations.map((r, i) => `${i + 1}. ${r}`).join("
       {report && (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {/* Flesch Reading Ease */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+          <div className="bg-card rounded-2xl border border-border p-4 shadow-xs space-y-1">
+            <span className="text-[10px] font-bold text-muted-foreground block">
               Flesch Reading Ease
             </span>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-2xl font-black text-indigo-600 dark:text-indigo-400">
+              <span className="text-2xl font-semibold text-primary">
                 {report.metrics.fleschReadingEase}
               </span>
-              <span className="text-xs text-slate-400 font-semibold">/100</span>
+              <span className="text-xs text-muted-foreground font-semibold">/100</span>
             </div>
-            <span className="text-[10px] text-slate-500 block capitalize">
+            <span className="text-[10px] text-muted-foreground block capitalize">
               {report.metrics.scoreBand.replace("_", " ")}
             </span>
           </div>
 
           {/* Flesch-Kincaid Grade */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+          <div className="bg-card rounded-2xl border border-border p-4 shadow-xs space-y-1">
+            <span className="text-[10px] font-bold text-muted-foreground block">
               Grade Level
             </span>
-            <div className="text-2xl font-black text-slate-900 dark:text-slate-100">
+            <div className="text-2xl font-semibold text-foreground">
               {report.metrics.fleschKincaidGrade}
             </div>
-            <span className="text-[10px] text-slate-500 block">Kincaid Scale</span>
+            <span className="text-[10px] text-muted-foreground block">Kincaid Scale</span>
           </div>
 
           {/* Gunning Fog Index */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+          <div className="bg-card rounded-2xl border border-border p-4 shadow-xs space-y-1">
+            <span className="text-[10px] font-bold text-muted-foreground block">
               Gunning Fog Index
             </span>
-            <div className="text-2xl font-black text-slate-900 dark:text-slate-100">
+            <div className="text-2xl font-semibold text-foreground">
               {report.metrics.gunningFogIndex}
             </div>
-            <span className="text-[10px] text-slate-500 block">
+            <span className="text-[10px] text-muted-foreground block">
               College Level (
               {report.metrics.gunningFogIndex >= 14 ? "Peer Review" : "General"})
             </span>
           </div>
 
           {/* Average Sentence Length */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+          <div className="bg-card rounded-2xl border border-border p-4 shadow-xs space-y-1">
+            <span className="text-[10px] font-bold text-muted-foreground block">
               Avg Sentence Length
             </span>
-            <div className="text-2xl font-black text-slate-900 dark:text-slate-100">
+            <div className="text-2xl font-semibold text-foreground">
               {report.avgSentenceLength}
             </div>
-            <span className="text-[10px] text-slate-500 block">Words / Sentence</span>
+            <span className="text-[10px] text-muted-foreground block">Words / Sentence</span>
           </div>
 
           {/* Complex Words % */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+          <div className="bg-card rounded-2xl border border-border p-4 shadow-xs space-y-1">
+            <span className="text-[10px] font-bold text-muted-foreground block">
               Complex Words
             </span>
-            <div className="text-2xl font-black text-purple-600 dark:text-purple-400">
+            <div className="text-2xl font-semibold text-primary">
               {report.vocabulary.complexWordPercentage}%
             </div>
-            <span className="text-[10px] text-slate-500 block">
+            <span className="text-[10px] text-muted-foreground block">
               {report.vocabulary.complexWordsCount} words (3+ syllables)
             </span>
           </div>
 
           {/* Passive Voice % */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+          <div className="bg-card rounded-2xl border border-border p-4 shadow-xs space-y-1">
+            <span className="text-[10px] font-bold text-muted-foreground block">
               Passive Voice
             </span>
-            <div className="text-2xl font-black text-sky-600 dark:text-sky-400">
+            <div className="text-2xl font-semibold text-info">
               {report.vocabulary.passiveVoiceRatio}%
             </div>
-            <span className="text-[10px] text-slate-500 block">
+            <span className="text-[10px] text-muted-foreground block">
               {report.vocabulary.passiveSentencesCount} sentence(s)
             </span>
           </div>
@@ -491,14 +502,14 @@ ${report.actionableClarityRecommendations.map((r, i) => `${i + 1}. ${r}`).join("
       {/* 3. Main Split Canvas */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left (5 Cols): Manuscript Editor */}
-        <div className="lg:col-span-5 flex flex-col bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
-          <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="lg:col-span-5 flex flex-col bg-card rounded-2xl border border-border shadow-xs overflow-hidden">
+          <div className="px-4 py-2.5 bg-background border-b border-border flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
-              <span className="font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider shrink-0">
+              <span className="w-2 h-2 rounded-full bg-info shrink-0" />
+              <span className="font-bold text-foreground shrink-0">
                 Source Document
               </span>
-              <span className="text-slate-400 text-[11px] font-mono truncate">({fileName})</span>
+              <span className="text-muted-foreground text-[11px] font-mono truncate">({fileName})</span>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 min-w-0">
@@ -515,7 +526,7 @@ ${report.actionableClarityRecommendations.map((r, i) => `${i + 1}. ${r}`).join("
                     }
                   }}
                   defaultValue=""
-                  className="max-w-[180px] min-w-0 truncate text-[10px] px-2 py-0.5 rounded bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
+                  className="max-w-[180px] min-w-0 truncate text-[10px] px-2 py-0.5 rounded bg-surface-muted text-foreground border border-border"
                 >
                   <option value="" disabled>
                     Load Library Paper...
@@ -536,7 +547,7 @@ ${report.actionableClarityRecommendations.map((r, i) => `${i + 1}. ${r}`).join("
                   setAiClarityAdvice("");
                   setFileName("empty.txt");
                 }}
-                className="text-[11px] font-semibold text-slate-400 hover:text-rose-500 cursor-pointer"
+                className="text-[11px] font-semibold text-muted-foreground hover:text-destructive cursor-pointer"
               >
                 Clear
               </button>
@@ -548,10 +559,10 @@ ${report.actionableClarityRecommendations.map((r, i) => `${i + 1}. ${r}`).join("
             onChange={(e) => setInputText(e.target.value)}
             placeholder="Paste text or import a research document to analyze readability..."
             rows={18}
-            className="w-full flex-1 p-4 bg-transparent text-slate-900 dark:text-slate-100 placeholder:text-slate-400 text-xs leading-relaxed font-sans resize-y focus:outline-hidden"
+            className="w-full flex-1 p-4 bg-transparent text-foreground placeholder:text-muted-foreground text-xs leading-relaxed font-sans resize-y focus:outline-hidden"
           />
 
-          <div className="px-4 py-2 bg-slate-50 dark:bg-slate-800/40 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-400 flex items-center justify-between">
+          <div className="px-4 py-2 bg-background border-t border-border text-[11px] text-muted-foreground flex items-center justify-between">
             <span>
               {report
                 ? `${report.vocabulary.totalWords} words · ${report.totalSentences} sentences`
@@ -571,14 +582,14 @@ ${report.actionableClarityRecommendations.map((r, i) => `${i + 1}. ${r}`).join("
         {/* Right (7 Cols): Tabs for Sentence Inspector, Paragraph Breakdown, and Vocabulary */}
         <div className="lg:col-span-7 flex flex-col space-y-3">
           {/* Tab Switcher */}
-          <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800/60 p-1.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80 text-xs">
+          <div className="flex items-center gap-1.5 bg-surface-muted p-1.5 rounded-xl border border-border text-xs">
             <button
               type="button"
               onClick={() => setActiveTab("sentences")}
               className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer ${
                 activeTab === "sentences"
-                  ? "bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-2xs font-bold"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+                  ? "bg-muted text-primary shadow-2xs font-bold"
+                  : "text-foreground hover:text-foreground"
               }`}
             >
               Sentences & Clarity ({report?.sentences.length || 0})
@@ -589,8 +600,8 @@ ${report.actionableClarityRecommendations.map((r, i) => `${i + 1}. ${r}`).join("
               onClick={() => setActiveTab("paragraphs")}
               className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer ${
                 activeTab === "paragraphs"
-                  ? "bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-2xs font-bold"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+                  ? "bg-muted text-primary shadow-2xs font-bold"
+                  : "text-foreground hover:text-foreground"
               }`}
             >
               Paragraph-Level Breakdown ({report?.paragraphs.length || 0})
@@ -601,8 +612,8 @@ ${report.actionableClarityRecommendations.map((r, i) => `${i + 1}. ${r}`).join("
               onClick={() => setActiveTab("vocabulary")}
               className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer ${
                 activeTab === "vocabulary"
-                  ? "bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-2xs font-bold"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+                  ? "bg-muted text-primary shadow-2xs font-bold"
+                  : "text-foreground hover:text-foreground"
               }`}
             >
               Vocabulary & Repetition
@@ -614,8 +625,8 @@ ${report.actionableClarityRecommendations.map((r, i) => `${i + 1}. ${r}`).join("
             <div className="space-y-2.5 max-h-[580px] overflow-y-auto pr-1">
               {report?.actionableClarityRecommendations &&
                 report.actionableClarityRecommendations.length > 0 && (
-                  <div className="p-3.5 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/20 border border-indigo-200 dark:border-indigo-800 text-xs text-indigo-900 dark:text-indigo-200 space-y-1">
-                    <span className="font-bold uppercase tracking-wider text-[10px] block text-indigo-600 dark:text-indigo-400">
+                  <div className="p-3.5 rounded-xl bg-primary/10 border border-primary/25 text-xs text-primary space-y-1">
+                    <span className="font-bold text-[10px] block text-primary">
                       Actionable Clarity Directives
                     </span>
                     <ul className="list-disc pl-4 space-y-0.5">
@@ -629,45 +640,45 @@ ${report.actionableClarityRecommendations.map((r, i) => `${i + 1}. ${r}`).join("
               {report?.sentences.map((sent) => (
                 <div
                   key={sent.index}
-                  className={`bg-white dark:bg-slate-900 rounded-2xl border p-3.5 space-y-2 transition-all ${
+                  className={`bg-card rounded-2xl border p-3.5 space-y-2 transition-colors ${
                     sent.isOverlyLong
-                      ? "border-amber-200 dark:border-amber-900/60 bg-amber-50/15"
+                      ? "border-warning/25 bg-warning-muted"
                       : sent.isPassive
-                        ? "border-sky-200 dark:border-sky-900/60 bg-sky-50/15"
-                        : "border-slate-200 dark:border-slate-800"
+                        ? "border-info/25 bg-info-muted"
+                        : "border-border"
                   }`}
                 >
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2">
-                      <span className="w-5 h-5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-bold text-[10px] flex items-center justify-center">
+                      <span className="w-5 h-5 rounded-md bg-surface-muted text-foreground font-bold text-[10px] flex items-center justify-center">
                         {sent.index}
                       </span>
-                      <span className="font-semibold text-slate-500">
+                      <span className="font-semibold text-muted-foreground">
                         {sent.wordCount} words · {sent.syllableCount} syllables
                       </span>
                     </div>
 
                     <div className="flex items-center gap-1.5">
                       {sent.isOverlyLong && (
-                        <span className="text-[9px] font-bold uppercase px-1.5 py-0.2 rounded bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300">
+                        <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-warning-muted text-warning">
                           Long (&gt;35 words)
                         </span>
                       )}
                       {sent.isPassive && (
-                        <span className="text-[9px] font-bold uppercase px-1.5 py-0.2 rounded bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300">
+                        <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-info-muted text-info">
                           Passive Voice
                         </span>
                       )}
                     </div>
                   </div>
 
-                  <p className="text-xs text-slate-800 dark:text-slate-200 leading-relaxed font-sans">
+                  <p className="text-xs text-foreground leading-relaxed font-sans">
                     {sent.text}
                   </p>
 
                   {sent.claritySuggestion && (
-                    <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700 text-[11px] text-indigo-700 dark:text-indigo-300 flex items-start gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 shrink-0 mt-0.5 text-indigo-500" />
+                    <div className="p-2 rounded-lg bg-background border border-border text-[11px] text-primary flex items-start gap-1.5">
+                      <Wand2 className="w-3.5 h-3.5 shrink-0 mt-0.5 text-primary" />
                       <span>{sent.claritySuggestion}</span>
                     </div>
                   )}
@@ -678,10 +689,10 @@ ${report.actionableClarityRecommendations.map((r, i) => `${i + 1}. ${r}`).join("
 
           {/* TAB 2: PARAGRAPH-LEVEL BREAKDOWN TABLE */}
           {activeTab === "paragraphs" && (
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+            <div className="bg-card rounded-2xl border border-border shadow-xs overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs text-left">
-                  <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[10px] uppercase text-slate-400 font-bold">
+                  <thead className="bg-background border-b border-border text-[10px] uppercase text-muted-foreground font-bold">
                     <tr>
                       <th className="px-4 py-2.5">Para #</th>
                       <th className="px-4 py-2.5">Sentences</th>
@@ -692,11 +703,11 @@ ${report.actionableClarityRecommendations.map((r, i) => `${i + 1}. ${r}`).join("
                       <th className="px-4 py-2.5">Complexity</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+                  <tbody className="divide-y divide-border-subtle text-foreground">
                     {report?.paragraphs.map((p) => (
                       <tr
                         key={p.index}
-                        className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40"
+                        className="hover:bg-background/60"
                       >
                         <td className="px-4 py-3 font-bold font-mono">
                           Paragraph {p.index}
@@ -704,12 +715,12 @@ ${report.actionableClarityRecommendations.map((r, i) => `${i + 1}. ${r}`).join("
                         <td className="px-4 py-3">{p.sentenceCount}</td>
                         <td className="px-4 py-3 font-semibold">{p.wordCount}</td>
                         <td className="px-4 py-3">{p.avgSentenceLength}</td>
-                        <td className="px-4 py-3 font-bold text-indigo-600 dark:text-indigo-400">
+                        <td className="px-4 py-3 font-bold text-primary">
                           {p.fleschEase}
                         </td>
                         <td className="px-4 py-3">{p.gunningFog}</td>
                         <td className="px-4 py-3">
-                          <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                          <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-surface-muted text-foreground">
                             {p.complexityBand.replace("_", " ")}
                           </span>
                         </td>
@@ -725,35 +736,35 @@ ${report.actionableClarityRecommendations.map((r, i) => `${i + 1}. ${r}`).join("
           {activeTab === "vocabulary" && (
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
-                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-1">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                <div className="bg-card rounded-2xl border border-border p-4 space-y-1">
+                  <span className="text-[10px] uppercase font-bold text-muted-foreground block">
                     Lexical Diversity (TTR)
                   </span>
-                  <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400">
+                  <div className="text-2xl font-semibold text-primary">
                     {report?.vocabulary.lexicalDiversity}%
                   </div>
-                  <span className="text-[10px] text-slate-500 block">
+                  <span className="text-[10px] text-muted-foreground block">
                     {report?.vocabulary.uniqueWords} unique /{" "}
                     {report?.vocabulary.totalWords} total words
                   </span>
                 </div>
 
-                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-1">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                <div className="bg-card rounded-2xl border border-border p-4 space-y-1">
+                  <span className="text-[10px] uppercase font-bold text-muted-foreground block">
                     Syllables Per Word
                   </span>
-                  <div className="text-2xl font-black text-slate-900 dark:text-slate-100">
+                  <div className="text-2xl font-semibold text-foreground">
                     {report?.vocabulary.avgSyllablesPerWord}
                   </div>
-                  <span className="text-[10px] text-slate-500 block">
+                  <span className="text-[10px] text-muted-foreground block">
                     {report?.vocabulary.complexWordPercentage}% complex (&gt;=3 syllables)
                   </span>
                 </div>
               </div>
 
               {/* Repeated Phrases List */}
-              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
-                <span className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider block">
+              <div className="bg-card rounded-2xl border border-border p-4 space-y-3">
+                <span className="text-xs font-bold text-foreground block">
                   Repeated 2–4 Word Phrases (3+ Occurrences)
                 </span>
 
@@ -763,19 +774,19 @@ ${report.actionableClarityRecommendations.map((r, i) => `${i + 1}. ${r}`).join("
                     {report.vocabulary.frequentPhrases.map((rp, i) => (
                       <div
                         key={i}
-                        className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 flex items-center justify-between"
+                        className="p-2.5 rounded-xl bg-background border border-border flex items-center justify-between"
                       >
-                        <span className="font-mono text-slate-800 dark:text-slate-200">
+                        <span className="font-mono text-foreground">
                           "{rp.phrase}"
                         </span>
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-primary/10 text-primary">
                           {rp.count}x
                         </span>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-400 italic">
+                  <p className="text-xs text-muted-foreground italic">
                     No excessive repeated multi-word phrases detected in this sample.
                   </p>
                 )}
@@ -785,9 +796,9 @@ ${report.actionableClarityRecommendations.map((r, i) => `${i + 1}. ${r}`).join("
 
           {/* Venue-Calibrated AI Clarity Coaching */}
           {report && (
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-xs">
+            <div className="bg-card rounded-2xl border border-border p-4 space-y-3 shadow-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">
+                <span className="text-xs font-bold text-foreground">
                   AI Venue-Calibrated Clarity Coaching
                 </span>
                 {venues.length > 0 && (
@@ -795,7 +806,7 @@ ${report.actionableClarityRecommendations.map((r, i) => `${i + 1}. ${r}`).join("
                     aria-label="Target Venue"
                     value={selectedVenueId}
                     onChange={(e) => setSelectedVenueId(e.target.value)}
-                    className="max-w-full min-w-0 truncate text-xs px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200"
+                    className="max-w-full min-w-0 truncate text-xs px-2.5 py-1 rounded-lg bg-surface-muted border border-border text-foreground"
                   >
                     <option value="">General Academic Venue</option>
                     {venues.map((v) => (
@@ -826,11 +837,11 @@ ${report.actionableClarityRecommendations.map((r, i) => `${i + 1}. ${r}`).join("
                 onClick={handleGenerateVenueClarityAdvice}
                 className="text-xs gap-1.5"
               >
-                <Sparkles className="w-3.5 h-3.5" />
+                <Wand2 className="w-3.5 h-3.5" />
                 <span>Generate Venue-Calibrated Clarity Advice</span>
               </Button>
               {aiClarityAdvice && (
-                <div className="p-3 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 text-xs text-slate-800 dark:text-slate-200 whitespace-pre-wrap leading-relaxed">
+                <div className="p-3 rounded-xl bg-primary/10 border border-primary/25 text-xs text-foreground whitespace-pre-wrap leading-relaxed">
                   {aiClarityAdvice}
                 </div>
               )}

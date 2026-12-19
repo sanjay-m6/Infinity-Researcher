@@ -190,7 +190,7 @@ const WorkspaceInner: React.FC = () => {
                   if (e.key === "Enter") handleSaveTitle();
                   if (e.key === "Escape") setIsEditingTitle(false);
                 }}
-                className="text-xs font-semibold px-2 py-1 rounded-md border border-border bg-surface text-text focus:outline-none focus:ring-1 focus:ring-slate-400"
+                className="text-xs font-semibold px-2 py-1 rounded-md border border-border bg-surface text-text focus:outline-none focus:ring-1 focus:ring-ring"
                 autoFocus
               />
               <button
@@ -219,7 +219,7 @@ const WorkspaceInner: React.FC = () => {
 
           <div className="hidden lg:flex items-center gap-2 ml-2">
             <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-0.5 rounded-md font-medium bg-surface-subtle text-text-muted border border-border">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              <span className="w-1.5 h-1.5 rounded-full bg-success" />
               <span className="tabular-nums font-mono">{papers.length}</span> papers
             </span>
             <span className="text-xs px-2.5 py-0.5 rounded-md font-medium bg-surface-subtle text-text-muted border border-border">
@@ -324,10 +324,10 @@ const WorkspaceInner: React.FC = () => {
           <div
             onPointerDown={handleLeftResizeStart}
             onMouseDown={handleLeftResizeStart}
-            className={`w-1.5 hover:w-2 -ml-0.5 relative z-20 cursor-col-resize select-none transition-all group ${
+            className={`w-1.5 -ml-0.5 relative z-20 cursor-col-resize select-none transition-colors group ${
               isDraggingLeft
-                ? "bg-slate-400 dark:bg-slate-600 w-2"
-                : "bg-border/60 hover:bg-slate-400/50"
+                ? "bg-primary/50"
+                : "bg-border/60 hover:bg-primary/30"
             }`}
             title="Drag to resize collection panel"
           >
@@ -345,10 +345,10 @@ const WorkspaceInner: React.FC = () => {
           <div
             onPointerDown={handleRightResizeStart}
             onMouseDown={handleRightResizeStart}
-            className={`w-1.5 hover:w-2 -mr-0.5 relative z-20 cursor-col-resize select-none transition-all group ${
+            className={`w-1.5 -mr-0.5 relative z-20 cursor-col-resize select-none transition-colors group ${
               isDraggingRight
-                ? "bg-slate-400 dark:bg-slate-600 w-2"
-                : "bg-border/60 hover:bg-slate-400/50"
+                ? "bg-primary/50"
+                : "bg-border/60 hover:bg-primary/30"
             }`}
             title="Drag to resize evidence panel"
           >
@@ -385,8 +385,8 @@ const WorkspaceInner: React.FC = () => {
 
       {/* Export Toast Notification */}
       {showExportToast && (
-        <div className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 px-3.5 py-2 rounded-lg shadow-lg text-xs font-medium flex items-center gap-2 border border-slate-700 dark:border-slate-300">
-          <Check className="w-4 h-4 text-emerald-400 dark:text-emerald-600" />
+        <div className="fixed bottom-6 right-6 z-50 bg-popover text-popover-foreground px-4 py-2 rounded-lg shadow-lg dark:shadow-none text-xs font-medium flex items-center gap-2 border border-border">
+          <Check className="w-4 h-4 text-success" strokeWidth={1.5} />
           Literature survey matrix exported
         </div>
       )}

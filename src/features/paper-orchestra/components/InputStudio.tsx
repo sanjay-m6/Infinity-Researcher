@@ -252,7 +252,7 @@ export const InputStudio: React.FC<InputStudioProps> = ({
                   <Badge
                     variant="primary"
                     size="sm"
-                    className="hover:bg-indigo-100 dark:hover:bg-indigo-900/60"
+                    className="hover:bg-primary/10"
                   >
                     Target: {activeTemplate.label} ({activeTemplate.column_layout})
                   </Badge>
@@ -397,7 +397,7 @@ export const InputStudio: React.FC<InputStudioProps> = ({
             )}
 
             {searchError && (
-              <div className="text-xs text-rose-500 bg-rose-500/10 border border-rose-500/30 rounded-md px-3 py-2">
+              <div className="text-xs text-destructive bg-destructive/10 border border-destructive/30 rounded-md px-3 py-2">
                 {searchError}
               </div>
             )}
@@ -673,7 +673,7 @@ export const InputStudio: React.FC<InputStudioProps> = ({
                     onClick={() => removeFigure(idx)}
                     aria-label={`Remove ${fig.filename}`}
                   >
-                    <Trash2 className="w-3.5 h-3.5 text-rose-500" />
+                    <Trash2 className="w-3.5 h-3.5 text-destructive" />
                   </Button>
                 </div>
               ))}

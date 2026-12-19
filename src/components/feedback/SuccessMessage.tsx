@@ -19,7 +19,7 @@ export const SuccessMessage: React.FC<SuccessMessageProps> = ({
     <div
       role="status"
       className={cn(
-        "flex items-start gap-3 rounded-xl border border-success/30 bg-success/10 p-4 text-foreground transition-all animate-in fade-in duration-200",
+        "flex items-start gap-3 rounded-xl border border-success/30 bg-success/10 p-4 text-foreground transition-colors animate-in fade-in duration-200",
         className
       )}
     >

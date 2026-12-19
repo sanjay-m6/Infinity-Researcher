@@ -29,6 +29,8 @@ import { DashboardView } from "../../features/dashboard/DashboardView";
 import { DiscoverView } from "../../features/discover/DiscoverView";
 import { LibraryView } from "../../features/library/LibraryView";
 import { DownloadsView } from "../../features/downloads/DownloadsView";
+import { HistoryActivityView } from "../../features/activity/HistoryActivityView";
+import { ProjectContextBar } from "../../features/projects/ProjectContextBar";
 import { CollectionsView } from "../../features/collections/CollectionsView";
 import { SourcesView } from "../../features/sources/SourcesView";
 import { ActivityView } from "../../features/activity/ActivityView";
@@ -55,6 +57,7 @@ export const AppShell: React.FC = () => {
     isLocked,
     activeSection,
     setActiveSection,
+    activeProjectContext,
     papers,
     readingPaper,
     setReadingPaper,
@@ -158,8 +161,9 @@ export const AppShell: React.FC = () => {
       case "publish_guide":
         return null;
       case "downloads":
-      case "history":
         return <DownloadsView />;
+      case "history":
+        return <HistoryActivityView initialTab="downloads" />;
       case "projects":
         return <ProjectsView />;
       case "tasks":
@@ -197,7 +201,7 @@ export const AppShell: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden bg-slate-50 dark:bg-[#070b12] text-slate-900 dark:text-slate-100 font-sans antialiased">
+    <div className="flex flex-col h-screen w-screen overflow-hidden bg-background text-foreground font-sans antialiased">
       {/* Custom Window Title Bar */}
       <TitleBar />
 
@@ -211,28 +215,71 @@ export const AppShell: React.FC = () => {
           {/* Top Toolbar */}
           <Toolbar />
 
+          {/* Persistent Frame 3 Project Context Bar when navigating scoped or global engines from a project */}
+          {activeProjectContext && activeSection !== "projects" && (
+            <ProjectContextBar
+              isProjectScoped={
+                activeSection === "literature_workspace" ||
+                activeSection === "review_matrix" ||
+                activeSection === "paper_comparison" ||
+                activeSection === "academic_writing_assistant" ||
+                activeSection === "ai_humanizer" ||
+                activeSection === "paraphrasing_tool" ||
+                activeSection === "citation_checker" ||
+                activeSection === "readability_analyzer" ||
+                activeSection === "research_integrity"
+              }
+              isGlobalWorkspaceWarning={
+                activeSection === "discover" ||
+                activeSection === "paper_orchestra" ||
+                activeSection === "ai_writing_detector" ||
+                activeSection === "plagiarism_checker" ||
+                activeSection === "publish_guide"
+              }
+              warningText={
+                activeSection === "discover"
+                  ? "Search session is shared globally; link results explicitly to this project."
+                  : activeSection === "paper_orchestra"
+                    ? "Pipeline runs and artifacts remain global; keep one draft active per run."
+                    : activeSection === "publish_guide"
+                      ? "Venue directory and monitors are global; use Publish → Submission Tracker inside your project for isolated editorial records."
+                      : activeSection === "literature_workspace" ||
+                        activeSection === "review_matrix" ||
+                        activeSection === "paper_comparison"
+                        ? "Workspaces and sections created here are scoped to this project (legacy global records stay preserved outside project filters)."
+                        : activeSection === "academic_writing_assistant" ||
+                          activeSection === "ai_humanizer" ||
+                          activeSection === "paraphrasing_tool"
+                          ? "Writing sessions and saved revisions are scoped to this project."
+                          : activeSection === "citation_checker" ||
+                            activeSection === "readability_analyzer" ||
+                            activeSection === "research_integrity"
+                            ? "New audits and reports are scoped to this project in SQLite."
+                            : "This tool runs on shared global context."
+              }
+            />
+          )}
+
           {/* Scrollable View Area */}
           <main
             id="main-content"
             tabIndex={-1}
-            className={`flex-1 focus:outline-none ${
-              activeSection === "discover" ||
-              activeSection === "review_matrix" ||
-              activeSection === "paper_comparison" ||
-              activeSection === "literature_workspace" ||
-              activeSection === "paper_orchestra" ||
-              activeSection === "publish_guide" ||
-              isAiHubActive
+            className={`flex-1 focus:outline-none ${activeSection === "discover" ||
+                activeSection === "review_matrix" ||
+                activeSection === "paper_comparison" ||
+                activeSection === "literature_workspace" ||
+                activeSection === "paper_orchestra" ||
+                activeSection === "publish_guide" ||
+                isAiHubActive
                 ? "overflow-hidden p-0 flex flex-col h-full w-full"
                 : "overflow-y-auto px-6 py-6 sm:px-8 sm:py-8"
-            }`}
+              }`}
           >
             {/* Discover View is persistently kept mounted once visited so switching tabs never resets query, results, streaming jobs, or PDF state */}
             {hasVisitedDiscover && (
               <div
-                className={`flex-1 h-full w-full flex flex-col min-h-0 ${
-                  activeSection === "discover" ? "" : "hidden"
-                }`}
+                className={`flex-1 h-full w-full flex flex-col min-h-0 ${activeSection === "discover" ? "" : "hidden"
+                  }`}
               >
                 <ErrorBoundary resetKey="discover" sectionName="Discover">
                   <DiscoverView />
@@ -243,9 +290,8 @@ export const AppShell: React.FC = () => {
             {/* PaperOrchestra Synthesis View is persistently kept mounted so background pipeline logs & active run state survive navigation */}
             {hasVisitedPaperOrchestra && (
               <div
-                className={`flex-1 h-full w-full flex flex-col min-h-0 ${
-                  activeSection === "paper_orchestra" ? "" : "hidden"
-                }`}
+                className={`flex-1 h-full w-full flex flex-col min-h-0 ${activeSection === "paper_orchestra" ? "" : "hidden"
+                  }`}
               >
                 <ErrorBoundary resetKey="paper_orchestra" sectionName="Paper Synthesis">
                   <PaperOrchestraView />
@@ -256,9 +302,8 @@ export const AppShell: React.FC = () => {
             {/* Infinity Publish Guide View is persistently kept mounted so background alerts & workspace context survive navigation */}
             {hasVisitedPublishGuide && (
               <div
-                className={`flex-1 h-full w-full flex flex-col min-h-0 ${
-                  activeSection === "publish_guide" ? "" : "hidden"
-                }`}
+                className={`flex-1 h-full w-full flex flex-col min-h-0 ${activeSection === "publish_guide" ? "" : "hidden"
+                  }`}
               >
                 <ErrorBoundary resetKey="publish_guide" sectionName="Publish Guide">
                   <PublishGuideView />
@@ -269,9 +314,8 @@ export const AppShell: React.FC = () => {
             {/* AI Workspace & Research Knowledge View is persistently kept mounted so switching tabs never resets reading assistant, chat, or models */}
             {hasVisitedAiHub && (
               <div
-                className={`flex-1 h-full w-full flex flex-col min-h-0 ${
-                  isAiHubActive ? "" : "hidden"
-                }`}
+                className={`flex-1 h-full w-full flex flex-col min-h-0 ${isAiHubActive ? "" : "hidden"
+                  }`}
               >
                 <ErrorBoundary resetKey="ai_hub" sectionName="AI Workspace">
                   <AiHubView />
@@ -283,29 +327,29 @@ export const AppShell: React.FC = () => {
               activeSection !== "paper_orchestra" &&
               activeSection !== "publish_guide" &&
               !isAiHubActive && (
-              <PageTransition
-                routeKey={activeSection}
-                optOut={
-                  activeSection === "review_matrix" ||
-                  activeSection === "paper_comparison" ||
-                  activeSection === "literature_workspace"
-                }
-                className={
-                  activeSection === "review_matrix" ||
-                  activeSection === "paper_comparison" ||
-                  activeSection === "literature_workspace"
-                    ? "flex-1 h-full w-full flex flex-col min-h-0 overflow-hidden"
-                    : "max-w-7xl mx-auto w-full"
-                }
-              >
-                <ErrorBoundary
-                  resetKey={activeSection}
-                  sectionName={activeSection.replace(/_/g, " ")}
+                <PageTransition
+                  routeKey={activeSection}
+                  optOut={
+                    activeSection === "review_matrix" ||
+                    activeSection === "paper_comparison" ||
+                    activeSection === "literature_workspace"
+                  }
+                  className={
+                    activeSection === "review_matrix" ||
+                      activeSection === "paper_comparison" ||
+                      activeSection === "literature_workspace"
+                      ? "flex-1 h-full w-full flex flex-col min-h-0 overflow-hidden"
+                      : "max-w-7xl mx-auto w-full"
+                  }
                 >
-                  {renderActiveScreen()}
-                </ErrorBoundary>
-              </PageTransition>
-            )}
+                  <ErrorBoundary
+                    resetKey={activeSection}
+                    sectionName={activeSection.replace(/_/g, " ")}
+                  >
+                    {renderActiveScreen()}
+                  </ErrorBoundary>
+                </PageTransition>
+              )}
           </main>
         </div>
       </div>
@@ -322,11 +366,11 @@ export const AppShell: React.FC = () => {
       {/* Embedded PDF Workspace Modal/Panel */}
       {readingPaper &&
         createPortal(
-          <div className="fixed inset-0 z-[100] bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-150">
-            <div className="w-full h-full max-w-6xl max-h-[96vh] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden flex flex-col border border-slate-200 dark:border-slate-800">
+          <div className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4 sm:p-6">
+            <div className="w-full h-full max-w-6xl max-h-[96vh] bg-card rounded-xl shadow-lg dark:shadow-none overflow-hidden flex flex-col border border-border">
               <Suspense
                 fallback={
-                  <div className="flex-1 flex items-center justify-center text-xs text-slate-500 dark:text-slate-400">
+                  <div className="flex-1 flex items-center justify-center text-xs text-muted-foreground">
                     Loading PDF reader...
                   </div>
                 }

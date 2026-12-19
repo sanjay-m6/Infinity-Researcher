@@ -35,12 +35,12 @@ export const TokenGuardBanner: React.FC<TokenGuardBannerProps> = ({
 
   return (
     <div
-      className={`rounded-2xl border transition-all ${
+      className={`rounded-2xl border transition-colors ${
         criticalIssuesCount > 0
-          ? "bg-rose-50/60 dark:bg-rose-950/20 border-rose-200 dark:border-rose-900/60"
+          ? "bg-destructive-muted border-destructive/25"
           : warningIssuesCount > 0
-            ? "bg-amber-50/60 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/60"
-            : "bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900/60"
+            ? "bg-warning-muted border-warning/25"
+            : "bg-success-muted border-success/25"
       } p-4 sm:p-5 space-y-3 shadow-xs`}
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -49,10 +49,10 @@ export const TokenGuardBanner: React.FC<TokenGuardBannerProps> = ({
           <div
             className={`p-2 rounded-xl shrink-0 mt-0.5 ${
               criticalIssuesCount > 0
-                ? "bg-rose-100 text-rose-700 dark:bg-rose-900/60 dark:text-rose-300"
+                ? "bg-destructive-muted text-destructive"
                 : warningIssuesCount > 0
-                  ? "bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300"
-                  : "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300"
+                  ? "bg-warning-muted text-warning"
+                  : "bg-success-muted text-success"
             }`}
           >
             {criticalIssuesCount > 0 ? (
@@ -66,7 +66,7 @@ export const TokenGuardBanner: React.FC<TokenGuardBannerProps> = ({
 
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              <h3 className="text-sm font-bold text-foreground">
                 {criticalIssuesCount > 0
                   ? "Critical Semantic Drift or Missing Invariants Detected"
                   : warningIssuesCount > 0
@@ -90,7 +90,7 @@ export const TokenGuardBanner: React.FC<TokenGuardBannerProps> = ({
               </Badge>
             </div>
 
-            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+            <p className="text-xs text-foreground mt-1 leading-relaxed">
               {criticalIssuesCount > 0
                 ? "Scientific certainty, statistical findings, or essential citations were altered. Inspect the items below before applying."
                 : warningIssuesCount > 0
@@ -103,16 +103,16 @@ export const TokenGuardBanner: React.FC<TokenGuardBannerProps> = ({
         {/* Right: Fidelity Index & Action */}
         <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
           <div className="text-right">
-            <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">
+            <span className="text-[10px] font-bold text-muted-foreground block">
               Fidelity Index
             </span>
             <span
-              className={`text-lg font-black ${
+              className={`text-lg font-semibold ${
                 score >= 85
-                  ? "text-emerald-600 dark:text-emerald-400"
+                  ? "text-success"
                   : score >= 60
-                    ? "text-amber-600 dark:text-amber-400"
-                    : "text-rose-600 dark:text-rose-400"
+                    ? "text-warning"
+                    : "text-destructive"
               }`}
             >
               {score}/100
@@ -123,7 +123,7 @@ export const TokenGuardBanner: React.FC<TokenGuardBannerProps> = ({
             <button
               type="button"
               onClick={() => setIsExpanded(!isExpanded)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/60 text-slate-700 dark:text-slate-200 transition-colors shadow-2xs cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface-muted border border-border hover:bg-background text-foreground transition-colors shadow-2xs cursor-pointer"
             >
               <span>
                 {isExpanded ? "Hide Details" : `Inspect Issues (${issues.length})`}
@@ -140,8 +140,8 @@ export const TokenGuardBanner: React.FC<TokenGuardBannerProps> = ({
 
       {/* Expandable Issue Inspector */}
       {isExpanded && issues.length > 0 && (
-        <div className="mt-4 pt-3 border-t border-slate-200/80 dark:border-slate-800/80 space-y-2.5">
-          <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+        <div className="mt-4 pt-3 border-t border-border space-y-2.5">
+          <h4 className="text-xs font-bold text-foreground">
             Detected Invariance & Semantic Findings
           </h4>
 
@@ -151,10 +151,10 @@ export const TokenGuardBanner: React.FC<TokenGuardBannerProps> = ({
                 key={issue.id}
                 className={`p-3 rounded-xl border text-xs space-y-1.5 ${
                   issue.severity === "critical"
-                    ? "bg-rose-100/50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-900 dark:text-rose-200"
+                    ? "bg-destructive-muted border-destructive/25 text-destructive"
                     : issue.severity === "warning"
-                      ? "bg-amber-100/50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200"
-                      : "bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200"
+                      ? "bg-warning-muted border-warning/25 text-warning"
+                      : "bg-surface-muted border-border text-foreground"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -162,16 +162,16 @@ export const TokenGuardBanner: React.FC<TokenGuardBannerProps> = ({
                     <span
                       className={`inline-block w-2 h-2 rounded-full ${
                         issue.severity === "critical"
-                          ? "bg-rose-500"
+                          ? "bg-destructive"
                           : issue.severity === "warning"
-                            ? "bg-amber-500"
-                            : "bg-blue-500"
+                            ? "bg-warning"
+                            : "bg-info"
                       }`}
                     />
                     <strong className="font-bold">{issue.title}</strong>
                   </div>
 
-                  <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-md bg-white/60 dark:bg-black/30">
+                  <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-md bg-card">
                     {issue.category.replace("_", " ")}
                   </span>
                 </div>
@@ -179,15 +179,15 @@ export const TokenGuardBanner: React.FC<TokenGuardBannerProps> = ({
                 <p className="leading-relaxed opacity-90">{issue.description}</p>
 
                 {issue.originalSnippet && (
-                  <div className="text-[11px] font-mono bg-white/70 dark:bg-slate-900/60 p-2 rounded-lg border border-slate-200/50 dark:border-slate-700/50">
-                    <span className="text-slate-400 mr-2">Original:</span>
+                  <div className="text-[11px] font-mono bg-card p-2 rounded-lg border border-border">
+                    <span className="text-muted-foreground mr-2">Original:</span>
                     <span>{issue.originalSnippet}</span>
                   </div>
                 )}
 
                 {issue.suggestedFix && (
                   <div className="flex items-center justify-between gap-3 pt-1">
-                    <div className="text-[11px] italic text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                    <div className="text-[11px] italic text-foreground flex items-center gap-1.5">
                       <Wrench className="w-3 h-3 shrink-0" />
                       <span>{issue.suggestedFix}</span>
                     </div>
@@ -196,7 +196,7 @@ export const TokenGuardBanner: React.FC<TokenGuardBannerProps> = ({
                       <button
                         type="button"
                         onClick={() => onApplyFix(issue)}
-                        className="px-2 py-1 rounded text-[11px] font-semibold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer shrink-0"
+                        className="px-2 py-1 rounded text-[11px] font-semibold bg-surface-muted border border-border hover:bg-background cursor-pointer shrink-0"
                       >
                         Apply Fix
                       </button>
@@ -210,7 +210,7 @@ export const TokenGuardBanner: React.FC<TokenGuardBannerProps> = ({
       )}
 
       {/* Ethical Disclaimer */}
-      <div className="pt-2 border-t border-slate-200/50 dark:border-slate-800/50 flex items-start gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+      <div className="pt-2 border-t border-border flex items-start gap-2 text-[11px] text-muted-foreground">
         <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" />
         <p className="leading-tight">{disclaimer}</p>
       </div>

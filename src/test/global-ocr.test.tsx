@@ -176,7 +176,7 @@ describe("Global PDF OCR Integration Suite", () => {
     );
 
     expect(screen.getByText(/OCR Ready · winrt_ocr/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /AI Vision OCR/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Vision OCR/i }));
     expect(onRunVisionOcr).toHaveBeenCalledTimes(1);
   });
 
@@ -681,11 +681,11 @@ describe("Global PDF OCR Integration Suite", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole("button", { name: /Run Hybrid OCR Now/i })
+        screen.getByRole("button", { name: /Run hybrid OCR/i })
       ).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /Run Hybrid OCR Now/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Run hybrid OCR/i }));
 
     await waitFor(() => {
       expect(extractBytesSpy).toHaveBeenLastCalledWith(

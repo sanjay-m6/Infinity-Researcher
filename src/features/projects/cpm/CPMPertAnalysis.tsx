@@ -167,7 +167,7 @@ export const CPMPertAnalysis: React.FC<CPMPertAnalysisProps> = ({
 
       {/* Statistical Assumptions Notice */}
       {pert && (
-        <div className="rounded-xl border border-blue-500/30 bg-blue-500/8 p-3 flex items-start gap-2 text-blue-800 dark:text-blue-200">
+        <div className="rounded-xl border border-info/30 bg-info/8 p-3 flex items-start gap-2 text-info">
           <Info className="h-4 w-4 shrink-0 mt-0.5" />
           <div className="space-y-0.5">
             <div className="font-semibold">Classical PERT Assumptions</div>
@@ -197,7 +197,7 @@ export const CPMPertAnalysis: React.FC<CPMPertAnalysisProps> = ({
             </thead>
             <tbody className="divide-y divide-border">
               {pert.tasks.map((pt) => (
-                <tr key={pt.task_id} className={pt.is_on_selected_critical_path ? "bg-red-500/5" : ""}>
+                <tr key={pt.task_id} className={pt.is_on_selected_critical_path ? "bg-destructive/5" : ""}>
                   <td className="px-3 py-1.5 font-mono font-bold text-primary">
                     {pt.activity_code}
                   </td>
@@ -211,6 +211,7 @@ export const CPMPertAnalysis: React.FC<CPMPertAnalysisProps> = ({
                   ).map(([field, mins]) => (
                     <td key={field} className="px-3 py-1">
                       <input
+                        key={`${field}_${mins}`}
                         type="number"
                         min={0}
                         step="0.5"
@@ -272,7 +273,10 @@ export const CPMPertAnalysis: React.FC<CPMPertAnalysisProps> = ({
                 max={25000}
                 step={500}
                 value={iterations}
-                onChange={(e) => setIterations(Math.max(100, Number(e.target.value || 1000)))}
+                onChange={(e) => {
+                  const n = Number(e.target.value || 1000);
+                  setIterations(Math.min(50000, Math.max(100, Number.isFinite(n) ? n : 1000)));
+                }}
                 className="w-20 rounded-lg border border-border bg-background px-2 py-1 tabular-nums"
               />
             </label>
@@ -298,7 +302,7 @@ export const CPMPertAnalysis: React.FC<CPMPertAnalysisProps> = ({
               <button
                 type="button"
                 onClick={() => void handleCancelMonteCarlo()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 font-medium text-white hover:bg-red-700"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-destructive px-3 py-1.5 font-medium text-white hover:bg-destructive"
               >
                 <Square className="h-3.5 w-3.5 fill-current" />
                 Cancel
@@ -324,7 +328,7 @@ export const CPMPertAnalysis: React.FC<CPMPertAnalysisProps> = ({
             </div>
             <div className="h-2 rounded-full bg-muted overflow-hidden">
               <div
-                className="h-full bg-primary transition-all duration-150"
+                className="h-full bg-primary transition-colors duration-150"
                 style={{ width: `${mcProgress.percentage}%` }}
               />
             </div>
@@ -332,7 +336,7 @@ export const CPMPertAnalysis: React.FC<CPMPertAnalysisProps> = ({
         )}
 
         {mcError && (
-          <div className="rounded-lg border border-red-500/35 bg-red-500/10 p-2.5 text-red-600 dark:text-red-300">
+          <div className="rounded-lg border border-destructive/35 bg-destructive/10 p-2.5 text-destructive">
             {mcError}
           </div>
         )}
@@ -417,7 +421,7 @@ export const CPMPertAnalysis: React.FC<CPMPertAnalysisProps> = ({
                       </div>
                       <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                         <div
-                          className="h-full bg-red-500/80"
+                          className="h-full bg-destructive/80"
                           style={{ width: `${Math.round(tc.criticality_index * 100)}%` }}
                         />
                       </div>

@@ -355,7 +355,7 @@ describe("Milestone 2 Adversarial Stress Testing: Chat Persistence Lifecycle", (
         expect(
           screen.queryByText("Question from previous paper with history")
         ).not.toBeInTheDocument();
-        expect(screen.getByText("Grounded Research Copilot")).toBeInTheDocument();
+        expect(screen.getByText(/Grounded research copilot/i)).toBeInTheDocument();
       });
     });
 
@@ -597,7 +597,7 @@ describe("Milestone 2 Adversarial Stress Testing: Chat Persistence Lifecycle", (
         expect(clearSpy).toHaveBeenCalledTimes(1);
         expect(clearSpy).toHaveBeenCalledWith("pdf_chat_paper_multi_clear");
         expect(screen.queryByText("Clear me multiple times")).not.toBeInTheDocument();
-        expect(screen.getByText("Grounded Research Copilot")).toBeInTheDocument();
+        expect(screen.getByText(/Grounded research copilot/i)).toBeInTheDocument();
       });
 
       // Assert button is now disabled to prevent duplicate SQLite deletions
@@ -713,7 +713,7 @@ describe("Milestone 2 Adversarial Stress Testing: Chat Persistence Lifecycle", (
       );
 
       await waitFor(() => {
-        expect(screen.getByText("Grounded Research Copilot")).toBeInTheDocument();
+        expect(screen.getByText(/Grounded research copilot/i)).toBeInTheDocument();
         expect(screen.getByText(/Ask questions grounded in Page 1/i)).toBeInTheDocument();
       });
       unmountPdf();
@@ -783,7 +783,7 @@ describe("Milestone 2 Adversarial Stress Testing: Chat Persistence Lifecycle", (
       );
 
       await waitFor(() => {
-        expect(screen.getByText("Grounded Research Copilot")).toBeInTheDocument();
+        expect(screen.getByText(/Grounded research copilot/i)).toBeInTheDocument();
       });
     });
   });

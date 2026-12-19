@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useContext } from "react";
 import {
-  Sparkles,
+  MessageSquare,
   BookOpen,
   StickyNote,
   Copy,
@@ -26,8 +26,11 @@ import {
   listAiChatMessages,
   saveAiChatMessage,
   clearAiChatSession,
+  createProjectEvidence,
+  type EvidenceType,
 } from "../../lib/desktop-api";
 import type { AiChatMessage } from "../../lib/desktop-api/types";
+import { AppContext } from "../../context/AppContext";
 
 export interface PdfRightPanelProps {
   paperId?: string | null;
@@ -295,11 +298,17 @@ export const PdfRightPanel: React.FC<PdfRightPanelProps> = ({
   // -------------------------------------------------------------------------
   // 3. SQLite Persistent Notes State
   // -------------------------------------------------------------------------
+  const appCtx = useContext(AppContext);
+  const activeProjectContext = appCtx?.activeProjectContext ?? null;
   const [notes, setNotes] = useState<DbNote[]>([]);
   const [newNoteText, setNewNoteText] = useState("");
   const [attachToPage, setAttachToPage] = useState(true);
   const [isLoadingNotes, setIsLoadingNotes] = useState(false);
   const [isSavingNote, setIsSavingNote] = useState(false);
+  const [evidenceType, setEvidenceType] = useState<EvidenceType>("exact_quote");
+  const [evidenceInterpretation, setEvidenceInterpretation] = useState("");
+  const [isSavingEvidence, setIsSavingEvidence] = useState(false);
+  const [evidenceStatusMsg, setEvidenceStatusMsg] = useState<string | null>(null);
 
   const loadNotes = useCallback(async () => {
     if (!paperId) {
@@ -352,54 +361,84 @@ export const PdfRightPanel: React.FC<PdfRightPanelProps> = ({
     }
   };
 
+  const handleSaveAsProjectEvidence = async () => {
+    const quoteText = (newNoteText.trim() || selectedText?.trim() || "");
+    if (!activeProjectContext || !paperId || !quoteText || isSavingEvidence) return;
+    setIsSavingEvidence(true);
+    setEvidenceStatusMsg(null);
+    try {
+      await createProjectEvidence({
+        project_id: activeProjectContext.projectId,
+        paper_id: paperId,
+        evidence_type: evidenceType,
+        page_number: attachToPage ? currentPage : null,
+        quoted_text: quoteText,
+        interpretation: evidenceInterpretation.trim() || null,
+        tags: [],
+      });
+      setEvidenceInterpretation("");
+      setEvidenceStatusMsg(
+        `Saved to "${activeProjectContext.projectTitle}" evidence records.`
+      );
+      appCtx?.showToast?.(
+        `Saved passage as evidence in "${activeProjectContext.projectTitle}".`,
+        "success"
+      );
+    } catch (err) {
+      setEvidenceStatusMsg(getErrorMessage(err, "Failed to save project evidence."));
+    } finally {
+      setIsSavingEvidence(false);
+    }
+  };
+
   return (
     <div
       data-testid="pdf-right-panel"
-      className="w-72 sm:w-80 md:w-96 bg-slate-50 dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 flex flex-col h-full shrink-0 select-none overflow-hidden"
+      className="w-72 sm:w-80 md:w-96 bg-surface-muted border-l border-border flex flex-col h-full shrink-0 select-none overflow-hidden"
     >
       {/* Panel Tab Strip */}
-      <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-1 text-xs gap-1">
+      <div className="flex items-center justify-between border-b border-border bg-card p-1 text-xs gap-1">
         <div className="flex items-center gap-1 flex-1">
           <button
             type="button"
             onClick={() => setActiveTab("ai")}
-            className={`flex-1 py-1.5 px-2 rounded-md font-semibold text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+            className={`flex-1 py-1.5 px-2 rounded-md font-medium text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === "ai"
-                ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 shadow-2xs"
-                : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                ? "bg-primary/10 text-primary"
+                : "text-muted-foreground hover:text-foreground hover:bg-muted"
             }`}
             title="AI Research Assistant"
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <MessageSquare className="w-3.5 h-3.5" strokeWidth={1.5} />
             <span>AI Copilot</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("metadata")}
-            className={`flex-1 py-1.5 px-2 rounded-md font-semibold text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+            className={`flex-1 py-1.5 px-2 rounded-md font-medium text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === "metadata"
-                ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 shadow-2xs"
-                : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                ? "bg-primary/10 text-primary"
+                : "text-muted-foreground hover:text-foreground hover:bg-muted"
             }`}
             title="Metadata & Citation Generators"
           >
-            <BookOpen className="w-3.5 h-3.5" />
+            <BookOpen className="w-3.5 h-3.5" strokeWidth={1.5} />
             <span>Metadata</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("notes")}
-            className={`flex-1 py-1.5 px-2 rounded-md font-semibold text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+            className={`flex-1 py-1.5 px-2 rounded-md font-medium text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === "notes"
-                ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 shadow-2xs"
-                : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                ? "bg-primary/10 text-primary"
+                : "text-muted-foreground hover:text-foreground hover:bg-muted"
             }`}
             title="Persistent SQLite Notes"
           >
-            <StickyNote className="w-3.5 h-3.5" />
-            <span>Notes {notes.length > 0 && `(${notes.length})`}</span>
+            <StickyNote className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span className="tabular-nums">Notes {notes.length > 0 && `(${notes.length})`}</span>
           </button>
         </div>
 
@@ -407,10 +446,10 @@ export const PdfRightPanel: React.FC<PdfRightPanelProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 rounded cursor-pointer"
+            className="p-1 text-muted-foreground hover:text-foreground rounded cursor-pointer transition-colors"
             title="Close panel"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
         )}
       </div>
@@ -419,13 +458,13 @@ export const PdfRightPanel: React.FC<PdfRightPanelProps> = ({
       {/* Tab 1: AI Copilot */}
       {/* ------------------------------------------------------------------- */}
       {activeTab === "ai" && (
-        <div className="flex-1 flex flex-col min-h-0 bg-slate-50/50 dark:bg-slate-900/50">
+        <div className="flex-1 flex flex-col min-h-0 bg-surface-muted">
           {/* Grounding Context Selector */}
-          <div className="p-2 border-b border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/70 text-[11px] space-y-1.5">
-            <div className="flex items-center justify-between text-slate-500 font-medium">
+          <div className="p-2 border-b border-border bg-card text-[11px] space-y-2">
+            <div className="flex items-center justify-between text-muted-foreground font-medium">
               <div className="flex items-center gap-1.5">
-                <span>Grounding Context:</span>
-                <span className="font-semibold text-indigo-600 dark:text-indigo-400">
+                <span>Grounding context:</span>
+                <span className="font-semibold text-primary">
                   {groundingScope === "selection"
                     ? "Selected Text"
                     : groundingScope === "page"
@@ -438,15 +477,15 @@ export const PdfRightPanel: React.FC<PdfRightPanelProps> = ({
                 type="button"
                 onClick={handleClearHistory}
                 disabled={chatMessages.length === 0}
-                className={`flex items-center gap-1 text-[11px] transition-colors cursor-pointer ${
+                className={`flex items-center gap-1 text-[11px] transition-colors ${
                   chatMessages.length > 0
-                    ? "text-slate-500 hover:text-red-500"
-                    : "text-slate-300 dark:text-slate-600 cursor-not-allowed opacity-50"
+                    ? "text-muted-foreground hover:text-destructive cursor-pointer"
+                    : "text-muted-foreground/40 cursor-not-allowed"
                 }`}
                 title="Clear History"
               >
-                <Trash2 className="w-3 h-3" />
-                <span>Clear History</span>
+                <Trash2 className="w-3 h-3" strokeWidth={1.5} />
+                <span>Clear history</span>
               </button>
             </div>
 
@@ -455,12 +494,12 @@ export const PdfRightPanel: React.FC<PdfRightPanelProps> = ({
                 type="button"
                 onClick={() => setGroundingScope("selection")}
                 disabled={!selectedText}
-                className={`flex-1 py-1 px-1.5 rounded text-[10px] font-semibold border transition-all cursor-pointer ${
+                className={`flex-1 py-1 px-1.5 rounded text-[11px] font-medium border transition-colors cursor-pointer ${
                   groundingScope === "selection"
-                    ? "bg-indigo-600 text-white border-indigo-600"
+                    ? "bg-primary text-primary-foreground border-primary"
                     : !selectedText
-                      ? "opacity-40 cursor-not-allowed bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400"
-                      : "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-slate-300"
+                      ? "opacity-40 cursor-not-allowed bg-muted border-border text-muted-foreground"
+                      : "bg-card border-border text-foreground hover:bg-muted"
                 }`}
                 title={
                   selectedText
@@ -474,10 +513,10 @@ export const PdfRightPanel: React.FC<PdfRightPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setGroundingScope("page")}
-                className={`flex-1 py-1 px-1.5 rounded text-[10px] font-semibold border transition-all cursor-pointer ${
+                className={`flex-1 py-1 px-1.5 rounded text-[11px] font-medium border transition-colors cursor-pointer tabular-nums ${
                   groundingScope === "page"
-                    ? "bg-indigo-600 text-white border-indigo-600"
-                    : "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-slate-300"
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "bg-card border-border text-foreground hover:bg-muted"
                 }`}
               >
                 Page {currentPage}
@@ -486,18 +525,18 @@ export const PdfRightPanel: React.FC<PdfRightPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setGroundingScope("paper")}
-                className={`flex-1 py-1 px-1.5 rounded text-[10px] font-semibold border transition-all cursor-pointer ${
+                className={`flex-1 py-1 px-1.5 rounded text-[11px] font-medium border transition-colors cursor-pointer ${
                   groundingScope === "paper"
-                    ? "bg-indigo-600 text-white border-indigo-600"
-                    : "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-slate-300"
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "bg-card border-border text-foreground hover:bg-muted"
                 }`}
               >
-                Full Paper
+                Full paper
               </button>
             </div>
 
             {groundingScope === "selection" && selectedText && (
-              <div className="p-1.5 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 rounded text-[10px] text-amber-800 dark:text-amber-300 truncate italic">
+              <div className="p-2 bg-warning-muted border border-warning/25 rounded text-[11px] text-warning truncate">
                 &ldquo;{selectedText}&rdquo;
               </div>
             )}
@@ -506,32 +545,32 @@ export const PdfRightPanel: React.FC<PdfRightPanelProps> = ({
           {/* Chat Messages Log */}
           <div className="flex-1 overflow-y-auto p-3 space-y-3 min-h-0 select-text">
             {chatMessages.length === 0 ? (
-              <div className="p-4 text-center text-slate-400 space-y-3">
-                <Sparkles className="w-8 h-8 mx-auto text-indigo-400 opacity-60" />
+              <div className="p-4 text-center text-muted-foreground space-y-3">
+                <MessageSquare className="w-8 h-8 mx-auto text-primary/60" strokeWidth={1.5} />
                 <div className="space-y-1">
-                  <p className="font-semibold text-slate-600 dark:text-slate-300 text-xs">
-                    Grounded Research Copilot
+                  <p className="font-semibold text-foreground text-xs">
+                    Grounded research copilot
                   </p>
-                  <p className="text-[11px] text-slate-400 max-w-xs mx-auto">
+                  <p className="text-[11px] text-muted-foreground max-w-xs mx-auto tabular-nums">
                     Ask questions grounded in Page {currentPage} or highlight any formula,
-                    quote, or claim.
+                    quote, or claim
                   </p>
                 </div>
 
                 {/* Preset Prompt Chips */}
                 <div className="pt-2 flex flex-col gap-1.5 text-left">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                    Quick Prompts
+                  <span className="text-[11px] font-medium text-muted-foreground">
+                    Quick prompts
                   </span>
                   {quickChips.map((chip) => (
                     <button
                       key={chip.label}
                       type="button"
                       onClick={() => void handleSendAi(chip.prompt)}
-                      className="text-left px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-700 text-slate-700 dark:text-slate-300 text-xs transition-colors flex items-center justify-between cursor-pointer group shadow-2xs"
+                      className="text-left px-3 py-1.5 rounded-lg bg-card border border-border hover:border-primary/40 text-foreground text-xs transition-colors flex items-center justify-between cursor-pointer group"
                     >
                       <span className="font-medium">{chip.label}</span>
-                      <ChevronRight className="w-3 h-3 text-slate-400 group-hover:text-indigo-500 transition-transform group-hover:translate-x-0.5" />
+                      <ChevronRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary transition-transform group-hover:translate-x-0.5" strokeWidth={1.5} />
                     </button>
                   ))}
                 </div>
@@ -544,10 +583,10 @@ export const PdfRightPanel: React.FC<PdfRightPanelProps> = ({
                     msg.role === "user" ? "items-end" : "items-start"
                   }`}
                 >
-                  <div className="flex items-center gap-1.5 text-[10px] text-slate-400 px-1">
+                  <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground px-1">
                     <span>{msg.role === "user" ? "You" : "Copilot"}</span>
-                    <span>•</span>
-                    <span>
+                    <span aria-hidden="true">·</span>
+                    <span className="tabular-nums">
                       {(() => {
                         if (msg.created_at) {
                           try {
@@ -573,7 +612,7 @@ export const PdfRightPanel: React.FC<PdfRightPanelProps> = ({
                         <button
                           type="button"
                           onClick={() => onNavigatePdfPage(pageNum)}
-                          className="text-indigo-600 dark:text-indigo-400 hover:underline font-mono cursor-pointer"
+                          className="text-primary hover:underline font-mono cursor-pointer tabular-nums"
                           title={`Jump to Page ${pageNum}`}
                         >
                           [p. {pageNum}]
@@ -583,10 +622,10 @@ export const PdfRightPanel: React.FC<PdfRightPanelProps> = ({
                   </div>
 
                   <div
-                    className={`p-2.5 rounded-xl max-w-[92%] leading-relaxed whitespace-pre-wrap ${
+                    className={`p-3 rounded-xl max-w-[92%] leading-relaxed whitespace-pre-wrap ${
                       msg.role === "user"
-                        ? "bg-indigo-600 text-white rounded-br-xs shadow-xs"
-                        : "bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-bl-xs shadow-2xs"
+                        ? "bg-primary text-primary-foreground rounded-br-sm"
+                        : "bg-card text-foreground border border-border rounded-bl-sm"
                     }`}
                   >
                     {msg.content}
@@ -606,13 +645,13 @@ export const PdfRightPanel: React.FC<PdfRightPanelProps> = ({
 
           {/* Quick chip bar when conversation is active */}
           {chatMessages.length > 0 && (
-            <div className="px-2.5 py-1.5 border-t border-slate-200/60 dark:border-slate-800/60 flex gap-1 overflow-x-auto whitespace-nowrap bg-white/50 dark:bg-slate-900/50">
+            <div className="px-3 py-1.5 border-t border-border-subtle flex gap-1 overflow-x-auto whitespace-nowrap bg-card">
               {quickChips.map((chip) => (
                 <button
                   key={chip.label}
                   type="button"
                   onClick={() => void handleSendAi(chip.prompt)}
-                  className="px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors cursor-pointer shrink-0"
+                  className="px-2 py-0.5 rounded text-[11px] font-medium bg-muted hover:bg-muted/80 text-foreground transition-colors cursor-pointer shrink-0"
                 >
                   {chip.label}
                 </button>
@@ -626,7 +665,7 @@ export const PdfRightPanel: React.FC<PdfRightPanelProps> = ({
               e.preventDefault();
               void handleSendAi();
             }}
-            className="p-2 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center gap-1.5"
+            className="p-2 border-t border-border bg-card flex items-center gap-1.5"
           >
             <input
               type="text"
@@ -634,15 +673,15 @@ export const PdfRightPanel: React.FC<PdfRightPanelProps> = ({
               onChange={(e) => setChatInput(e.target.value)}
               placeholder={`Ask about Page ${currentPage}...`}
               disabled={isGenerating}
-              className="flex-1 h-8 px-2.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-indigo-500 disabled:opacity-50"
+              className="flex-1 h-8 px-3 text-xs rounded-lg border border-input bg-background text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring disabled:opacity-50"
             />
             <button
               type="submit"
               disabled={!chatInput.trim() || isGenerating}
-              className="h-8 w-8 flex items-center justify-center rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-40 transition-colors cursor-pointer shrink-0"
+              className="h-8 w-8 flex items-center justify-center rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground disabled:opacity-40 transition-colors cursor-pointer shrink-0"
               title="Send message"
             >
-              <Send className="w-3.5 h-3.5" />
+              <Send className="w-3.5 h-3.5" strokeWidth={1.5} />
             </button>
           </form>
         </div>
@@ -652,14 +691,14 @@ export const PdfRightPanel: React.FC<PdfRightPanelProps> = ({
       {/* Tab 2: Paper Metadata & Citation Generator */}
       {/* ------------------------------------------------------------------- */}
       {activeTab === "metadata" && (
-        <div className="flex-1 overflow-y-auto p-3.5 space-y-4 text-xs select-text">
+        <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs select-text">
           {/* Paper Title & Authors */}
           <div className="space-y-1.5">
-            <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm leading-snug">
+            <h3 className="font-semibold text-foreground text-sm leading-snug">
               {paperTitle}
             </h3>
             {authors.length > 0 && (
-              <p className="text-slate-600 dark:text-slate-400 text-xs">
+              <p className="text-muted-foreground text-xs">
                 {authors.join(", ")}
               </p>
             )}
@@ -670,12 +709,12 @@ export const PdfRightPanel: React.FC<PdfRightPanelProps> = ({
                 </Badge>
               )}
               {publicationYear && (
-                <Badge variant="outline" size="sm">
+                <Badge variant="outline" size="sm" className="tabular-nums">
                   {publicationYear}
                 </Badge>
               )}
               {canonicalDoi && (
-                <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">
+                <span className="font-mono text-[11px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
                   DOI: {canonicalDoi}
                 </span>
               )}
@@ -685,82 +724,78 @@ export const PdfRightPanel: React.FC<PdfRightPanelProps> = ({
           {/* Abstract */}
           {abstractText && (
             <div className="space-y-1">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+              <span className="text-[11px] font-medium text-muted-foreground">
                 Abstract
               </span>
-              <p className="text-slate-600 dark:text-slate-300 leading-relaxed text-[11px] bg-white dark:bg-slate-800/60 p-2.5 rounded-lg border border-slate-200 dark:border-slate-800">
+              <p className="text-foreground/90 leading-relaxed text-xs bg-card p-3 rounded-lg border border-border">
                 {abstractText}
               </p>
             </div>
           )}
 
           {/* Citation Generator */}
-          <div className="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+          <div className="space-y-3 pt-3 border-t border-border">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                Citations & References
+              <span className="text-[11px] font-medium text-muted-foreground">
+                Citations & references
               </span>
-              <Quote className="w-3.5 h-3.5 text-slate-400" />
+              <Quote className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
             </div>
 
             {/* APA */}
-            <div className="space-y-1.5 p-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 shadow-2xs">
+            <div className="space-y-2 p-3 rounded-lg bg-card border border-border">
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-slate-700 dark:text-slate-300 text-[11px]">
-                  APA 7th Edition
+                <span className="font-semibold text-foreground text-[11px]">
+                  APA 7th edition
                 </span>
                 <button
                   type="button"
                   onClick={handleCopyApa}
-                  className="px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 transition-colors flex items-center gap-1 cursor-pointer"
+                  className="px-2 py-0.5 rounded text-[11px] font-medium bg-muted hover:bg-muted/80 text-foreground transition-colors flex items-center gap-1 cursor-pointer"
                 >
                   {copiedApa ? (
                     <>
-                      <Check className="w-3 h-3 text-emerald-500" />
-                      <span className="text-emerald-600 dark:text-emerald-400">
-                        Copied
-                      </span>
+                      <Check className="w-3 h-3 text-success" strokeWidth={1.5} />
+                      <span className="text-success">Copied</span>
                     </>
                   ) : (
                     <>
-                      <Copy className="w-3 h-3" />
+                      <Copy className="w-3 h-3" strokeWidth={1.5} />
                       <span>Copy APA</span>
                     </>
                   )}
                 </button>
               </div>
-              <p className="text-slate-600 dark:text-slate-300 text-[11px] font-serif leading-relaxed italic select-all">
+              <p className="text-foreground/90 text-[11px] leading-relaxed select-all">
                 {apaCitation}
               </p>
             </div>
 
             {/* BibTeX */}
-            <div className="space-y-1.5 p-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 shadow-2xs">
+            <div className="space-y-2 p-3 rounded-lg bg-card border border-border">
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-slate-700 dark:text-slate-300 text-[11px]">
-                  BibTeX Entry
+                <span className="font-semibold text-foreground text-[11px]">
+                  BibTeX entry
                 </span>
                 <button
                   type="button"
                   onClick={handleCopyBibtex}
-                  className="px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 transition-colors flex items-center gap-1 cursor-pointer"
+                  className="px-2 py-0.5 rounded text-[11px] font-medium bg-muted hover:bg-muted/80 text-foreground transition-colors flex items-center gap-1 cursor-pointer"
                 >
                   {copiedBibtex ? (
                     <>
-                      <Check className="w-3 h-3 text-emerald-500" />
-                      <span className="text-emerald-600 dark:text-emerald-400">
-                        Copied
-                      </span>
+                      <Check className="w-3 h-3 text-success" strokeWidth={1.5} />
+                      <span className="text-success">Copied</span>
                     </>
                   ) : (
                     <>
-                      <Copy className="w-3 h-3" />
+                      <Copy className="w-3 h-3" strokeWidth={1.5} />
                       <span>Copy BibTeX</span>
                     </>
                   )}
                 </button>
               </div>
-              <pre className="text-slate-700 dark:text-slate-300 text-[10px] font-mono leading-tight bg-slate-50 dark:bg-slate-900/80 p-2 rounded border border-slate-200 dark:border-slate-800 overflow-x-auto select-all">
+              <pre className="text-foreground/90 text-[11px] font-mono leading-tight bg-surface-muted p-2 rounded border border-border overflow-x-auto select-all">
                 {bibtexCitation}
               </pre>
             </div>
@@ -772,29 +807,29 @@ export const PdfRightPanel: React.FC<PdfRightPanelProps> = ({
       {/* Tab 3: SQLite Persistent Notes */}
       {/* ------------------------------------------------------------------- */}
       {activeTab === "notes" && (
-        <div className="flex-1 flex flex-col min-h-0 bg-slate-50/50 dark:bg-slate-900/50">
+        <div className="flex-1 flex flex-col min-h-0 bg-surface-muted">
           {/* Note Input Form */}
           <form
             onSubmit={handleCreateNote}
-            className="p-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2"
+            className="p-3 border-b border-border bg-card space-y-2"
           >
             <textarea
               value={newNoteText}
               onChange={(e) => setNewNoteText(e.target.value)}
               placeholder={`Write a research note for Page ${currentPage}...`}
               rows={3}
-              className="w-full p-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-indigo-500 resize-none"
+              className="w-full p-2 text-xs rounded-lg border border-input bg-background text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring resize-none"
             />
 
             <div className="flex items-center justify-between">
-              <label className="flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-400 cursor-pointer">
+              <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground cursor-pointer">
                 <input
                   type="checkbox"
                   checked={attachToPage}
                   onChange={(e) => setAttachToPage(e.target.checked)}
-                  className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                  className="rounded border-input accent-primary focus:ring-ring"
                 />
-                <span>Attach to Page {currentPage}</span>
+                <span className="tabular-nums">Attach to Page {currentPage}</span>
               </label>
 
               <Button
@@ -804,34 +839,84 @@ export const PdfRightPanel: React.FC<PdfRightPanelProps> = ({
                 disabled={!newNoteText.trim() || isSavingNote || !paperId}
                 className="text-xs h-7 px-2.5"
               >
-                <Plus className="w-3.5 h-3.5 mr-1" />
+                <Plus className="w-3.5 h-3.5 mr-1" strokeWidth={1.5} />
                 <span>Save Note</span>
               </Button>
             </div>
 
             {!paperId && (
-              <p className="text-[10px] text-amber-600 dark:text-amber-400">
-                Note: Save this paper to your library to persist SQLite notes.
+              <p className="text-[11px] text-warning">
+                Save this paper to your library to persist SQLite notes
               </p>
+            )}
+
+            {activeProjectContext && paperId && (
+              <div className="pt-2 border-t border-border space-y-2">
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="font-medium text-primary truncate">
+                    Save to Project Evidence: {activeProjectContext.projectTitle}
+                  </span>
+                  <select
+                    aria-label="Evidence type"
+                    value={evidenceType}
+                    onChange={(e) => setEvidenceType(e.target.value as EvidenceType)}
+                    className="px-1.5 py-0.5 rounded border border-input bg-background text-foreground text-[11px]"
+                  >
+                    <option value="exact_quote">Exact Quote</option>
+                    <option value="paraphrase">Paraphrase</option>
+                    <option value="ai_interpretation">AI Interpretation</option>
+                  </select>
+                </div>
+                <input
+                  type="text"
+                  value={evidenceInterpretation}
+                  onChange={(e) => setEvidenceInterpretation(e.target.value)}
+                  placeholder="Optional interpretation (kept separate from quote)..."
+                  className="w-full px-2 py-1 text-[11px] rounded border border-input bg-background text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
+                />
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-muted-foreground truncate">
+                    {evidenceStatusMsg ||
+                      (newNoteText.trim()
+                        ? "Uses text above"
+                        : selectedText?.trim()
+                          ? "Uses selected PDF passage"
+                          : "Type or select text first")}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={
+                      isSavingEvidence ||
+                      (!newNoteText.trim() && !selectedText?.trim())
+                    }
+                    onClick={() => void handleSaveAsProjectEvidence()}
+                    className="text-[11px] h-6 px-2 shrink-0"
+                  >
+                    {isSavingEvidence ? "Saving..." : "Save as Project Evidence"}
+                  </Button>
+                </div>
+              </div>
             )}
           </form>
 
           {/* Notes List */}
           <div className="flex-1 overflow-y-auto p-3 space-y-2 min-h-0 select-text">
             {isLoadingNotes ? (
-              <div className="p-4 text-center text-slate-400 space-y-2">
-                <Loader2 className="w-5 h-5 mx-auto animate-spin text-indigo-500" />
+              <div className="p-4 text-center text-muted-foreground space-y-2">
+                <Loader2 className="w-5 h-5 mx-auto animate-spin text-primary" strokeWidth={1.5} />
                 <span className="text-xs">Loading research notes...</span>
               </div>
             ) : notes.length === 0 ? (
-              <div className="p-6 text-center text-slate-400 space-y-2">
-                <StickyNote className="w-8 h-8 mx-auto text-slate-300 dark:text-slate-600" />
-                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                  No Notes for This Paper Yet
+              <div className="p-6 text-center text-muted-foreground space-y-2">
+                <StickyNote className="w-8 h-8 mx-auto opacity-40" strokeWidth={1.5} />
+                <p className="text-xs font-semibold text-foreground">
+                  No notes for this paper yet
                 </p>
-                <p className="text-[11px] text-slate-400 max-w-xs mx-auto">
+                <p className="text-[11px] text-muted-foreground max-w-xs mx-auto">
                   Take reading notes, log hypothesis thoughts, or save text selections
-                  directly into your local database.
+                  into your local database
                 </p>
               </div>
             ) : (
@@ -843,7 +928,7 @@ export const PdfRightPanel: React.FC<PdfRightPanelProps> = ({
                 return (
                   <div
                     key={note.id}
-                    className="p-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 shadow-2xs space-y-1.5"
+                    className="p-3 rounded-lg bg-card border border-border space-y-2"
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
@@ -851,17 +936,17 @@ export const PdfRightPanel: React.FC<PdfRightPanelProps> = ({
                           <button
                             type="button"
                             onClick={() => onNavigatePdfPage(notePage)}
-                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 hover:bg-indigo-100 cursor-pointer"
+                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-mono font-medium bg-primary/10 text-primary hover:bg-primary/15 cursor-pointer tabular-nums"
                             title={`Jump to Page ${notePage}`}
                           >
-                            <span>P. {notePage}</span>
+                            <span>p.{notePage}</span>
                           </button>
                         ) : (
-                          <span className="font-semibold text-slate-700 dark:text-slate-300 text-[11px]">
+                          <span className="font-medium text-foreground text-[11px]">
                             {note.title || "Note"}
                           </span>
                         )}
-                        <span className="text-[10px] text-slate-400">
+                        <span className="text-[11px] text-muted-foreground tabular-nums">
                           {new Date(note.created_at).toLocaleDateString()}
                         </span>
                       </div>
@@ -869,14 +954,14 @@ export const PdfRightPanel: React.FC<PdfRightPanelProps> = ({
                       <button
                         type="button"
                         onClick={() => handleDeleteNote(note.id)}
-                        className="p-1 text-slate-400 hover:text-rose-500 rounded cursor-pointer transition-colors"
+                        className="p-1 text-muted-foreground hover:text-destructive rounded cursor-pointer transition-colors"
                         title="Delete note"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                       </button>
                     </div>
 
-                    <p className="text-xs text-slate-800 dark:text-slate-200 whitespace-pre-wrap leading-relaxed">
+                    <p className="text-xs text-foreground/90 whitespace-pre-wrap leading-relaxed">
                       {note.content_markdown}
                     </p>
                   </div>

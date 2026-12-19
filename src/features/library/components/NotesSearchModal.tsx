@@ -49,20 +49,20 @@ export const NotesSearchModal: React.FC<NotesSearchModalProps> = ({
       maxWidth="lg"
     >
       <div className="space-y-4">
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-muted-foreground">
           Query across all annotations, thoughts, and extracted quotes anchored to your
-          research papers.
+          research papers
         </p>
 
         <form onSubmit={handleSearch} className="flex gap-2">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" strokeWidth={1.5} />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search note contents, keywords, quotes..."
-              className="w-full text-xs pl-9 pr-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+              className="w-full text-xs pl-9 pr-3 py-2 rounded-lg border border-input bg-background text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
               autoFocus
             />
           </div>
@@ -73,9 +73,9 @@ export const NotesSearchModal: React.FC<NotesSearchModalProps> = ({
 
         {/* Results */}
         {hasSearched && results.length === 0 && (
-          <div className="py-8 text-center text-slate-400">
-            <FileText className="w-8 h-8 mx-auto mb-2 opacity-50" />
-            <p className="text-xs">No research notes matched &quot;{query}&quot;.</p>
+          <div className="py-8 text-center text-muted-foreground">
+            <FileText className="w-8 h-8 mx-auto mb-2 opacity-50" strokeWidth={1.5} />
+            <p className="text-xs">No research notes matched &quot;{query}&quot;</p>
           </div>
         )}
 
@@ -87,41 +87,41 @@ export const NotesSearchModal: React.FC<NotesSearchModalProps> = ({
               return (
                 <div
                   key={note.id}
-                  className="p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
+                  className="p-4 rounded-lg border border-border bg-surface-muted hover:border-foreground/25 transition-colors"
                 >
-                  <div className="flex items-start justify-between gap-2 mb-1.5">
-                    <h4 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                      {note.title || "Untitled Research Note"}
+                  <div className="flex items-start justify-between gap-2 mb-1">
+                    <h4 className="text-xs font-semibold text-foreground">
+                      {note.title || "Untitled research note"}
                     </h4>
                     {note.page_number && (
-                      <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 shrink-0">
+                      <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 shrink-0 tabular-nums">
                         Page {note.page_number}
                       </span>
                     )}
                   </div>
 
                   {matchedPaper && (
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-2 truncate">
+                    <p className="text-[11px] text-muted-foreground mb-2 truncate">
                       Paper:{" "}
-                      <span className="font-medium text-slate-700 dark:text-slate-300">
+                      <span className="font-medium text-foreground/85">
                         {matchedPaper.title}
                       </span>
                     </p>
                   )}
 
                   {note.highlighted_text && (
-                    <blockquote className="text-[11px] text-slate-600 dark:text-slate-400 italic pl-2.5 border-l-2 border-indigo-400 my-2 line-clamp-2">
+                    <blockquote className="text-[11px] text-muted-foreground pl-3 border-l-2 border-primary/50 my-2 line-clamp-2">
                       &ldquo;{note.highlighted_text}&rdquo;
                     </blockquote>
                   )}
 
-                  <p className="text-xs text-slate-700 dark:text-slate-300 whitespace-pre-wrap line-clamp-4 leading-relaxed mb-2.5">
+                  <p className="text-xs text-foreground/90 whitespace-pre-wrap line-clamp-4 leading-relaxed mb-3">
                     {note.content_markdown}
                   </p>
 
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-200/60 dark:border-slate-800/60 text-[10px] text-slate-400">
-                    <span className="flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
+                  <div className="flex items-center justify-between pt-2 border-t border-border-subtle text-[11px] text-muted-foreground">
+                    <span className="flex items-center gap-1 tabular-nums">
+                      <Clock className="w-3 h-3" strokeWidth={1.5} />
                       Updated {new Date(note.updated_at).toLocaleDateString()}
                     </span>
 
@@ -132,10 +132,10 @@ export const NotesSearchModal: React.FC<NotesSearchModalProps> = ({
                           onOpenPaper(matchedPaper);
                           onClose();
                         }}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline cursor-pointer"
                       >
-                        <BookOpen className="w-3 h-3" />
-                        <span>Open Paper</span>
+                        <BookOpen className="w-3.5 h-3.5" strokeWidth={1.5} />
+                        <span>Open paper</span>
                       </button>
                     )}
                   </div>

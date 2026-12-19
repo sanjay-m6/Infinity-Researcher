@@ -79,9 +79,8 @@ export const TagManagerModal: React.FC<TagManagerModalProps> = ({
       maxWidth="md"
     >
       <div className="space-y-4">
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          Organize and classify research literature using normalized, semantic color-coded
-          tags.
+        <p className="text-xs text-muted-foreground">
+          Organize and classify research literature using normalized semantic tags
         </p>
 
         {/* Quick create tag */}
@@ -92,11 +91,11 @@ export const TagManagerModal: React.FC<TagManagerModalProps> = ({
               value={newTagName}
               onChange={(e) => setNewTagName(e.target.value)}
               placeholder="Create a new tag (e.g. transformers, benchmark)..."
-              className="flex-1 text-xs px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+              className="flex-1 text-xs px-3 py-2 rounded-lg border border-input bg-background text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
             />
             <Button size="sm" type="submit" disabled={!newTagName.trim()}>
-              <Plus className="w-3.5 h-3.5 mr-1" />
-              Add Tag
+              <Plus className="w-4 h-4 mr-1" strokeWidth={1.5} />
+              Add tag
             </Button>
           </form>
         )}
@@ -107,14 +106,14 @@ export const TagManagerModal: React.FC<TagManagerModalProps> = ({
           value={searchFilter}
           onChange={(e) => setSearchFilter(e.target.value)}
           placeholder="Filter existing tags..."
-          className="w-full text-xs px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-slate-800 dark:text-slate-200"
+          className="w-full text-xs px-3 py-2 rounded-lg border border-border bg-surface-muted text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
         />
 
         {/* Tag list */}
         {filteredTags.length === 0 ? (
-          <div className="py-8 text-center text-slate-400">
-            <TagIcon className="w-8 h-8 mx-auto mb-2 opacity-50" />
-            <p className="text-xs">No matching tags found.</p>
+          <div className="py-8 text-center text-muted-foreground">
+            <TagIcon className="w-8 h-8 mx-auto mb-2 opacity-50" strokeWidth={1.5} />
+            <p className="text-xs">No matching tags found</p>
           </div>
         ) : (
           <div className="max-h-80 overflow-y-auto space-y-1.5 pr-1">
@@ -125,7 +124,7 @@ export const TagManagerModal: React.FC<TagManagerModalProps> = ({
               return (
                 <div
                   key={tag.name}
-                  className="flex items-center justify-between p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
+                  className="flex items-center justify-between p-2 rounded-lg border border-border bg-card hover:bg-muted/50 transition-colors"
                 >
                   {isEditing ? (
                     <div className="flex items-center gap-2 flex-1 mr-2">
@@ -133,24 +132,24 @@ export const TagManagerModal: React.FC<TagManagerModalProps> = ({
                         type="text"
                         value={editedName}
                         onChange={(e) => setEditedName(e.target.value)}
-                        className="flex-1 text-xs px-2 py-1 rounded border border-indigo-400 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                        className="flex-1 text-xs px-2 py-1 rounded border border-primary bg-background text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
                         autoFocus
                       />
                       <button
                         type="button"
                         onClick={() => handleSaveRename(tag.name)}
-                        className="p-1 text-emerald-600 hover:text-emerald-700"
+                        className="p-1 text-success hover:opacity-80 cursor-pointer"
                         title="Save"
                       >
-                        <Check className="w-4 h-4" />
+                        <Check className="w-4 h-4" strokeWidth={1.5} />
                       </button>
                       <button
                         type="button"
                         onClick={() => setEditingTag(null)}
-                        className="p-1 text-slate-400 hover:text-slate-600"
+                        className="p-1 text-muted-foreground hover:text-foreground cursor-pointer"
                         title="Cancel"
                       >
-                        <X className="w-4 h-4" />
+                        <X className="w-4 h-4" strokeWidth={1.5} />
                       </button>
                     </div>
                   ) : (
@@ -161,7 +160,7 @@ export const TagManagerModal: React.FC<TagManagerModalProps> = ({
                         <span className={`w-1.5 h-1.5 rounded-full ${color.dotClass}`} />
                         <span className="truncate">{tag.name}</span>
                       </span>
-                      <span className="text-[11px] text-slate-400 shrink-0">
+                      <span className="text-[11px] text-muted-foreground shrink-0 tabular-nums">
                         ({tag.count} {tag.count === 1 ? "paper" : "papers"})
                       </span>
                     </div>
@@ -176,7 +175,7 @@ export const TagManagerModal: React.FC<TagManagerModalProps> = ({
                             onFilterByTag(tag.name);
                             onClose();
                           }}
-                          className="px-2 py-0.5 text-[11px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
+                          className="px-2 py-0.5 text-[11px] font-medium text-primary hover:underline cursor-pointer"
                         >
                           View
                         </button>
@@ -184,18 +183,18 @@ export const TagManagerModal: React.FC<TagManagerModalProps> = ({
                       <button
                         type="button"
                         onClick={() => handleStartRename(tag.name)}
-                        className="p-1 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+                        className="p-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                         title="Rename tag"
                       >
-                        <Edit2 className="w-3 h-3" />
+                        <Edit2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                       </button>
                       <button
                         type="button"
                         onClick={() => onDeleteTag(tag.name)}
-                        className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
+                        className="p-1 text-muted-foreground hover:text-destructive transition-colors cursor-pointer"
                         title="Delete tag"
                       >
-                        <Trash2 className="w-3 h-3" />
+                        <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                       </button>
                     </div>
                   )}

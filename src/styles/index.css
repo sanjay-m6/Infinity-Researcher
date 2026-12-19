@@ -148,21 +148,22 @@ body {
   -webkit-app-region: no-drag;
 }
 
-/* Native top-layer modal containment (prevents backdrop/dialog scroll chaining) */
-dialog:modal {
-  overscroll-behavior: contain;
-  margin: auto;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  color: inherit;
+/* Native top-layer modal containment (layered so Tailwind utilities like bg-card/border can override) */
+@layer base {
+  dialog:modal {
+    overscroll-behavior: contain;
+    margin: auto;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+  }
 }
 
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background: rgba(2, 6, 23, 0.72);
-  backdrop-filter: blur(6px);
+  background: rgba(2, 6, 23, 0.56);
 }
 
 /* Native <details> progressive disclosure choreography */

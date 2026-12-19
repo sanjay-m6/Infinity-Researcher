@@ -509,8 +509,8 @@ export const LibraryView: React.FC = () => {
               onClick={() => setIsSavedSearchesOpen(true)}
               title="Manage saved queries"
             >
-              <Bookmark className="w-3.5 h-3.5 mr-1 text-indigo-500" />
-              <span>Saved Searches ({savedSearches.length})</span>
+              <Bookmark className="w-4 h-4 mr-1" strokeWidth={1.5} />
+              <span className="tabular-nums">Saved Searches ({savedSearches.length})</span>
             </Button>
 
             <Button
@@ -519,7 +519,7 @@ export const LibraryView: React.FC = () => {
               onClick={() => setIsTagModalOpen(true)}
               title="Manage and normalize tags"
             >
-              <TagIcon className="w-3.5 h-3.5 mr-1 text-emerald-500" />
+              <TagIcon className="w-4 h-4 mr-1" strokeWidth={1.5} />
               <span>Tags</span>
             </Button>
 
@@ -529,7 +529,7 @@ export const LibraryView: React.FC = () => {
               onClick={() => setIsNotesSearchOpen(true)}
               title="Search across all paper notes"
             >
-              <FileText className="w-3.5 h-3.5 mr-1 text-amber-500" />
+              <FileText className="w-4 h-4 mr-1" strokeWidth={1.5} />
               <span>Notes Search</span>
             </Button>
 
@@ -539,7 +539,7 @@ export const LibraryView: React.FC = () => {
               onClick={() => setIsImportExportOpen(true)}
               title="Import or export library data"
             >
-              <Share2 className="w-3.5 h-3.5 mr-1 text-indigo-500" />
+              <Share2 className="w-4 h-4 mr-1" strokeWidth={1.5} />
               <span>Backup & Export</span>
             </Button>
 
@@ -548,7 +548,7 @@ export const LibraryView: React.FC = () => {
               size="sm"
               onClick={() => setActiveSection("discover")}
             >
-              <BookOpen className="w-4 h-4 mr-1" />
+              <BookOpen className="w-4 h-4 mr-1" strokeWidth={1.5} />
               <span>Discover Papers</span>
             </Button>
           </div>
@@ -556,33 +556,33 @@ export const LibraryView: React.FC = () => {
       />
 
       {/* Tabs Header */}
-      <div className="flex border-b border-slate-200 dark:border-slate-800">
+      <div className="flex border-b border-border">
         <button
           type="button"
           onClick={() => setActiveTab("papers")}
-          className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
+          className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 cursor-pointer ${
             activeTab === "papers"
-              ? "border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400 font-semibold"
-              : "border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+              ? "border-primary text-primary font-semibold"
+              : "border-transparent text-muted-foreground hover:text-foreground"
           }`}
         >
-          <BookOpen className="w-4 h-4" />
-          <span>Library Papers ({savedPapers.length})</span>
+          <BookOpen className="w-4 h-4" strokeWidth={1.5} />
+          <span className="tabular-nums">Library Papers ({savedPapers.length})</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("duplicates")}
-          className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
+          className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 cursor-pointer ${
             activeTab === "duplicates"
-              ? "border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400 font-semibold"
-              : "border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+              ? "border-primary text-primary font-semibold"
+              : "border-transparent text-muted-foreground hover:text-foreground"
           }`}
         >
-          <GitMerge className="w-4 h-4" />
+          <GitMerge className="w-4 h-4" strokeWidth={1.5} />
           <span>Duplicate Review</span>
           {duplicateCandidates.length > 0 && (
-            <Badge variant="warning" size="sm">
+            <Badge variant="warning" size="sm" className="tabular-nums">
               {duplicateCandidates.length}
             </Badge>
           )}
@@ -591,13 +591,13 @@ export const LibraryView: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveTab("integrity")}
-          className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
+          className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 cursor-pointer ${
             activeTab === "integrity"
-              ? "border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400 font-semibold"
-              : "border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+              ? "border-primary text-primary font-semibold"
+              : "border-transparent text-muted-foreground hover:text-foreground"
           }`}
         >
-          <ShieldCheck className="w-4 h-4" />
+          <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
           <span>Document Integrity & Pipeline</span>
         </button>
       </div>
@@ -629,14 +629,14 @@ export const LibraryView: React.FC = () => {
             </div>
 
             {/* Structured Filters Bar */}
-            <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100 dark:border-slate-800/80">
+            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border-subtle">
               {/* Collection Filter */}
-              <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                <Filter className="w-3.5 h-3.5" />
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Filter className="w-3.5 h-3.5" strokeWidth={1.5} />
                 <select
                   value={selectedCollectionFilter}
                   onChange={(e) => setSelectedCollectionFilter(e.target.value)}
-                  className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-hidden"
+                  className="text-xs px-2.5 py-1.5 rounded-lg border border-input bg-card text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
                 >
                   <option value="all">All Collections ({collections.length})</option>
                   {collections.map((c) => (
@@ -651,7 +651,7 @@ export const LibraryView: React.FC = () => {
               <select
                 value={selectedReadingStatusFilter}
                 onChange={(e) => setSelectedReadingStatusFilter(e.target.value)}
-                className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-hidden"
+                className="text-xs px-2.5 py-1.5 rounded-lg border border-input bg-card text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
               >
                 <option value="all">All Statuses</option>
                 <option value="unread">Unread</option>
@@ -665,7 +665,7 @@ export const LibraryView: React.FC = () => {
                 <select
                   value={selectedTagFilter}
                   onChange={(e) => setSelectedTagFilter(e.target.value)}
-                  className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-hidden"
+                  className="text-xs px-2.5 py-1.5 rounded-lg border border-input bg-card text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
                 >
                   <option value="all">All Tags ({allAvailableTags.length})</option>
                   {allAvailableTags.map((t) => (
@@ -680,7 +680,7 @@ export const LibraryView: React.FC = () => {
               <select
                 value={selectedSourceFilter}
                 onChange={(e) => setSelectedSourceFilter(e.target.value)}
-                className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-hidden"
+                className="text-xs px-2.5 py-1.5 rounded-lg border border-input bg-card text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
               >
                 <option value="all">All Sources</option>
                 {sources.map((s) => (
@@ -696,7 +696,7 @@ export const LibraryView: React.FC = () => {
                 onChange={(e) =>
                   setSelectedOaFilter(e.target.value as "all" | "oa_only")
                 }
-                className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-hidden"
+                className="text-xs px-2.5 py-1.5 rounded-lg border border-input bg-card text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
               >
                 <option value="all">All Access</option>
                 <option value="oa_only">Open Access Only</option>
@@ -715,7 +715,7 @@ export const LibraryView: React.FC = () => {
                       | "recently_opened"
                   )
                 }
-                className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-hidden ml-auto"
+                className="text-xs px-2.5 py-1.5 rounded-lg border border-input bg-card text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring ml-auto"
               >
                 <option value="added_desc">Recently Added</option>
                 <option value="recently_opened">Recently Opened</option>
@@ -728,8 +728,8 @@ export const LibraryView: React.FC = () => {
 
           {/* Bulk Selection Actions Bar */}
           {selectedPaperIds.length > 0 && (
-            <div className="flex items-center justify-between px-4 py-2.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-xs">
-              <div className="flex items-center gap-2 text-indigo-900 dark:text-indigo-200 font-medium">
+            <div className="flex items-center justify-between px-4 py-2 rounded-lg bg-primary/10 border border-primary/20 text-xs">
+              <div className="flex items-center gap-2 text-primary font-medium tabular-nums">
                 <span>{selectedPaperIds.length} papers selected</span>
               </div>
               <div className="flex items-center gap-2">
@@ -739,8 +739,8 @@ export const LibraryView: React.FC = () => {
                   onClick={() => setIsBulkCollectionModalOpen(true)}
                   className="text-xs"
                 >
-                  <FolderPlus className="w-3.5 h-3.5 mr-1" />
-                  Add to Collection
+                  <FolderPlus className="w-3.5 h-3.5 mr-1" strokeWidth={1.5} />
+                  Add to collection
                 </Button>
 
                 <Button
@@ -749,18 +749,18 @@ export const LibraryView: React.FC = () => {
                   onClick={() => handleBulkMarkStatus("read")}
                   className="text-xs"
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5 mr-1 text-emerald-500" />
-                  Mark Read
+                  <CheckCircle2 className="w-3.5 h-3.5 mr-1" strokeWidth={1.5} />
+                  Mark read
                 </Button>
 
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setIsBulkDeleteOpen(true)}
-                  className="text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                  className="text-xs text-destructive hover:bg-destructive-muted"
                 >
-                  <Trash2 className="w-3.5 h-3.5 mr-1" />
-                  Remove Selected
+                  <Trash2 className="w-3.5 h-3.5 mr-1" strokeWidth={1.5} />
+                  Remove selected
                 </Button>
 
                 <Button
@@ -769,7 +769,7 @@ export const LibraryView: React.FC = () => {
                   onClick={() => setSelectedPaperIds([])}
                   className="text-xs"
                 >
-                  Clear Selection
+                  Clear selection
                 </Button>
               </div>
             </div>
@@ -811,8 +811,8 @@ export const LibraryView: React.FC = () => {
               )}
 
               {viewMode === "table" && (
-                <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-xs">
-                  <div className="flex items-center px-4 py-2.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-500 uppercase tracking-wider select-none">
+                <div className="border border-border rounded-xl overflow-hidden bg-card">
+                  <div className="flex items-center px-4 py-2 bg-surface-muted border-b border-border text-xs font-medium text-muted-foreground select-none">
                     <div className="w-8 shrink-0 flex items-center justify-center">
                       <button
                         type="button"
@@ -822,26 +822,26 @@ export const LibraryView: React.FC = () => {
                             ? "Deselect all visible papers"
                             : "Select all visible papers"
                         }
-                        className="text-slate-400 hover:text-indigo-600 focus:outline-hidden"
+                        className="text-muted-foreground hover:text-primary focus:outline-hidden cursor-pointer"
                       >
                         {allVisibleSelected ? (
-                          <CheckSquare className="w-4 h-4 text-indigo-600" />
+                          <CheckSquare className="w-4 h-4 text-primary" strokeWidth={1.5} />
                         ) : (
-                          <Square className="w-4 h-4" />
+                          <Square className="w-4 h-4" strokeWidth={1.5} />
                         )}
                       </button>
                     </div>
-                    <div className="flex-1 min-w-0 pr-4">Title & Authors</div>
+                    <div className="flex-1 min-w-0 pr-4">Title & authors</div>
                     <div className="w-28 text-center hidden md:block">Status</div>
                     <div className="w-20 text-center hidden md:block">Year</div>
                     <div className="w-36 text-center hidden sm:block">
-                      Source & Access
+                      Source & access
                     </div>
                     <div className="w-24 text-right hidden lg:block">Citations</div>
                     <div className="w-24 text-right">Actions</div>
                   </div>
 
-                  <div className="divide-y divide-slate-100 dark:divide-slate-800/60">
+                  <div className="divide-y divide-border-subtle">
                     {filteredPapers.map((paper) => {
                       const isSelected = selectedPaperIds.includes(paper.id);
                       const status = (paper.readingStatus || "unread") as ReadingStatus;
@@ -851,8 +851,8 @@ export const LibraryView: React.FC = () => {
                       return (
                         <div
                           key={paper.id}
-                          className={`flex items-center px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors text-sm ${
-                            isSelected ? "bg-indigo-50/50 dark:bg-indigo-950/20" : ""
+                          className={`flex items-center px-4 py-3 hover:bg-muted/50 transition-colors text-sm ${
+                            isSelected ? "bg-primary/5" : ""
                           }`}
                         >
                           <div
@@ -866,12 +866,12 @@ export const LibraryView: React.FC = () => {
                                   ? `Deselect ${paper.title}`
                                   : `Select ${paper.title}`
                               }
-                              className="text-slate-400 hover:text-indigo-600 focus:outline-hidden"
+                              className="text-muted-foreground hover:text-primary focus:outline-hidden cursor-pointer"
                             >
                               {isSelected ? (
-                                <CheckSquare className="w-4 h-4 text-indigo-600" />
+                                <CheckSquare className="w-4 h-4 text-primary" strokeWidth={1.5} />
                               ) : (
-                                <Square className="w-4 h-4" />
+                                <Square className="w-4 h-4" strokeWidth={1.5} />
                               )}
                             </button>
                           </div>
@@ -879,16 +879,16 @@ export const LibraryView: React.FC = () => {
                           <div className="flex-1 min-w-0 pr-4">
                             <div
                               onClick={() => handleOpenPdfReader(paper)}
-                              className="font-medium text-slate-900 dark:text-slate-100 truncate cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400"
+                              className="font-medium text-foreground truncate cursor-pointer hover:text-primary transition-colors"
                               title={paper.title}
                             >
                               {paper.title}
                             </div>
-                            <div className="text-xs text-slate-500 truncate mt-0.5">
+                            <div className="text-xs text-muted-foreground truncate mt-1">
                               {paper.authors.length > 0
                                 ? paper.authors.join(", ")
-                                : "Unknown Author"}
-                              {paper.venue ? ` • ${paper.venue}` : ""}
+                                : "Unknown author"}
+                              {paper.venue ? ` · ${paper.venue}` : ""}
                             </div>
                             {/* Inline tags */}
                             {paper.tags && paper.tags.length > 0 && (
@@ -898,7 +898,7 @@ export const LibraryView: React.FC = () => {
                                   return (
                                     <span
                                       key={tag}
-                                      className={`text-[10px] px-1.5 py-0.2 rounded border ${color.badgeClass}`}
+                                      className={`text-[11px] px-1.5 py-0.5 rounded border ${color.badgeClass}`}
                                     >
                                       {tag}
                                     </span>
@@ -927,20 +927,20 @@ export const LibraryView: React.FC = () => {
                             </select>
                           </div>
 
-                          <div className="w-20 text-center hidden md:block text-xs font-mono text-slate-600 dark:text-slate-300">
+                          <div className="w-20 text-center hidden md:block text-xs font-mono text-muted-foreground tabular-nums">
                             {paper.year || "—"}
                           </div>
 
                           <div className="w-36 text-center hidden sm:flex items-center justify-center gap-1.5">
                             <SourceBadge sourceName={paper.sourceName} size="sm" />
                             {paper.accessStatus === "open_access" ? (
-                              <Badge variant="success" size="sm">
+                              <Badge variant="open-access" size="sm">
                                 OA
                               </Badge>
                             ) : null}
                           </div>
 
-                          <div className="w-24 text-right hidden lg:block text-xs text-slate-500 tabular-nums">
+                          <div className="w-24 text-right hidden lg:block text-xs text-muted-foreground tabular-nums">
                             {paper.citationCount.toLocaleString()}
                           </div>
 
@@ -948,19 +948,19 @@ export const LibraryView: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleOpenPdfReader(paper)}
-                              title="Read in PDF Reader"
-                              className="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                              title="Read in PDF reader"
+                              className="p-1.5 text-muted-foreground hover:text-primary rounded-md hover:bg-muted transition-colors cursor-pointer"
                             >
-                              <BookOpen className="w-4 h-4" />
+                              <BookOpen className="w-4 h-4" strokeWidth={1.5} />
                             </button>
 
                             <button
                               type="button"
                               onClick={() => setPaperToEdit(paper)}
                               title="Edit metadata"
-                              className="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                              className="p-1.5 text-muted-foreground hover:text-foreground rounded-md hover:bg-muted transition-colors cursor-pointer"
                             >
-                              <Edit2 className="w-4 h-4" />
+                              <Edit2 className="w-4 h-4" strokeWidth={1.5} />
                             </button>
 
                             <button
@@ -968,9 +968,9 @@ export const LibraryView: React.FC = () => {
                               onClick={() => setPaperToDeleteId(paper.id)}
                               title="Remove from Library"
                               aria-label="Remove from Library"
-                              className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                              className="p-1.5 text-muted-foreground hover:text-destructive rounded-md hover:bg-destructive-muted transition-colors cursor-pointer"
                             >
-                              <Trash2 className="w-4 h-4" />
+                              <Trash2 className="w-4 h-4" strokeWidth={1.5} />
                             </button>
                           </div>
                         </div>
@@ -1016,12 +1016,12 @@ export const LibraryView: React.FC = () => {
       {/* ------------------------------------------------------------- */}
       {activeTab === "duplicates" && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+          <div className="flex items-center justify-between p-4 rounded-xl border border-border bg-card">
             <div>
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              <h2 className="text-sm font-semibold text-foreground">
                 Explainable Duplicate Detection
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-muted-foreground mt-1">
                 Multi-stage candidate matching protects your library from premature or
                 destructive merges.
               </p>
@@ -1034,9 +1034,10 @@ export const LibraryView: React.FC = () => {
                 disabled={isProcessingActionRunning}
               >
                 <RefreshCw
-                  className={`w-3.5 h-3.5 mr-1 ${
+                  className={`w-4 h-4 mr-1 ${
                     isProcessingActionRunning ? "animate-spin" : ""
                   }`}
+                  strokeWidth={1.5}
                 />
                 <span>Scan for Duplicates</span>
               </Button>
@@ -1048,9 +1049,9 @@ export const LibraryView: React.FC = () => {
               {[1, 2].map((i) => (
                 <div
                   key={i}
-                  className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-3"
+                  className="p-4 rounded-xl border border-border bg-card space-y-3"
                 >
-                  <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                  <div className="flex items-center justify-between border-b border-border-subtle pb-3">
                     <Skeleton className="h-5 w-24 rounded-full" />
                     <Skeleton className="h-7 w-24 rounded-lg" />
                   </div>
@@ -1063,9 +1064,9 @@ export const LibraryView: React.FC = () => {
               {duplicateCandidates.map((candidate) => (
                 <div
                   key={candidate.candidate_id}
-                  className="p-4.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4 shadow-xs"
+                  className="p-4 rounded-xl border border-border bg-card space-y-4"
                 >
-                  <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                  <div className="flex items-center justify-between border-b border-border-subtle pb-3">
                     <div className="flex items-center gap-2">
                       <Badge
                         variant={
@@ -1075,10 +1076,11 @@ export const LibraryView: React.FC = () => {
                               ? "warning"
                               : "default"
                         }
+                        className="tabular-nums"
                       >
-                        {Math.round(candidate.score * 100)}% Match
+                        {Math.round(candidate.score * 100)}% match
                       </Badge>
-                      <span className="text-xs font-mono text-slate-500">
+                      <span className="text-xs font-mono text-muted-foreground">
                         Tier: {candidate.match_tier}
                       </span>
                     </div>
@@ -1091,51 +1093,51 @@ export const LibraryView: React.FC = () => {
                           handleResolveCandidate(candidate.candidate_id, "kept_separate")
                         }
                       >
-                        Keep Separate
+                        Keep separate
                       </Button>
                       <Button
                         variant="primary"
                         size="sm"
                         onClick={() => setSelectedCandidateForMerge(candidate)}
                       >
-                        <GitMerge className="w-3.5 h-3.5 mr-1" />
-                        Merge Papers
+                        <GitMerge className="w-4 h-4 mr-1" strokeWidth={1.5} />
+                        Merge papers
                       </Button>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="p-3.5 rounded-lg border border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-800/30 space-y-1.5">
-                      <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                        Record A (Canonical Candidate)
+                    <div className="p-4 rounded-lg border border-border-subtle bg-surface-muted space-y-1">
+                      <div className="text-[11px] font-medium text-muted-foreground">
+                        Record A (canonical candidate)
                       </div>
-                      <h4 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                      <h4 className="text-xs font-semibold text-foreground">
                         {candidate.paper_a.title}
                       </h4>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-[11px] text-muted-foreground">
                         {candidate.paper_a.authors.join(", ")}
                       </p>
-                      <div className="flex gap-2 text-[11px] font-mono text-slate-400 pt-1">
+                      <div className="flex gap-2 text-[11px] font-mono text-muted-foreground pt-1 tabular-nums">
                         <span>{candidate.paper_a.publication_year || "Year N/A"}</span>
-                        <span>•</span>
-                        <span>{candidate.paper_a.source_name || "Unknown Source"}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{candidate.paper_a.source_name || "Unknown source"}</span>
                       </div>
                     </div>
 
-                    <div className="p-3.5 rounded-lg border border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-800/30 space-y-1.5">
-                      <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                        Record B (Merged Candidate)
+                    <div className="p-4 rounded-lg border border-border-subtle bg-surface-muted space-y-1">
+                      <div className="text-[11px] font-medium text-muted-foreground">
+                        Record B (merged candidate)
                       </div>
-                      <h4 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                      <h4 className="text-xs font-semibold text-foreground">
                         {candidate.paper_b.title}
                       </h4>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-[11px] text-muted-foreground">
                         {candidate.paper_b.authors.join(", ")}
                       </p>
-                      <div className="flex gap-2 text-[11px] font-mono text-slate-400 pt-1">
+                      <div className="flex gap-2 text-[11px] font-mono text-muted-foreground pt-1 tabular-nums">
                         <span>{candidate.paper_b.publication_year || "Year N/A"}</span>
-                        <span>•</span>
-                        <span>{candidate.paper_b.source_name || "Unknown Source"}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{candidate.paper_b.source_name || "Unknown source"}</span>
                       </div>
                     </div>
                   </div>
@@ -1144,10 +1146,10 @@ export const LibraryView: React.FC = () => {
             </div>
           ) : (
             <EmptyState
-              icon={<GitMerge className="w-6 h-6" />}
+              icon={<GitMerge className="w-6 h-6" strokeWidth={1.5} />}
               title="No duplicate candidates detected"
               description="Your scholarly library is clean. Run a duplicate scan whenever you import large batches of papers."
-              actionLabel="Run Duplicate Scan"
+              actionLabel="Run duplicate scan"
               onAction={handleScanDuplicates}
             />
           )}
@@ -1159,12 +1161,12 @@ export const LibraryView: React.FC = () => {
       {/* ------------------------------------------------------------- */}
       {activeTab === "integrity" && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+          <div className="flex items-center justify-between p-4 rounded-xl border border-border bg-card">
             <div>
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              <h2 className="text-sm font-semibold text-foreground">
                 Persistent Processing Pipeline
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-muted-foreground mt-1">
                 Verify PDF integrity hashes and normalize academic metadata across
                 repositories.
               </p>
@@ -1176,8 +1178,8 @@ export const LibraryView: React.FC = () => {
                 onClick={handleNormalizeMetadata}
                 disabled={isProcessingActionRunning}
               >
-                <RefreshCw className="w-3.5 h-3.5 mr-1 text-slate-500" />
-                <span>Normalize All Metadata</span>
+                <RefreshCw className="w-4 h-4 mr-1" strokeWidth={1.5} />
+                <span>Normalize all metadata</span>
               </Button>
               <Button
                 variant="outline"
@@ -1185,7 +1187,7 @@ export const LibraryView: React.FC = () => {
                 onClick={handleVerifyPdfFiles}
                 disabled={isProcessingActionRunning}
               >
-                <ShieldCheck className="w-3.5 h-3.5 mr-1 text-emerald-500" />
+                <ShieldCheck className="w-4 h-4 mr-1" strokeWidth={1.5} />
                 <span>Verify PDFs</span>
               </Button>
               <Button
@@ -1195,35 +1197,35 @@ export const LibraryView: React.FC = () => {
                 disabled={isProcessingActionRunning}
                 title="Run Hybrid PDF OCR on scanned or unindexed local library PDFs"
               >
-                <ScanText className="w-3.5 h-3.5 mr-1 text-cyan-600" />
-                <span>Run Batch OCR</span>
+                <ScanText className="w-4 h-4 mr-1" strokeWidth={1.5} />
+                <span>Run batch OCR</span>
               </Button>
             </div>
           </div>
 
           {processingOverview && (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-                <span className="text-[11px] text-slate-400">Total Files</span>
-                <p className="text-lg font-bold text-slate-900 dark:text-slate-100 mt-0.5">
+              <div className="p-4 rounded-xl border border-border bg-card">
+                <span className="text-[11px] text-muted-foreground">Total files</span>
+                <p className="text-lg font-semibold text-foreground mt-1 tabular-nums">
                   {processingOverview.total_files}
                 </p>
               </div>
-              <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-                <span className="text-[11px] text-slate-400">Verified Files</span>
-                <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
+              <div className="p-4 rounded-xl border border-border bg-card">
+                <span className="text-[11px] text-muted-foreground">Verified files</span>
+                <p className="text-lg font-semibold text-success mt-1 tabular-nums">
                   {processingOverview.verified_files}
                 </p>
               </div>
-              <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-                <span className="text-[11px] text-slate-400">Normalized Papers</span>
-                <p className="text-lg font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">
+              <div className="p-4 rounded-xl border border-border bg-card">
+                <span className="text-[11px] text-muted-foreground">Normalized papers</span>
+                <p className="text-lg font-semibold text-primary mt-1 tabular-nums">
                   {processingOverview.normalized_papers}
                 </p>
               </div>
-              <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-                <span className="text-[11px] text-slate-400">Pending Duplicates</span>
-                <p className="text-lg font-bold text-amber-600 dark:text-amber-400 mt-0.5">
+              <div className="p-4 rounded-xl border border-border bg-card">
+                <span className="text-[11px] text-muted-foreground">Pending duplicates</span>
+                <p className="text-lg font-semibold text-warning mt-1 tabular-nums">
                   {processingOverview.pending_duplicates_count}
                 </p>
               </div>
@@ -1231,36 +1233,36 @@ export const LibraryView: React.FC = () => {
           )}
 
           <div className="pt-2">
-            <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Local Document Storage &amp; Verified Integrity Files
+            <h3 className="text-xs font-semibold text-foreground">
+              Local document storage &amp; verified integrity files
             </h3>
           </div>
 
           {paperFiles.length > 0 ? (
-            <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-white dark:bg-slate-900">
-              <div className="flex items-center px-4 py-2.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-500 uppercase tracking-wider select-none">
-                <div className="flex-1 min-w-0 pr-4">Paper & File Path</div>
+            <div className="border border-border rounded-xl overflow-hidden bg-card">
+              <div className="flex items-center px-4 py-2 bg-surface-muted border-b border-border text-xs font-medium text-muted-foreground select-none">
+                <div className="flex-1 min-w-0 pr-4">Paper & file path</div>
                 <div className="w-24 text-center hidden sm:block">Pages</div>
                 <div className="w-28 text-center hidden md:block">Integrity</div>
                 <div className="w-28 text-right">Size</div>
               </div>
 
-              <div className="divide-y divide-slate-100 dark:divide-slate-800/60 text-xs">
+              <div className="divide-y divide-border-subtle text-xs">
                 {paperFiles.map((f) => (
                   <div
                     key={f.id}
-                    className="flex items-center px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
+                    className="flex items-center px-4 py-3 hover:bg-muted/50 transition-colors"
                   >
                     <div className="flex-1 min-w-0 pr-4">
-                      <p className="font-medium text-slate-900 dark:text-slate-100 truncate">
+                      <p className="font-medium text-foreground truncate">
                         {f.file_name}
                       </p>
-                      <p className="text-[11px] font-mono text-slate-400 truncate mt-0.5">
+                      <p className="text-[11px] font-mono text-muted-foreground truncate mt-1">
                         {f.file_path}
                       </p>
                     </div>
 
-                    <div className="w-24 text-center hidden sm:block font-mono text-slate-600 dark:text-slate-400">
+                    <div className="w-24 text-center hidden sm:block font-mono text-muted-foreground tabular-nums">
                       {f.page_count ?? "—"}
                     </div>
 
@@ -1279,7 +1281,7 @@ export const LibraryView: React.FC = () => {
                       </Badge>
                     </div>
 
-                    <div className="w-28 text-right font-mono text-slate-500">
+                    <div className="w-28 text-right font-mono text-muted-foreground tabular-nums">
                       {f.byte_size
                         ? `${(f.byte_size / (1024 * 1024)).toFixed(1)} MB`
                         : "—"}
@@ -1290,7 +1292,7 @@ export const LibraryView: React.FC = () => {
             </div>
           ) : (
             <EmptyState
-              icon={<FileText className="w-6 h-6" />}
+              icon={<FileText className="w-6 h-6" strokeWidth={1.5} />}
               title="No indexed PDF files"
               description="Downloaded and attached PDF files will appear here with integrity verification hashes."
             />
@@ -1337,28 +1339,28 @@ export const LibraryView: React.FC = () => {
         maxWidth="md"
       >
         <div className="space-y-3">
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted-foreground">
             Select target collection for {selectedPaperIds.length} papers:
           </p>
 
-          <div className="space-y-1.5 max-h-60 overflow-y-auto">
+          <div className="space-y-2 max-h-60 overflow-y-auto">
             {collections.map((c) => (
               <button
                 key={c.id}
                 type="button"
                 onClick={() => handleBulkAddToCollection(c.id)}
-                className="w-full text-left px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-between"
+                className="w-full text-left px-4 py-2 rounded-lg border border-border hover:bg-muted/50 transition-colors flex items-center justify-between cursor-pointer"
               >
                 <div className="flex items-center gap-2">
                   <span
                     className="w-2.5 h-2.5 rounded-full"
-                    style={{ backgroundColor: c.colorHex || "#6366f1" }}
+                    style={{ backgroundColor: c.colorHex || "var(--primary)" }}
                   />
-                  <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                  <span className="text-xs font-semibold text-foreground">
                     {c.name}
                   </span>
                 </div>
-                <span className="text-[11px] text-slate-400">
+                <span className="text-[11px] text-muted-foreground tabular-nums">
                   {c.paperIds.length} papers
                 </span>
               </button>
@@ -1436,23 +1438,23 @@ export const LibraryView: React.FC = () => {
       >
         {selectedCandidateForMerge && (
           <div className="space-y-4 text-xs">
-            <p className="text-slate-500">
+            <p className="text-muted-foreground">
               Merging consolidates citations, files, and provenance under the canonical
               record without data loss.
             </p>
 
-            <div className="space-y-2 p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-800">
-              <span className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                Preservation Configuration:
+            <div className="space-y-2 p-3 bg-surface-muted rounded-lg border border-border">
+              <span className="font-semibold text-foreground block mb-1">
+                Preservation configuration
               </span>
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={mergePreserveNotes}
                   onChange={(e) => setMergePreserveNotes(e.target.checked)}
-                  className="rounded text-indigo-600 focus:ring-indigo-500"
+                  className="rounded accent-primary focus:ring-ring"
                 />
-                <span className="text-slate-600 dark:text-slate-400">
+                <span className="text-muted-foreground">
                   Preserve researcher notes & annotations
                 </span>
               </label>
@@ -1462,9 +1464,9 @@ export const LibraryView: React.FC = () => {
                   type="checkbox"
                   checked={mergePreserveCollections}
                   onChange={(e) => setMergePreserveCollections(e.target.checked)}
-                  className="rounded text-indigo-600 focus:ring-indigo-500"
+                  className="rounded accent-primary focus:ring-ring"
                 />
-                <span className="text-slate-600 dark:text-slate-400">
+                <span className="text-muted-foreground">
                   Preserve collection memberships
                 </span>
               </label>
@@ -1474,28 +1476,28 @@ export const LibraryView: React.FC = () => {
                   type="checkbox"
                   checked={mergePreserveTags}
                   onChange={(e) => setMergePreserveTags(e.target.checked)}
-                  className="rounded text-indigo-600 focus:ring-indigo-500"
+                  className="rounded accent-primary focus:ring-ring"
                 />
-                <span className="text-slate-600 dark:text-slate-400">
+                <span className="text-muted-foreground">
                   Preserve tags and subject labels
                 </span>
               </label>
             </div>
 
             <div className="space-y-1 pt-1">
-              <label className="font-semibold text-slate-700 dark:text-slate-300 block">
-                Audit Trail Notes (Optional):
+              <label className="font-medium text-foreground block">
+                Audit trail notes (optional)
               </label>
               <input
                 type="text"
                 value={mergeNotes}
                 onChange={(e) => setMergeNotes(e.target.value)}
                 placeholder="e.g. Merged preprint observation with published edition"
-                className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs focus:outline-hidden"
+                className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground text-xs focus:outline-hidden focus:ring-1 focus:ring-ring"
               />
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
               <Button
                 variant="outline"
                 size="sm"
@@ -1504,8 +1506,8 @@ export const LibraryView: React.FC = () => {
                 Cancel
               </Button>
               <Button variant="primary" size="sm" onClick={handleExecuteMerge}>
-                <GitMerge className="w-3.5 h-3.5 mr-1" />
-                Confirm & Execute Merge
+                <GitMerge className="w-4 h-4 mr-1" strokeWidth={1.5} />
+                Confirm & execute merge
               </Button>
             </div>
           </div>

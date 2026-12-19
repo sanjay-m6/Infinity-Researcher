@@ -197,8 +197,14 @@ pub struct ProjectPaper {
     pub publication_year: Option<i32>,
     pub venue: Option<String>,
     pub relationship_type: String,
+    #[serde(default = "default_screening_status")]
+    pub screening_status: String,
     pub notes: Option<String>,
     pub added_at: String,
+}
+
+fn default_screening_status() -> String {
+    "undecided".to_string()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -218,6 +224,8 @@ pub struct TaskWithDetails {
     pub milestone_title: Option<String>,
     pub dependencies: Vec<String>, // task_ids this task depends on
     pub dependency_titles: Vec<String>,
+    #[serde(default)]
+    pub unmet_dependency_titles: Vec<String>,
     pub is_blocked: bool,
     pub linked_papers: Vec<TaskPaper>,
     pub subtask_count: i64,
@@ -236,6 +244,8 @@ pub struct ProjectWithDetails {
     pub total_milestones: i64,
     pub completed_milestones: i64,
     pub linked_papers_count: i64,
+    #[serde(default)]
+    pub has_published_submission: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -286,4 +296,6 @@ pub struct AiProjectPlanProposal {
 pub struct ApplyPlanInput {
     pub project_id: String,
     pub milestones: Vec<ProposedMilestone>,
+    #[serde(default)]
+    pub idempotency_token: Option<String>,
 }

@@ -10,7 +10,7 @@ import {
   LayoutTemplate,
   Mail,
   RefreshCw,
-  Sparkles,
+  Wand2,
   XCircle,
 } from "lucide-react";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -269,7 +269,7 @@ export const OrchestratorSidebar: React.FC<OrchestratorSidebarProps> = ({
     <aside className="w-80 shrink-0 border-r border-border bg-card/60 flex flex-col h-full overflow-y-auto p-4 gap-4">
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <h2 className="text-xs font-semibold text-muted-foreground">
             Run Configuration
           </h2>
           <Badge variant="primary" size="sm">
@@ -306,7 +306,7 @@ export const OrchestratorSidebar: React.FC<OrchestratorSidebarProps> = ({
           disabled={isRunning}
           className="w-full justify-center"
         >
-          <Sparkles className="w-3.5 h-3.5" />
+          <Wand2 className="w-3.5 h-3.5" />
           Load Selected Example
         </Button>
       </div>
@@ -373,7 +373,7 @@ export const OrchestratorSidebar: React.FC<OrchestratorSidebarProps> = ({
               <div className="text-[10px] text-muted-foreground leading-tight">
                 <div className="w-full h-1.5 rounded bg-muted overflow-hidden mb-1">
                   <div
-                    className="h-full bg-primary transition-all"
+                    className="h-full bg-primary transition-colors"
                     style={{ width: `${texInstallProgress.percent}%` }}
                   />
                 </div>
@@ -479,10 +479,10 @@ export const OrchestratorSidebar: React.FC<OrchestratorSidebarProps> = ({
                     {roleLabel}
                   </span>
                   <span
-                    className={`px-1.5 py-0.2 rounded text-[9px] font-semibold border ${
+                    className={`px-1.5 py-0.5 rounded text-[9px] font-semibold border ${
                       activeProvider?.is_local
-                        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border-emerald-500/30"
-                        : "bg-blue-500/10 text-blue-600 dark:text-blue-300 border-blue-500/30"
+                        ? "bg-success/10 text-success border-success/30"
+                        : "bg-info/10 text-info border-info/30"
                     }`}
                   >
                     {activeProvider?.is_local ? "Local" : "Cloud"}
@@ -880,8 +880,8 @@ const StatusPill: React.FC<{ label: string; ok: boolean; detail?: string }> = ({
     title={detail || (ok ? "Ready" : "Not configured")}
     className={`flex items-center gap-1 rounded px-2 py-1 border ${
       ok
-        ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
-        : "bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300"
+        ? "bg-success/10 border-success/30 text-success"
+        : "bg-warning/10 border-warning/30 text-warning"
     }`}
   >
     {ok ? <CheckCircle2 className="w-3 h-3 shrink-0" /> : <XCircle className="w-3 h-3 shrink-0" />}

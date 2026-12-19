@@ -17,7 +17,7 @@ import {
   List,
   Search,
   ShieldCheck,
-  Sparkles,
+  Wand2,
 } from "lucide-react";
 import { Badge } from "../../../components/ui/Badge";
 import { Button } from "../../../components/ui/Button";
@@ -130,7 +130,7 @@ const ExplorerVenueCard: React.FC<ExplorerVenueCardProps> = ({
 }) => (
   <CardPanel
     data-testid={`venue-card-${venue.id}`}
-    className="p-4 space-y-3 hover:border-blue-300 dark:hover:border-cyan-500/50 transition-colors"
+    className="p-4 space-y-3 hover:border-info/25 transition-colors"
   >
     {/* Top Header */}
     <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-2">
@@ -148,10 +148,10 @@ const ExplorerVenueCard: React.FC<ExplorerVenueCardProps> = ({
             </Badge>
           )}
         </div>
-        <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+        <h3 className="text-sm font-bold text-foreground">
           {venue.name}
         </h3>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-muted-foreground">
           {venue.publisher || "Publisher unverified"}
           {venue.issn ? ` · ISSN ${venue.issn}` : ""}
           {venue.eissn ? ` · eISSN ${venue.eissn}` : ""}
@@ -159,7 +159,7 @@ const ExplorerVenueCard: React.FC<ExplorerVenueCardProps> = ({
         </p>
       </div>
 
-      <div className="text-[11px] text-slate-500 dark:text-slate-400 shrink-0 md:text-right">
+      <div className="text-[11px] text-muted-foreground shrink-0 md:text-right">
         <p>Last verified: {formatShortDateTime(venue.last_verified_at)}</p>
       </div>
     </div>
@@ -171,36 +171,36 @@ const ExplorerVenueCard: React.FC<ExplorerVenueCardProps> = ({
     </div>
 
     {/* Fee Breakdown Row */}
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 p-2.5 text-[11px]">
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-xl border border-border-subtle bg-background/70 p-2.5 text-[11px]">
       <div>
-        <span className="text-slate-500 dark:text-slate-400 block">
+        <span className="text-muted-foreground block">
           APC / Article Fee
         </span>
-        <span className="font-semibold text-slate-900 dark:text-slate-100">
+        <span className="font-semibold text-foreground">
           {formatFeeAmount(venue.apc_fee)}
         </span>
       </div>
       <div>
-        <span className="text-slate-500 dark:text-slate-400 block">
+        <span className="text-muted-foreground block">
           Submission Fee
         </span>
-        <span className="font-semibold text-slate-900 dark:text-slate-100">
+        <span className="font-semibold text-foreground">
           {formatFeeAmount(venue.submission_fee)}
         </span>
       </div>
       <div>
-        <span className="text-slate-500 dark:text-slate-400 block">
+        <span className="text-muted-foreground block">
           OA Option Fee
         </span>
-        <span className="font-semibold text-slate-900 dark:text-slate-100">
+        <span className="font-semibold text-foreground">
           {formatFeeAmount(venue.oa_fee)}
         </span>
       </div>
       <div>
-        <span className="text-slate-500 dark:text-slate-400 block">
+        <span className="text-muted-foreground block">
           Conference / Waiver
         </span>
-        <span className="font-semibold text-slate-900 dark:text-slate-100 truncate block">
+        <span className="font-semibold text-foreground truncate block">
           {venue.conference_fee
             ? formatFeeAmount(venue.conference_fee)
             : venue.waiver_policy || "Check policy"}
@@ -212,15 +212,15 @@ const ExplorerVenueCard: React.FC<ExplorerVenueCardProps> = ({
     {recommendation &&
       (recommendation.match_reasons.length > 0 ||
         recommendation.cautions.length > 0) && (
-        <div className="rounded-xl border border-blue-100 dark:border-cyan-900/60 bg-blue-50/50 dark:bg-cyan-950/20 p-2.5 text-xs space-y-1">
+        <div className="rounded-xl border border-info/25 bg-info-muted p-2.5 text-xs space-y-1">
           {recommendation.match_reasons.length > 0 && (
-            <p className="text-slate-800 dark:text-slate-200">
+            <p className="text-foreground">
               <span className="font-semibold">Fit reasons: </span>
               {recommendation.match_reasons.join(" · ")}
             </p>
           )}
           {recommendation.cautions.length > 0 && (
-            <p className="text-amber-700 dark:text-amber-300">
+            <p className="text-warning">
               <span className="font-semibold">Cautions: </span>
               {recommendation.cautions.join(" · ")}
             </p>
@@ -229,7 +229,7 @@ const ExplorerVenueCard: React.FC<ExplorerVenueCardProps> = ({
       )}
 
     {/* Actions Footer */}
-    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
+    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-border-subtle">
       <div className="flex flex-wrap items-center gap-1.5">
         <ExternalSafeLinkButton
           url={venue.homepage_url}
@@ -262,7 +262,7 @@ const ExplorerVenueCard: React.FC<ExplorerVenueCardProps> = ({
         >
           {venue.is_followed ? (
             <>
-              <BellRing className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
+              <BellRing className="w-3.5 h-3.5 text-info" />
               <span>Following</span>
             </>
           ) : (
@@ -286,7 +286,7 @@ const ExplorerVenueCard: React.FC<ExplorerVenueCardProps> = ({
           size="xs"
           variant="primary"
           onClick={() => onCheckReadiness(venue.id)}
-          className="bg-[#2563EB] text-white"
+          className="bg-primary text-white"
         >
           <ClipboardCheck className="w-3.5 h-3.5" />
           <span>Check Readiness</span>
@@ -454,7 +454,7 @@ const BatchScopusImportModal: React.FC<BatchScopusImportModalProps> = ({
               isLoading={isBatchLookingUp}
               disabled={!onBatchLookup}
               onClick={() => void handleRunBatchLookup()}
-              className="bg-[#2563EB] text-white"
+              className="bg-primary text-white"
             >
               Run Batch Lookup
             </Button>
@@ -468,7 +468,7 @@ const BatchScopusImportModal: React.FC<BatchScopusImportModalProps> = ({
                 !onImportScopusList || !isDesktopRuntime || !scopusFilePath.trim()
               }
               onClick={() => void handleRunScopusImport()}
-              className="bg-[#2563EB] text-white"
+              className="bg-primary text-white"
             >
               Import Scopus List
             </Button>
@@ -481,7 +481,7 @@ const BatchScopusImportModal: React.FC<BatchScopusImportModalProps> = ({
         <div
           role="tablist"
           aria-label="Batch ISSN and Scopus import tabs"
-          className="flex flex-wrap gap-1.5 border-b border-slate-200 dark:border-slate-800 pb-2"
+          className="flex flex-wrap gap-1.5 border-b border-border pb-2"
         >
           <button
             type="button"
@@ -490,8 +490,8 @@ const BatchScopusImportModal: React.FC<BatchScopusImportModalProps> = ({
             onClick={() => handleTabSwitch("batch")}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
               activeTab === "batch"
-                ? "bg-[#2563EB] text-white"
-                : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                ? "bg-primary text-white"
+                : "text-foreground hover:bg-surface-muted"
             }`}
           >
             Batch ISSN & Title Lookup
@@ -503,8 +503,8 @@ const BatchScopusImportModal: React.FC<BatchScopusImportModalProps> = ({
             onClick={() => handleTabSwitch("scopus_list")}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
               activeTab === "scopus_list"
-                ? "bg-[#2563EB] text-white"
-                : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                ? "bg-primary text-white"
+                : "text-foreground hover:bg-surface-muted"
             }`}
           >
             Official Scopus Title List (.xlsx / .csv)
@@ -514,7 +514,7 @@ const BatchScopusImportModal: React.FC<BatchScopusImportModalProps> = ({
         {validationError && (
           <div
             role="alert"
-            className="rounded-xl border border-rose-200 dark:border-rose-800/70 bg-rose-50 dark:bg-rose-950/30 px-3 py-2 text-xs text-rose-700 dark:text-rose-300 flex items-start gap-2"
+            className="rounded-xl border border-destructive/25 bg-destructive-muted px-3 py-2 text-xs text-destructive flex items-start gap-2"
           >
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{validationError}</span>
@@ -522,11 +522,11 @@ const BatchScopusImportModal: React.FC<BatchScopusImportModalProps> = ({
         )}
 
         {activeTab === "batch" ? (
-          <div className="space-y-3.5 text-xs">
+          <div className="space-y-4 text-xs">
             <div className="space-y-1.5">
               <label
                 htmlFor="pg-batch-raw-text"
-                className="font-semibold text-slate-900 dark:text-slate-100 block"
+                className="font-semibold text-foreground block"
               >
                 Paste ISSNs, Journal Titles, or Multi-Line Entries
               </label>
@@ -538,14 +538,14 @@ const BatchScopusImportModal: React.FC<BatchScopusImportModalProps> = ({
                 placeholder={
                   "Examples:\n1532-4435\n1. Journal of Machine Learning Research\nISSN 1532-4435 · eISSN 1533-7928\nJMLR Inc."
                 }
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-info/40 font-mono"
               />
             </div>
 
             <div className="space-y-1.5">
               <label
                 htmlFor="pg-batch-subject-area"
-                className="font-semibold text-slate-900 dark:text-slate-100 block"
+                className="font-semibold text-foreground block"
               >
                 Subject Area Label (Optional)
               </label>
@@ -556,7 +556,7 @@ const BatchScopusImportModal: React.FC<BatchScopusImportModalProps> = ({
                 value={subjectArea}
                 onChange={(e) => setSubjectArea(e.target.value)}
                 placeholder="Type or select a subject area (e.g. Medicine, Nursing & Health)"
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-info/40"
               />
               <datalist id="pg-subject-area-options">
                 {subjectAreaSuggestions.map((area) => (
@@ -571,8 +571,8 @@ const BatchScopusImportModal: React.FC<BatchScopusImportModalProps> = ({
                     onClick={() => setSubjectArea(preset)}
                     className={`px-2 py-0.5 rounded-full text-[11px] border transition-colors cursor-pointer ${
                       subjectArea === preset
-                        ? "bg-blue-600/15 border-blue-400 text-blue-700 dark:text-cyan-300"
-                        : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                        ? "bg-info/15 border-info/40 text-info"
+                        : "border-border text-foreground hover:bg-surface-muted"
                     }`}
                   >
                     {preset}
@@ -583,23 +583,23 @@ const BatchScopusImportModal: React.FC<BatchScopusImportModalProps> = ({
 
             <label
               htmlFor="pg-batch-live-sync"
-              className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900/50 px-3 py-2 cursor-pointer"
+              className="flex items-center gap-2 rounded-xl border border-border bg-background/70 px-3 py-2 cursor-pointer"
             >
               <input
                 id="pg-batch-live-sync"
                 type="checkbox"
                 checked={liveSync}
                 onChange={(e) => setLiveSync(e.target.checked)}
-                className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                className="rounded border-border text-info focus:ring-info/40"
               />
-              <span className="font-medium text-slate-800 dark:text-slate-200">
+              <span className="font-medium text-foreground">
                 Enrich Live (OpenAlex · Crossref · DOAJ · Scopus)
               </span>
             </label>
 
             {isBatchLookingUp && (
-              <div className="rounded-xl border border-blue-200 dark:border-cyan-800/60 bg-blue-50/60 dark:bg-cyan-950/25 p-3 space-y-1.5">
-                <div className="flex items-center justify-between text-[11px] font-medium text-blue-800 dark:text-cyan-300">
+              <div className="rounded-xl border border-info/25 bg-info-muted p-3 space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] font-medium text-info">
                   <span>
                     {batchProgress?.current_input ||
                       batchProgress?.current_item ||
@@ -613,9 +613,9 @@ const BatchScopusImportModal: React.FC<BatchScopusImportModalProps> = ({
                   )}
                 </div>
                 {progressPct !== null && (
-                  <div className="h-1.5 w-full rounded-full bg-blue-100 dark:bg-slate-800 overflow-hidden">
+                  <div className="h-1.5 w-full rounded-full bg-info-muted overflow-hidden">
                     <div
-                      className="h-full bg-[#2563EB] transition-all"
+                      className="h-full bg-primary transition-colors"
                       style={{ width: `${progressPct}%` }}
                     />
                   </div>
@@ -626,10 +626,10 @@ const BatchScopusImportModal: React.FC<BatchScopusImportModalProps> = ({
             {batchResult && (
               <div
                 data-testid="batch-lookup-results"
-                className="rounded-xl border border-slate-200 dark:border-slate-700/80 p-3 space-y-3 bg-slate-50/50 dark:bg-slate-900/40"
+                className="rounded-xl border border-border p-3 space-y-3 bg-background/50"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-slate-900 dark:text-white">
+                  <span className="font-semibold text-foreground">
                     Batch Lookup Summary
                   </span>
                   <Badge variant="info">{batchResult.source_label}</Badge>
@@ -646,12 +646,12 @@ const BatchScopusImportModal: React.FC<BatchScopusImportModalProps> = ({
                   ].map((stat) => (
                     <div
                       key={stat.label}
-                      className="rounded-lg border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-slate-900/80 px-2 py-1.5"
+                      className="rounded-lg border border-border bg-card px-2 py-1.5"
                     >
-                      <span className="block text-[10px] text-slate-500 dark:text-slate-400">
+                      <span className="block text-[10px] text-muted-foreground">
                         {stat.label}
                       </span>
-                      <span className="font-bold text-slate-900 dark:text-white">
+                      <span className="font-bold text-foreground">
                         {stat.value}
                       </span>
                     </div>
@@ -661,16 +661,16 @@ const BatchScopusImportModal: React.FC<BatchScopusImportModalProps> = ({
                 {batchResult.errors.length > 0 && (
                   <div
                     data-testid="batch-lookup-errors"
-                    className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/30 p-2.5 space-y-1"
+                    className="rounded-xl border border-warning/25 bg-warning-muted p-2.5 space-y-1"
                   >
-                    <p className="font-semibold text-amber-800 dark:text-amber-300">
+                    <p className="font-semibold text-warning">
                       Invalid or Unresolved Entries ({batchResult.errors.length})
                     </p>
                     <ul className="space-y-1">
                       {batchResult.errors.map((errItem, idx) => (
                         <li
                           key={`${errItem.input}-${idx}`}
-                          className="text-[11px] text-amber-900 dark:text-amber-200"
+                          className="text-[11px] text-warning"
                         >
                           <span className="font-mono font-semibold">
                             {errItem.input}
@@ -684,20 +684,20 @@ const BatchScopusImportModal: React.FC<BatchScopusImportModalProps> = ({
 
                 {batchResult.venues.length > 0 && (
                   <div className="space-y-1.5">
-                    <p className="font-semibold text-slate-800 dark:text-slate-200">
+                    <p className="font-semibold text-foreground">
                       Resolved Venues ({batchResult.venues.length})
                     </p>
                     <div className="space-y-1.5 max-h-48 overflow-y-auto">
                       {batchResult.venues.map((v) => (
                         <div
                           key={v.id}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-slate-900 px-2.5 py-2"
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-2.5 py-2"
                         >
                           <div className="min-w-0">
-                            <p className="font-semibold text-slate-900 dark:text-white truncate">
+                            <p className="font-semibold text-foreground truncate">
                               {v.name}
                             </p>
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                            <p className="text-[11px] text-muted-foreground">
                               {v.issn ? `ISSN ${v.issn}` : "No ISSN"}
                               {v.publisher ? ` · ${v.publisher}` : ""}
                             </p>
@@ -729,11 +729,11 @@ const BatchScopusImportModal: React.FC<BatchScopusImportModalProps> = ({
             )}
           </div>
         ) : (
-          <div className="space-y-3.5 text-xs">
+          <div className="space-y-4 text-xs">
             {!isDesktopRuntime && (
               <div
                 role="status"
-                className="rounded-xl border border-amber-200 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/30 px-3 py-2.5 text-amber-800 dark:text-amber-300 space-y-1"
+                className="rounded-xl border border-warning/25 bg-warning-muted px-3 py-2.5 text-warning space-y-1"
               >
                 <p className="font-semibold">Desktop Runtime Required</p>
                 <p className="text-[11px]">
@@ -747,7 +747,7 @@ const BatchScopusImportModal: React.FC<BatchScopusImportModalProps> = ({
             <div className="space-y-1.5">
               <label
                 htmlFor="pg-scopus-file-path"
-                className="font-semibold text-slate-900 dark:text-slate-100 block"
+                className="font-semibold text-foreground block"
               >
                 Official Scopus Source Title List File (.xlsx / .csv / .tsv)
               </label>
@@ -758,7 +758,7 @@ const BatchScopusImportModal: React.FC<BatchScopusImportModalProps> = ({
                   value={scopusFilePath}
                   onChange={(e) => setScopusFilePath(e.target.value)}
                   placeholder="Select an official Elsevier Scopus Source Title List file..."
-                  className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                  className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-info/40 font-mono"
                 />
                 <Button
                   type="button"
@@ -775,7 +775,7 @@ const BatchScopusImportModal: React.FC<BatchScopusImportModalProps> = ({
             <div className="space-y-1.5">
               <label
                 htmlFor="pg-scopus-subject-filter"
-                className="font-semibold text-slate-900 dark:text-slate-100 block"
+                className="font-semibold text-foreground block"
               >
                 Subject Area Filter (Optional)
               </label>
@@ -785,22 +785,22 @@ const BatchScopusImportModal: React.FC<BatchScopusImportModalProps> = ({
                 value={scopusSubjectFilter}
                 onChange={(e) => setScopusSubjectFilter(e.target.value)}
                 placeholder="e.g. Medicine, Computer Science, Engineering"
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-info/40"
               />
             </div>
 
             <label
               htmlFor="pg-scopus-enrich-online"
-              className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900/50 px-3 py-2 cursor-pointer"
+              className="flex items-center gap-2 rounded-xl border border-border bg-background/70 px-3 py-2 cursor-pointer"
             >
               <input
                 id="pg-scopus-enrich-online"
                 type="checkbox"
                 checked={scopusEnrichOnline}
                 onChange={(e) => setScopusEnrichOnline(e.target.checked)}
-                className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                className="rounded border-border text-info focus:ring-info/40"
               />
-              <span className="font-medium text-slate-800 dark:text-slate-200">
+              <span className="font-medium text-foreground">
                 Enrich matched rows via live registries (OpenAlex · Crossref · DOAJ)
               </span>
             </label>
@@ -808,10 +808,10 @@ const BatchScopusImportModal: React.FC<BatchScopusImportModalProps> = ({
             {scopusSummary && (
               <div
                 data-testid="scopus-import-summary"
-                className="rounded-xl border border-slate-200 dark:border-slate-700/80 p-3 space-y-3 bg-slate-50/50 dark:bg-slate-900/40"
+                className="rounded-xl border border-border p-3 space-y-3 bg-background/50"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-slate-900 dark:text-white">
+                  <span className="font-semibold text-foreground">
                     Scopus Source List Summary
                   </span>
                   <Badge variant="info">{scopusSummary.file_name}</Badge>
@@ -830,12 +830,12 @@ const BatchScopusImportModal: React.FC<BatchScopusImportModalProps> = ({
                   ].map((stat) => (
                     <div
                       key={stat.label}
-                      className="rounded-lg border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-slate-900/80 px-2 py-1.5"
+                      className="rounded-lg border border-border bg-card px-2 py-1.5"
                     >
-                      <span className="block text-[10px] text-slate-500 dark:text-slate-400">
+                      <span className="block text-[10px] text-muted-foreground">
                         {stat.label}
                       </span>
-                      <span className="font-bold text-slate-900 dark:text-white">
+                      <span className="font-bold text-foreground">
                         {stat.value}
                       </span>
                     </div>
@@ -853,11 +853,11 @@ const BatchScopusImportModal: React.FC<BatchScopusImportModalProps> = ({
                 )}
 
                 {scopusSummary.warnings.length > 0 && (
-                  <div className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/30 p-2.5 space-y-1">
-                    <p className="font-semibold text-amber-800 dark:text-amber-300">
+                  <div className="rounded-xl border border-warning/25 bg-warning-muted p-2.5 space-y-1">
+                    <p className="font-semibold text-warning">
                       Import Warnings ({scopusSummary.warnings.length})
                     </p>
-                    <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-amber-900 dark:text-amber-200">
+                    <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-warning">
                       {scopusSummary.warnings.map((w, idx) => (
                         <li key={idx}>{w}</li>
                       ))}
@@ -867,20 +867,20 @@ const BatchScopusImportModal: React.FC<BatchScopusImportModalProps> = ({
 
                 {scopusSummary.imported_venues.length > 0 && (
                   <div className="space-y-1.5">
-                    <p className="font-semibold text-slate-800 dark:text-slate-200">
+                    <p className="font-semibold text-foreground">
                       Imported Venues ({scopusSummary.imported_venues.length})
                     </p>
                     <div className="space-y-1.5 max-h-48 overflow-y-auto">
                       {scopusSummary.imported_venues.slice(0, 25).map((v) => (
                         <div
                           key={v.id}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-slate-900 px-2.5 py-2"
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-2.5 py-2"
                         >
                           <div className="min-w-0">
-                            <p className="font-semibold text-slate-900 dark:text-white truncate">
+                            <p className="font-semibold text-foreground truncate">
                               {v.name}
                             </p>
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                            <p className="text-[11px] text-muted-foreground">
                               {v.issn ? `ISSN ${v.issn}` : "No ISSN"}
                               {v.publisher ? ` · ${v.publisher}` : ""}
                             </p>
@@ -1099,14 +1099,14 @@ export const JournalExplorerScreen: React.FC<JournalExplorerScreenProps> = ({
       <CardPanel className="p-4 space-y-3">
         <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => onChangeSearchQuery(e.target.value)}
               placeholder="Search journals, conferences, ISSN, publisher, or topic..."
               aria-label="Search journals and conferences"
-              className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full pl-9 pr-3 py-2 rounded-xl border border-border bg-background text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-info/40"
             />
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -1120,7 +1120,7 @@ export const JournalExplorerScreen: React.FC<JournalExplorerScreenProps> = ({
               variant="primary"
               isLoading={isLoading}
               onClick={onDiscoverLive}
-              className="bg-[#2563EB] hover:bg-blue-700 text-white"
+              className="bg-primary hover:bg-info text-info-foreground"
             >
               <Globe className="w-3.5 h-3.5" />
               <span>Live Registry Search</span>
@@ -1154,7 +1154,7 @@ export const JournalExplorerScreen: React.FC<JournalExplorerScreenProps> = ({
                 isLoading={isLoading}
                 onClick={onRecommendForPaper}
               >
-                <Sparkles className="w-3.5 h-3.5" />
+                <Wand2 className="w-3.5 h-3.5" />
                 <span>Match Paper</span>
               </Button>
             )}
@@ -1175,8 +1175,8 @@ export const JournalExplorerScreen: React.FC<JournalExplorerScreenProps> = ({
               onClick={() => onApplyPreset?.(preset.query, preset.filtersPatch)}
               className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
                 preset.active
-                  ? "bg-[#2563EB] text-white border-[#2563EB] shadow-2xs"
-                  : "bg-slate-50 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-blue-400 dark:hover:border-cyan-500/70"
+                  ? "bg-primary text-white border-border shadow-2xs"
+                  : "bg-background text-foreground border-border hover:border-info/40"
               }`}
             >
               {preset.label}
@@ -1191,8 +1191,8 @@ export const JournalExplorerScreen: React.FC<JournalExplorerScreenProps> = ({
               onClick={() => onSwitchViewMode("venues")}
               className={`px-2.5 py-1 rounded-lg font-medium transition-colors cursor-pointer ${
                 !showRecommendations
-                  ? "bg-blue-600/15 text-blue-700 dark:bg-cyan-500/20 dark:text-cyan-300"
-                  : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  ? "bg-info/15 text-info"
+                  : "text-foreground hover:bg-surface-muted"
               }`}
             >
               All Venues ({venues.length})
@@ -1203,8 +1203,8 @@ export const JournalExplorerScreen: React.FC<JournalExplorerScreenProps> = ({
                 onClick={() => onSwitchViewMode("recommendations")}
                 className={`px-2.5 py-1 rounded-lg font-medium transition-colors cursor-pointer ${
                   showRecommendations
-                    ? "bg-blue-600/15 text-blue-700 dark:bg-cyan-500/20 dark:text-cyan-300"
-                    : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    ? "bg-info/15 text-info"
+                    : "text-foreground hover:bg-surface-muted"
                 }`}
               >
                 Recommended Matches ({recommendations.length})
@@ -1232,7 +1232,7 @@ export const JournalExplorerScreen: React.FC<JournalExplorerScreenProps> = ({
             <div
               role="group"
               aria-label="Group by Subject Area"
-              className="inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 p-0.5"
+              className="inline-flex items-center rounded-lg border border-border bg-background p-0.5"
             >
               <button
                 type="button"
@@ -1240,8 +1240,8 @@ export const JournalExplorerScreen: React.FC<JournalExplorerScreenProps> = ({
                 onClick={() => setGroupMode("flat")}
                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
                   groupMode === "flat"
-                    ? "bg-white dark:bg-slate-800 text-blue-700 dark:text-cyan-300 shadow-2xs"
-                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+                    ? "bg-surface-muted text-info shadow-2xs"
+                    : "text-foreground hover:text-foreground"
                 }`}
               >
                 <List className="w-3 h-3" />
@@ -1253,8 +1253,8 @@ export const JournalExplorerScreen: React.FC<JournalExplorerScreenProps> = ({
                 onClick={() => setGroupMode("subject_areas")}
                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
                   groupMode === "subject_areas"
-                    ? "bg-white dark:bg-slate-800 text-blue-700 dark:text-cyan-300 shadow-2xs"
-                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+                    ? "bg-surface-muted text-info shadow-2xs"
+                    : "text-foreground hover:text-foreground"
                 }`}
               >
                 <FolderTree className="w-3 h-3" />
@@ -1265,7 +1265,7 @@ export const JournalExplorerScreen: React.FC<JournalExplorerScreenProps> = ({
             <button
               type="button"
               onClick={onSeedBundled}
-              className="inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-cyan-300 cursor-pointer"
+              className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-info cursor-pointer"
             >
               <Database className="w-3 h-3" />
               <span>Refresh Bundled Venues</span>
@@ -1277,11 +1277,11 @@ export const JournalExplorerScreen: React.FC<JournalExplorerScreenProps> = ({
       {/* Venue Cards */}
       {items.length === 0 ? (
         <CardPanel className="p-8 text-center space-y-3">
-          <Compass className="w-10 h-10 mx-auto text-slate-400" />
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+          <Compass className="w-10 h-10 mx-auto text-muted-foreground" />
+          <h3 className="text-sm font-semibold text-foreground">
             No Venues Match Current Query & Filters
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+          <p className="text-xs text-muted-foreground max-w-md mx-auto">
             Run a live registry search against OpenAlex, Crossref, and DOAJ or seed the
             verified bundled conference/journal catalog.
           </p>
@@ -1299,7 +1299,7 @@ export const JournalExplorerScreen: React.FC<JournalExplorerScreenProps> = ({
               size="sm"
               variant="primary"
               onClick={onDiscoverLive}
-              className="bg-[#2563EB] text-white"
+              className="bg-primary text-white"
             >
               Search OpenAlex · Crossref · DOAJ
             </Button>
@@ -1319,25 +1319,25 @@ export const JournalExplorerScreen: React.FC<JournalExplorerScreenProps> = ({
                   type="button"
                   aria-expanded={!isCollapsed}
                   onClick={() => toggleAreaCollapse(group.area)}
-                  className="w-full flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#1E293B] px-3.5 py-2.5 text-left hover:border-blue-300 dark:hover:border-cyan-500/50 transition-colors cursor-pointer"
+                  className="w-full flex items-center justify-between gap-2 rounded-xl border border-border bg-white dark:bg-card px-3.5 py-2.5 text-left hover:border-info/25 transition-colors cursor-pointer"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     {isCollapsed ? (
-                      <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                      <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
                     ) : (
-                      <ChevronDown className="w-4 h-4 text-blue-600 dark:text-cyan-400 shrink-0" />
+                      <ChevronDown className="w-4 h-4 text-info shrink-0" />
                     )}
-                    <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+                    <h3 className="text-xs sm:text-sm font-bold text-foreground truncate">
                       {group.area} ({group.items.length})
                     </h3>
                   </div>
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
+                  <span className="text-[11px] text-muted-foreground shrink-0">
                     {isCollapsed ? "Show journals" : "Hide"}
                   </span>
                 </button>
 
                 {!isCollapsed && (
-                  <div className="space-y-3 pl-2 sm:pl-3 border-l-2 border-slate-200 dark:border-slate-800">
+                  <div className="space-y-3 pl-2 sm:pl-3 border-l-2 border-border">
                     {group.items.map(({ venue, recommendation }) => (
                       <ExplorerVenueCard
                         key={venue.id}

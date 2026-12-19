@@ -17,7 +17,6 @@ import {
   Search,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 import { Badge } from "../../../components/ui/Badge";
 import { Button } from "../../../components/ui/Button";
@@ -166,14 +165,14 @@ const DirectorySiteSection: React.FC<DirectorySiteSectionProps> = React.memo(({
     <CardPanel data-testid={id} className="p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-blue-600/10 dark:bg-cyan-500/15 border border-blue-500/20 flex items-center justify-center shrink-0">
-            <Icon className="w-4 h-4 text-blue-600 dark:text-cyan-400" />
+          <div className="w-8 h-8 rounded-xl bg-info/10 border border-info/20 flex items-center justify-center shrink-0">
+            <Icon className="w-4 h-4 text-info" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+            <h3 className="text-sm font-bold text-foreground">
               {title}
             </h3>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="text-[11px] text-muted-foreground">
               {subtitle}
             </p>
           </div>
@@ -185,8 +184,8 @@ const DirectorySiteSection: React.FC<DirectorySiteSectionProps> = React.memo(({
         <div
           className={`rounded-xl border px-3 py-2 text-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 ${
             noticeBanner.tone === "warning"
-              ? "border-amber-300 dark:border-amber-700/70 bg-amber-50/80 dark:bg-amber-950/35 text-amber-900 dark:text-amber-200"
-              : "border-blue-200 dark:border-cyan-800/60 bg-blue-50/70 dark:bg-cyan-950/25 text-blue-900 dark:text-cyan-200"
+              ? "border-warning/25 bg-warning-muted text-warning"
+              : "border-info/25 bg-info-muted text-info"
           }`}
         >
           <div className="space-y-0.5">
@@ -211,11 +210,11 @@ const DirectorySiteSection: React.FC<DirectorySiteSectionProps> = React.memo(({
           <div
             key={site.id}
             data-testid={`directory-site-${site.id}`}
-            className="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-[#0F172A]/70 p-3 flex flex-col justify-between gap-2.5 hover:border-blue-400 dark:hover:border-cyan-500/60 transition-colors"
+            className="rounded-xl border border-border bg-background/70 p-3 flex flex-col justify-between gap-2.5 hover:border-info/40 transition-colors"
           >
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <h4 className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white leading-snug">
+                <h4 className="text-xs sm:text-sm font-semibold text-foreground leading-snug">
                   {site.name}
                 </h4>
                 {site.apcNote && (
@@ -246,27 +245,27 @@ const DirectorySiteSection: React.FC<DirectorySiteSectionProps> = React.memo(({
                 ))}
               </div>
 
-              <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                <span className="font-semibold text-slate-700 dark:text-slate-200">
+              <p className="text-[11px] text-foreground leading-relaxed">
+                <span className="font-semibold text-foreground">
                   Scope:{" "}
                 </span>
                 {site.scope}
               </p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                <span className="font-semibold text-slate-600 dark:text-slate-300">
+              <p className="text-[11px] text-muted-foreground leading-relaxed">
+                <span className="font-semibold text-foreground">
                   Route & Policy:{" "}
                 </span>
                 {site.publicationOptions}
               </p>
               {site.highlightNote && (
-                <p className="text-[11px] rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-2 py-1 text-cyan-800 dark:text-cyan-200">
+                <p className="text-[11px] rounded-lg border border-info/30 bg-info/10 px-2 py-1 text-info">
                   {site.highlightNote}
                 </p>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/80 dark:border-slate-800">
-              <span className="text-[10px] font-mono text-slate-400 truncate max-w-[220px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border">
+              <span className="text-[10px] font-mono text-muted-foreground truncate max-w-[220px]">
                 {site.url}
               </span>
               <div className="flex items-center gap-1.5 shrink-0">
@@ -280,7 +279,7 @@ const DirectorySiteSection: React.FC<DirectorySiteSectionProps> = React.memo(({
                   size="xs"
                   variant="primary"
                   onClick={() => onExploreQuery(site.searchQuery || site.name)}
-                  className="bg-[#2563EB] hover:bg-blue-700 text-white"
+                  className="bg-primary hover:bg-info text-info-foreground"
                 >
                   <Compass className="w-3 h-3" />
                   <span>Explore Live</span>
@@ -333,18 +332,18 @@ const BudgetCalculatorCard: React.FC = () => {
   return (
     <CardPanel
       data-testid="budget-calculator-card"
-      className="p-4 space-y-4 border-blue-200/80 dark:border-cyan-800/60"
+      className="p-4 space-y-4 border-info/25"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-blue-600/10 dark:bg-cyan-500/15 flex items-center justify-center">
-            <Calculator className="w-4 h-4 text-blue-600 dark:text-cyan-400" />
+          <div className="w-8 h-8 rounded-xl bg-info/10 flex items-center justify-center">
+            <Calculator className="w-4 h-4 text-info" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+            <h3 className="text-sm font-bold text-foreground">
               Publication Budget Calculator (USD → INR)
             </h3>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="text-[11px] text-muted-foreground">
               Estimate INR outlay including exchange rate, tax/GST, and waivers,
               compared against $0 free routes.
             </p>
@@ -380,7 +379,7 @@ const BudgetCalculatorCard: React.FC = () => {
         <div className="space-y-1">
           <label
             htmlFor="pg-calc-fee-usd"
-            className="block font-semibold text-slate-700 dark:text-slate-200"
+            className="block font-semibold text-foreground"
           >
             Fee (USD)
           </label>
@@ -391,14 +390,14 @@ const BudgetCalculatorCard: React.FC = () => {
             step="any"
             value={feeUsdInput}
             onChange={(e) => setFeeUsdInput(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-info/40"
           />
         </div>
 
         <div className="space-y-1">
           <label
             htmlFor="pg-calc-exchange-rate"
-            className="block font-semibold text-slate-700 dark:text-slate-200"
+            className="block font-semibold text-foreground"
           >
             Exchange Rate (INR/USD, illustrative)
           </label>
@@ -409,14 +408,14 @@ const BudgetCalculatorCard: React.FC = () => {
             step="any"
             value={exchangeRateInput}
             onChange={(e) => setExchangeRateInput(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-info/40"
           />
         </div>
 
         <div className="space-y-1">
           <label
             htmlFor="pg-calc-tax-pct"
-            className="block font-semibold text-slate-700 dark:text-slate-200"
+            className="block font-semibold text-foreground"
           >
             Tax (%)
           </label>
@@ -427,14 +426,14 @@ const BudgetCalculatorCard: React.FC = () => {
             step="any"
             value={taxPctInput}
             onChange={(e) => setTaxPctInput(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-info/40"
           />
         </div>
 
         <div className="space-y-1">
           <label
             htmlFor="pg-calc-waiver-pct"
-            className="block font-semibold text-slate-700 dark:text-slate-200"
+            className="block font-semibold text-foreground"
           >
             Waiver / Discount (%)
           </label>
@@ -446,24 +445,24 @@ const BudgetCalculatorCard: React.FC = () => {
             step="any"
             value={waiverPctInput}
             onChange={(e) => setWaiverPctInput(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-info/40"
           />
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-        <div className="lg:col-span-2 rounded-xl border border-blue-200 dark:border-cyan-700/60 bg-blue-50/70 dark:bg-[#0F172A] p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="lg:col-span-2 rounded-xl border border-info/25 bg-info-muted dark:bg-surface-muted p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="space-y-1">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-700 dark:text-cyan-300">
+            <span className="text-[11px] font-semibold text-info">
               Estimated Total Payable (INR)
             </span>
             <p
               data-testid="budget-calculator-inr-total"
-              className="text-2xl font-bold text-slate-900 dark:text-white font-mono"
+              className="text-2xl font-bold text-foreground font-mono"
             >
               {formatInr(budgetCalc.totalInr)}
             </p>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="text-[11px] text-muted-foreground">
               Net USD after {budgetCalc.waiverPct}% waiver:{" "}
               <span className="font-semibold">
                 $
@@ -480,11 +479,11 @@ const BudgetCalculatorCard: React.FC = () => {
           </Badge>
         </div>
 
-        <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/25 p-3.5 space-y-1 text-xs">
-          <p className="font-bold text-emerald-800 dark:text-emerald-300">
+        <div className="rounded-xl border border-success/25 bg-success-muted p-3.5 space-y-1 text-xs">
+          <p className="font-bold text-success">
             Free Comparison Alternatives (₹0)
           </p>
-          <p className="text-[11px] text-emerald-900/90 dark:text-emerald-200 leading-relaxed">
+          <p className="text-[11px] text-success/90 leading-relaxed">
             JMLR, TMLR, CSIR-NIScPR (IJEMS/IJBB/IJEB), IJMR, INSA Proceedings, or
             Hybrid IEEE/Elsevier/Springer traditional subscription tracks cost{" "}
             <strong>₹0 mandatory APC</strong> — saving{" "}
@@ -525,12 +524,12 @@ const SubmissionChecklistCard: React.FC = () => {
     <CardPanel data-testid="submission-checklist-card" className="p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <ListChecks className="w-4 h-4 text-blue-600 dark:text-cyan-400" />
+          <ListChecks className="w-4 h-4 text-info" />
           <div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+            <h3 className="text-sm font-bold text-foreground">
               Submission Preparation Checklist (12 Items)
             </h3>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="text-[11px] text-muted-foreground">
               Saved automatically in local browser storage before final portal upload.
             </p>
           </div>
@@ -559,9 +558,9 @@ const SubmissionChecklistCard: React.FC = () => {
         </div>
       </div>
 
-      <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+      <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
         <div
-          className="h-full bg-[#2563EB] dark:bg-cyan-400 transition-all"
+          className="h-full bg-primary transition-colors"
           style={{
             width: `${Math.round(
               (submissionReadyCount / SUBMISSION_CHECKLIST_ITEMS.length) * 100
@@ -578,26 +577,26 @@ const SubmissionChecklistCard: React.FC = () => {
               key={item.id}
               className={`flex items-start gap-2.5 rounded-xl border p-2.5 cursor-pointer transition-colors ${
                 checked
-                  ? "border-emerald-300 dark:border-emerald-700/70 bg-emerald-50/60 dark:bg-emerald-950/25"
-                  : "border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-[#0F172A]/60 hover:border-blue-300"
+                  ? "border-success/25 bg-success-muted"
+                  : "border-border bg-background/70 hover:border-info/25"
               }`}
             >
               <input
                 type="checkbox"
                 checked={checked}
                 onChange={() => toggleSubmissionItem(item.id)}
-                className="mt-0.5 rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500"
+                className="mt-0.5 rounded border-border text-info focus:ring-info/40"
               />
               <div className="space-y-0.5 text-xs min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-semibold text-slate-900 dark:text-white">
+                  <span className="font-semibold text-foreground">
                     {item.title}
                   </span>
                   <Badge variant="outline" size="sm">
                     {item.category}
                   </Badge>
                 </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="text-[11px] text-muted-foreground">
                   {item.detail}
                 </p>
               </div>
@@ -631,12 +630,12 @@ const PredatoryFlagsCard: React.FC = () => {
     <CardPanel data-testid="predatory-red-flags-card" className="p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <ShieldAlert className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+          <ShieldAlert className="w-4 h-4 text-destructive" />
           <div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+            <h3 className="text-sm font-bold text-foreground">
               Predatory Journal Red-Flag Verification Checklist (10 Warning Signs)
             </h3>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="text-[11px] text-muted-foreground">
               Check any red flag observed on a target website — even one signal
               warrants independent verification.
             </p>
@@ -650,7 +649,7 @@ const PredatoryFlagsCard: React.FC = () => {
       {predatoryFlagCount > 0 && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-300 dark:border-rose-700/70 bg-rose-50 dark:bg-rose-950/35 px-3 py-2 text-xs text-rose-800 dark:text-rose-200"
+          className="rounded-xl border border-destructive/25 bg-destructive-muted px-3 py-2 text-xs text-destructive"
         >
           <strong>Caution:</strong> {predatoryFlagCount} predatory warning sign(s)
           flagged. Do not submit or pay fees until verified directly in Scopus
@@ -666,24 +665,24 @@ const PredatoryFlagsCard: React.FC = () => {
               key={flag.id}
               className={`flex items-start gap-2.5 rounded-xl border p-2.5 cursor-pointer transition-colors ${
                 checked
-                  ? "border-rose-300 dark:border-rose-700/70 bg-rose-50/60 dark:bg-rose-950/25"
-                  : "border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-[#0F172A]/60 hover:border-amber-400"
+                  ? "border-destructive/25 bg-destructive-muted"
+                  : "border-border bg-background/70 hover:border-warning/40"
               }`}
             >
               <input
                 type="checkbox"
                 checked={checked}
                 onChange={() => togglePredatoryItem(flag.id)}
-                className="mt-0.5 rounded border-slate-300 dark:border-slate-600 text-rose-600 focus:ring-rose-500"
+                className="mt-0.5 rounded border-border text-destructive focus:ring-destructive/40"
               />
               <div className="space-y-0.5 text-xs min-w-0">
-                <p className="font-semibold text-slate-900 dark:text-white">
+                <p className="font-semibold text-foreground">
                   {flag.title}
                 </p>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="text-[11px] text-muted-foreground">
                   {flag.detail}
                 </p>
-                <p className="text-[11px] text-blue-700 dark:text-cyan-300">
+                <p className="text-[11px] text-info">
                   Verify: {flag.verifyAction}
                 </p>
               </div>
@@ -779,17 +778,16 @@ export const DirectoryGuideScreen: React.FC<DirectoryGuideScreenProps> = ({
   return (
     <div data-testid="directory-guide-screen" className="space-y-4">
       {/* Hero Banner & Search + Section Filter Pills */}
-      <CardPanel className="p-4 space-y-3 bg-gradient-to-br from-slate-900 via-[#0F172A] to-[#1E293B] text-white border-slate-700/80">
+      <CardPanel className="p-4 space-y-3 bg-card text-foreground border-border">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
-              <Sparkles className="w-3 h-3" />
-              <span>2026 Publishing Infrastructure & Reference Hub</span>
-            </div>
-            <h2 className="text-base sm:text-lg font-bold text-white">
+            <span className="text-xs font-medium text-muted-foreground">
+              2026 publishing infrastructure and reference hub
+            </span>
+            <h2 className="text-base sm:text-lg font-semibold text-foreground">
               Website Directory & Complete Publishing Guide
             </h2>
-            <p className="text-xs text-slate-300 max-w-3xl leading-relaxed">
+            <p className="text-xs text-muted-foreground max-w-3xl leading-relaxed">
               Verified official portals for Indian national societies, international
               publishers, CS/AI journals, conferences, preprints, verification
               registries, ONOS/IEEE guidance, USD → INR budgeting, and pre-submission
@@ -804,7 +802,7 @@ export const DirectoryGuideScreen: React.FC<DirectoryGuideScreenProps> = ({
               variant="primary"
               isLoading={isSeedingDirectory}
               onClick={onSeedDirectoryVenues}
-              className="bg-[#2563EB] hover:bg-blue-700 text-white shrink-0"
+              className="bg-primary hover:bg-info text-info-foreground shrink-0"
             >
               <Database className="w-3.5 h-3.5" />
               <span>Load National & CS/AI Directory</span>
@@ -815,14 +813,14 @@ export const DirectoryGuideScreen: React.FC<DirectoryGuideScreenProps> = ({
         {/* Search Input */}
         <div className="flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               aria-label="Search publishing directory websites and resources"
               placeholder="Search websites, publishers, Indian journals, IEEE, DOAJ, Scopus, arXiv..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-700 bg-slate-900/90 text-xs sm:text-sm text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-400"
+              className="w-full pl-9 pr-3 py-2 rounded-lg border border-border bg-surface-muted text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             />
           </div>
           {searchQuery.trim() && (
@@ -831,7 +829,7 @@ export const DirectoryGuideScreen: React.FC<DirectoryGuideScreenProps> = ({
               size="sm"
               variant="outline"
               onClick={() => setSearchQuery("")}
-              className="border-slate-600 text-slate-200 hover:bg-slate-800"
+              className="border-border text-foreground hover:bg-muted"
             >
               Clear ({totalMatchedSites} sites)
             </Button>
@@ -855,8 +853,8 @@ export const DirectoryGuideScreen: React.FC<DirectoryGuideScreenProps> = ({
                 onClick={() => setActiveSection(pill.id)}
                 className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                   active
-                    ? "bg-[#2563EB] text-white shadow-2xs"
-                    : "bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white border border-slate-700/70"
+                    ? "bg-primary text-white shadow-2xs"
+                    : "bg-muted/80 text-muted-foreground hover:bg-surface-muted hover:text-white border border-border"
                 }`}
               >
                 {pill.label}
@@ -874,15 +872,15 @@ export const DirectoryGuideScreen: React.FC<DirectoryGuideScreenProps> = ({
         <div
           role="alert"
           data-testid="ugc-care-notice"
-          className="rounded-2xl border border-amber-300 dark:border-amber-700/80 bg-amber-50/90 dark:bg-amber-950/40 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+          className="rounded-2xl border border-warning/25 bg-warning-muted p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
         >
           <div className="flex items-start gap-2.5">
-            <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+            <AlertTriangle className="w-5 h-5 text-warning shrink-0 mt-0.5" />
             <div className="space-y-1 text-xs">
-              <p className="font-bold text-amber-900 dark:text-amber-200">
+              <p className="font-bold text-warning">
                 {UGC_CARE_UPDATE_NOTICE.title}
               </p>
-              <p className="text-amber-800 dark:text-amber-300 leading-relaxed">
+              <p className="text-warning leading-relaxed">
                 {UGC_CARE_UPDATE_NOTICE.summary}
               </p>
             </div>
@@ -901,8 +899,8 @@ export const DirectoryGuideScreen: React.FC<DirectoryGuideScreenProps> = ({
         <CardPanel data-testid="publication-models-table" className="p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Layers className="w-4 h-4 text-blue-600 dark:text-cyan-400" />
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              <Layers className="w-4 h-4 text-info" />
+              <h3 className="text-sm font-bold text-foreground">
                 Publication Models & Cost Comparison (Free to Read vs Free to Publish)
               </h3>
             </div>
@@ -911,7 +909,7 @@ export const DirectoryGuideScreen: React.FC<DirectoryGuideScreenProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400">
+                <tr className="border-b border-border text-muted-foreground">
                   <th className="py-2 pr-3 font-semibold">Model</th>
                   <th className="py-2 pr-3 font-semibold">Author Pays</th>
                   <th className="py-2 pr-3 font-semibold">Reader Pays</th>
@@ -919,22 +917,22 @@ export const DirectoryGuideScreen: React.FC<DirectoryGuideScreenProps> = ({
                   <th className="py-2 font-semibold">Notes</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-border-subtle">
                 {PUBLICATION_MODELS.map((row) => (
                   <tr key={row.id}>
-                    <td className="py-2 pr-3 font-semibold text-slate-900 dark:text-white whitespace-nowrap">
+                    <td className="py-2 pr-3 font-semibold text-foreground whitespace-nowrap">
                       {row.model}
                     </td>
-                    <td className="py-2 pr-3 text-slate-700 dark:text-slate-300">
+                    <td className="py-2 pr-3 text-foreground">
                       {row.authorPays}
                     </td>
-                    <td className="py-2 pr-3 text-slate-700 dark:text-slate-300">
+                    <td className="py-2 pr-3 text-foreground">
                       {row.readerPays}
                     </td>
-                    <td className="py-2 pr-3 text-slate-700 dark:text-slate-300">
+                    <td className="py-2 pr-3 text-foreground">
                       {row.accessType}
                     </td>
-                    <td className="py-2 text-slate-500 dark:text-slate-400">
+                    <td className="py-2 text-muted-foreground">
                       {row.notes}
                     </td>
                   </tr>
@@ -1050,8 +1048,8 @@ export const DirectoryGuideScreen: React.FC<DirectoryGuideScreenProps> = ({
           <CardPanel data-testid="quartiles-metrics-section" className="p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Award className="w-4 h-4 text-blue-600 dark:text-cyan-400" />
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                <Award className="w-4 h-4 text-info" />
+                <h3 className="text-sm font-bold text-foreground">
                   Quartiles (Q1–Q4) & Bibliometric Metrics Glossary
                 </h3>
               </div>
@@ -1061,20 +1059,20 @@ export const DirectoryGuideScreen: React.FC<DirectoryGuideScreenProps> = ({
               {QUARTILES_AND_METRICS.map((item) => (
                 <div
                   key={item.id}
-                  className="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-[#0F172A]/70 p-3 space-y-1 text-xs"
+                  className="rounded-xl border border-border bg-background/70 p-3 space-y-1 text-xs"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-slate-900 dark:text-white">
+                    <span className="font-bold text-foreground">
                       {item.term}
                     </span>
                     <Badge variant="outline" size="sm">
                       {item.category}
                     </Badge>
                   </div>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                  <p className="text-[11px] text-foreground">
                     {item.summary}
                   </p>
-                  <p className="text-[11px] text-amber-700 dark:text-amber-300">
+                  <p className="text-[11px] text-warning">
                     Check: {item.caution}
                   </p>
                 </div>
@@ -1118,8 +1116,8 @@ export const DirectoryGuideScreen: React.FC<DirectoryGuideScreenProps> = ({
           <CardPanel data-testid="india-strategy-table" className="p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <GitBranch className="w-4 h-4 text-blue-600 dark:text-cyan-400" />
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                <GitBranch className="w-4 h-4 text-info" />
+                <h3 className="text-sm font-bold text-foreground">
                   Recommended Publishing Strategy for Indian & Budget-Conscious Researchers
                 </h3>
               </div>
@@ -1128,7 +1126,7 @@ export const DirectoryGuideScreen: React.FC<DirectoryGuideScreenProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400">
+                  <tr className="border-b border-border text-muted-foreground">
                     <th className="py-2 pr-3 font-semibold">#</th>
                     <th className="py-2 pr-3 font-semibold">Scenario</th>
                     <th className="py-2 pr-3 font-semibold">Recommended Path</th>
@@ -1136,22 +1134,22 @@ export const DirectoryGuideScreen: React.FC<DirectoryGuideScreenProps> = ({
                     <th className="py-2 font-semibold">Key Guidance</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-border-subtle">
                   {INDIA_STARTING_STRATEGY.map((row) => (
                     <tr key={row.id}>
-                      <td className="py-2 pr-3 font-bold text-blue-600 dark:text-cyan-400">
+                      <td className="py-2 pr-3 font-bold text-info">
                         {row.priority}
                       </td>
-                      <td className="py-2 pr-3 font-semibold text-slate-900 dark:text-white">
+                      <td className="py-2 pr-3 font-semibold text-foreground">
                         {row.scenario}
                       </td>
-                      <td className="py-2 pr-3 text-slate-700 dark:text-slate-300">
+                      <td className="py-2 pr-3 text-foreground">
                         {row.recommendedPath}
                       </td>
-                      <td className="py-2 pr-3 font-semibold text-emerald-700 dark:text-emerald-300 whitespace-nowrap">
+                      <td className="py-2 pr-3 font-semibold text-success whitespace-nowrap">
                         {row.expectedAuthorCost}
                       </td>
-                      <td className="py-2 text-slate-500 dark:text-slate-400">
+                      <td className="py-2 text-muted-foreground">
                         {row.notes}
                       </td>
                     </tr>
@@ -1181,8 +1179,8 @@ export const DirectoryGuideScreen: React.FC<DirectoryGuideScreenProps> = ({
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <FileCheck2 className="w-4 h-4 text-blue-600 dark:text-cyan-400" />
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                <FileCheck2 className="w-4 h-4 text-info" />
+                <h3 className="text-sm font-bold text-foreground">
                   Step-by-Step Research Publication Workflow (Steps 1–6)
                 </h3>
               </div>
@@ -1192,26 +1190,26 @@ export const DirectoryGuideScreen: React.FC<DirectoryGuideScreenProps> = ({
               {PUBLISHING_PROCESS_STEPS.map((step) => (
                 <div
                   key={step.stepNumber}
-                  className="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-[#0F172A]/70 p-3 space-y-2 text-xs"
+                  className="rounded-xl border border-border bg-background/70 p-3 space-y-2 text-xs"
                 >
                   <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-full bg-[#2563EB] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                    <span className="w-6 h-6 rounded-full bg-primary text-white text-xs font-bold flex items-center justify-center shrink-0">
                       {step.stepNumber}
                     </span>
-                    <h4 className="font-bold text-slate-900 dark:text-white">
+                    <h4 className="font-bold text-foreground">
                       {step.title}
                     </h4>
                   </div>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                  <p className="text-[11px] text-foreground leading-relaxed">
                     {step.summary}
                   </p>
-                  <ul className="space-y-1 pt-1 border-t border-slate-200/70 dark:border-slate-800">
+                  <ul className="space-y-1 pt-1 border-t border-border">
                     {step.deliverables.map((d) => (
                       <li
                         key={d}
-                        className="flex items-start gap-1.5 text-[11px] text-slate-500 dark:text-slate-400"
+                        className="flex items-start gap-1.5 text-[11px] text-muted-foreground"
                       >
-                        <CheckCircle2 className="w-3 h-3 text-emerald-500 shrink-0 mt-0.5" />
+                        <CheckCircle2 className="w-3 h-3 text-success shrink-0 mt-0.5" />
                         <span>{d}</span>
                       </li>
                     ))}
@@ -1228,7 +1226,7 @@ export const DirectoryGuideScreen: React.FC<DirectoryGuideScreenProps> = ({
               className="p-4 space-y-3"
             >
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                <h3 className="text-sm font-bold text-foreground">
                   16 Standard Research Paper Sections
                 </h3>
                 <Badge variant="secondary">16 sections</Badge>
@@ -1237,7 +1235,7 @@ export const DirectoryGuideScreen: React.FC<DirectoryGuideScreenProps> = ({
                 {STANDARD_MANUSCRIPT_SECTIONS.map((sec) => (
                   <div
                     key={sec}
-                    className="rounded-lg border border-slate-200 dark:border-slate-700/70 bg-slate-50/70 dark:bg-[#0F172A]/60 px-2.5 py-1.5 text-slate-700 dark:text-slate-200 font-medium"
+                    className="rounded-lg border border-border bg-background/70 px-2.5 py-1.5 text-foreground font-medium"
                   >
                     {sec}
                   </div>
@@ -1251,7 +1249,7 @@ export const DirectoryGuideScreen: React.FC<DirectoryGuideScreenProps> = ({
               className="p-4 space-y-3"
             >
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                <h3 className="text-sm font-bold text-foreground">
                   Peer Review Portal Status Guide
                 </h3>
                 <Badge variant="secondary">
@@ -1261,22 +1259,22 @@ export const DirectoryGuideScreen: React.FC<DirectoryGuideScreenProps> = ({
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400">
+                    <tr className="border-b border-border text-muted-foreground">
                       <th className="py-1.5 pr-2 font-semibold">Status</th>
                       <th className="py-1.5 pr-2 font-semibold">Meaning</th>
                       <th className="py-1.5 font-semibold">Author Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  <tbody className="divide-y divide-border-subtle">
                     {PEER_REVIEW_STATUS_TABLE.map((row) => (
                       <tr key={row.status}>
-                        <td className="py-2 pr-2 font-semibold text-slate-900 dark:text-white">
+                        <td className="py-2 pr-2 font-semibold text-foreground">
                           {row.status}
                         </td>
-                        <td className="py-2 pr-2 text-slate-600 dark:text-slate-300">
+                        <td className="py-2 pr-2 text-foreground">
                           {row.meaning}
                         </td>
-                        <td className="py-2 text-slate-500 dark:text-slate-400">
+                        <td className="py-2 text-muted-foreground">
                           {row.authorAction}
                         </td>
                       </tr>

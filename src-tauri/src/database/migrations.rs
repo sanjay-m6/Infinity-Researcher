@@ -1,7 +1,7 @@
 use rusqlite::{Connection, Result};
 use tracing::info;
 
-pub const CURRENT_SCHEMA_VERSION: i32 = 24;
+pub const CURRENT_SCHEMA_VERSION: i32 = 25;
 
 const MIGRATION_0001: &str = include_str!("../../migrations/0001_initial_schema.sql");
 const MIGRATION_0002: &str = include_str!("../../migrations/0002_website_scraping_engine.sql");
@@ -36,6 +36,7 @@ const MIGRATION_0021: &str = include_str!("../../migrations/0021_literature_extr
 const MIGRATION_0022: &str = include_str!("../../migrations/0022_global_pdf_ocr.sql");
 const MIGRATION_0023: &str = include_str!("../../migrations/0023_matrix_ai_proposals.sql");
 const MIGRATION_0024: &str = include_str!("../../migrations/0024_cpm_scheduling_system.sql");
+const MIGRATION_0025: &str = include_str!("../../migrations/0025_project_first_phase2.sql");
 
 pub fn run_migrations(conn: &mut Connection) -> Result<()> {
     // Ensure migrations tracking table exists
@@ -350,6 +351,18 @@ pub fn run_migrations(conn: &mut Connection) -> Result<()> {
         info!("Migration 0024 applied successfully");
     }
 
+    if current < 25 {
+        info!("Applying migration 0025: Phase 2 project isolation, topic candidates, evidence, experiments, and submissions");
+        let tx = conn.transaction()?;
+        tx.execute_batch(MIGRATION_0025)?;
+        tx.execute(
+            "INSERT INTO schema_migrations (version, name, applied_at) VALUES (?1, ?2, datetime('now'))",
+            (25, "0025_project_first_phase2"),
+        )?;
+        tx.commit()?;
+        info!("Migration 0025 applied successfully");
+    }
+
     Ok(())
 }
 
@@ -375,7 +388,7 @@ mod tests {
         run_migrations(&mut conn).expect("run_migrations failed");
 
         let version = get_schema_version(&conn).expect("get_schema_version failed");
-        assert_eq!(version, 24);
+        assert_eq!(version, 25);
 
         // Verify key tables exist including AI, Integrity, Matrix, Proposals, Retrieval State, Auth, Saved Searches, Projects/Tasks, Publish Guide, Global OCR, and CPM Scheduling
         let count: i64 = conn
@@ -407,13 +420,16 @@ mod tests {
                     'pdf_ocr_pages', 'ocr_jobs',
                     'project_schedule_settings', 'task_schedule_details', 'project_schedule_holidays',
                     'project_schedule_baselines', 'project_graph_layouts', 'project_schedule_snapshots',
-                    'project_schedule_scenarios', 'project_schedule_notifications'
+                    'project_schedule_scenarios', 'project_schedule_notifications',
+                    'project_research_profiles', 'project_topic_candidates',
+                    'project_evidence_records', 'project_experiment_records',
+                    'project_submissions'
                 )",
                 [],
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(count, 87);
+        assert_eq!(count, 92);
 
         // Verify doc_text_fts, ai_chunks_fts, and publish_guideline_chunks_fts virtual tables exist
         let fts_count: i64 = conn
@@ -459,6 +475,6 @@ mod tests {
 
         // Idempotency check: running again must succeed without error
         run_migrations(&mut conn).expect("second run_migrations must be idempotent");
-        assert_eq!(get_schema_version(&conn).unwrap(), 24);
+        assert_eq!(get_schema_version(&conn).unwrap(), 25);
     }
 }

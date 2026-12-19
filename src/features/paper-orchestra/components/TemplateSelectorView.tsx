@@ -14,7 +14,7 @@ import {
   Ruler,
   Search,
   ShieldAlert,
-  Sparkles,
+  Wand2,
   X,
 } from "lucide-react";
 import { Button } from "../../../components/ui/Button";
@@ -747,11 +747,11 @@ function getEndMatterBlocks(tpl: EnrichedTemplate): EndMatterBlock[] {
 }
 
 const END_MATTER_TONE_STYLES: Record<EndMatterBlock["tone"], string> = {
-  body: "border-indigo-500/40 bg-indigo-500/5",
-  required: "border-amber-500/50 bg-amber-500/10",
-  recommended: "border-sky-500/40 bg-sky-500/5",
+  body: "border-primary/40 bg-primary/5",
+  required: "border-warning/50 bg-warning/10",
+  recommended: "border-info/40 bg-info/5",
   optional: "border-border bg-muted/40",
-  refs: "border-emerald-500/40 bg-emerald-500/5",
+  refs: "border-success/40 bg-success/5",
   appendix: "border-border bg-background/80 border-dashed",
 };
 
@@ -968,7 +968,7 @@ export const TemplateSelectorView: React.FC<TemplateSelectorViewProps> = ({
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <span className="text-[11px] font-semibold text-muted-foreground">
                 BUNDLED TEMPLATES
               </span>
               <Badge variant="outline" size="sm" data-testid="template-count-badge">
@@ -1046,7 +1046,7 @@ export const TemplateSelectorView: React.FC<TemplateSelectorViewProps> = ({
                       isPreviewing
                         ? "border-primary bg-primary/5 ring-1 ring-primary/30"
                         : showGreenDot
-                          ? "border-emerald-500/50 bg-emerald-500/5"
+                          ? "border-success/50 bg-success/5"
                           : "border-border bg-background/60 hover:bg-muted/40"
                     }`}
                   >
@@ -1054,7 +1054,7 @@ export const TemplateSelectorView: React.FC<TemplateSelectorViewProps> = ({
                       <div className="flex items-center gap-2 min-w-0">
                         <span
                           className={`w-2 h-2 rounded-full shrink-0 ${
-                            showGreenDot ? "bg-emerald-500" : "bg-border"
+                            showGreenDot ? "bg-success" : "bg-border"
                           }`}
                           aria-label={showGreenDot ? "Selected template" : undefined}
                           aria-hidden={!showGreenDot}
@@ -1231,7 +1231,7 @@ export const TemplateSelectorView: React.FC<TemplateSelectorViewProps> = ({
                     >
                       {/* Submission Header Strip */}
                       <div className="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b border-border/70 text-[10px]">
-                        <span className="font-mono text-muted-foreground uppercase tracking-wide truncate">
+                        <span className="font-mono text-muted-foreground truncate">
                           {previewTemplate.review_mode}
                         </span>
                         <Badge
@@ -1320,9 +1320,9 @@ export const TemplateSelectorView: React.FC<TemplateSelectorViewProps> = ({
                                 </span>
                               </div>
                               <div className="h-11 rounded bg-muted/60 border border-border/60 flex items-end justify-around px-2 pb-1.5 gap-1">
-                                <div className="w-3 h-4 rounded-t bg-indigo-500/40" />
-                                <div className="w-3 h-7 rounded-t bg-indigo-500/60" />
-                                <div className="w-3 h-5 rounded-t bg-emerald-500/50" />
+                                <div className="w-3 h-4 rounded-t bg-primary/40" />
+                                <div className="w-3 h-7 rounded-t bg-primary/60" />
+                                <div className="w-3 h-5 rounded-t bg-success/50" />
                                 <div className="w-3 h-8 rounded-t bg-primary/80" />
                               </div>
                               <div className="mt-1 text-[9px] text-muted-foreground">
@@ -1400,11 +1400,11 @@ export const TemplateSelectorView: React.FC<TemplateSelectorViewProps> = ({
                               </span>
                             </div>
                             <div className="h-12 rounded bg-muted/60 border border-border/60 flex items-end justify-around px-6 pb-1.5 gap-2">
-                              <div className="w-5 h-5 rounded-t bg-indigo-500/40" />
-                              <div className="w-5 h-7 rounded-t bg-indigo-500/60" />
-                              <div className="w-5 h-6 rounded-t bg-emerald-500/50" />
+                              <div className="w-5 h-5 rounded-t bg-primary/40" />
+                              <div className="w-5 h-7 rounded-t bg-primary/60" />
+                              <div className="w-5 h-6 rounded-t bg-success/50" />
                               <div className="w-5 h-9 rounded-t bg-primary/80" />
-                              <div className="w-5 h-8 rounded-t bg-sky-500/60" />
+                              <div className="w-5 h-8 rounded-t bg-info/60" />
                             </div>
                             {figHighlighted && (
                               <div className="mt-1.5 text-[9px] text-primary font-mono">
@@ -1553,8 +1553,8 @@ export const TemplateSelectorView: React.FC<TemplateSelectorViewProps> = ({
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <Sparkles className="w-4 h-4 text-primary" />
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <Wand2 className="w-4 h-4 text-primary" />
+                <span className="text-xs font-semibold text-muted-foreground">
                   Real-Time Venue Explanation
                 </span>
                 <Badge variant="info" size="sm">
@@ -1598,7 +1598,7 @@ export const TemplateSelectorView: React.FC<TemplateSelectorViewProps> = ({
                 data-testid="metric-column-layout"
                 className="rounded-lg border border-border bg-background/70 p-3"
               >
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="text-[10px] font-semibold text-muted-foreground">
                   Column Layout
                 </div>
                 <div className="text-xs font-semibold text-foreground mt-1">
@@ -1613,7 +1613,7 @@ export const TemplateSelectorView: React.FC<TemplateSelectorViewProps> = ({
                 data-testid="metric-page-limit"
                 className="rounded-lg border border-border bg-background/70 p-3"
               >
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="text-[10px] font-semibold text-muted-foreground">
                   Page Limit
                 </div>
                 <div className="text-xs font-semibold text-foreground mt-1">
@@ -1628,7 +1628,7 @@ export const TemplateSelectorView: React.FC<TemplateSelectorViewProps> = ({
                 data-testid="metric-citation-font"
                 className="rounded-lg border border-border bg-background/70 p-3"
               >
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="text-[10px] font-semibold text-muted-foreground">
                   Citation &amp; Font
                 </div>
                 <div className="text-xs font-semibold text-foreground mt-1">

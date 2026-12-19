@@ -24,7 +24,7 @@ import {
   ChevronDown,
   Brain,
   Square,
-  Sparkles,
+  Wand2,
 } from "lucide-react";
 import { AppContext } from "../../context/AppContext";
 import { Button } from "../../components/ui/Button";
@@ -209,24 +209,24 @@ export interface StreamingMessageState {
 
 export const QUICK_PROMPT_CHIPS = [
   {
-    label: "💡 Key Findings",
+    label: "Key findings",
     prompt: "What are the core findings and key quantitative results of this paper?",
   },
   {
-    label: "🔬 Methodology",
+    label: "Methodology",
     prompt: "Explain the methodology, algorithms, and experimental controls in detail.",
   },
   {
-    label: "⚠️ Limitations",
+    label: "Limitations",
     prompt:
       "What are the primary limitations, assumptions, and failure modes acknowledged?",
   },
   {
-    label: "📐 Equations",
+    label: "Equations",
     prompt: "Break down the core equations and mathematical formulations in this paper.",
   },
   {
-    label: "🚀 Future Work",
+    label: "Future work",
     prompt: "What novel research hypotheses and next steps does this suggest?",
   },
 ];
@@ -871,11 +871,11 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
 
       let content: string;
       if (isBusyOrTimeout) {
-        content = `⚠️ **Local AI Engine Busy / Generation Timed Out**\n\nThe in-app model took longer than expected to process this context on CPU. Please try asking a more specific question, or retry.\n\n---\n**Grounded Overview for "${paper.title}":**\n\n${paper.abstract_text || "No abstract text available for this paper."}`;
+        content = `**Local AI Engine busy or timed out**\n\nThe local model took longer than expected to process this context on CPU. Try a more specific question or retry.\n\n---\n**Grounded overview for "${paper.title}":**\n\n${paper.abstract_text || "No abstract text available for this paper."}`;
       } else if (isEngineOffline) {
-        content = `⚠️ **Local AI Engine is Offline (Port 11435)**\n\nThe in-app Qwen engine is not currently running. To enable deep neural reasoning and grounded Q&A, please start the engine in **Tools Hub**.\n\n---\n**Grounded Overview for "${paper.title}":**\n\n${paper.abstract_text || "No abstract text available for this paper."}`;
+        content = `**Local AI Engine offline (port 11435)**\n\nThe local Qwen engine is not running. Start the engine in **Tools Hub** to enable grounded Q&A.\n\n---\n**Grounded overview for "${paper.title}":**\n\n${paper.abstract_text || "No abstract text available for this paper."}`;
       } else {
-        content = `⚠️ Failed to generate grounded response: ${msg}. Please ensure your local or cloud AI provider is running in the AI Hub.`;
+        content = `Failed to generate grounded response: ${msg}. Verify that your local or cloud AI provider is running in the AI Hub.`;
       }
 
       const errorMsg: AiChatMessage = {
@@ -1039,7 +1039,7 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
       return {
         label: `Full Text Indexed (${chunks.length} chunks, ${pageSet.size} pages)`,
         color:
-          "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800",
+          "bg-success-muted text-success border-success/25",
         type: "full",
       };
     }
@@ -1047,7 +1047,7 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
       return {
         label: "Abstract Grounded (1 chunk)",
         color:
-          "bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border-amber-300 dark:border-amber-800",
+          "bg-warning-muted text-warning border-warning/25",
         type: "abstract",
       };
     }
@@ -1055,7 +1055,7 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
       return {
         label: "PDF Downloaded (Ready to Index)",
         color:
-          "bg-indigo-100 text-indigo-800 dark:bg-indigo-950/80 dark:text-indigo-300 border-indigo-300 dark:border-indigo-800",
+          "bg-primary/10 text-primary border-primary/25",
         type: "ready",
       };
     }
@@ -1063,14 +1063,14 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
       return {
         label: "Abstract Available",
         color:
-          "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-300 dark:border-slate-700",
+          "bg-surface-muted text-foreground border-border",
         type: "abstract_unindexed",
       };
     }
     return {
       label: "Metadata Only (No Text)",
       color:
-        "bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border-rose-300 dark:border-rose-800",
+        "bg-destructive-muted text-destructive border-destructive/25",
       type: "none",
     };
   })();
@@ -1080,32 +1080,32 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
     INSIGHT_TOOLS.find((t) => t.id === selectedInsightId) || INSIGHT_TOOLS[0];
 
   return (
-    <div className="flex flex-col h-full w-full bg-white dark:bg-slate-900 overflow-hidden">
+    <div className="flex flex-col h-full w-full bg-card overflow-hidden">
       {/* Top Header & Grounding Status Bar */}
-      <div className="px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/90 shrink-0 space-y-2">
+      <div className="px-3.5 py-2.5 border-b border-border bg-background/70 shrink-0 space-y-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5">
             <LiveOrb size={18} interactive blink variant="webgl" className="shrink-0" />
-            <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+            <h3 className="text-xs font-semibold text-foreground">
               Evidence-Grounded Assistant
             </h3>
           </div>
 
           {/* Sub-tabs: Chat vs Insights */}
-          <div className="flex items-center p-0.5 rounded-lg bg-slate-200/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+          <div className="flex items-center p-0.5 rounded-lg bg-muted/80 border border-border">
             <button
               type="button"
               onClick={() => setSubTab("chat")}
-              className={`px-2.5 py-1 text-[11px] font-medium rounded-md transition-all flex items-center gap-1 cursor-pointer ${
+              className={`px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors flex items-center gap-1 cursor-pointer ${
                 subTab === "chat"
-                  ? "bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs font-semibold"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+                  ? "bg-muted text-primary shadow-xs font-semibold"
+                  : "text-foreground hover:text-foreground"
               }`}
             >
               <MessageSquare className="w-3 h-3" />
               <span>Paper Chat</span>
               {currentChatMessages.length > 0 && (
-                <span className="w-4 h-4 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-[9px] flex items-center justify-center font-bold">
+                <span className="w-4 h-4 rounded-full bg-primary/10 text-primary text-[9px] flex items-center justify-center font-bold">
                   {currentChatMessages.length}
                 </span>
               )}
@@ -1114,16 +1114,16 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
             <button
               type="button"
               onClick={() => setSubTab("insights")}
-              className={`px-2.5 py-1 text-[11px] font-medium rounded-md transition-all flex items-center gap-1 cursor-pointer ${
+              className={`px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors flex items-center gap-1 cursor-pointer ${
                 subTab === "insights"
-                  ? "bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs font-semibold"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+                  ? "bg-muted text-primary shadow-xs font-semibold"
+                  : "text-foreground hover:text-foreground"
               }`}
             >
               <Lightbulb className="w-3 h-3" />
               <span>AI Insights (8)</span>
               {Object.keys(currentPaperInsights).length > 0 && (
-                <span className="w-4 h-4 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 text-[9px] flex items-center justify-center font-bold">
+                <span className="w-4 h-4 rounded-full bg-success-muted text-success text-[9px] flex items-center justify-center font-bold">
                   {Object.keys(currentPaperInsights).length}
                 </span>
               )}
@@ -1146,7 +1146,7 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
               type="button"
               onClick={handleIndexPaper}
               disabled={isIndexing}
-              className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 text-[10px] font-semibold flex items-center gap-1 shrink-0 cursor-pointer disabled:opacity-50"
+              className="px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/25 hover:bg-primary/10 text-[10px] font-semibold flex items-center gap-1 shrink-0 cursor-pointer disabled:opacity-50"
             >
               {isIndexing ? (
                 <>
@@ -1164,9 +1164,9 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
         </div>
 
         {/* Model & Intelligence Engine Selector Bar */}
-        <div className="pt-2 border-t border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between gap-1.5 text-[11px]">
-          <div className="flex items-center gap-1 text-slate-600 dark:text-slate-400 shrink-0">
-            <Cpu className="w-3.5 h-3.5 text-indigo-500" />
+        <div className="pt-2 border-t border-border flex items-center justify-between gap-1.5 text-[11px]">
+          <div className="flex items-center gap-1 text-foreground shrink-0">
+            <Cpu className="w-3.5 h-3.5 text-primary" />
             <span className="font-semibold text-[10px]">Model:</span>
           </div>
 
@@ -1184,17 +1184,17 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                     showToast?.(`Switched AI engine to ${prov.display_name}`, "info");
                   }
                 }}
-                className="w-full text-[10px] font-semibold pl-2 pr-6 py-1 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 appearance-none cursor-pointer shadow-xs truncate"
+                className="w-full text-[10px] font-semibold pl-2 pr-6 py-1 rounded-md border border-border bg-surface-muted text-foreground focus:outline-none focus:ring-1 focus:ring-primary/40 appearance-none cursor-pointer shadow-xs truncate"
                 title="Select active AI engine"
               >
                 {providers.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.is_local ? "🔒 " : "⚡ "} {p.display_name} (
+                    {p.display_name} (
                     {p.is_local ? "Local" : "Cloud"})
                   </option>
                 ))}
               </select>
-              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-1.5 text-slate-400">
+              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-1.5 text-muted-foreground">
                 <ChevronDown className="w-3 h-3" />
               </div>
             </div>
@@ -1211,7 +1211,7 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                       "info"
                     );
                   }}
-                  className="w-full text-[10px] font-mono pl-2 pr-5 py-1 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-indigo-500 appearance-none cursor-pointer shadow-xs truncate"
+                  className="w-full text-[10px] font-mono pl-2 pr-5 py-1 rounded-md border border-border bg-surface-muted text-foreground focus:outline-none focus:ring-1 focus:ring-primary/40 appearance-none cursor-pointer shadow-xs truncate"
                   title="Select model identifier"
                 >
                   {POPULAR_PROVIDER_MODELS[selectedProviderId].map((m) => (
@@ -1227,7 +1227,7 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                     </option>
                   )}
                 </select>
-                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-1 text-slate-400">
+                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-1 text-muted-foreground">
                   <ChevronDown className="w-2.5 h-2.5" />
                 </div>
               </div>
@@ -1237,8 +1237,8 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
             <span
               className={`px-1.5 py-0.5 rounded text-[9px] font-bold shrink-0 ${
                 activeProvider?.is_local
-                  ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/60"
-                  : "bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800/60"
+                  ? "bg-success-muted text-success border border-success/25"
+                  : "bg-info-muted text-info border border-info/25"
               }`}
               title={
                 activeProvider?.is_local
@@ -1261,14 +1261,14 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
           <div className="flex-1 overflow-y-auto p-3 space-y-3">
             {currentChatMessages.length === 0 ? (
               <div className="h-full flex flex-col justify-center text-center p-2 space-y-3">
-                <div className="w-10 h-10 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 mx-auto flex items-center justify-center">
+                <div className="w-10 h-10 rounded-full bg-primary/10 text-primary mx-auto flex items-center justify-center">
                   <MessageSquare className="w-5 h-5" />
                 </div>
                 <div className="space-y-1">
-                  <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                  <h4 className="text-xs font-bold text-foreground">
                     Ask About This Paper
                   </h4>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 max-w-xs mx-auto leading-relaxed">
+                  <p className="text-[11px] text-muted-foreground max-w-xs mx-auto leading-relaxed">
                     Questions are answered strictly from this paper's extracted content
                     with interactive page-level citations.
                   </p>
@@ -1276,7 +1276,7 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
 
                 {/* Starter Questions Chips */}
                 <div className="space-y-1.5 pt-1 text-left">
-                  <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
+                  <span className="text-[10px] font-semibold text-muted-foreground block">
                     Suggested Questions:
                   </span>
                   <div className="flex flex-col gap-1">
@@ -1286,10 +1286,10 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                         type="button"
                         onClick={() => handleSendChat(q)}
                         disabled={isGeneratingChat}
-                        className="text-left px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/80 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-600 dark:hover:text-indigo-300 text-[11px] text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/80 transition-colors flex items-center justify-between group cursor-pointer"
+                        className="text-left px-2.5 py-1.5 rounded-lg bg-background hover:bg-primary/10 hover:text-primary text-[11px] text-foreground border border-border transition-colors flex items-center justify-between group cursor-pointer"
                       >
                         <span className="line-clamp-1">{q}</span>
-                        <ChevronRight className="w-3 h-3 text-slate-400 group-hover:text-indigo-500 shrink-0 ml-1" />
+                        <ChevronRight className="w-3 h-3 text-muted-foreground group-hover:text-primary shrink-0 ml-1" />
                       </button>
                     ))}
                   </div>
@@ -1306,25 +1306,25 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                     className={`flex flex-col ${msg.role === "user" ? "items-end" : "items-start"} space-y-1`}
                   >
                     {msg.role === "user" ? (
-                      <div className="max-w-[85%] rounded-2xl rounded-br-xs px-3.5 py-2.5 text-xs leading-relaxed bg-indigo-600 text-white shadow-xs">
+                      <div className="max-w-[85%] rounded-2xl rounded-br-xs px-3.5 py-2.5 text-xs leading-relaxed bg-primary text-primary-foreground shadow-xs">
                         <div className="whitespace-pre-wrap">{msg.content}</div>
                       </div>
                     ) : (
-                      <div className="w-full max-w-[95%] rounded-2xl rounded-tl-xs px-3.5 py-3 text-xs leading-relaxed bg-slate-50 dark:bg-slate-800/90 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 shadow-xs space-y-2">
+                      <div className="w-full max-w-[95%] rounded-2xl rounded-tl-xs px-3.5 py-3 text-xs leading-relaxed bg-background text-foreground border border-border shadow-xs space-y-2">
                         {/* Assistant Model Header */}
-                        <div className="flex items-center justify-between text-[11px] pb-1.5 border-b border-slate-200/60 dark:border-slate-700/60 text-slate-500 dark:text-slate-400">
+                        <div className="flex items-center justify-between text-[11px] pb-1.5 border-b border-border text-muted-foreground">
                           <div className="flex items-center gap-1.5">
-                            <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
-                            <span className="font-semibold text-slate-800 dark:text-slate-200">
+                            <Wand2 className="w-3.5 h-3.5 text-primary" />
+                            <span className="font-semibold text-foreground">
                               {(msg.model_id || msg.provider_id || "AI Assistant")
                                 .split("/")
                                 .pop()}
                             </span>
-                            <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-primary/10 text-primary">
                               Grounded
                             </span>
                           </div>
-                          <span className="text-[10px] text-slate-400 font-mono">
+                          <span className="text-[10px] text-muted-foreground font-mono">
                             {new Date(msg.created_at).toLocaleTimeString([], {
                               hour: "2-digit",
                               minute: "2-digit",
@@ -1334,15 +1334,15 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
 
                         {/* Collapsible Deep Reasoning Accordion (DeepSeek-R1 / o1 / Qwen Reasoning) */}
                         {thought && (
-                          <div className="rounded-lg border border-slate-200 dark:border-slate-700/80 bg-slate-100/70 dark:bg-slate-900/60 overflow-hidden text-[11px]">
+                          <div className="rounded-lg border border-border bg-surface-muted/70 overflow-hidden text-[11px]">
                             <button
                               type="button"
                               onClick={() => toggleThought(msg.id)}
-                              className="w-full px-2.5 py-1.5 flex items-center justify-between text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                              className="w-full px-2.5 py-1.5 flex items-center justify-between text-foreground hover:text-foreground transition-colors cursor-pointer"
                             >
                               <div className="flex items-center gap-1.5">
-                                <Brain className="w-3.5 h-3.5 text-indigo-500" />
-                                <span className="font-semibold text-[10px] uppercase tracking-wide">
+                                <Brain className="w-3.5 h-3.5 text-primary" />
+                                <span className="font-semibold text-[10px]">
                                   Thought Process
                                 </span>
                               </div>
@@ -1351,7 +1351,7 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                               />
                             </button>
                             {isThoughtExpanded && (
-                              <div className="px-2.5 pb-2 text-[11px] text-slate-600 dark:text-slate-400 whitespace-pre-wrap font-mono border-t border-slate-200 dark:border-slate-800 pt-1.5 leading-relaxed bg-white/40 dark:bg-slate-950/40">
+                              <div className="px-2.5 pb-2 text-[11px] text-foreground whitespace-pre-wrap font-mono border-t border-border pt-1.5 leading-relaxed bg-background">
                                 {thought}
                               </div>
                             )}
@@ -1359,17 +1359,17 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                         )}
 
                         {/* Answer Body */}
-                        <div className="text-slate-800 dark:text-slate-200 leading-relaxed">
+                        <div className="text-foreground leading-relaxed">
                           <MarkdownMessage content={body} />
                         </div>
 
                         {msg.content.includes("Local AI Engine is Offline") && (
-                          <div className="mt-2.5 pt-2 border-t border-slate-200 dark:border-slate-700/80 flex flex-wrap items-center gap-2">
+                          <div className="mt-2.5 pt-2 border-t border-border flex flex-wrap items-center gap-2">
                             <button
                               type="button"
                               onClick={handleStartEngineFromChat}
                               disabled={isStartingEngine}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-success text-success-foreground shadow-xs transition-colors cursor-pointer disabled:opacity-50"
                             >
                               {isStartingEngine ? (
                                 <>
@@ -1379,14 +1379,14 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                               ) : (
                                 <>
                                   <Zap className="w-3.5 h-3.5 fill-current" />
-                                  <span>⚡ Start In-App AI Engine</span>
+                                  <span>Start in-app AI engine</span>
                                 </>
                               )}
                             </button>
                             <button
                               type="button"
                               onClick={() => appContext?.setActiveSection?.("ai_tools")}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-surface-muted hover:bg-muted text-foreground transition-colors cursor-pointer"
                             >
                               <span>Open Tools Hub</span>
                             </button>
@@ -1395,8 +1395,8 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
 
                         {/* Grounded Interactive Page Citations */}
                         {msg.citations && msg.citations.length > 0 && (
-                          <div className="mt-2.5 pt-2 border-t border-slate-200 dark:border-slate-700/80 space-y-1">
-                            <span className="text-[9px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                          <div className="mt-2.5 pt-2 border-t border-border space-y-1">
+                            <span className="text-[9px] font-bold text-muted-foreground block">
                               Grounded Citations (Click to jump PDF):
                             </span>
                             <div className="flex flex-wrap gap-1">
@@ -1414,9 +1414,9 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                                     }
                                   }}
                                   title={c.snippet}
-                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-50 dark:hover:bg-indigo-950 transition-colors shadow-2xs cursor-pointer"
+                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-card text-primary border border-primary/25 hover:bg-primary/10 transition-colors shadow-2xs cursor-pointer"
                                 >
-                                  <FileText className="w-2.5 h-2.5 text-indigo-500" />
+                                  <FileText className="w-2.5 h-2.5 text-primary" />
                                   <span>Page {c.page_number}</span>
                                   {c.section_heading && (
                                     <span className="opacity-75 max-w-[90px] truncate">
@@ -1430,15 +1430,15 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                         )}
 
                         {/* Message Action Footer: Copy & Regenerate */}
-                        <div className="flex items-center justify-between pt-1 text-[10px] text-slate-400 border-t border-slate-100 dark:border-slate-800">
+                        <div className="flex items-center justify-between pt-1 text-[10px] text-muted-foreground border-t border-border-subtle">
                           <button
                             type="button"
                             onClick={() => handleCopyText(msg.id, body)}
-                            className="hover:text-slate-700 dark:hover:text-slate-200 flex items-center gap-1 transition-colors cursor-pointer"
+                            className="hover:text-foreground flex items-center gap-1 transition-colors cursor-pointer"
                             title="Copy response"
                           >
                             {copiedChatId === msg.id ? (
-                              <Check className="w-3 h-3 text-emerald-500" />
+                              <Check className="w-3 h-3 text-success" />
                             ) : (
                               <Copy className="w-3 h-3" />
                             )}
@@ -1449,7 +1449,7 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                             type="button"
                             onClick={handleRegenerateLast}
                             disabled={isGeneratingChat}
-                            className="hover:text-indigo-600 dark:hover:text-indigo-400 flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-40"
+                            className="hover:text-primary flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-40"
                             title="Regenerate answer"
                           >
                             <RotateCcw className="w-3 h-3" />
@@ -1459,7 +1459,7 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                       </div>
                     )}
 
-                    <span className="text-[10px] text-slate-400 px-1">
+                    <span className="text-[10px] text-muted-foreground px-1">
                       {msg.role === "user" ? "You" : ""}
                     </span>
                   </div>
@@ -1472,62 +1472,62 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
               <div className="flex flex-col items-start space-y-1 w-full animate-in fade-in duration-200">
                 {streamingMessage.isThinking ? (
                   /* Thinking Phase Card */
-                  <div className="w-full max-w-[95%] rounded-2xl rounded-tl-xs px-3.5 py-3 bg-slate-50 dark:bg-slate-800/90 border border-indigo-200/80 dark:border-indigo-900/60 shadow-xs space-y-2.5">
+                  <div className="w-full max-w-[95%] rounded-2xl rounded-tl-xs px-3.5 py-3 bg-background border border-primary/25 shadow-xs space-y-2.5">
                     <div className="flex items-center justify-between text-[11px]">
                       <div className="flex items-center gap-1.5">
-                        <Brain className="w-3.5 h-3.5 text-indigo-500 animate-pulse" />
-                        <span className="font-semibold text-slate-800 dark:text-slate-200">
+                        <Brain className="w-3.5 h-3.5 text-primary animate-pulse" />
+                        <span className="font-semibold text-foreground">
                           {streamingMessage.model_id.split("/").pop()}
                         </span>
-                        <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/60">
+                        <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-primary/10 text-primary border border-primary/25">
                           Reasoning
                         </span>
                       </div>
-                      <span className="font-mono text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold">
+                      <span className="font-mono text-[10px] text-primary font-semibold">
                         {streamingMessage.thinkingSeconds}s
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                    <div className="flex items-center gap-2 text-xs text-foreground">
                       <ThinkingOrb size={20} state="solving" />
                       <span className="font-medium animate-pulse text-[11px]">
                         Reading paper context and generating grounded answer...
                       </span>
                     </div>
 
-                    <div className="w-full bg-slate-200/70 dark:bg-slate-700/60 h-1 rounded-full overflow-hidden">
-                      <div className="h-full bg-indigo-600 rounded-full animate-pulse w-3/4" />
+                    <div className="w-full bg-muted/70 h-1 rounded-full overflow-hidden">
+                      <div className="h-full bg-primary rounded-full animate-pulse w-3/4" />
                     </div>
                   </div>
                 ) : (
                   /* Streaming Text Phase Bubble */
-                  <div className="w-full max-w-[95%] rounded-2xl rounded-tl-xs px-3.5 py-3 bg-white dark:bg-slate-800/95 border border-indigo-300/80 dark:border-indigo-800/80 shadow-xs space-y-2 text-xs">
-                    <div className="flex items-center justify-between text-[11px] pb-1.5 border-b border-slate-100 dark:border-slate-700/60 text-slate-500 dark:text-slate-400">
+                  <div className="w-full max-w-[95%] rounded-2xl rounded-tl-xs px-3.5 py-3 bg-surface-muted border border-primary/25 shadow-xs space-y-2 text-xs">
+                    <div className="flex items-center justify-between text-[11px] pb-1.5 border-b border-border-subtle text-muted-foreground">
                       <div className="flex items-center gap-1.5">
-                        <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
-                        <span className="font-semibold text-slate-800 dark:text-slate-200">
+                        <Wand2 className="w-3.5 h-3.5 text-primary" />
+                        <span className="font-semibold text-foreground">
                           {streamingMessage.model_id.split("/").pop()}
                         </span>
-                        <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
+                        <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-primary/10 text-primary">
                           Streaming
                         </span>
                       </div>
-                      <span className="text-[10px] text-slate-400">
+                      <span className="text-[10px] text-muted-foreground">
                         Reasoned in {streamingMessage.thinkingSeconds}s
                       </span>
                     </div>
 
                     {/* Thought Process Accordion */}
                     {streamingMessage.thoughtText && (
-                      <div className="mb-2 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-slate-100/70 dark:bg-slate-900/60 overflow-hidden text-[11px]">
+                      <div className="mb-2 rounded-lg border border-border bg-surface-muted/70 overflow-hidden text-[11px]">
                         <button
                           type="button"
                           onClick={() => toggleThought(streamingMessage.id)}
-                          className="w-full px-2.5 py-1.5 flex items-center justify-between text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                          className="w-full px-2.5 py-1.5 flex items-center justify-between text-foreground hover:text-foreground transition-colors cursor-pointer"
                         >
                           <div className="flex items-center gap-1.5">
-                            <Brain className="w-3.5 h-3.5 text-indigo-500" />
-                            <span className="font-semibold text-[10px] uppercase tracking-wide">
+                            <Brain className="w-3.5 h-3.5 text-primary" />
+                            <span className="font-semibold text-[10px]">
                               Thought Process ({streamingMessage.thinkingSeconds}s)
                             </span>
                           </div>
@@ -1536,7 +1536,7 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                           />
                         </button>
                         {expandedThoughts[streamingMessage.id] && (
-                          <div className="px-2.5 pb-2 text-[11px] text-slate-600 dark:text-slate-400 whitespace-pre-wrap font-mono border-t border-slate-200 dark:border-slate-800 pt-1.5 leading-relaxed bg-white/40 dark:bg-slate-950/40">
+                          <div className="px-2.5 pb-2 text-[11px] text-foreground whitespace-pre-wrap font-mono border-t border-border pt-1.5 leading-relaxed bg-background">
                             {streamingMessage.thoughtText}
                           </div>
                         )}
@@ -1544,16 +1544,16 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                     )}
 
                     {/* Streamed Body Content with Pulsating Cursor */}
-                    <div className="text-slate-800 dark:text-slate-100 leading-relaxed">
+                    <div className="text-foreground leading-relaxed">
                       <MarkdownMessage content={streamingMessage.content} />
-                      <span className="inline-block w-2 h-3.5 ml-0.5 align-middle bg-indigo-500 dark:bg-indigo-400 animate-pulse font-normal" />
+                      <span className="inline-block w-2 h-3.5 ml-0.5 align-middle bg-primary animate-pulse font-normal" />
                     </div>
 
                     {/* Streaming Citations preview */}
                     {streamingMessage.citations &&
                       streamingMessage.citations.length > 0 && (
-                        <div className="mt-2.5 pt-2 border-t border-slate-200 dark:border-slate-700/80 space-y-1">
-                          <span className="text-[9px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                        <div className="mt-2.5 pt-2 border-t border-border space-y-1">
+                          <span className="text-[9px] font-bold text-muted-foreground block">
                             Grounded Citations:
                           </span>
                           <div className="flex flex-wrap gap-1">
@@ -1570,9 +1570,9 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                                     );
                                   }
                                 }}
-                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 shadow-2xs cursor-pointer"
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-card text-primary border border-primary/25 shadow-2xs cursor-pointer"
                               >
-                                <FileText className="w-2.5 h-2.5 text-indigo-500" />
+                                <FileText className="w-2.5 h-2.5 text-primary" />
                                 <span>Page {c.page_number}</span>
                               </button>
                             ))}
@@ -1588,7 +1588,7 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
           </div>
 
           {/* Chat Input & Floating Controls Bar (ChatGPT Style) */}
-          <div className="p-2.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/60 shrink-0 space-y-2">
+          <div className="p-2.5 border-t border-border bg-background/50 shrink-0 space-y-2">
             {/* Quick Prompt Chips */}
             <div className="flex items-center gap-1 overflow-x-auto pb-0.5 scrollbar-none">
               {QUICK_PROMPT_CHIPS.map((chip, idx) => (
@@ -1599,7 +1599,7 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                     setChatInput(chip.prompt);
                   }}
                   disabled={isGeneratingChat}
-                  className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700/80 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors shrink-0 shadow-2xs cursor-pointer disabled:opacity-40"
+                  className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-surface-muted text-foreground border border-border hover:bg-primary/10 hover:text-primary transition-colors shrink-0 shadow-2xs cursor-pointer disabled:opacity-40"
                 >
                   {chip.label}
                 </button>
@@ -1607,7 +1607,7 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
             </div>
 
             {/* Floating ChatGPT Capsule */}
-            <div className="relative rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xs focus-within:ring-2 focus-within:ring-indigo-500/20 focus-within:border-indigo-500 transition-all overflow-hidden">
+            <div className="relative rounded-xl border border-border bg-surface-muted shadow-xs focus-within:ring-2 focus-within:ring-primary/20 focus-within:border-primary/40 transition-colors overflow-hidden">
               <textarea
                 rows={2}
                 value={chatInput}
@@ -1619,11 +1619,11 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                   }
                 }}
                 placeholder="Ask about equations, datasets, findings, or limitations... (Enter to send)"
-                className="w-full px-3 pt-2 pb-1 text-xs bg-transparent text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none resize-none"
+                className="w-full px-3 pt-2 pb-1 text-xs bg-transparent text-foreground placeholder:text-muted-foreground focus:outline-none resize-none"
               />
 
               <div className="px-2.5 pb-2 pt-0.5 flex items-center justify-between">
-                <div className="flex items-center gap-1.5 text-[10px] text-slate-400">
+                <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
                   <span className="hidden sm:inline font-mono">Enter ↵ to send</span>
                   <span className="hidden sm:inline">•</span>
                   <span className="hidden sm:inline font-mono">Shift+Enter newline</span>
@@ -1634,7 +1634,7 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                     <button
                       type="button"
                       onClick={handleStopGeneration}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-destructive text-destructive-foreground text-xs font-semibold shadow-xs transition-colors cursor-pointer"
                       title="Stop generating"
                     >
                       <Square className="w-3 h-3 fill-current" />
@@ -1645,7 +1645,7 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                       type="button"
                       onClick={() => handleSendChat()}
                       disabled={!chatInput.trim()}
-                      className="p-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-40 disabled:hover:bg-indigo-600 transition-colors shadow-xs cursor-pointer"
+                      className="p-1.5 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground disabled:opacity-40 disabled:hover:bg-primary transition-colors shadow-xs cursor-pointer"
                       title="Send message"
                     >
                       <Send className="w-3.5 h-3.5" />
@@ -1656,9 +1656,9 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
             </div>
 
             {/* Bottom Status & Clear Conversation */}
-            <div className="flex items-center justify-between text-[10px] text-slate-400 px-1">
+            <div className="flex items-center justify-between text-[10px] text-muted-foreground px-1">
               <div className="flex items-center gap-1">
-                <Sparkles className="w-2.5 h-2.5 text-indigo-500" />
+                <Wand2 className="w-2.5 h-2.5 text-primary" />
                 <span>
                   Grounded on{" "}
                   {chunks.length > 0 ? `${chunks.length} paper sections` : "abstract"}
@@ -1669,7 +1669,7 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                 <button
                   type="button"
                   onClick={handleClearChat}
-                  className="text-slate-400 hover:text-rose-500 flex items-center gap-1 cursor-pointer transition-colors"
+                  className="text-muted-foreground hover:text-destructive flex items-center gap-1 cursor-pointer transition-colors"
                 >
                   <RotateCcw className="w-2.5 h-2.5" />
                   <span>Clear Conversation</span>
@@ -1686,7 +1686,7 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
       {subTab === "insights" && (
         <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
           {/* Tool Selector Grid */}
-          <div className="p-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 shrink-0">
+          <div className="p-2.5 border-b border-border bg-background/70 shrink-0">
             <div
               role="group"
               aria-label="Actionable AI insights"
@@ -1710,15 +1710,15 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                     }}
                     className={`p-2 rounded-lg text-left transition-colors flex items-center gap-2 border cursor-pointer ${
                       isSelected
-                        ? "bg-indigo-50 dark:bg-indigo-950/60 border-indigo-300 dark:border-indigo-700 text-indigo-950 dark:text-indigo-100"
-                        : "bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                        ? "bg-primary/10 border-primary/25 text-primary"
+                        : "bg-surface-muted border-border text-foreground hover:bg-background"
                     }`}
                   >
                     <div
                       className={`p-1.5 rounded-md shrink-0 ${
                         isSelected
                           ? "bg-primary text-primary-foreground"
-                          : "bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400"
+                          : "bg-surface-muted text-muted-foreground"
                       }`}
                     >
                       <Icon className="w-3.5 h-3.5" />
@@ -1729,10 +1729,10 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                           {tool.label}
                         </span>
                         {isCached && (
-                          <CheckCircle2 className="w-3 h-3 text-emerald-500 shrink-0" />
+                          <CheckCircle2 className="w-3 h-3 text-success shrink-0" />
                         )}
                       </div>
-                      <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate">
+                      <span className="text-[11px] text-muted-foreground block truncate">
                         {tool.badge}
                       </span>
                     </div>
@@ -1743,17 +1743,17 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
           </div>
 
           {/* Active Insight Canvas */}
-          <div className="flex-1 overflow-y-auto p-3.5 space-y-3.5">
+          <div className="flex-1 overflow-y-auto p-3.5 space-y-4">
             {activeInsight ? (
-              <div className="space-y-3.5">
+              <div className="space-y-4">
                 {/* Insight Header */}
-                <div className="flex flex-wrap items-start justify-between gap-2 pb-2.5 border-b border-slate-200 dark:border-slate-800">
+                <div className="flex flex-wrap items-start justify-between gap-2 pb-2.5 border-b border-border">
                   <div>
-                    <h4 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                    <h4 className="text-[13px] font-semibold text-foreground flex items-center gap-1.5">
                       <activeToolConfig.icon className="w-4 h-4 text-primary shrink-0" />
                       <span>{activeInsight.title}</span>
                     </h4>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                    <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">
                       Generated {new Date(activeInsight.createdAt).toLocaleTimeString()}
                     </p>
                   </div>
@@ -1767,10 +1767,10 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                         setTimeout(() => setCopiedInsight(false), 2000);
                         showToast("Copied insight to clipboard!", "info");
                       }}
-                      className="px-2.5 py-1 rounded-md text-xs font-medium border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-1 cursor-pointer"
+                      className="px-2.5 py-1 rounded-md text-xs font-medium border border-border text-foreground hover:bg-surface-muted transition-colors flex items-center gap-1 cursor-pointer"
                     >
                       {copiedInsight ? (
-                        <Check className="w-3 h-3 text-emerald-600" />
+                        <Check className="w-3 h-3 text-success" />
                       ) : (
                         <Copy className="w-3 h-3" />
                       )}
@@ -1781,7 +1781,7 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                       type="button"
                       onClick={() => handleSaveInsightAsNote(activeInsight)}
                       disabled={isSavingInsightAsNote}
-                      className="px-2.5 py-1 rounded-md text-xs font-medium bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 transition-colors flex items-center gap-1 disabled:opacity-50 cursor-pointer"
+                      className="px-2.5 py-1 rounded-md text-xs font-medium bg-primary/10 text-primary border border-primary/25 hover:bg-primary/10 transition-colors flex items-center gap-1 disabled:opacity-50 cursor-pointer"
                     >
                       <BookmarkPlus className="w-3 h-3" />
                       <span>{isSavingInsightAsNote ? "Saving..." : "Save to Notes"}</span>
@@ -1793,7 +1793,7 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                       disabled={isGeneratingInsight}
                       aria-label="Regenerate analysis"
                       title="Regenerate analysis"
-                      className="p-1.5 rounded-md text-slate-500 hover:text-primary hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                      className="p-1.5 rounded-md text-muted-foreground hover:text-primary hover:bg-surface-muted transition-colors cursor-pointer"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                     </button>
@@ -1801,14 +1801,14 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                 </div>
 
                 {/* Insight Markdown Body */}
-                <div className="text-[13px] text-slate-800 dark:text-slate-200 leading-relaxed font-sans">
+                <div className="text-[13px] text-foreground leading-relaxed font-sans">
                   <MarkdownMessage content={activeInsight.content} />
                 </div>
 
                 {/* Grounded Citations */}
                 {activeInsight.citations && activeInsight.citations.length > 0 && (
-                  <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
-                    <h5 className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <div className="mt-4 pt-3 border-t border-border space-y-2">
+                    <h5 className="text-xs font-semibold text-foreground">
                       Evidence Passages (Click to jump PDF)
                     </h5>
                     <div className="flex flex-wrap gap-1.5">
@@ -1822,7 +1822,7 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                               showToast(`Jumping PDF to Page ${c.page_number}`, "info");
                             }
                           }}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 transition-colors cursor-pointer shadow-2xs"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-primary/10 text-primary border border-primary/25 hover:bg-primary/10 transition-colors cursor-pointer shadow-2xs"
                         >
                           <FileText className="w-3 h-3 shrink-0" />
                           <span className="tabular-nums">Page {c.page_number}</span>
@@ -1842,13 +1842,13 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                   context="paper_understanding"
                   statusMessage={`Generating ${activeToolConfig.label} (extracting methodology & citations)...`}
                   variant="inline"
-                  className="p-2.5 rounded-lg bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-900/50"
+                  className="p-2.5 rounded-lg bg-primary/10 border border-primary/25"
                 />
 
                 {/* Skeletons mirroring the insight structure */}
                 <div className="space-y-4">
                   {/* Header skeleton */}
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-white/[0.04]">
+                  <div className="flex items-center justify-between pb-2 border-b border-border-subtle">
                     <Skeleton className="h-4 w-32" />
                     <Skeleton className="h-4 w-16" />
                   </div>
@@ -1865,9 +1865,9 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                   </div>
 
                   {/* Grounded Citation Cards Skeleton */}
-                  <div className="pt-2 border-t border-slate-100 dark:border-white/[0.04] space-y-2">
+                  <div className="pt-2 border-t border-border-subtle space-y-2">
                     <Skeleton className="h-3 w-28" />
-                    <div className="p-2.5 rounded-lg border border-slate-200/60 dark:border-white/[0.05] space-y-1.5">
+                    <div className="p-2.5 rounded-lg border border-border space-y-1.5">
                       <Skeleton className="h-3 w-5/6" />
                       <Skeleton className="h-2.5 w-1/2" />
                     </div>
@@ -1875,16 +1875,16 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
+              <div className="rounded-lg border border-border bg-card p-4 space-y-3">
                 <div className="flex items-start gap-2.5">
-                  <div className="w-8 h-8 rounded-md bg-slate-100 dark:bg-slate-800 text-primary flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-md bg-surface-muted text-primary flex items-center justify-center shrink-0">
                     <activeToolConfig.icon className="w-4 h-4" />
                   </div>
                   <div className="space-y-1 min-w-0">
-                    <h4 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">
+                    <h4 className="text-[13px] font-semibold text-foreground">
                       {activeToolConfig.label}
                     </h4>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    <p className="text-xs text-foreground leading-relaxed">
                       {activeToolConfig.shortDesc}
                     </p>
                   </div>

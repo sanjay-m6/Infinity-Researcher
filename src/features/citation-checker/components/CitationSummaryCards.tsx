@@ -16,25 +16,25 @@ export const CitationSummaryCards: React.FC<CitationSummaryCardsProps> = ({
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
       {/* 1. Health Score */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs space-y-1">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+      <div className="bg-card rounded-2xl border border-border p-4 shadow-xs space-y-1">
+        <span className="text-[10px] font-bold text-muted-foreground block">
           Health Score
         </span>
         <div className="flex items-baseline gap-1">
           <span
-            className={`text-2xl font-black ${
+            className={`text-2xl font-semibold ${
               summary.overallHealthScore >= 80
-                ? "text-emerald-600 dark:text-emerald-400"
+                ? "text-success"
                 : summary.overallHealthScore >= 50
-                  ? "text-amber-600 dark:text-amber-400"
-                  : "text-rose-600 dark:text-rose-400"
+                  ? "text-warning"
+                  : "text-destructive"
             }`}
           >
             {summary.overallHealthScore}
           </span>
-          <span className="text-xs text-slate-400 font-semibold">/100</span>
+          <span className="text-xs text-muted-foreground font-semibold">/100</span>
         </div>
-        <span className="text-[10px] text-slate-500 block truncate">
+        <span className="text-[10px] text-muted-foreground block truncate">
           {summary.overallHealthScore >= 80
             ? "High Compliance"
             : summary.overallHealthScore >= 50
@@ -44,27 +44,27 @@ export const CitationSummaryCards: React.FC<CitationSummaryCardsProps> = ({
       </div>
 
       {/* 2. In-Text Citations */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs space-y-1">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+      <div className="bg-card rounded-2xl border border-border p-4 shadow-xs space-y-1">
+        <span className="text-[10px] font-bold text-muted-foreground block">
           In-Text Citations
         </span>
-        <div className="text-2xl font-black text-slate-900 dark:text-slate-100">
+        <div className="text-2xl font-semibold text-foreground">
           {summary.totalInTextCitations}
         </div>
-        <span className="text-[10px] text-slate-500 block truncate">
+        <span className="text-[10px] text-muted-foreground block truncate">
           Match Rate: {matchRate}%
         </span>
       </div>
 
       {/* 3. References in Bib */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs space-y-1">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+      <div className="bg-card rounded-2xl border border-border p-4 shadow-xs space-y-1">
+        <span className="text-[10px] font-bold text-muted-foreground block">
           Bibliography
         </span>
-        <div className="text-2xl font-black text-slate-900 dark:text-slate-100">
+        <div className="text-2xl font-semibold text-foreground">
           {summary.totalUniqueReferences}
         </div>
-        <span className="text-[10px] text-slate-500 block truncate">
+        <span className="text-[10px] text-muted-foreground block truncate">
           Style: {summary.dominantStyle.toUpperCase()}
         </span>
       </div>
@@ -73,23 +73,23 @@ export const CitationSummaryCards: React.FC<CitationSummaryCardsProps> = ({
       <div
         className={`rounded-2xl border p-4 shadow-xs space-y-1 ${
           summary.orphanCitationsCount > 0
-            ? "bg-rose-50/50 dark:bg-rose-950/20 border-rose-200 dark:border-rose-900/60"
-            : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800"
+            ? "bg-destructive-muted border-destructive/25"
+            : "bg-card border-border"
         }`}
       >
-        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+        <span className="text-[10px] font-bold text-muted-foreground block">
           Missing References
         </span>
         <div
-          className={`text-2xl font-black ${
+          className={`text-2xl font-semibold ${
             summary.orphanCitationsCount > 0
-              ? "text-rose-600 dark:text-rose-400"
-              : "text-slate-900 dark:text-slate-100"
+              ? "text-destructive"
+              : "text-foreground"
           }`}
         >
           {summary.orphanCitationsCount}
         </div>
-        <span className="text-[10px] text-slate-500 block truncate">
+        <span className="text-[10px] text-muted-foreground block truncate">
           {summary.orphanCitationsCount === 0 ? "Zero Missing" : "Orphan Citations"}
         </span>
       </div>
@@ -98,23 +98,23 @@ export const CitationSummaryCards: React.FC<CitationSummaryCardsProps> = ({
       <div
         className={`rounded-2xl border p-4 shadow-xs space-y-1 ${
           summary.uncitedReferencesCount > 0
-            ? "bg-amber-50/50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/60"
-            : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800"
+            ? "bg-warning-muted border-warning/25"
+            : "bg-card border-border"
         }`}
       >
-        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+        <span className="text-[10px] font-bold text-muted-foreground block">
           Uncited Entries
         </span>
         <div
-          className={`text-2xl font-black ${
+          className={`text-2xl font-semibold ${
             summary.uncitedReferencesCount > 0
-              ? "text-amber-600 dark:text-amber-400"
-              : "text-slate-900 dark:text-slate-100"
+              ? "text-warning"
+              : "text-foreground"
           }`}
         >
           {summary.uncitedReferencesCount}
         </div>
-        <span className="text-[10px] text-slate-500 block truncate">
+        <span className="text-[10px] text-muted-foreground block truncate">
           {summary.uncitedReferencesCount === 0 ? "All Cited" : "Never Cited in Body"}
         </span>
       </div>
@@ -123,24 +123,24 @@ export const CitationSummaryCards: React.FC<CitationSummaryCardsProps> = ({
       <div
         className={`rounded-2xl border p-4 shadow-xs space-y-1 ${
           summary.malformedDoiCount > 0
-            ? "bg-rose-50/50 dark:bg-rose-950/20 border-rose-200 dark:border-rose-900/60"
-            : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800"
+            ? "bg-destructive-muted border-destructive/25"
+            : "bg-card border-border"
         }`}
       >
-        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+        <span className="text-[10px] font-bold text-muted-foreground block">
           DOI Syntax & Verified
         </span>
         <div className="flex items-baseline gap-1.5">
-          <span className="text-2xl font-black text-indigo-600 dark:text-indigo-400">
+          <span className="text-2xl font-semibold text-primary">
             {summary.verifiedDoiCount}
           </span>
           {summary.malformedDoiCount > 0 && (
-            <span className="text-xs font-bold text-rose-600 dark:text-rose-400">
+            <span className="text-xs font-bold text-destructive">
               ({summary.malformedDoiCount} bad)
             </span>
           )}
         </div>
-        <span className="text-[10px] text-slate-500 block truncate">
+        <span className="text-[10px] text-muted-foreground block truncate">
           {summary.malformedDoiCount > 0 ? "Malformed Syntax" : "Syntactically Sound"}
         </span>
       </div>

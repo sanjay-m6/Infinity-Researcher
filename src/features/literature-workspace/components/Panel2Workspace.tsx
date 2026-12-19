@@ -6,7 +6,6 @@ import {
   PenTool,
   FileText,
   Image as ImageIcon,
-  Sparkles,
   Download,
   ChevronRight,
   RefreshCw,
@@ -115,20 +114,20 @@ export const Panel2Workspace: React.FC = () => {
   const activeSection = sections.find((s) => s.id === activeSectionId) || sections[0];
 
   return (
-    <div className="flex flex-col h-full bg-slate-50 dark:bg-slate-950 overflow-hidden select-none">
+    <div className="flex flex-col h-full bg-background overflow-hidden select-none">
       {/* 1. Panel 2 Top Tab Switcher */}
-      <div className="px-4 py-2 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+      <div className="px-4 py-2 bg-card border-b border-border flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-1 overflow-x-auto no-scrollbar text-xs">
           <button
             type="button"
             onClick={() => setActiveTab("survey")}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
               activeTab === "survey"
-                ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 shadow-xs"
-                : "text-slate-500 dark:text-slate-400 hover:bg-slate-100/70 dark:hover:bg-slate-800/70"
+                ? "bg-accent text-foreground border border-border shadow-xs"
+                : "text-muted-foreground hover:bg-surface-muted hover:text-foreground border border-transparent"
             }`}
           >
-            <TableProperties className="w-3.5 h-3.5" />
+            <TableProperties className="w-3.5 h-3.5" strokeWidth={1.5} />
             <span>Survey Matrix</span>
           </button>
 
@@ -137,12 +136,12 @@ export const Panel2Workspace: React.FC = () => {
             onClick={() => setActiveTab("compare")}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
               activeTab === "compare"
-                ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 shadow-xs"
-                : "text-slate-500 dark:text-slate-400 hover:bg-slate-100/70 dark:hover:bg-slate-800/70"
+                ? "bg-accent text-foreground border border-border shadow-xs"
+                : "text-muted-foreground hover:bg-surface-muted hover:text-foreground border border-transparent"
             }`}
           >
-            <GitCompare className="w-3.5 h-3.5" />
-            <span>Comparison ({comparedPaperIds.length})</span>
+            <GitCompare className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span className="tabular-nums">Comparison ({comparedPaperIds.length})</span>
           </button>
 
           <button
@@ -150,12 +149,12 @@ export const Panel2Workspace: React.FC = () => {
             onClick={() => setActiveTab("gaps")}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
               activeTab === "gaps"
-                ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 shadow-xs"
-                : "text-slate-500 dark:text-slate-400 hover:bg-slate-100/70 dark:hover:bg-slate-800/70"
+                ? "bg-accent text-foreground border border-border shadow-xs"
+                : "text-muted-foreground hover:bg-surface-muted hover:text-foreground border border-transparent"
             }`}
           >
-            <Lightbulb className="w-3.5 h-3.5 text-slate-500" />
-            <span>Research Gaps ({researchGaps.length})</span>
+            <Lightbulb className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span className="tabular-nums">Research Gaps ({researchGaps.length})</span>
           </button>
 
           <button
@@ -163,11 +162,11 @@ export const Panel2Workspace: React.FC = () => {
             onClick={() => setActiveTab("writer")}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
               activeTab === "writer"
-                ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 shadow-xs"
-                : "text-slate-500 dark:text-slate-400 hover:bg-slate-100/70 dark:hover:bg-slate-800/70"
+                ? "bg-accent text-foreground border border-border shadow-xs"
+                : "text-muted-foreground hover:bg-surface-muted hover:text-foreground border border-transparent"
             }`}
           >
-            <PenTool className="w-3.5 h-3.5" />
+            <PenTool className="w-3.5 h-3.5" strokeWidth={1.5} />
             <span>Paper Writer</span>
           </button>
 
@@ -176,12 +175,12 @@ export const Panel2Workspace: React.FC = () => {
             onClick={() => setActiveTab("notes")}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
               activeTab === "notes"
-                ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 shadow-xs"
-                : "text-slate-500 dark:text-slate-400 hover:bg-slate-100/70 dark:hover:bg-slate-800/70"
+                ? "bg-accent text-foreground border border-border shadow-xs"
+                : "text-muted-foreground hover:bg-surface-muted hover:text-foreground border border-transparent"
             }`}
           >
-            <FileText className="w-3.5 h-3.5" />
-            <span>Notes ({notes.length})</span>
+            <FileText className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span className="tabular-nums">Notes ({notes.length})</span>
           </button>
 
           <button
@@ -189,11 +188,11 @@ export const Panel2Workspace: React.FC = () => {
             onClick={() => setActiveTab("figures")}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
               activeTab === "figures"
-                ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 shadow-xs"
-                : "text-slate-500 dark:text-slate-400 hover:bg-slate-100/70 dark:hover:bg-slate-800/70"
+                ? "bg-accent text-foreground border border-border shadow-xs"
+                : "text-muted-foreground hover:bg-surface-muted hover:text-foreground border border-transparent"
             }`}
           >
-            <ImageIcon className="w-3.5 h-3.5" />
+            <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.5} />
             <span>Figures & Tables</span>
           </button>
         </div>
@@ -215,25 +214,25 @@ export const Panel2Workspace: React.FC = () => {
           }}
           title="Export Literature Matrix"
         >
-          <Download className="w-3 h-3 mr-1 text-slate-500" />
+          <Download className="w-3 h-3 mr-1 text-muted-foreground" />
           Export
         </Button>
       </div>
 
       {/* 2. Main Tab Body Area */}
-      <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6">
         {/* TAB 1: LITERATURE SURVEY MATRIX */}
         {activeTab === "survey" && (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
                   <span>Literature Survey Matrix</span>
-                  <span className="text-xs px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-mono font-normal tabular-nums">
+                  <span className="text-xs px-2 py-0.5 rounded-md bg-surface-muted text-muted-foreground font-mono font-normal tabular-nums border border-border-subtle">
                     {surveyRows.length} papers indexed
                   </span>
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   Every cell is grounded in verbatim source evidence. Click any entry to
                   inspect its originating passage and page in Panel 3.
                 </p>
@@ -246,11 +245,11 @@ export const Panel2Workspace: React.FC = () => {
                     size="sm"
                     disabled={isAiReviewingAll || papers.length === 0}
                     onClick={() => reviewAllPapersWithAi()}
-                    className="h-7 text-xs px-2.5 bg-slate-900 hover:bg-slate-800 text-white dark:bg-slate-100 dark:hover:bg-slate-200 dark:text-slate-900 font-medium shadow-xs"
+                    className="h-7 text-xs px-3 font-medium"
                     title="Automatically analyze all papers in your collection and populate the survey matrix"
                   >
                     {isAiReviewingAll ? (
-                      <Sparkles className="w-3 h-3 mr-1.5 animate-spin" />
+                      <RefreshCw className="w-3 h-3 mr-1.5 animate-spin" />
                     ) : (
                       <FileText className="w-3 h-3 mr-1.5" />
                     )}
@@ -262,15 +261,15 @@ export const Panel2Workspace: React.FC = () => {
 
             {/* Matrix Table or Empty State */}
             {surveyRows.length === 0 ? (
-              <div className="p-8 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
-                <div className="w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 flex items-center justify-center mx-auto">
-                  <TableProperties className="w-5 h-5" />
+              <div className="p-8 text-center bg-card rounded-xl border border-border shadow-xs space-y-3">
+                <div className="w-10 h-10 rounded-lg bg-surface-muted text-muted-foreground flex items-center justify-center mx-auto">
+                  <TableProperties className="w-5 h-5" strokeWidth={1.5} />
                 </div>
                 <div>
-                  <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                  <h3 className="text-xs font-semibold text-foreground">
                     Literature Survey Matrix is empty
                   </h3>
-                  <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto leading-relaxed">
+                  <p className="text-xs text-muted-foreground mt-1 max-w-md mx-auto leading-relaxed">
                     {papers.length > 0
                       ? `${papers.length} papers in your collection are ready for synthesis. Run AI Review to extract research objectives, methodology, datasets, results, and grounded verbatim evidence.`
                       : "No papers in this collection yet. Import papers from your Library or Discover tab to begin literature synthesis."}
@@ -281,24 +280,26 @@ export const Panel2Workspace: React.FC = () => {
                     type="button"
                     onClick={() => reviewAllPapersWithAi()}
                     disabled={isAiReviewingAll}
-                    className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-200 transition-colors shadow-xs"
+                    className="inline-flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-medium bg-primary text-primary-foreground hover:bg-primary-hover transition-colors cursor-pointer disabled:opacity-50"
                   >
                     {isAiReviewingAll ? (
-                      <Sparkles className="w-3.5 h-3.5 animate-spin" />
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                     ) : (
                       <FileText className="w-3.5 h-3.5" />
                     )}
-                    {isAiReviewingAll
-                      ? "Synthesizing papers with AI..."
-                      : `AI Review All (${papers.length} papers)`}
+                    <span className="tabular-nums">
+                      {isAiReviewingAll
+                        ? "Synthesizing papers with AI..."
+                        : `AI Review All (${papers.length} papers)`}
+                    </span>
                   </button>
                 )}
               </div>
             ) : (
-              <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-x-auto">
+              <div className="bg-card rounded-xl border border-border shadow-xs overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-500 dark:text-slate-400">
+                    <tr className="bg-surface-muted border-b border-border text-xs font-medium text-muted-foreground">
                       <th className="p-3 w-64">Paper</th>
                       <th className="p-3 w-64">Research objective</th>
                       <th className="p-3 w-64">Methodology</th>
@@ -307,19 +308,19 @@ export const Panel2Workspace: React.FC = () => {
                       <th className="p-3 w-64">Limitations</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+                  <tbody className="divide-y divide-border-subtle text-foreground">
                     {surveyRows.map((row) => (
                       <tr
                         key={row.paperId}
-                        className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors"
+                        className="hover:bg-surface-muted/70 transition-colors"
                       >
                         {/* Paper Title Column */}
-                        <td className="p-3 align-top font-medium text-slate-900 dark:text-slate-100">
+                        <td className="p-3 align-top font-medium text-foreground">
                           <div className="space-y-1">
                             <p className="line-clamp-2 leading-snug">{row.paperTitle}</p>
-                            <div className="flex items-center gap-1.5 text-[10px] text-slate-400 font-normal">
+                            <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-normal">
                               <span>{row.authors}</span>
-                              <span>•</span>
+                              <span>·</span>
                               <span className="font-mono tabular-nums">{row.year}</span>
                             </div>
                           </div>
@@ -331,8 +332,8 @@ export const Panel2Workspace: React.FC = () => {
                           className={`p-3 align-top cursor-pointer transition-colors ${
                             selectedMatrixCell?.paperId === row.paperId &&
                             selectedMatrixCell?.columnKey === "objective"
-                              ? "bg-slate-100 dark:bg-slate-800 ring-1 ring-slate-400 dark:ring-slate-600 rounded-md"
-                              : "hover:bg-slate-100/50"
+                              ? "bg-accent ring-1 ring-ring rounded-md"
+                              : "hover:bg-surface-muted"
                           }`}
                         >
                           <p className="line-clamp-3 leading-relaxed">{row.objective}</p>
@@ -344,8 +345,8 @@ export const Panel2Workspace: React.FC = () => {
                           className={`p-3 align-top cursor-pointer transition-colors ${
                             selectedMatrixCell?.paperId === row.paperId &&
                             selectedMatrixCell?.columnKey === "methodology"
-                              ? "bg-slate-100 dark:bg-slate-800 ring-1 ring-slate-400 dark:ring-slate-600 rounded-md"
-                              : "hover:bg-slate-100/50"
+                              ? "bg-accent ring-1 ring-ring rounded-md"
+                              : "hover:bg-surface-muted"
                           }`}
                         >
                           <p className="line-clamp-3 leading-relaxed">
@@ -359,8 +360,8 @@ export const Panel2Workspace: React.FC = () => {
                           className={`p-3 align-top cursor-pointer transition-colors ${
                             selectedMatrixCell?.paperId === row.paperId &&
                             selectedMatrixCell?.columnKey === "dataset"
-                              ? "bg-slate-100 dark:bg-slate-800 ring-1 ring-slate-400 dark:ring-slate-600 rounded-md"
-                              : "hover:bg-slate-100/50"
+                              ? "bg-accent ring-1 ring-ring rounded-md"
+                              : "hover:bg-surface-muted"
                           }`}
                         >
                           <p className="line-clamp-3 leading-relaxed">{row.dataset}</p>
@@ -372,11 +373,11 @@ export const Panel2Workspace: React.FC = () => {
                           className={`p-3 align-top cursor-pointer transition-colors ${
                             selectedMatrixCell?.paperId === row.paperId &&
                             selectedMatrixCell?.columnKey === "results"
-                              ? "bg-slate-100 dark:bg-slate-800 ring-1 ring-slate-400 dark:ring-slate-600 rounded-md"
-                              : "hover:bg-slate-100/50"
+                              ? "bg-accent ring-1 ring-ring rounded-md"
+                              : "hover:bg-surface-muted"
                           }`}
                         >
-                          <p className="line-clamp-3 leading-relaxed font-medium text-slate-800 dark:text-slate-200">
+                          <p className="line-clamp-3 leading-relaxed font-medium text-foreground">
                             {row.results}
                           </p>
                         </td>
@@ -387,11 +388,11 @@ export const Panel2Workspace: React.FC = () => {
                           className={`p-3 align-top cursor-pointer transition-colors ${
                             selectedMatrixCell?.paperId === row.paperId &&
                             selectedMatrixCell?.columnKey === "limitations"
-                              ? "bg-slate-100 dark:bg-slate-800 ring-1 ring-slate-400 dark:ring-slate-600 rounded-md"
-                              : "hover:bg-slate-100/50"
+                              ? "bg-accent ring-1 ring-ring rounded-md"
+                              : "hover:bg-surface-muted"
                           }`}
                         >
-                          <p className="line-clamp-3 leading-relaxed text-slate-600 dark:text-slate-400">
+                          <p className="line-clamp-3 leading-relaxed text-muted-foreground">
                             {row.limitations}
                           </p>
                         </td>
@@ -408,18 +409,18 @@ export const Panel2Workspace: React.FC = () => {
         {activeTab === "compare" && (
           <div className="space-y-4">
             <div>
-              <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              <h2 className="text-sm font-semibold text-foreground">
                 Multi-Paper Dimensional Comparison
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted-foreground">
                 Compare selected papers side by side across methodologies, sample sizes,
-                and experimental divergence.
+                and experimental divergence
               </p>
             </div>
 
             {/* Paper Selection Pills */}
-            <div className="flex flex-wrap items-center gap-1.5 p-2 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800">
-              <span className="text-xs font-medium text-slate-500 mr-2">
+            <div className="flex flex-wrap items-center gap-1.5 p-2 bg-card rounded-lg border border-border">
+              <span className="text-xs font-medium text-muted-foreground mr-2">
                 Compare papers:
               </span>
               {papers.map((p) => {
@@ -431,8 +432,8 @@ export const Panel2Workspace: React.FC = () => {
                     onClick={() => toggleComparedPaper(p.id)}
                     className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                       isSelected
-                        ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
-                        : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-surface-muted text-muted-foreground hover:bg-muted hover:text-foreground"
                     }`}
                   >
                     {p.title.slice(0, 30)}...
@@ -449,58 +450,58 @@ export const Panel2Workspace: React.FC = () => {
                 return (
                   <div
                     key={pid}
-                    className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-xs"
+                    className="bg-card rounded-xl border border-border p-4 space-y-3 shadow-xs"
                   >
-                    <div className="border-b border-slate-100 dark:border-slate-800 pb-2">
-                      <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100 leading-snug">
+                    <div className="border-b border-border-subtle pb-2">
+                      <h3 className="text-xs font-semibold text-foreground leading-snug">
                         {row.paperTitle}
                       </h3>
-                      <p className="text-[11px] text-slate-400 font-mono mt-0.5">
+                      <p className="text-[11px] text-muted-foreground font-mono mt-0.5">
                         {row.authors}
                       </p>
                     </div>
 
                     <div className="space-y-1">
-                      <span className="text-[11px] font-medium text-slate-400 block">
+                      <span className="text-[11px] font-medium text-muted-foreground block">
                         Objective
                       </span>
-                      <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                      <p className="text-xs text-foreground leading-relaxed">
                         {row.objective}
                       </p>
                     </div>
 
                     <div className="space-y-1">
-                      <span className="text-[11px] font-medium text-slate-400 block">
+                      <span className="text-[11px] font-medium text-muted-foreground block">
                         Methodology
                       </span>
-                      <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed font-mono text-[11px]">
+                      <p className="text-foreground leading-relaxed font-mono text-[11px]">
                         {row.methodology}
                       </p>
                     </div>
 
                     <div className="space-y-1">
-                      <span className="text-[11px] font-medium text-slate-400 block">
+                      <span className="text-[11px] font-medium text-muted-foreground block">
                         Dataset & evaluation
                       </span>
-                      <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                      <p className="text-xs text-foreground leading-relaxed">
                         {row.dataset}
                       </p>
                     </div>
 
                     <div className="space-y-1">
-                      <span className="text-[11px] font-medium text-slate-400 block">
+                      <span className="text-[11px] font-medium text-muted-foreground block">
                         Reported results
                       </span>
-                      <p className="text-xs font-medium text-slate-800 dark:text-slate-200">
+                      <p className="text-xs font-medium text-foreground">
                         {row.results}
                       </p>
                     </div>
 
                     <div className="space-y-1">
-                      <span className="text-[11px] font-medium text-slate-400 block">
+                      <span className="text-[11px] font-medium text-muted-foreground block">
                         Reported limitations
                       </span>
-                      <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      <p className="text-xs text-muted-foreground leading-relaxed">
                         {row.limitations}
                       </p>
                     </div>
@@ -525,12 +526,12 @@ export const Panel2Workspace: React.FC = () => {
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                <h2 className="text-sm font-semibold text-foreground">
                   Synthesized Potential Research Gaps
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted-foreground">
                   Candidate gaps synthesized from explicit limitations and conflicting
-                  findings across project literature.
+                  findings across project literature
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -539,12 +540,12 @@ export const Panel2Workspace: React.FC = () => {
                   size="sm"
                   disabled={isSynthesizingGaps || papers.length === 0}
                   onClick={() => synthesizeGapsWithAi()}
-                  className="h-7 text-xs px-2.5"
+                  className="h-7 text-xs px-3"
                 >
                   {isSynthesizingGaps ? (
                     <RefreshCw className="w-3 h-3 mr-1.5 animate-spin" />
                   ) : (
-                    <Sparkles className="w-3 h-3 mr-1.5" />
+                    <Lightbulb className="w-3 h-3 mr-1.5" strokeWidth={1.5} />
                   )}
                   {isSynthesizingGaps ? "Analyzing Gaps..." : "Analyze Gaps with AI"}
                 </Button>
@@ -552,12 +553,12 @@ export const Panel2Workspace: React.FC = () => {
             </div>
 
             {researchGaps.length === 0 && (
-              <div className="p-8 text-center rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900/50 space-y-2 text-xs text-slate-500">
-                <Lightbulb className="w-6 h-6 mx-auto opacity-40" />
+              <div className="p-8 text-center rounded-xl border border-dashed border-border bg-card space-y-2 text-xs text-muted-foreground">
+                <Lightbulb className="w-6 h-6 mx-auto opacity-40" strokeWidth={1.5} />
                 <p>
                   {papers.length > 0
-                    ? 'Click "Analyze Gaps with AI" to compare all papers in your collection and surface grounded open problems.'
-                    : "Upload or import papers to synthesize cross-paper research gaps."}
+                    ? 'Click "Analyze Gaps with AI" to compare all papers in your collection and surface grounded open problems'
+                    : "Upload or import papers to synthesize cross-paper research gaps"}
                 </p>
               </div>
             )}
@@ -567,16 +568,16 @@ export const Panel2Workspace: React.FC = () => {
                 <div
                   key={gap.id}
                   onClick={() => selectGap(gap.id)}
-                  className={`p-4 rounded-xl border transition-colors cursor-pointer bg-white dark:bg-slate-900 space-y-3 shadow-xs ${
+                  className={`p-4 rounded-xl border transition-colors cursor-pointer bg-card space-y-3 shadow-xs ${
                     selectedGapId === gap.id
-                      ? "border-slate-400 dark:border-slate-600 ring-1 ring-slate-400"
-                      : "border-slate-200 dark:border-slate-800 hover:border-slate-300"
+                      ? "border-primary ring-1 ring-primary/35"
+                      : "border-border hover:border-border-subtle"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-2">
-                      <Lightbulb className="w-4 h-4 text-slate-500 shrink-0" />
-                      <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                      <Lightbulb className="w-4 h-4 text-muted-foreground shrink-0" strokeWidth={1.5} />
+                      <h3 className="text-xs font-semibold text-foreground">
                         {gap.title}
                       </h3>
                     </div>
@@ -585,24 +586,24 @@ export const Panel2Workspace: React.FC = () => {
                     </Badge>
                   </div>
 
-                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  <p className="text-xs text-muted-foreground leading-relaxed">
                     {gap.description}
                   </p>
 
                   {/* Supporting Evidence Passages */}
-                  <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 space-y-2">
-                    <span className="text-[11px] font-medium text-slate-400 block">
-                      Grounded literature excerpts:
+                  <div className="p-3 rounded-lg bg-surface-muted border border-border-subtle space-y-2">
+                    <span className="text-[11px] font-medium text-muted-foreground block">
+                      Grounded literature excerpts
                     </span>
                     {gap.evidencePassages.map((ev, i) => (
                       <div
                         key={i}
-                        className="text-xs border-l-2 border-slate-300 dark:border-slate-600 pl-2.5 py-0.5 space-y-0.5"
+                        className="text-xs border-l-2 border-border pl-3 py-0.5 space-y-0.5"
                       >
-                        <p className="italic text-slate-700 dark:text-slate-300">
+                        <p className="text-foreground">
                           "{ev.passage}"
                         </p>
-                        <span className="text-[10px] text-slate-400 font-mono tabular-nums">
+                        <span className="text-[10px] text-muted-foreground font-mono tabular-nums">
                           — {ev.paperTitle}, p. {ev.page}
                         </span>
                       </div>
@@ -610,10 +611,10 @@ export const Panel2Workspace: React.FC = () => {
                   </div>
 
                   {/* Suggested Research Question */}
-                  <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-200 flex items-start gap-2">
-                    <FileText className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />
+                  <div className="p-3 rounded-lg bg-surface-muted border border-border text-xs text-foreground flex items-start gap-2">
+                    <FileText className="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-0.5" strokeWidth={1.5} />
                     <div>
-                      <span className="font-medium text-slate-600 dark:text-slate-400">
+                      <span className="font-medium text-muted-foreground">
                         Research question:
                       </span>{" "}
                       {gap.suggestedResearchQuestion}
@@ -630,12 +631,12 @@ export const Panel2Workspace: React.FC = () => {
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                <h2 className="text-sm font-semibold text-foreground">
                   Evidence-Linked Academic Manuscript Editor
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted-foreground">
                   Click any sentence to inspect supporting literature citations and
-                  empirical claims in Panel 3.
+                  empirical claims in Panel 3
                 </p>
               </div>
 
@@ -644,7 +645,7 @@ export const Panel2Workspace: React.FC = () => {
                   aria-label="Draft section type"
                   value={draftSectionTitle}
                   onChange={(e) => setDraftSectionTitle(e.target.value)}
-                  className="h-7 px-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200"
+                  className="h-7 px-2 rounded-md border border-input bg-card text-xs text-foreground"
                 >
                   <option value="Related Work & Critical Synthesis">Related Work</option>
                   <option value="Methodology Comparison">Methodology Comparison</option>
@@ -656,7 +657,7 @@ export const Panel2Workspace: React.FC = () => {
                     aria-label="Paper Writer AI Engine"
                     value={selectedAiProviderId}
                     onChange={(e) => setSelectedAiProviderId(e.target.value)}
-                    className="h-7 px-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200 max-w-[175px]"
+                    className="h-7 px-2 rounded-md border border-input bg-card text-xs text-foreground max-w-[175px]"
                     title="Select AI engine for drafting"
                   >
                     <option value="auto">AI Engine: Auto</option>
@@ -679,12 +680,12 @@ export const Panel2Workspace: React.FC = () => {
                       selectedAiProviderId === "auto" ? null : selectedAiProviderId
                     )
                   }
-                  className="h-7 text-xs px-2.5"
+                  className="h-7 text-xs px-3"
                 >
                   {isDraftingSection ? (
                     <RefreshCw className="w-3 h-3 mr-1.5 animate-spin" />
                   ) : (
-                    <Sparkles className="w-3 h-3 mr-1.5" />
+                    <PenTool className="w-3 h-3 mr-1.5" strokeWidth={1.5} />
                   )}
                   {isDraftingSection ? "Drafting..." : "Draft Section with AI"}
                 </Button>
@@ -695,8 +696,8 @@ export const Panel2Workspace: React.FC = () => {
                     onClick={() => setActiveSectionId(s.id)}
                     className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                       activeSectionId === s.id
-                        ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
-                        : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-card border border-border text-muted-foreground hover:bg-surface-muted hover:text-foreground"
                     }`}
                   >
                     {s.title}
@@ -711,12 +712,12 @@ export const Panel2Workspace: React.FC = () => {
 
             {/* Manuscript Editor Card */}
             {activeSection ? (
-              <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-xs">
-                <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
-                  <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+              <div className="bg-card rounded-xl border border-border p-4 space-y-3 shadow-xs">
+                <div className="flex items-center justify-between border-b border-border-subtle pb-2">
+                  <span className="text-xs font-semibold text-foreground">
                     {activeSection.title}
                   </span>
-                  <span className="text-[11px] font-mono tabular-nums text-slate-400">
+                  <span className="text-[11px] font-mono tabular-nums text-muted-foreground">
                     {activeSection.content.split(/\s+/).filter(Boolean).length} words
                   </span>
                 </div>
@@ -725,30 +726,30 @@ export const Panel2Workspace: React.FC = () => {
                   value={activeSection.content}
                   onChange={(e) => updateSectionContent(activeSection.id, e.target.value)}
                   rows={12}
-                  className="w-full p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-slate-100 text-xs sm:text-sm leading-relaxed font-sans resize-y focus:outline-hidden focus:border-slate-400"
+                  className="w-full p-3 rounded-lg border border-input bg-surface-muted text-foreground text-xs sm:text-sm leading-relaxed font-sans resize-y focus:outline-hidden focus:border-ring"
                   placeholder="Draft academic prose here..."
                 />
 
                 {/* Embedded Claims List */}
                 {activeSection.claims.length > 0 && (
                   <div className="space-y-1.5 pt-2">
-                    <span className="text-[11px] font-medium text-slate-400">
-                      Evidence-linked statements in section:
+                    <span className="text-[11px] font-medium text-muted-foreground">
+                      Evidence-linked statements in section
                     </span>
                     {activeSection.claims.map((claim) => (
                       <div
                         key={claim.id}
                         onClick={() => selectClaim(claim)}
-                        className={`p-2.5 rounded-lg border text-xs cursor-pointer transition-colors flex items-start justify-between gap-3 ${
+                        className={`p-3 rounded-lg border text-xs cursor-pointer transition-colors flex items-start justify-between gap-3 ${
                           selectedClaim?.id === claim.id
-                            ? "bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700"
-                            : "bg-slate-50/60 dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-800 hover:bg-slate-100/50"
+                            ? "bg-accent border-border"
+                            : "bg-surface-muted border-border-subtle hover:bg-accent/60"
                         }`}
                       >
-                        <p className="flex-1 text-slate-800 dark:text-slate-200">
+                        <p className="flex-1 text-foreground">
                           "{claim.text}"
                         </p>
-                        <div className="flex items-center gap-1 text-[10px] text-slate-500 font-medium shrink-0">
+                        <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-medium shrink-0">
                           <span>Inspect source</span>
                           <ChevronRight className="w-3 h-3" />
                         </div>
@@ -758,8 +759,8 @@ export const Panel2Workspace: React.FC = () => {
                 )}
               </div>
             ) : (
-              <div className="p-8 text-center rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/40 text-xs text-slate-500 dark:text-slate-400">
-                No manuscript sections created yet. Import papers from your library to begin drafting evidence-linked sections.
+              <div className="p-8 text-center rounded-xl border border-dashed border-border bg-surface-muted text-xs text-muted-foreground">
+                No manuscript sections created yet. Import papers from your library to begin drafting evidence-linked sections
               </div>
             )}
           </div>
@@ -770,12 +771,12 @@ export const Panel2Workspace: React.FC = () => {
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                <h2 className="text-sm font-semibold text-foreground">
                   Project Research Notes & Excerpt Quotations
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted-foreground">
                   Persistent notes, architectural decisions, and verbatim excerpts linked
-                  to source publications.
+                  to source publications
                 </p>
               </div>
               {selectedPaper && (
@@ -784,12 +785,12 @@ export const Panel2Workspace: React.FC = () => {
                   size="sm"
                   disabled={isExplainingPaper}
                   onClick={() => extractKeyNotesForPaper(selectedPaper.id)}
-                  className="h-7 text-xs px-2.5"
+                  className="h-7 text-xs px-3"
                 >
                   {isExplainingPaper ? (
                     <RefreshCw className="w-3 h-3 mr-1.5 animate-spin" />
                   ) : (
-                    <Sparkles className="w-3 h-3 mr-1.5" />
+                    <FileText className="w-3 h-3 mr-1.5" strokeWidth={1.5} />
                   )}
                   Extract Key Notes with AI
                 </Button>
@@ -797,8 +798,8 @@ export const Panel2Workspace: React.FC = () => {
             </div>
 
             {notes.length === 0 && (
-              <div className="p-8 text-center rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900/50 text-xs text-slate-500">
-                No extracted notes yet. Select a paper and click &quot;Extract Key Notes with AI&quot; or &quot;AI Explain&quot;.
+              <div className="p-8 text-center rounded-xl border border-dashed border-border bg-card text-xs text-muted-foreground">
+                No extracted notes yet. Select a paper and click &quot;Extract Key Notes with AI&quot; or &quot;AI Explain&quot;
               </div>
             )}
 
@@ -806,31 +807,31 @@ export const Panel2Workspace: React.FC = () => {
               {notes.map((note) => (
                 <div
                   key={note.id}
-                  className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-2 shadow-xs"
+                  className="bg-card rounded-xl border border-border p-4 space-y-2 shadow-xs"
                 >
                   <div className="flex items-center justify-between">
                     <Badge
                       variant="outline"
                       size="sm"
-                      className="text-slate-500 text-[10px]"
+                      className="text-muted-foreground text-[10px]"
                     >
                       {note.category}
                     </Badge>
-                    <span className="text-[10px] font-mono tabular-nums text-slate-400">
+                    <span className="text-[10px] font-mono tabular-nums text-muted-foreground">
                       {new Date(note.createdAt).toLocaleDateString()}
                     </span>
                   </div>
 
-                  <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                  <h3 className="text-xs font-semibold text-foreground">
                     {note.title}
                   </h3>
 
-                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  <p className="text-xs text-muted-foreground leading-relaxed">
                     {note.content}
                   </p>
 
                   {note.paperTitle && (
-                    <div className="pt-1 text-[10px] text-slate-400 font-mono tabular-nums">
+                    <div className="pt-1 text-[10px] text-muted-foreground font-mono tabular-nums">
                       Source: {note.paperTitle}{" "}
                       {note.pageNumber ? `(p. ${note.pageNumber})` : ""}
                     </div>
@@ -846,11 +847,11 @@ export const Panel2Workspace: React.FC = () => {
           <div className="space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                <h2 className="text-sm font-semibold text-foreground">
                   Extracted Figures & Structured Tables Gallery
                 </h2>
-                <p className="text-xs text-slate-500">
-                  Real figures cropped from PDF pages, tables, equations, and AI plain-language explanations.
+                <p className="text-xs text-muted-foreground">
+                  Figures cropped from PDF pages, tables, equations, and AI plain-language explanations
                 </p>
               </div>
 
@@ -878,7 +879,7 @@ export const Panel2Workspace: React.FC = () => {
                         size="sm"
                         disabled={isExtractingAssets}
                         onClick={() => extractAssetsForPaper(selectedPaper.id, true)}
-                        className="h-7 text-xs px-2.5 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200 bg-amber-50/70 dark:bg-amber-950/30"
+                        className="h-7 text-xs px-2.5 border-warning/25 text-warning bg-warning-muted"
                         title="Render PDF pages and crop visual images for Figures, Tables, and Equations"
                       >
                         <ImageIcon className="w-3 h-3 mr-1.5" />
@@ -893,7 +894,7 @@ export const Panel2Workspace: React.FC = () => {
                       className="h-7 text-xs px-2.5"
                       title="Run Hybrid PDF OCR and extract figures, tables & equations"
                     >
-                      <ScanText className="w-3 h-3 mr-1.5 text-cyan-600" />
+                      <ScanText className="w-3 h-3 mr-1.5 text-info" />
                       {isExtractingAssets ? "Running OCR..." : "Run OCR & Extract"}
                     </Button>
                     {aiProviders.length > 0 && (
@@ -901,7 +902,7 @@ export const Panel2Workspace: React.FC = () => {
                         aria-label="Figures & Tables AI Engine"
                         value={selectedAiProviderId}
                         onChange={(e) => setSelectedAiProviderId(e.target.value)}
-                        className="h-7 px-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200 max-w-[175px]"
+                        className="h-7 px-2 rounded-md border border-input bg-card text-xs text-foreground max-w-[175px]"
                         title="Select AI engine for explaining figures, tables, and equations"
                       >
                         <option value="auto">AI Engine: Auto</option>
@@ -922,9 +923,9 @@ export const Panel2Workspace: React.FC = () => {
                       className="h-7 text-xs px-2.5"
                     >
                       {isExplainingAllAssets ? (
-                        <RefreshCw className="w-3.5 h-3.5 mr-1.5 animate-spin" strokeWidth={1.75} />
+                        <RefreshCw className="w-3.5 h-3.5 mr-1.5 animate-spin" strokeWidth={1.5} />
                       ) : (
-                        <BookOpen className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.75} />
+                        <BookOpen className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.5} />
                       )}
                       {isExplainingAllAssets ? "Explaining..." : "Explain All with AI"}
                     </Button>
@@ -938,7 +939,7 @@ export const Panel2Workspace: React.FC = () => {
             )}
 
             {/* Filter & Scope Controls */}
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-card px-3 py-2 rounded-lg border border-border text-xs">
               <div className="flex items-center gap-1" role="group" aria-label="Filter visual asset type">
                 {(["all", "figure", "table", "equation"] as const).map((t) => (
                   <button
@@ -946,10 +947,10 @@ export const Panel2Workspace: React.FC = () => {
                     type="button"
                     aria-pressed={assetTypeFilter === t}
                     onClick={() => setAssetTypeFilter(t)}
-                    className={`px-2.5 py-1 rounded-md capitalize font-medium transition-colors cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-md capitalize font-medium transition-colors cursor-pointer tabular-nums ${
                       assetTypeFilter === t
-                        ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
-                        : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:bg-surface-muted hover:text-foreground"
                     }`}
                   >
                     {t === "all" ? `All (${assets.length})` : `${t}s`}
@@ -963,8 +964,8 @@ export const Panel2Workspace: React.FC = () => {
                   onClick={() => setAssetScope("selected")}
                   className={`px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer ${
                     assetScope === "selected"
-                      ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100"
-                      : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                      ? "bg-accent text-foreground"
+                      : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   Selected Paper
@@ -975,8 +976,8 @@ export const Panel2Workspace: React.FC = () => {
                   onClick={() => setAssetScope("all")}
                   className={`px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer ${
                     assetScope === "all"
-                      ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100"
-                      : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                      ? "bg-accent text-foreground"
+                      : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   All Papers
@@ -985,12 +986,12 @@ export const Panel2Workspace: React.FC = () => {
             </div>
 
             {visibleAssets.length === 0 ? (
-              <div className="p-8 text-center rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900/50 space-y-2 text-xs text-slate-500">
-                <ImageIcon className="w-7 h-7 mx-auto opacity-35" />
+              <div className="p-8 text-center rounded-xl border border-dashed border-border bg-card space-y-2 text-xs text-muted-foreground">
+                <ImageIcon className="w-7 h-7 mx-auto opacity-35" strokeWidth={1.5} />
                 <p>
                   {selectedPaper
-                    ? 'No figures, tables, or equations extracted yet for this paper. Click "Extract from PDF" above or upload a PDF in Panel 1.'
-                    : "Upload or select a paper with a PDF to extract figures, tables, and equations."}
+                    ? 'No figures, tables, or equations extracted yet for this paper. Click "Extract from PDF" above or upload a PDF in Panel 1'
+                    : "Upload or select a paper with a PDF to extract figures, tables, and equations"}
                 </p>
               </div>
             ) : (
@@ -1004,10 +1005,10 @@ export const Panel2Workspace: React.FC = () => {
                     <article
                       key={asset.id}
                       onClick={() => selectAsset(asset.id)}
-                      className={`bg-white dark:bg-slate-900 rounded-xl border p-4 space-y-3 shadow-xs transition-colors flex flex-col justify-between ${
+                      className={`bg-card rounded-xl border p-4 space-y-3 shadow-xs transition-colors flex flex-col justify-between ${
                         selectedAssetId === asset.id
                           ? "border-primary ring-1 ring-primary/35"
-                          : "border-slate-200 dark:border-slate-800"
+                          : "border-border"
                       }`}
                     >
                       <div className="space-y-3">
@@ -1020,7 +1021,7 @@ export const Panel2Workspace: React.FC = () => {
                             >
                               {typeLabel}
                             </Badge>
-                            <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100 truncate">
+                            <h3 className="text-[13px] font-semibold text-foreground truncate">
                               {asset.title}
                             </h3>
                           </div>
@@ -1039,12 +1040,12 @@ export const Panel2Workspace: React.FC = () => {
                                 void explainAssetWithAi(asset.id);
                               }}
                               disabled={isExplainingThis}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 transition-colors cursor-pointer disabled:opacity-50"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-primary/10 hover:bg-primary/15 text-primary border border-primary/20 transition-colors cursor-pointer disabled:opacity-50"
                             >
                               {isExplainingThis ? (
-                                <RefreshCw className="w-3 h-3 animate-spin" strokeWidth={1.75} />
+                                <RefreshCw className="w-3 h-3 animate-spin" strokeWidth={1.5} />
                               ) : (
-                                <BookOpen className="w-3 h-3" strokeWidth={1.75} />
+                                <BookOpen className="w-3 h-3" strokeWidth={1.5} />
                               )}
                               <span>
                                 {isExplainingThis
@@ -1058,7 +1059,7 @@ export const Panel2Workspace: React.FC = () => {
                         </div>
 
                         {imgSrc && (
-                          <div className="relative group rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 bg-white p-2 shadow-2xs">
+                          <div className="relative group rounded-lg overflow-hidden border border-border bg-white p-2">
                             <img
                               src={imgSrc}
                               alt={asset.caption || asset.title}
@@ -1072,23 +1073,23 @@ export const Panel2Workspace: React.FC = () => {
                               }}
                               aria-label={`Zoom ${asset.title}`}
                               title="Zoom extracted visual"
-                              className="absolute top-2 right-2 p-1.5 rounded-md bg-slate-900/80 text-white opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
+                              className="absolute top-2 right-2 p-1.5 rounded-md bg-popover/90 text-popover-foreground border border-border opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
                             >
-                              <Maximize2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                              <Maximize2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                             </button>
                           </div>
                         )}
 
                         {asset.tableData && asset.tableData.length > 0 ? (
-                          <div className="overflow-x-auto rounded-md border border-slate-200 dark:border-slate-800 text-xs">
+                          <div className="overflow-x-auto rounded-md border border-border text-xs">
                             <table className="w-full text-left font-mono tabular-nums">
                               <thead>
-                                <tr className="bg-slate-100 dark:bg-slate-800 font-semibold text-slate-900 dark:text-slate-100">
+                                <tr className="bg-surface-muted font-semibold text-foreground">
                                   {asset.tableData[0].map((cell, cIdx) => (
                                     <th
                                       key={cIdx}
                                       scope="col"
-                                      className="p-2 border border-slate-200 dark:border-slate-700"
+                                      className="p-2 border border-border"
                                     >
                                       {cell}
                                     </th>
@@ -1099,12 +1100,12 @@ export const Panel2Workspace: React.FC = () => {
                                 {asset.tableData.slice(1, 12).map((row, rIdx) => (
                                   <tr
                                     key={rIdx}
-                                    className="hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                                    className="hover:bg-surface-muted/70"
                                   >
                                     {row.map((cell, cIdx) => (
                                       <td
                                         key={cIdx}
-                                        className="p-2 border border-slate-200 dark:border-slate-700"
+                                        className="p-2 border border-border"
                                       >
                                         {cell}
                                       </td>
@@ -1117,34 +1118,34 @@ export const Panel2Workspace: React.FC = () => {
                         ) : (
                           !imgSrc &&
                           asset.contentSnippet && (
-                            <div className="p-3 rounded-lg bg-slate-100 dark:bg-slate-800/60 font-mono text-xs text-slate-700 dark:text-slate-300 overflow-x-auto">
+                            <div className="p-3 rounded-lg bg-surface-muted font-mono text-xs text-foreground overflow-x-auto border border-border-subtle">
                               {asset.contentSnippet}
                             </div>
                           )
                         )}
 
-                        <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed select-text">
+                        <p className="text-xs text-muted-foreground leading-relaxed select-text">
                           {asset.caption}
                         </p>
 
                         {asset.aiExplanation && (
-                          <div className="p-3.5 rounded-lg bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 border-l-[3px] border-l-primary space-y-2 select-text">
+                          <div className="p-4 rounded-lg bg-surface-muted border border-border border-l-[3px] border-l-primary space-y-2 select-text">
                             <div className="flex items-center justify-between gap-2">
-                              <h4 className="text-xs font-semibold text-slate-900 dark:text-slate-100 inline-flex items-center gap-1.5">
-                                <BookOpen className="w-3.5 h-3.5 text-primary shrink-0" strokeWidth={1.75} />
+                              <h4 className="text-xs font-semibold text-foreground inline-flex items-center gap-1.5">
+                                <BookOpen className="w-3.5 h-3.5 text-primary shrink-0" strokeWidth={1.5} />
                                 <span>AI Plain-Language Explanation</span>
                               </h4>
                               {asset.aiModel && (
-                                <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 truncate">
+                                <span className="text-xs font-mono tabular-nums text-muted-foreground truncate">
                                   {asset.aiModel}
                                 </span>
                               )}
                             </div>
-                            <p className="text-[13px] text-slate-800 dark:text-slate-200 leading-relaxed">
+                            <p className="text-[13px] text-foreground leading-relaxed">
                               {asset.aiExplanation}
                             </p>
                             {asset.aiTakeaways && asset.aiTakeaways.length > 0 && (
-                              <ul className="list-disc pl-4 space-y-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                              <ul className="list-disc pl-4 space-y-1 text-xs text-muted-foreground leading-relaxed">
                                 {asset.aiTakeaways.map((tk, i) => (
                                   <li key={i}>{tk}</li>
                                 ))}
@@ -1154,7 +1155,7 @@ export const Panel2Workspace: React.FC = () => {
                         )}
                       </div>
 
-                      <div className="pt-2 text-xs text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800">
+                      <div className="pt-2 text-xs text-muted-foreground border-t border-border-subtle">
                         {asset.attributionNotice}
                       </div>
                     </article>
@@ -1173,20 +1174,20 @@ export const Panel2Workspace: React.FC = () => {
                   setZoomedAssetId(null);
                 }
               }}
-              className="max-w-4xl w-[calc(100vw-2rem)] max-h-[90vh] rounded-xl shadow-2xl overflow-hidden"
+              className="max-w-4xl w-[calc(100vw-2rem)] max-h-[90vh] rounded-xl shadow-lg dark:shadow-none overflow-hidden"
             >
               {zoomedAsset && zoomedImgSrc && (
-                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl max-h-[90vh] overflow-y-auto p-5 space-y-4">
-                  <div className="flex items-start justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+                <div className="bg-card border border-border rounded-xl max-h-[90vh] overflow-y-auto p-6 space-y-4">
+                  <div className="flex items-start justify-between gap-3 border-b border-border pb-3">
                     <div>
                       <h2
                         id="lightbox-asset-title"
-                        className="text-sm font-semibold text-slate-900 dark:text-slate-100"
+                        className="text-sm font-semibold text-foreground"
                       >
                         {zoomedAsset.title} (Page{" "}
                         <span className="tabular-nums">{zoomedAsset.pageNumber}</span>)
                       </h2>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 capitalize">
+                      <p className="text-xs text-muted-foreground mt-0.5 capitalize">
                         Extracted {zoomedAsset.assetType} inspection
                       </p>
                     </div>
@@ -1195,13 +1196,13 @@ export const Panel2Workspace: React.FC = () => {
                       autoFocus
                       aria-label="Close zoomed visual"
                       onClick={() => setZoomedAssetId(null)}
-                      className="p-1.5 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                      className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
                     >
-                      <X className="w-4 h-4" strokeWidth={1.75} />
+                      <X className="w-4 h-4" strokeWidth={1.5} />
                     </button>
                   </div>
 
-                  <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white p-3">
+                  <div className="rounded-lg border border-border bg-white p-3">
                     <img
                       src={zoomedImgSrc}
                       alt={zoomedAsset.caption || zoomedAsset.title}
@@ -1209,28 +1210,28 @@ export const Panel2Workspace: React.FC = () => {
                     />
                   </div>
 
-                  <p className="text-[13px] text-slate-700 dark:text-slate-300 leading-relaxed select-text">
+                  <p className="text-[13px] text-foreground leading-relaxed select-text">
                     {zoomedAsset.caption}
                   </p>
 
                   {zoomedAsset.aiExplanation && (
-                    <section className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 border-l-[3px] border-l-primary space-y-2 select-text">
+                    <section className="p-4 rounded-lg bg-surface-muted border border-border border-l-[3px] border-l-primary space-y-2 select-text">
                       <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100 inline-flex items-center gap-1.5">
-                          <BookOpen className="w-3.5 h-3.5 text-primary" strokeWidth={1.75} />
+                        <h3 className="text-xs font-semibold text-foreground inline-flex items-center gap-1.5">
+                          <BookOpen className="w-3.5 h-3.5 text-primary" strokeWidth={1.5} />
                           <span>AI Plain-Language Explanation</span>
                         </h3>
                         {zoomedAsset.aiModel && (
-                          <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                          <span className="text-xs font-mono tabular-nums text-muted-foreground">
                             {zoomedAsset.aiModel}
                           </span>
                         )}
                       </div>
-                      <p className="text-[13px] text-slate-800 dark:text-slate-200 leading-relaxed">
+                      <p className="text-[13px] text-foreground leading-relaxed">
                         {zoomedAsset.aiExplanation}
                       </p>
                       {zoomedAsset.aiTakeaways && zoomedAsset.aiTakeaways.length > 0 && (
-                        <ul className="list-disc pl-4 space-y-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                        <ul className="list-disc pl-4 space-y-1 text-xs text-muted-foreground leading-relaxed">
                           {zoomedAsset.aiTakeaways.map((tk, i) => (
                             <li key={i}>{tk}</li>
                           ))}

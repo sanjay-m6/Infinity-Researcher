@@ -28,7 +28,7 @@ describe("Python Scraping Engine Frontend Integration", () => {
 
     // Switch to Python engine
     await user.click(pythonEngineBtn);
-    expect(pythonEngineBtn).toHaveClass("bg-white");
+    expect(pythonEngineBtn).toHaveClass("bg-card");
   });
 
   it("streams discovered papers with relevance score and metadata confidence from Python engine", async () => {

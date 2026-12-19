@@ -14,7 +14,7 @@ import {
   Redo2,
   RotateCcw,
   Search,
-  Sparkles,
+  Wand2,
   Square,
   Undo2,
   Unlock,
@@ -100,7 +100,7 @@ export const CPMGraphToolbar: React.FC<CPMGraphToolbarProps> = ({
           <input
             value={filters.search}
             onChange={(e) => onChangeFilters({ search: e.target.value })}
-            placeholder="Locate activity (Ctrl+F)"
+            placeholder="Locate activity (F to fit)"
             className="w-44 rounded-lg border border-border bg-background pl-8 pr-2.5 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
           />
         </div>
@@ -110,11 +110,11 @@ export const CPMGraphToolbar: React.FC<CPMGraphToolbarProps> = ({
           onClick={() => onChangeFilters({ onlyCritical: !filters.onlyCritical })}
           className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 font-medium transition-colors ${
             filters.onlyCritical
-              ? "border-red-500/40 bg-red-500/10 text-red-600 dark:text-red-300"
+              ? "border-destructive/40 bg-destructive/10 text-destructive"
               : "border-border bg-background text-foreground hover:bg-accent"
           }`}
         >
-          <Flame className="h-3.5 w-3.5 text-red-500" />
+          <Flame className="h-3.5 w-3.5 text-destructive" />
           Critical only
         </button>
 
@@ -199,7 +199,7 @@ export const CPMGraphToolbar: React.FC<CPMGraphToolbarProps> = ({
           title="Smart ELK auto-layout"
           className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 font-medium hover:bg-accent disabled:opacity-50"
         >
-          <Sparkles className="h-3.5 w-3.5 text-primary" />
+          <Wand2 className="h-3.5 w-3.5 text-primary" />
           <span>{layouting ? "Layout..." : "Auto"}</span>
         </button>
 
@@ -209,7 +209,7 @@ export const CPMGraphToolbar: React.FC<CPMGraphToolbarProps> = ({
           title="Animate critical path sequence from Start to Finish"
           className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 font-medium transition-colors ${
             isPlayingPath
-              ? "border-red-500/40 bg-red-500/12 text-red-600 dark:text-red-300"
+              ? "border-destructive/40 bg-destructive/12 text-destructive"
               : "border-border bg-background hover:bg-accent text-foreground"
           }`}
         >
@@ -319,7 +319,7 @@ export const CPMGraphToolbar: React.FC<CPMGraphToolbarProps> = ({
           aria-label={locked ? "Unlock graph drag" : "Lock graph drag"}
           className={`inline-flex items-center justify-center rounded-lg border p-1.5 ${
             locked
-              ? "border-amber-500/40 bg-amber-500/12 text-amber-600"
+              ? "border-warning/40 bg-warning/12 text-warning"
               : "border-border bg-background hover:bg-accent"
           }`}
         >

@@ -3294,6 +3294,11 @@ export async function unlinkPaperFromTask(
   return invokeCommand<void>("unlink_paper_from_task", { taskId, paperId });
 }
 
+export async function listTaskPapers(taskId: string): Promise<TaskPaper[]> {
+  if (!isTauriEnvironment()) return [];
+  return invokeCommand<TaskPaper[]>("list_task_papers", { taskId });
+}
+
 export async function listProjectActivity(
   projectId: string,
   limit?: number
@@ -3428,6 +3433,7 @@ export * from "./paperOrchestra";
 export * from "./ocr";
 export * from "./publishGuide";
 export * from "./cpm";
+export * from "./projectPhase2";
 
 export async function getAppPlatform(): Promise<AppPlatformInfo> {
   if (!isTauriEnvironment()) {

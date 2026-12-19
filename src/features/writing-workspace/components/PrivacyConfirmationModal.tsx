@@ -39,16 +39,16 @@ export const PrivacyConfirmationModal: React.FC<PrivacyConfirmationModalProps> =
               onConfirm();
               onClose();
             }}
-            className="text-xs bg-indigo-600 hover:bg-indigo-700 text-white"
+            className="text-xs bg-primary hover:bg-primary-hover text-primary-foreground"
           >
             <Globe className="w-3.5 h-3.5 mr-1" />I Understand, Send to {provider.name}
           </Button>
         </div>
       }
     >
-      <div className="space-y-4 text-xs text-slate-600 dark:text-slate-300">
-        <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 flex items-start gap-3">
-          <ShieldAlert className="w-5 h-5 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
+      <div className="space-y-4 text-xs text-foreground">
+        <div className="p-3.5 rounded-xl bg-warning-muted border border-warning/25 text-warning flex items-start gap-3">
+          <ShieldAlert className="w-5 h-5 shrink-0 text-warning mt-0.5" />
           <div className="space-y-1">
             <h4 className="font-bold text-sm">Text Will Leave This Device</h4>
             <p className="leading-relaxed">
@@ -60,27 +60,27 @@ export const PrivacyConfirmationModal: React.FC<PrivacyConfirmationModalProps> =
           </div>
         </div>
 
-        <div className="space-y-2 border-t border-slate-100 dark:border-slate-800 pt-3">
-          <h5 className="font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider text-[11px]">
+        <div className="space-y-2 border-t border-border-subtle pt-3">
+          <h5 className="font-bold text-foreground text-[11px]">
             Data Flow & Security Details
           </h5>
           <ul className="space-y-2">
             <li className="flex items-start gap-2">
-              <Lock className="w-3.5 h-3.5 text-indigo-500 shrink-0 mt-0.5" />
+              <Lock className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
               <span>
                 <strong>Transport Security:</strong> Text is encrypted in transit using
                 TLS 1.3 to the external endpoint.
               </span>
             </li>
             <li className="flex items-start gap-2">
-              <Globe className="w-3.5 h-3.5 text-indigo-500 shrink-0 mt-0.5" />
+              <Globe className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
               <span>
                 <strong>Scope:</strong> Only the manuscript text currently loaded in the
                 editor is dispatched for stylistic transformation.
               </span>
             </li>
             <li className="flex items-start gap-2">
-              <CloudOff className="w-3.5 h-3.5 text-indigo-500 shrink-0 mt-0.5" />
+              <CloudOff className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
               <span>
                 <strong>Zero Local Footprint:</strong> If your manuscript contains
                 sensitive, unpatented IP or restricted patient data, choose{" "}

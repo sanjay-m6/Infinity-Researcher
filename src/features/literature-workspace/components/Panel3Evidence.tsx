@@ -17,7 +17,6 @@ import {
   CheckCircle2,
   FileSearch,
   Hash,
-  X,
   RefreshCw,
   ScanText,
   Layers,
@@ -28,6 +27,7 @@ import { useProjectWorkspace } from "../ProjectWorkspaceContext";
 import { SourceEvidenceItem, LiteraturePaper, ExplanationAudienceLevel } from "../types";
 import { EmbeddedPdfViewer } from "../../../components/pdf-viewer/EmbeddedPdfViewer";
 import { WorkspaceAiNoticeAlert } from "./WorkspaceAiNoticeAlert";
+import { Modal } from "../../../components/ui/Modal";
 
 export const Panel3Evidence: React.FC = () => {
   const {
@@ -163,14 +163,14 @@ export const Panel3Evidence: React.FC = () => {
           onClick={() => setPanel3Tab("evidence")}
           className={`py-2 px-1 text-center border-b-2 flex items-center justify-center gap-1 transition-colors ${
             panel3Tab === "evidence"
-              ? "border-slate-800 text-slate-900 dark:border-slate-200 dark:text-slate-100 font-medium"
+              ? "border-primary text-foreground font-medium"
               : "border-transparent text-text-muted hover:text-text"
           }`}
           title="Source Evidence Inspector"
         >
           <BookmarkCheck className="w-3.5 h-3.5" />
           <span>Evidence</span>
-          {activeEvidence && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
+          {activeEvidence && <span className="w-1.5 h-1.5 rounded-full bg-success" />}
         </button>
 
         <button
@@ -191,7 +191,7 @@ export const Panel3Evidence: React.FC = () => {
           onClick={() => setPanel3Tab("details")}
           className={`py-2 px-1 text-center border-b-2 flex items-center justify-center gap-1.5 transition-colors ${
             panel3Tab === "details"
-              ? "border-slate-800 text-slate-900 dark:border-slate-200 dark:text-slate-100 font-medium"
+              ? "border-primary text-foreground font-medium"
               : "border-transparent text-text-muted hover:text-text"
           }`}
           title="Paper Bibliographic Details"
@@ -204,7 +204,7 @@ export const Panel3Evidence: React.FC = () => {
           onClick={() => setPanel3Tab("similarity")}
           className={`py-2 px-1 text-center border-b-2 flex items-center justify-center gap-1.5 transition-colors ${
             panel3Tab === "similarity"
-              ? "border-slate-800 text-slate-900 dark:border-slate-200 dark:text-slate-100 font-medium"
+              ? "border-primary text-foreground font-medium"
               : "border-transparent text-text-muted hover:text-text"
           }`}
           title="Similarity & Plagiarism Review"
@@ -212,7 +212,7 @@ export const Panel3Evidence: React.FC = () => {
           <ShieldCheck className="w-3.5 h-3.5" />
           <span>Similarity</span>
           {unreviewedSimilarityCount > 0 && (
-            <span className="px-1.5 py-0.2 text-[10px] font-mono tabular-nums rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 font-medium">
+            <span className="px-1.5 py-0.5 text-[10px] font-mono tabular-nums rounded-full bg-muted text-foreground font-medium">
               {unreviewedSimilarityCount}
             </span>
           )}
@@ -222,7 +222,7 @@ export const Panel3Evidence: React.FC = () => {
           onClick={() => setPanel3Tab("citations")}
           className={`py-2 px-1 text-center border-b-2 flex items-center justify-center gap-1.5 transition-colors ${
             panel3Tab === "citations"
-              ? "border-slate-800 text-slate-900 dark:border-slate-200 dark:text-slate-100 font-medium"
+              ? "border-primary text-foreground font-medium"
               : "border-transparent text-text-muted hover:text-text"
           }`}
           title="Citation Audit & Formatting"
@@ -374,14 +374,14 @@ export const Panel3Evidence: React.FC = () => {
             ) : (
               <div className="space-y-3">
                 {activeExplanation.warning && (
-                  <div className="flex items-start gap-2 p-2.5 rounded-md border border-warning/40 bg-warning-muted text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
-                    <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" strokeWidth={1.75} />
+                  <div className="flex items-start gap-2 p-3 rounded-md border border-warning/25 bg-warning-muted text-xs text-warning leading-relaxed">
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" strokeWidth={1.5} />
                     <span>{activeExplanation.warning}</span>
                   </div>
                 )}
 
                 {/* Executive Lead */}
-                <section className="rounded-lg border border-border border-l-[3px] border-l-primary bg-surface p-3.5 space-y-2 shadow-2xs">
+                <section className="rounded-lg border border-border border-l-[3px] border-l-primary bg-surface p-4 space-y-2 shadow-2xs">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-[13px] font-semibold text-text flex items-center gap-1.5">
                       <BookOpen className="w-3.5 h-3.5 text-primary" strokeWidth={1.75} />
@@ -585,9 +585,9 @@ export const Panel3Evidence: React.FC = () => {
               <div className="space-y-4">
                 {/* Active Evidence Inspection Header */}
                 <div className="flex items-center justify-between text-xs pb-0.5">
-                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate max-w-[200px]">
+                  <span className="text-xs font-medium text-muted-foreground truncate max-w-[200px]">
                     Evidence for:{" "}
-                    <strong className="text-slate-800 dark:text-slate-200">
+                    <strong className="text-foreground font-semibold">
                       {activeEvidence.paperTitle}
                     </strong>
                   </span>
@@ -595,7 +595,7 @@ export const Panel3Evidence: React.FC = () => {
                     type="button"
                     onClick={() => reviewPaperWithAi(activeEvidence.paperId)}
                     disabled={reviewingPaperId === activeEvidence.paperId}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
                     title="Re-run AI review to refresh extracted dimensions and evidence"
                   >
                     <FileSearch className="w-3 h-3" />
@@ -606,21 +606,21 @@ export const Panel3Evidence: React.FC = () => {
                 </div>
 
                 {/* Paper context header */}
-                <div className="p-3.5 rounded-lg border border-border bg-surface space-y-2 shadow-xs">
+                <div className="p-4 rounded-lg border border-border bg-surface space-y-2 shadow-xs">
                   <div className="flex items-start justify-between gap-2">
                     <span className="text-xs font-semibold text-text">
                       Ground Truth Source
                     </span>
-                    <span className="inline-flex items-center gap-1.5 text-[10px] px-2 py-0.5 rounded-md font-medium bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
+                    <span className="inline-flex items-center gap-1.5 text-[10px] px-2 py-0.5 rounded-md font-medium bg-surface-muted border border-border text-foreground">
                       <span
                         className={`w-1.5 h-1.5 rounded-full ${
                           activeEvidence.supportRating === "direct"
-                            ? "bg-emerald-500"
+                            ? "bg-success"
                             : activeEvidence.supportRating === "related"
-                              ? "bg-blue-500"
+                              ? "bg-info"
                               : activeEvidence.supportRating === "contradictory"
-                                ? "bg-rose-500"
-                                : "bg-slate-400"
+                                ? "bg-destructive"
+                                : "bg-muted-foreground"
                         }`}
                       />
                       {activeEvidence.supportRating === "direct"
@@ -644,7 +644,7 @@ export const Panel3Evidence: React.FC = () => {
                     </span>
                     {activeEvidence.contextSection && (
                       <span className="text-text-muted text-[11px]">
-                        • {activeEvidence.contextSection}
+                        · {activeEvidence.contextSection}
                       </span>
                     )}
                     <span className="ml-auto text-[11px] font-mono tabular-nums text-text-muted">
@@ -654,7 +654,7 @@ export const Panel3Evidence: React.FC = () => {
                 </div>
 
                 {/* Verbatim Excerpt Box */}
-                <div className="p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-surface-subtle space-y-2">
+                <div className="p-4 rounded-lg border border-border bg-surface-subtle space-y-2">
                   <div className="flex items-center justify-between text-xs font-medium text-text">
                     <span className="flex items-center gap-1.5">
                       <Quote className="w-3.5 h-3.5 text-text-muted" />
@@ -671,14 +671,14 @@ export const Panel3Evidence: React.FC = () => {
                       title="Copy verbatim passage"
                     >
                       {copiedId === "verbatim_excerpt" ? (
-                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <Check className="w-3.5 h-3.5 text-success" />
                       ) : (
                         <Copy className="w-3.5 h-3.5" />
                       )}
                     </button>
                   </div>
 
-                  <blockquote className="text-xs text-text leading-relaxed font-sans bg-surface p-3 rounded-md border border-border italic">
+                  <blockquote className="text-xs text-text leading-relaxed font-sans bg-surface p-3 rounded-md border border-border">
                     "{activeEvidence.verbatimExcerpt}"
                   </blockquote>
 
@@ -689,8 +689,8 @@ export const Panel3Evidence: React.FC = () => {
                         {activeEvidence.extractionMethod.replace("_", " ")}
                       </span>
                     </span>
-                    <span className="flex items-center gap-1 text-slate-600 dark:text-slate-400">
-                      <CheckCircle2 className="w-3 h-3 text-emerald-500" /> Verified
+                    <span className="flex items-center gap-1 text-muted-foreground">
+                      <CheckCircle2 className="w-3 h-3 text-success" /> Verified
                       provenance
                     </span>
                   </div>
@@ -705,10 +705,10 @@ export const Panel3Evidence: React.FC = () => {
                         activeEvidence.pageNumber
                       )
                     }
-                    className="w-full py-2 px-3 bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 rounded-lg font-medium text-xs flex items-center justify-center gap-2 hover:bg-slate-800 dark:hover:bg-slate-200 transition-colors shadow-xs"
+                    className="w-full py-2 px-3 bg-primary text-primary-foreground rounded-lg font-medium text-xs flex items-center justify-center gap-2 hover:bg-primary-hover transition-colors cursor-pointer"
                   >
-                    <Eye className="w-4 h-4" />
-                    Open PDF Document at Page {activeEvidence.pageNumber}
+                    <Eye className="w-4 h-4" strokeWidth={1.5} />
+                    Open PDF Document at Page <span className="tabular-nums">{activeEvidence.pageNumber}</span>
                   </button>
 
                   <button
@@ -717,7 +717,7 @@ export const Panel3Evidence: React.FC = () => {
                   >
                     {copiedId === "inserted_into_draft" ? (
                       <>
-                        <Check className="w-4 h-4 text-emerald-500" />
+                        <Check className="w-4 h-4 text-success" />
                         Inserted into section draft
                       </>
                     ) : (
@@ -744,13 +744,13 @@ export const Panel3Evidence: React.FC = () => {
                   <div className="grid grid-cols-2 gap-1.5 pt-1 text-[11px]">
                     <div className="p-2 rounded bg-surface-subtle border border-border">
                       <span className="text-text-muted block">Confidence</span>
-                      <span className="font-semibold text-text">
+                      <span className="font-semibold text-text tabular-nums">
                         {Math.round(activeEvidence.confidenceScore * 100)}% High
                       </span>
                     </div>
                     <div className="p-2 rounded bg-surface-subtle border border-border">
                       <span className="text-text-muted block">Page Coordinate</span>
-                      <span className="font-semibold text-text">
+                      <span className="font-semibold text-text tabular-nums">
                         Pg {activeEvidence.pageNumber} (Indexed)
                       </span>
                     </div>
@@ -759,27 +759,27 @@ export const Panel3Evidence: React.FC = () => {
               </div>
             ) : selectedPaper ? (
               <div className="space-y-4">
-                <div className="p-4 rounded-xl border border-indigo-200/80 dark:border-indigo-800/80 bg-white dark:bg-slate-900 shadow-2xs space-y-3">
+                <div className="p-4 rounded-xl border border-primary/25 bg-card shadow-2xs space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="space-y-0.5">
-                      <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
-                        Active Selected Paper
+                      <span className="text-[11px] font-medium text-primary">
+                        Active selected paper
                       </span>
-                      <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100 line-clamp-2 leading-snug">
+                      <h4 className="text-xs font-semibold text-foreground line-clamp-2 leading-snug">
                         {selectedPaper.title}
                       </h4>
                     </div>
-                    <span className="text-[10px] font-mono text-slate-400 shrink-0 font-medium">
+                    <span className="text-[10px] font-mono tabular-nums text-muted-foreground shrink-0 font-medium">
                       {selectedPaper.publicationYear}
                     </span>
                   </div>
 
-                  <p className="text-[11px] text-slate-500 line-clamp-1">
+                  <p className="text-[11px] text-muted-foreground line-clamp-1">
                     {selectedPaper.authors.join(", ")}
                   </p>
 
-                  <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-3 leading-relaxed bg-slate-50 dark:bg-slate-800/40 p-2.5 rounded-lg border border-slate-100 dark:border-slate-800">
-                    {selectedPaper.abstract || "No abstract preview available."}
+                  <p className="text-xs text-muted-foreground line-clamp-3 leading-relaxed bg-surface-muted p-3 rounded-lg border border-border-subtle">
+                    {selectedPaper.abstract || "No abstract preview available"}
                   </p>
 
                   <div className="pt-1">
@@ -787,7 +787,7 @@ export const Panel3Evidence: React.FC = () => {
                       type="button"
                       onClick={() => reviewPaperWithAi(selectedPaper.id)}
                       disabled={reviewingPaperId === selectedPaper.id}
-                      className="w-full py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-white dark:bg-slate-100 dark:hover:bg-slate-200 dark:text-slate-900 rounded-lg font-medium text-xs flex items-center justify-center gap-2 transition-colors shadow-xs"
+                      className="w-full py-2 px-3 bg-primary hover:bg-primary-hover text-primary-foreground rounded-lg font-medium text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
                     >
                       <FileSearch
                         className={`w-3.5 h-3.5 ${reviewingPaperId === selectedPaper.id ? "animate-spin" : ""}`}
@@ -799,29 +799,29 @@ export const Panel3Evidence: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="p-4 text-center text-xs text-slate-400 space-y-1 bg-slate-50/50 dark:bg-slate-900/40 rounded-xl border border-dashed border-slate-200 dark:border-slate-800">
-                  <p className="font-medium text-slate-600 dark:text-slate-300">
+                <div className="p-4 text-center text-xs text-muted-foreground space-y-1 bg-surface-muted rounded-xl border border-dashed border-border">
+                  <p className="font-medium text-foreground">
                     No cell selected in survey matrix
                   </p>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-muted-foreground">
                     Click any cell in Panel 2 to inspect its specific page-grounded
-                    excerpt, or run Quick AI Review above to generate a new synthesis.
+                    excerpt, or run Quick AI Review above to generate a new synthesis
                   </p>
                 </div>
               </div>
             ) : (
               <div className="py-12 px-4 text-center space-y-3">
-                <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 flex items-center justify-center mx-auto">
-                  <FileSearch className="w-5 h-5" />
+                <div className="w-10 h-10 rounded-full bg-surface-muted text-muted-foreground flex items-center justify-center mx-auto">
+                  <FileSearch className="w-5 h-5" strokeWidth={1.5} />
                 </div>
-                <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                <h4 className="text-sm font-semibold text-foreground">
                   No Paper Evidence Selected
                 </h4>
-                <p className="text-xs text-slate-500 max-w-xs mx-auto leading-relaxed">
+                <p className="text-xs text-muted-foreground max-w-xs mx-auto leading-relaxed">
                   Select a paper from Panel 1 or click any cell in the{" "}
-                  <strong>Literature Survey Matrix</strong> to inspect real extracted
+                  <strong>Literature Survey Matrix</strong> to inspect extracted
                   ground-truth evidence, or click <strong>Quick AI Review</strong> to
-                  analyze papers.
+                  analyze papers
                 </p>
                 {surveyRows.length > 0 && (
                   <button
@@ -831,9 +831,10 @@ export const Panel3Evidence: React.FC = () => {
                         setActiveEvidence(firstRow.evidence["objective"]);
                       }
                     }}
-                    className="inline-flex items-center gap-1.5 text-xs text-indigo-600 dark:text-indigo-400 font-medium hover:underline pt-2"
+                    className="inline-flex items-center gap-1.5 text-xs text-primary font-medium hover:underline pt-2 cursor-pointer"
                   >
-                    Inspect First Paper Objective Evidence →
+                    <span>Inspect first paper objective evidence</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
@@ -851,10 +852,10 @@ export const Panel3Evidence: React.FC = () => {
                 {/* Header card */}
                 <div className="p-3 rounded-lg border border-border bg-surface-subtle space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-primary uppercase">
+                    <span className="text-[11px] font-semibold text-primary">
                       {selectedPaper.venue || "Academic Publication"}
                     </span>
-                    <span className="text-xs font-bold text-text-muted">
+                    <span className="text-xs font-semibold tabular-nums text-text-muted">
                       {selectedPaper.publicationYear}
                     </span>
                   </div>
@@ -890,20 +891,20 @@ export const Panel3Evidence: React.FC = () => {
                       Extraction Pipeline Status
                     </span>
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-medium capitalize ${
                         selectedPaper.extractionStatus === "extracted"
-                          ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                          ? "bg-success-muted text-success"
                           : selectedPaper.extractionStatus === "ocr_required"
-                            ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                            : "bg-blue-500/10 text-blue-600"
+                            ? "bg-warning-muted text-warning"
+                            : "bg-info-muted text-info"
                       }`}
                     >
-                      {selectedPaper.extractionStatus.replace("_", " ").toUpperCase()}
+                      {selectedPaper.extractionStatus.replace("_", " ")}
                     </span>
                   </div>
 
                   {selectedPaper.extractionWarning && (
-                    <div className="p-2 rounded bg-amber-500/10 border border-amber-500/20 text-xs text-amber-700 dark:text-amber-300 space-y-2">
+                    <div className="p-2 rounded bg-warning-muted border border-warning/25 text-xs text-warning space-y-2">
                       <div className="flex items-start gap-2">
                         <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                         <span>{selectedPaper.extractionWarning}</span>
@@ -915,7 +916,7 @@ export const Panel3Evidence: React.FC = () => {
                           onClick={() =>
                             void extractAssetsForPaper(selectedPaper.id, true, true)
                           }
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-amber-100 hover:bg-amber-200 dark:bg-amber-900/60 dark:hover:bg-amber-800/70 text-amber-900 dark:text-amber-100 border border-amber-300 dark:border-amber-700 transition-colors cursor-pointer disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-warning/15 hover:bg-warning/25 text-warning border border-warning/30 transition-colors cursor-pointer disabled:opacity-50"
                         >
                           <ScanText className="w-3.5 h-3.5" />
                           <span>
@@ -953,13 +954,13 @@ export const Panel3Evidence: React.FC = () => {
                       title="Copy abstract text"
                     >
                       {copiedId === "paper_abstract" ? (
-                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <Check className="w-3.5 h-3.5 text-success" />
                       ) : (
                         <Copy className="w-3.5 h-3.5" />
                       )}
                     </button>
                   </div>
-                  <p className="text-xs text-text-muted leading-relaxed line-clamp-6 hover:line-clamp-none transition-all">
+                  <p className="text-xs text-text-muted leading-relaxed line-clamp-6 hover:line-clamp-none">
                     {selectedPaper.abstract}
                   </p>
                 </div>
@@ -972,7 +973,7 @@ export const Panel3Evidence: React.FC = () => {
                       setModalTargetPage(1);
                       setPdfModalOpen(true);
                     }}
-                    className="w-full py-2 px-3 bg-primary text-primary-foreground rounded-lg font-medium text-xs flex items-center justify-center gap-2 hover:bg-primary/90 transition-colors shadow-sm"
+                    className="w-full py-2 px-3 bg-primary text-primary-foreground rounded-lg font-medium text-xs flex items-center justify-center gap-2 hover:bg-primary-hover transition-colors cursor-pointer"
                   >
                     <BookOpen className="w-4 h-4" />
                     Open Full PDF Document
@@ -998,7 +999,7 @@ export const Panel3Evidence: React.FC = () => {
             ) : (
               <div className="py-12 px-4 text-center text-xs text-text-muted space-y-2">
                 <FileText className="w-8 h-8 text-text-muted mx-auto opacity-50" />
-                <p>Select any paper in Panel 1 to inspect its details.</p>
+                <p>Select any paper in Panel 1 to inspect its details</p>
               </div>
             )}
           </div>
@@ -1016,7 +1017,7 @@ export const Panel3Evidence: React.FC = () => {
                   <ShieldCheck className="w-4 h-4 text-primary" />
                   Manuscript Similarity Audit
                 </span>
-                <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                <span className="text-[11px] font-semibold tabular-nums text-warning">
                   {similarityMatches.length} Matches Found
                 </span>
               </div>
@@ -1041,13 +1042,13 @@ export const Panel3Evidence: React.FC = () => {
                   <button
                     key={status}
                     onClick={() => setFilterSimilarityStatus(status)}
-                    className={`px-2 py-0.5 rounded text-[10px] font-medium transition-colors ${
+                    className={`px-2 py-0.5 rounded text-[10px] font-medium capitalize transition-colors ${
                       filterSimilarityStatus === status
                         ? "bg-primary text-primary-foreground font-semibold"
                         : "bg-surface border border-border text-text-muted hover:text-text"
                     }`}
                   >
-                    {status === "all" ? "All" : status.replace("_", " ").toUpperCase()}
+                    {status === "all" ? "All" : status.replace("_", " ")}
                   </button>
                 ))}
               </div>
@@ -1061,29 +1062,29 @@ export const Panel3Evidence: React.FC = () => {
                   className="p-3 rounded-lg border border-border bg-surface space-y-2.5 transition-shadow hover:shadow-sm"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-[10px] uppercase font-semibold px-2 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
+                    <span className="text-[10px] capitalize font-semibold px-2 py-0.5 rounded bg-warning-muted text-warning border border-warning/25">
                       {match.category.replace("_", " ")}
                     </span>
-                    <span className="text-xs font-bold text-rose-600 dark:text-rose-400">
+                    <span className="text-xs font-semibold tabular-nums text-destructive">
                       {Math.round(match.similarityScore * 100)}% Match
                     </span>
                   </div>
 
                   {/* Excerpts comparison */}
                   <div className="space-y-1.5 text-xs">
-                    <div className="p-2 rounded bg-amber-500/5 dark:bg-amber-950/20 border border-amber-500/20 space-y-0.5">
-                      <span className="text-[10px] font-semibold text-amber-800 dark:text-amber-300">
+                    <div className="p-2 rounded bg-warning-muted border border-warning/25 space-y-0.5">
+                      <span className="text-[10px] font-semibold text-warning">
                         Your Manuscript Draft:
                       </span>
-                      <p className="text-xs text-text font-serif italic">
+                      <p className="text-xs text-text">
                         "{match.draftExcerpt}"
                       </p>
                     </div>
 
-                    <div className="p-2 rounded bg-blue-500/5 dark:bg-blue-950/20 border border-blue-500/20 space-y-0.5">
-                      <div className="flex items-center justify-between text-[10px] font-semibold text-blue-800 dark:text-blue-300">
+                    <div className="p-2 rounded bg-info-muted border border-info/25 space-y-0.5">
+                      <div className="flex items-center justify-between text-[10px] font-semibold text-info">
                         <span>
-                          Source ({match.sourcePaperTitle}, Pg {match.sourcePageNumber}):
+                          Source ({match.sourcePaperTitle}, Pg <span className="tabular-nums">{match.sourcePageNumber}</span>):
                         </span>
                         <button
                           onClick={() =>
@@ -1097,7 +1098,7 @@ export const Panel3Evidence: React.FC = () => {
                           View PDF <ChevronRight className="w-2.5 h-2.5" />
                         </button>
                       </div>
-                      <p className="text-xs text-text font-serif italic">
+                      <p className="text-xs text-text">
                         "{match.sourceExcerpt}"
                       </p>
                     </div>
@@ -1117,7 +1118,7 @@ export const Panel3Evidence: React.FC = () => {
                         onClick={() => updateSimilarityStatus(match.id, "acknowledged")}
                         className={`py-1 px-1.5 rounded border text-center transition-colors ${
                           match.reviewStatus === "acknowledged"
-                            ? "bg-amber-500 text-white font-semibold border-amber-600"
+                            ? "bg-warning text-warning-foreground font-semibold border-warning"
                             : "bg-surface-subtle text-text hover:bg-surface-hover border-border"
                         }`}
                       >
@@ -1129,7 +1130,7 @@ export const Panel3Evidence: React.FC = () => {
                         }
                         className={`py-1 px-1.5 rounded border text-center transition-colors ${
                           match.reviewStatus === "properly_quoted"
-                            ? "bg-emerald-600 text-white font-semibold border-emerald-700"
+                            ? "bg-success text-success-foreground font-semibold border-success"
                             : "bg-surface-subtle text-text hover:bg-surface-hover border-border"
                         }`}
                       >
@@ -1141,7 +1142,7 @@ export const Panel3Evidence: React.FC = () => {
                         }
                         className={`py-1 px-1.5 rounded border text-center transition-colors ${
                           match.reviewStatus === "citation_attached"
-                            ? "bg-blue-600 text-white font-semibold border-blue-700"
+                            ? "bg-info text-info-foreground font-semibold border-info"
                             : "bg-surface-subtle text-text hover:bg-surface-hover border-border"
                         }`}
                       >
@@ -1151,7 +1152,7 @@ export const Panel3Evidence: React.FC = () => {
                         onClick={() => updateSimilarityStatus(match.id, "false_positive")}
                         className={`py-1 px-1.5 rounded border text-center transition-colors ${
                           match.reviewStatus === "false_positive"
-                            ? "bg-slate-600 text-white font-semibold border-slate-700"
+                            ? "bg-secondary text-secondary-foreground font-semibold border-border"
                             : "bg-surface-subtle text-text hover:bg-surface-hover border-border"
                         }`}
                       >
@@ -1174,10 +1175,10 @@ export const Panel3Evidence: React.FC = () => {
             <div className="p-3 rounded-lg border border-border bg-surface-subtle space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-text flex items-center gap-1.5">
-                  <CheckCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <CheckCircle className="w-4 h-4 text-success" />
                   Citation Consistency Audit
                 </span>
-                <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                <span className="text-[11px] font-semibold tabular-nums text-success">
                   100% Verified
                 </span>
               </div>
@@ -1191,13 +1192,13 @@ export const Panel3Evidence: React.FC = () => {
                   <span className="text-text-muted block text-[10px]">
                     Indexed References
                   </span>
-                  <span className="font-bold text-text">{papers.length} Papers</span>
+                  <span className="font-semibold tabular-nums text-text">{papers.length} Papers</span>
                 </div>
                 <div className="p-2 rounded bg-surface border border-border">
                   <span className="text-text-muted block text-[10px]">
                     Draft Claims Checked
                   </span>
-                  <span className="font-bold text-text">
+                  <span className="font-semibold tabular-nums text-text">
                     {sections.reduce((acc, s) => acc + s.claims.length, 0)} Claims
                   </span>
                 </div>
@@ -1215,7 +1216,7 @@ export const Panel3Evidence: React.FC = () => {
                       onClick={() => setCitationFormat(style)}
                       className={`px-2 py-0.5 rounded text-[11px] uppercase font-mono transition-colors ${
                         citationFormat === style
-                          ? "bg-primary text-primary-foreground font-bold"
+                          ? "bg-primary text-primary-foreground font-semibold"
                           : "bg-surface-subtle border border-border text-text-muted hover:text-text"
                       }`}
                     >
@@ -1232,10 +1233,10 @@ export const Panel3Evidence: React.FC = () => {
                   return (
                     <div
                       key={paper.id}
-                      className="p-2.5 rounded border border-border bg-surface space-y-1.5 text-xs group hover:border-primary/50 transition-colors"
+                      className="p-3 rounded border border-border bg-surface space-y-1.5 text-xs group hover:border-primary/50 transition-colors"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <span className="font-semibold text-text text-[11px] truncate">
+                        <span className="font-semibold text-text text-[11px] truncate tabular-nums">
                           {paper.authors[0]?.split(" ").pop() || "Author"} (
                           {paper.publicationYear})
                         </span>
@@ -1245,7 +1246,7 @@ export const Panel3Evidence: React.FC = () => {
                           title="Copy reference entry"
                         >
                           {copiedId === `cit_${paper.id}` ? (
-                            <Check className="w-3.5 h-3.5 text-emerald-600" />
+                            <Check className="w-3.5 h-3.5 text-success" />
                           ) : (
                             <Copy className="w-3.5 h-3.5" />
                           )}
@@ -1265,47 +1266,29 @@ export const Panel3Evidence: React.FC = () => {
       </div>
 
       {/* PDF Jump / Preview Modal */}
-      {pdfModalOpen && modalPaper && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-surface rounded-xl shadow-2xl border border-border w-full max-w-5xl h-[85vh] flex flex-col overflow-hidden animate-in fade-in duration-200">
-            {/* Modal header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-surface-subtle">
-              <div className="flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-primary" />
-                <span className="text-sm font-semibold text-text truncate max-w-xl">
-                  {modalPaper.title}
-                </span>
-                <span className="text-xs px-2 py-0.5 rounded bg-primary/10 text-primary font-medium">
-                  Jump to Page {modalTargetPage}
-                </span>
-              </div>
-              <button
-                onClick={() => setPdfModalOpen(false)}
-                className="p-1.5 rounded-lg text-text-muted hover:text-text hover:bg-surface transition-colors"
-                aria-label="Close PDF Viewer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Embedded viewer container */}
-            <div className="flex-1 overflow-hidden relative">
-              <EmbeddedPdfViewer
-                paperId={modalPaper.id}
-                paperTitle={modalPaper.title}
-                sourceUrl={modalPaper.sourceUrl}
-                remotePdfUrl={modalPaper.sourceUrl}
-                localFilePath={modalPaper.localPdfPath}
-                targetPage={modalTargetPage}
-                onClose={() => setPdfModalOpen(false)}
-                sourceName={modalPaper.venue}
-                venue={modalPaper.venue}
-                publicationYear={modalPaper.publicationYear}
-                canonicalDoi={modalPaper.doi}
-              />
-            </div>
-          </div>
-        </div>
+      {modalPaper && (
+        <Modal
+          isOpen={pdfModalOpen}
+          onClose={() => setPdfModalOpen(false)}
+          title={modalPaper.title}
+          description={`Jump to Page ${modalTargetPage}`}
+          maxWidth="5xl"
+          bodyClassName="flex-1 min-h-0 overflow-hidden relative h-[76vh]"
+        >
+          <EmbeddedPdfViewer
+            paperId={modalPaper.id}
+            paperTitle={modalPaper.title}
+            sourceUrl={modalPaper.sourceUrl}
+            remotePdfUrl={modalPaper.sourceUrl}
+            localFilePath={modalPaper.localPdfPath}
+            targetPage={modalTargetPage}
+            onClose={() => setPdfModalOpen(false)}
+            sourceName={modalPaper.venue}
+            venue={modalPaper.venue}
+            publicationYear={modalPaper.publicationYear}
+            canonicalDoi={modalPaper.doi}
+          />
+        </Modal>
       )}
     </aside>
   );

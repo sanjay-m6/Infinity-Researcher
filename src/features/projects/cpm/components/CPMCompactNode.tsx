@@ -21,20 +21,20 @@ export const CPMCompactNode: React.FC<NodeProps> = React.memo(({ data, selected 
   const sourcePos = direction === "DOWN" ? Position.Bottom : Position.Right;
   const border =
     cat === "critical"
-      ? "border-red-500 border-2"
+      ? "border-destructive/40 border-2"
       : cat === "near_critical"
-        ? "border-amber-500 border-2"
+        ? "border-warning/40 border-2"
         : cat === "completed"
-          ? "border-emerald-500"
-          : "border-blue-500/60 border-2";
+          ? "border-success/40"
+          : "border-info/60 border-2";
 
   return (
     <div
-      className={`w-[180px] rounded-xl border bg-card px-2.5 py-2 text-xs shadow-xs select-none transition-all duration-150 ${border} ${
+      className={`w-[180px] rounded-xl border bg-card px-2.5 py-2 text-xs shadow-xs select-none transition-colors duration-150 ${border} ${
         selected || playbackActive
           ? "ring-4 ring-primary/25 shadow-md"
           : impacted
-            ? "ring-2 ring-blue-500/30"
+            ? "ring-2 ring-info/30"
             : ""
       } ${dimmed ? "opacity-25" : ""}`}
     >

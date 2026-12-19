@@ -15,15 +15,61 @@
     <title>Infinity Researcher — Discover. Understand. Research.</title>
     <script>
       (function () {
+        var PRESETS = {
+          midnight_blue: {
+            light: { bg: "#f8fafc", card: "#ffffff", fg: "#0f172a", muted: "#64748b", border: "#e2e8f0", primary: "#2563eb", primaryFg: "#ffffff" },
+            dark: { bg: "#070b14", card: "#0d1527", fg: "#f8fafc", muted: "#94a3b8", border: "rgba(59, 130, 246, 0.16)", primary: "#3b82f6", primaryFg: "#ffffff" }
+          },
+          ocean_cyan: {
+            light: { bg: "#f0fdfa", card: "#ffffff", fg: "#082f49", muted: "#475569", border: "#ccfbf1", primary: "#0891b2", primaryFg: "#ffffff" },
+            dark: { bg: "#050f18", card: "#0b1b2b", fg: "#f0fdfa", muted: "#94a3b8", border: "rgba(6, 182, 212, 0.18)", primary: "#06b6d4", primaryFg: "#082f49" }
+          },
+          emerald_green: {
+            light: { bg: "#f8fafc", card: "#ffffff", fg: "#0f172a", muted: "#64748b", border: "#e2e8f0", primary: "#059669", primaryFg: "#ffffff" },
+            dark: { bg: "#06130d", card: "#0d1f17", fg: "#f0fdf4", muted: "#94a3b8", border: "rgba(16, 185, 129, 0.18)", primary: "#10b981", primaryFg: "#ffffff" }
+          },
+          violet_galaxy: {
+            light: { bg: "#fbfbfe", card: "#ffffff", fg: "#1e1b4b", muted: "#6b7280", border: "#e9d5ff", primary: "#7c3aed", primaryFg: "#ffffff" },
+            dark: { bg: "#0b0817", card: "#161129", fg: "#faf5ff", muted: "#a1a1aa", border: "rgba(167, 139, 250, 0.18)", primary: "#a78bfa", primaryFg: "#1e1b4b" }
+          },
+          royal_purple: {
+            light: { bg: "#faf5ff", card: "#ffffff", fg: "#3b0764", muted: "#701a75", border: "#f0abfc", primary: "#9333ea", primaryFg: "#ffffff" },
+            dark: { bg: "#0f051a", card: "#1a0c29", fg: "#fdf4ff", muted: "#cbd5e1", border: "rgba(192, 132, 252, 0.2)", primary: "#c084fc", primaryFg: "#3b0764" }
+          },
+          sunset_orange: {
+            light: { bg: "#fffaf5", card: "#ffffff", fg: "#431407", muted: "#78716c", border: "#fed7aa", primary: "#ea580c", primaryFg: "#ffffff" },
+            dark: { bg: "#120a05", card: "#1c120a", fg: "#fff7ed", muted: "#a8a29e", border: "rgba(251, 146, 60, 0.2)", primary: "#fb923c", primaryFg: "#431407" }
+          },
+          rose_pink: {
+            light: { bg: "#fff5f6", card: "#ffffff", fg: "#4c0519", muted: "#71717a", border: "#fecdd3", primary: "#e11d48", primaryFg: "#ffffff" },
+            dark: { bg: "#13070d", card: "#200e16", fg: "#fff1f2", muted: "#a1a1aa", border: "rgba(251, 113, 133, 0.2)", primary: "#fb7185", primaryFg: "#4c0519" }
+          },
+          crimson_red: {
+            light: { bg: "#fafafa", card: "#ffffff", fg: "#18181b", muted: "#71717a", border: "#fecaca", primary: "#dc2626", primaryFg: "#ffffff" },
+            dark: { bg: "#130505", card: "#1e0b0b", fg: "#fef2f2", muted: "#a1a1aa", border: "rgba(248, 113, 113, 0.2)", primary: "#f87171", primaryFg: "#450a0a" }
+          },
+          golden_amber: {
+            light: { bg: "#fffdf5", card: "#ffffff", fg: "#292524", muted: "#78716c", border: "#fde68a", primary: "#d97706", primaryFg: "#ffffff" },
+            dark: { bg: "#110c04", card: "#1c1508", fg: "#fffbeb", muted: "#a8a29e", border: "rgba(251, 191, 36, 0.2)", primary: "#fbbf24", primaryFg: "#451a03" }
+          },
+          arctic_silver: {
+            light: { bg: "#f1f5f9", card: "#ffffff", fg: "#0f172a", muted: "#64748b", border: "#cbd5e1", primary: "#475569", primaryFg: "#ffffff" },
+            dark: { bg: "#0c1017", card: "#141923", fg: "#f8fafc", muted: "#94a3b8", border: "rgba(148, 163, 184, 0.18)", primary: "#94a3b8", primaryFg: "#0f172a" }
+          },
+          monochrome: {
+            light: { bg: "#ffffff", card: "#ffffff", fg: "#09090b", muted: "#71717a", border: "#e4e4e7", primary: "#18181b", primaryFg: "#ffffff" },
+            dark: { bg: "#09090b", card: "#121212", fg: "#fafafa", muted: "#a1a1aa", border: "rgba(255, 255, 255, 0.12)", primary: "#fafafa", primaryFg: "#09090b" }
+          },
+          forest_green: {
+            light: { bg: "#f7fcf8", card: "#ffffff", fg: "#052e16", muted: "#4b5563", border: "#bbf7d0", primary: "#166534", primaryFg: "#ffffff" },
+            dark: { bg: "#061008", card: "#0d1a10", fg: "#f0fdf4", muted: "#9ca3af", border: "rgba(74, 222, 128, 0.2)", primary: "#4ade80", primaryFg: "#052e16" }
+          }
+        };
+        var rootEl = document.documentElement;
         try {
           var storedSettings = localStorage.getItem("rps_appearance_settings");
-          var mode = null;
-          if (storedSettings) {
-            mode = JSON.parse(storedSettings).mode;
-          }
-          if (!mode) {
-            mode = localStorage.getItem("rps_theme");
-          }
+          var parsed = storedSettings ? JSON.parse(storedSettings) : null;
+          var mode = parsed && parsed.mode ? parsed.mode : localStorage.getItem("rps_theme");
           if (mode !== "light" && mode !== "dark" && mode !== "system") {
             mode = "dark";
           }
@@ -31,7 +77,6 @@
             typeof window.matchMedia === "function" &&
             window.matchMedia("(prefers-color-scheme: dark)").matches;
           var isDark = mode === "dark" || (mode === "system" && systemDark);
-          var rootEl = document.documentElement;
           if (isDark) {
             rootEl.classList.add("dark");
             rootEl.classList.remove("light");
@@ -43,11 +88,23 @@
             rootEl.setAttribute("data-theme", "light");
             rootEl.style.colorScheme = "light";
           }
+          var presetId = parsed && parsed.preset && PRESETS[parsed.preset] ? parsed.preset : "midnight_blue";
+          var tokens = PRESETS[presetId][isDark ? "dark" : "light"];
+          var accent = parsed && typeof parsed.customAccent === "string" && /^#[0-9a-fA-F]{6}$/.test(parsed.customAccent)
+            ? parsed.customAccent
+            : tokens.primary;
+          rootEl.style.setProperty("--background", tokens.bg);
+          rootEl.style.setProperty("--card", tokens.card);
+          rootEl.style.setProperty("--foreground", tokens.fg);
+          rootEl.style.setProperty("--muted-foreground", tokens.muted);
+          rootEl.style.setProperty("--border", tokens.border);
+          rootEl.style.setProperty("--primary", accent);
+          rootEl.style.setProperty("--primary-foreground", tokens.primaryFg);
         } catch (e) {
-          document.documentElement.classList.add("dark");
-          document.documentElement.classList.remove("light");
-          document.documentElement.setAttribute("data-theme", "dark");
-          document.documentElement.style.colorScheme = "dark";
+          rootEl.classList.add("dark");
+          rootEl.classList.remove("light");
+          rootEl.setAttribute("data-theme", "dark");
+          rootEl.style.colorScheme = "dark";
         }
       })();
     </script>
@@ -60,7 +117,7 @@
         width: 100%;
         height: 100%;
         overflow: hidden;
-        background-color: var(--background, #070b12);
+        background-color: var(--background, #070b14);
         color: var(--foreground, #f8fafc);
         font-family:
           -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -72,86 +129,190 @@
         color: var(--foreground, #0f172a);
       }
       #ir-boot-splash {
-        --paper: #171c20;
-        --ink: #f4f1eb;
-        --muted: #b2babd;
-        --rule: #465156;
-        --accent: #80c7c1;
         display: grid;
         place-items: center;
         box-sizing: border-box;
+        width: 100%;
         height: 100%;
         padding: 24px;
-        background: var(--paper);
-        color: var(--ink);
+        background-color: var(--background, #070b14);
+        color: var(--foreground, #f8fafc);
         -webkit-app-region: drag;
       }
       html.light #ir-boot-splash {
-        --paper: #f8f7f3;
-        --ink: #202b2e;
-        --muted: #546164;
-        --rule: #c9cfca;
-        --accent: #307572;
+        background-color: var(--background, #f8fafc);
+        color: var(--foreground, #0f172a);
       }
-      .ir-boot-card {
-        width: min(100%, 380px);
-        animation: ir-boot-enter 360ms ease-out both;
+      .ir-boot-frame {
+        box-sizing: border-box;
+        width: min(100%, 440px);
+        padding: 28px;
+        border-radius: 16px;
+        border: 1px solid var(--border, rgba(59, 130, 246, 0.16));
+        background-color: var(--card, #0d1527);
+        animation: ir-boot-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      html.light .ir-boot-frame {
+        border-color: var(--border, #e2e8f0);
+        background-color: var(--card, #ffffff);
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.05);
+      }
+      .ir-boot-brand {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .ir-boot-mark-frame {
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        width: 52px;
+        height: 52px;
+        padding: 8px;
+        border-radius: 12px;
+        border: 1px solid var(--border, rgba(59, 130, 246, 0.16));
+        background-color: var(--background, #070b14);
+      }
+      html.light .ir-boot-mark-frame {
+        border-color: var(--border, #e2e8f0);
+        background-color: var(--background, #f8fafc);
       }
       .ir-boot-mark {
         display: block;
-        width: 72px;
-        height: 72px;
-        margin-bottom: 24px;
+        width: 36px;
+        height: 36px;
         object-fit: contain;
+      }
+      .ir-boot-identity {
+        min-width: 0;
       }
       .ir-boot-title {
         margin: 0;
-        font: 500 clamp(32px, 7vw, 48px)/1.08 Georgia, Cambria, serif;
-        letter-spacing: -0.045em;
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+        color: var(--foreground, #f8fafc);
       }
-      .ir-boot-subtitle, .ir-boot-status {
-        color: var(--muted);
-        line-height: 1.5;
+      html.light .ir-boot-title {
+        color: var(--foreground, #0f172a);
       }
-      .ir-boot-subtitle { margin: 8px 0 32px; font-size: 15px; }
-      .ir-boot-status { margin: 12px 0 0; font-size: 13px; }
+      .ir-boot-subtitle {
+        margin: 4px 0 0;
+        font-size: 13px;
+        font-weight: 400;
+        line-height: 1.4;
+        color: var(--muted-foreground, #94a3b8);
+      }
+      html.light .ir-boot-subtitle {
+        color: var(--muted-foreground, #64748b);
+      }
+      .ir-boot-divider {
+        margin-top: 28px;
+      }
       .ir-boot-track {
+        position: relative;
         height: 2px;
+        width: 100%;
         overflow: hidden;
-        background: var(--rule);
+        border-radius: 2px;
+        background-color: var(--border, rgba(59, 130, 246, 0.16));
+      }
+      html.light .ir-boot-track {
+        background-color: var(--border, #e2e8f0);
       }
       .ir-boot-bar {
-        width: 32%;
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 36%;
         height: 100%;
-        background: var(--accent);
-        animation: ir-boot-scan 1.6s ease-in-out infinite alternate;
+        border-radius: 2px;
+        background-color: var(--primary, #3b82f6);
+        animation: ir-boot-sweep 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      }
+      html.light .ir-boot-bar {
+        background-color: var(--primary, #2563eb);
+      }
+      .ir-boot-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 12px;
+        font-size: 12px;
+        line-height: 1.35;
+        color: var(--muted-foreground, #94a3b8);
+      }
+      html.light .ir-boot-meta {
+        color: var(--muted-foreground, #64748b);
+      }
+      .ir-boot-status {
+        margin: 0;
+      }
+      .ir-boot-version {
+        margin: 0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.01em;
       }
       @keyframes ir-boot-enter {
-        from { opacity: 0.6; transform: translateY(6px); }
-        to { opacity: 1; transform: translateY(0); }
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
       }
-      @keyframes ir-boot-scan {
-        from { transform: translateX(0); }
-        to { transform: translateX(212%); }
+      @keyframes ir-boot-sweep {
+        0% {
+          transform: translateX(-100%);
+        }
+        100% {
+          transform: translateX(300%);
+        }
       }
       @media (prefers-reduced-motion: reduce) {
-        .ir-boot-card, .ir-boot-bar { animation: none; }
+        .ir-boot-frame {
+          animation: none;
+        }
+        .ir-boot-bar {
+          width: 48%;
+          transform: translateX(0);
+          animation: none;
+        }
       }
     </style>
   </head>
   <body
-    class="bg-background text-foreground antialiased selection:bg-indigo-500 selection:text-white"
+    class="bg-background text-foreground antialiased selection:bg-primary selection:text-primary-foreground"
   >
     <div id="root">
       <div id="ir-boot-splash" role="status" aria-live="polite" aria-label="Loading Infinity Researcher">
-        <div class="ir-boot-card">
-          <img class="ir-boot-mark" src="/application.png" alt="" width="72" height="72" />
-          <h1 class="ir-boot-title">Infinity Researcher</h1>
-          <p class="ir-boot-subtitle">Discover. Understand. Research.</p>
-          <div class="ir-boot-track" aria-hidden="true">
-            <div class="ir-boot-bar"></div>
+        <div class="ir-boot-frame">
+          <div class="ir-boot-brand">
+            <div class="ir-boot-mark-frame">
+              <img class="ir-boot-mark" src="/application.png" alt="" width="36" height="36" />
+            </div>
+            <div class="ir-boot-identity">
+              <h1 class="ir-boot-title">Infinity Researcher</h1>
+              <p class="ir-boot-subtitle">Discover. Understand. Research.</p>
+            </div>
           </div>
-          <p class="ir-boot-status">Opening your workspace&hellip;</p>
+          <div class="ir-boot-divider">
+            <div class="ir-boot-track" aria-hidden="true">
+              <div class="ir-boot-bar"></div>
+            </div>
+            <div class="ir-boot-meta">
+              <p class="ir-boot-status">Opening workspace</p>
+              <p class="ir-boot-version">v0.2.1 · Local</p>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -187,23 +348,26 @@
           if (msg && !bootError) bootError = String(msg);
           var root = document.getElementById("root");
           if (root && !window.__INFINITY_MOUNTED__) {
+            var cs = getComputedStyle(document.documentElement);
             var isLight = document.documentElement.classList.contains("light");
-            var bg = isLight ? "#f8fafc" : "#070b12";
-            var fg = isLight ? "#0f172a" : "#f1f5f9";
-            var cardBg = isLight ? "#ffffff" : "#0f172a";
-            var border = isLight ? "rgba(15,23,42,0.1)" : "rgba(255,255,255,0.12)";
-            var muted = isLight ? "#475569" : "#94a3b8";
+            var bg = cs.getPropertyValue("--background").trim() || (isLight ? "#f8fafc" : "#070b14");
+            var cardBg = cs.getPropertyValue("--card").trim() || (isLight ? "#ffffff" : "#0d1527");
+            var fg = cs.getPropertyValue("--foreground").trim() || (isLight ? "#0f172a" : "#f8fafc");
+            var border = cs.getPropertyValue("--border").trim() || (isLight ? "#e2e8f0" : "rgba(59,130,246,0.16)");
+            var muted = cs.getPropertyValue("--muted-foreground").trim() || (isLight ? "#64748b" : "#94a3b8");
+            var primary = cs.getPropertyValue("--primary").trim() || (isLight ? "#2563eb" : "#3b82f6");
+            var primaryFg = cs.getPropertyValue("--primary-foreground").trim() || "#ffffff";
+            var shadow = isLight ? "0 1px 2px rgba(15,23,42,0.04),0 8px 24px rgba(15,23,42,0.05)" : "none";
             root.innerHTML =
-              '<div style="min-height:100vh;width:100vw;display:flex;align-items:center;justify-content:center;background:' + bg + ';color:' + fg + ';font-family:system-ui,sans-serif;padding:24px;box-sizing:border-box;">' +
-              '<div style="max-width:460px;width:100%;background:' + cardBg + ';border:1px solid ' + border + ';border-radius:16px;padding:24px;text-align:center;box-shadow:0 25px 50px -12px rgba(0,0,0,0.35);">' +
-              '<div style="width:48px;height:48px;border-radius:12px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.25);color:#ef4444;display:inline-flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:22px;font-weight:700;">!</div>' +
-              '<h2 style="font-size:16px;font-weight:700;margin:0 0 8px;">Workspace Startup Recovery</h2>' +
-              '<p style="font-size:12px;color:' + muted + ';margin:0 0 18px;line-height:1.5;word-break:break-word;">' +
+              '<div role="alert" style="height:100%;width:100%;display:grid;place-items:center;background:' + bg + ';color:' + fg + ';font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,sans-serif;padding:24px;box-sizing:border-box;">' +
+              '<div style="max-width:440px;width:100%;background:' + cardBg + ';border:1px solid ' + border + ';border-radius:16px;padding:28px;box-sizing:border-box;box-shadow:' + shadow + ';">' +
+              '<h2 style="font-size:16px;font-weight:600;margin:0 0 8px;letter-spacing:-0.01em;">Workspace startup recovery</h2>' +
+              '<p style="font-size:13px;color:' + muted + ';margin:0 0 20px;line-height:1.5;word-break:break-word;">' +
               escapeHtml(bootError || "Unable to finish initializing the workspace frontend bundle. Try reloading the application.") +
               "</p>" +
-              '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">' +
-              '<button type="button" onclick="window.location.reload()" style="background:#4f46e5;color:#ffffff;border:none;padding:9px 18px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">Reload Application</button>' +
-              '<button type="button" onclick="window.__INFINITY_RESET_AND_RELOAD__()" style="background:transparent;color:' + fg + ';border:1px solid ' + border + ';padding:9px 14px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">Reset Theme &amp; Reload</button>' +
+              '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+              '<button type="button" onclick="window.location.reload()" style="background:' + primary + ';color:' + primaryFg + ';border:1px solid transparent;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;">Reload application</button>' +
+              '<button type="button" onclick="window.__INFINITY_RESET_AND_RELOAD__()" style="background:transparent;color:' + fg + ';border:1px solid ' + border + ';padding:8px 14px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;">Reset theme and reload</button>' +
               "</div></div></div>";
           }
         };

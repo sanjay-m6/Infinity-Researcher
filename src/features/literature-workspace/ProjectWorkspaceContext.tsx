@@ -240,11 +240,48 @@ export const ProjectWorkspaceProvider: React.FC<{ children: React.ReactNode }> =
     };
   }, []);
 
-  // Project Meta
-  const [projectId] = useState<string>("proj_workspace_default");
-  const [projectTitle, setProjectTitle] = useState<string>(
-    "Literature Research Workspace"
+  // Project Meta — scope dynamically by activeProjectContext while keeping legacy global keys intact
+  const appCtx = useContext(AppContext);
+  const activeProjectContext = appCtx?.activeProjectContext ?? null;
+  const activeScopeId = activeProjectContext?.projectId ?? null;
+  const matrixStorageKey = activeScopeId
+    ? `lit_workspace_matrix_${activeScopeId}`
+    : "lit_workspace_matrix";
+  const sectionsStorageKey = activeScopeId
+    ? `lit_workspace_sections_${activeScopeId}`
+    : "lit_workspace_sections";
+
+  const [projectId, setProjectId] = useState<string>(
+    activeScopeId ? `proj_${activeScopeId}` : "proj_workspace_default"
   );
+  const [projectTitle, setProjectTitle] = useState<string>(
+    activeProjectContext?.projectTitle ?? "Literature Research Workspace"
+  );
+
+  useEffect(() => {
+    setProjectId(activeScopeId ? `proj_${activeScopeId}` : "proj_workspace_default");
+    setProjectTitle(
+      activeProjectContext?.projectTitle ?? "Literature Research Workspace"
+    );
+    try {
+      const savedMatrix = localStorage.getItem(matrixStorageKey);
+      const parsedMatrix = savedMatrix ? JSON.parse(savedMatrix) : [];
+      setSurveyRows(Array.isArray(parsedMatrix) ? parsedMatrix : []);
+    } catch {
+      setSurveyRows([]);
+    }
+    try {
+      const savedSections = localStorage.getItem(sectionsStorageKey);
+      const parsedSections = savedSections ? JSON.parse(savedSections) : [];
+      setSections(Array.isArray(parsedSections) ? parsedSections : []);
+    } catch {
+      setSections([]);
+    }
+    setResearchGaps([]);
+    setSelectedGapId(null);
+    setComparedPaperIds([]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeScopeId, matrixStorageKey, sectionsStorageKey]);
 
   // Panel 1 Collection — only contains papers explicitly added by the user
   const [papers, setPapers] = useState<LiteraturePaper[]>(() =>
@@ -385,12 +422,12 @@ export const ProjectWorkspaceProvider: React.FC<{ children: React.ReactNode }> =
   }, [papers]);
 
   useEffect(() => {
-    localStorage.setItem("lit_workspace_matrix", JSON.stringify(surveyRows));
-  }, [surveyRows]);
+    localStorage.setItem(matrixStorageKey, JSON.stringify(surveyRows));
+  }, [surveyRows, matrixStorageKey]);
 
   useEffect(() => {
-    localStorage.setItem("lit_workspace_sections", JSON.stringify(sections));
-  }, [sections]);
+    localStorage.setItem(sectionsStorageKey, JSON.stringify(sections));
+  }, [sections, sectionsStorageKey]);
 
   useEffect(() => {
     localStorage.setItem("lit_workspace_p1_width", panel1Width.toString());

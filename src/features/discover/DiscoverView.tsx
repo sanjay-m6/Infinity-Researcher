@@ -2087,17 +2087,17 @@ export const DiscoverView: React.FC = () => {
   }, [selectedPaper, downloadJobs]);
 
   return (
-    <div className="flex flex-col h-full w-full overflow-hidden select-none bg-slate-50 dark:bg-[#070b12]">
+    <div className="flex flex-col h-full w-full overflow-hidden select-none bg-background dark:bg-background">
       {/* --------------------------------------------------------------------- */}
       {/* 1. Header Toolbar & Navigation Tabs */}
       {/* --------------------------------------------------------------------- */}
-      <header className="px-4 py-2.5 border-b border-slate-200 dark:border-white/[0.06] bg-white dark:bg-[#0b101b] shrink-0">
+      <header className="px-4 py-2.5 border-b border-border bg-white dark:bg-card shrink-0">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <h1 className="text-base font-bold text-slate-900 dark:text-slate-100">
+            <h1 className="text-base font-bold text-foreground">
               Discover Research Papers
             </h1>
-            <span className="hidden sm:inline-flex text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-semibold">
+            <span className="hidden sm:inline-flex text-[10px] font-mono px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/25 font-semibold">
               Three-Pane Workspace
             </span>
           </div>
@@ -2107,8 +2107,8 @@ export const DiscoverView: React.FC = () => {
               type="button"
               onClick={() => setActiveTab("website")}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 ${activeTab === "website"
-                  ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  ? "bg-primary/10 text-primary border border-primary/25"
+                  : "text-foreground hover:text-foreground hover:bg-surface-muted"
                 }`}
             >
               <Globe className="w-3.5 h-3.5" />
@@ -2122,8 +2122,8 @@ export const DiscoverView: React.FC = () => {
               type="button"
               onClick={() => setActiveTab("academic")}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 ${activeTab === "academic"
-                  ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  ? "bg-primary/10 text-primary border border-primary/25"
+                  : "text-foreground hover:text-foreground hover:bg-surface-muted"
                 }`}
             >
               <Key className="w-3.5 h-3.5" />
@@ -2135,7 +2135,7 @@ export const DiscoverView: React.FC = () => {
 
             {/* Desktop Pane Collapse Toggles & Layout Controls */}
             {activeTab === "website" && (
-              <div className="hidden lg:flex items-center gap-1.5 ml-2 pl-2 border-l border-slate-200 dark:border-slate-800">
+              <div className="hidden lg:flex items-center gap-1.5 ml-2 pl-2 border-l border-border">
                 <button
                   type="button"
                   onClick={() => setIsLeftPaneCollapsed(!effectiveLeftCollapsed)}
@@ -2145,8 +2145,8 @@ export const DiscoverView: React.FC = () => {
                       : "Collapse search list pane"
                   }
                   className={`p-1.5 rounded-md border text-xs transition-colors cursor-pointer ${effectiveLeftCollapsed
-                      ? "bg-indigo-50 border-indigo-200 text-indigo-600 dark:bg-indigo-950 dark:border-indigo-800 dark:text-indigo-300"
-                      : "border-slate-200 dark:border-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                      ? "bg-primary/10 border-primary/25 text-primary"
+                      : "border-border text-muted-foreground hover:text-foreground"
                     }`}
                 >
                   <Sidebar className="w-3.5 h-3.5" />
@@ -2160,8 +2160,8 @@ export const DiscoverView: React.FC = () => {
                       : "Collapse details pane"
                   }
                   className={`p-1.5 rounded-md border text-xs transition-colors cursor-pointer ${effectiveRightCollapsed
-                      ? "bg-indigo-50 border-indigo-200 text-indigo-600 dark:bg-indigo-950 dark:border-indigo-800 dark:text-indigo-300"
-                      : "border-slate-200 dark:border-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                      ? "bg-primary/10 border-primary/25 text-primary"
+                      : "border-border text-muted-foreground hover:text-foreground"
                     }`}
                 >
                   <Info className="w-3.5 h-3.5" />
@@ -2175,8 +2175,8 @@ export const DiscoverView: React.FC = () => {
                       : "Distraction-Free Focus Reading Mode (Maximize Center PDF)"
                   }
                   className={`p-1.5 rounded-md border text-xs transition-colors cursor-pointer ${isDistractionFree
-                      ? "bg-indigo-600 border-indigo-600 text-white"
-                      : "border-slate-200 dark:border-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                      ? "bg-primary border-primary/40 text-white"
+                      : "border-border text-muted-foreground hover:text-foreground"
                     }`}
                 >
                   {isDistractionFree ? (
@@ -2189,7 +2189,7 @@ export const DiscoverView: React.FC = () => {
                   type="button"
                   onClick={handleResetLayout}
                   title="Reset 3-pane layout to default (25% / 50% / 25%)"
-                  className="p-1.5 rounded-md border border-slate-200 dark:border-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                  className="p-1.5 rounded-md border border-border text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>
@@ -2206,7 +2206,7 @@ export const DiscoverView: React.FC = () => {
         <div className="flex-1 flex flex-col min-h-0 w-full overflow-hidden">
           {/* Offline Indicator Banner */}
           {!isOnline && (
-            <div className="px-4 py-2 bg-amber-500/10 border-b border-amber-500/20 text-amber-700 dark:text-amber-300 text-xs flex items-center justify-between gap-2 shrink-0">
+            <div className="px-4 py-2 bg-warning/10 border-b border-warning/20 text-warning text-xs flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-2">
                 <WifiOff className="w-4 h-4 shrink-0" />
                 <span>
@@ -2221,11 +2221,11 @@ export const DiscoverView: React.FC = () => {
           {/* ================================================================= */}
           {/* GLOBAL QUERY SEARCH & FILTER BAR */}
           {/* ================================================================= */}
-          <div className="px-4 py-2 border-b border-slate-200 dark:border-white/[0.06] bg-white dark:bg-[#0b101b] shrink-0 space-y-2">
+          <div className="px-4 py-2 border-b border-border bg-white dark:bg-card shrink-0 space-y-2">
             <div className="flex items-center gap-2">
               {/* Primary Search Input */}
               <div className="relative flex-1 flex items-center">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" />
+                <Search className="w-4 h-4 text-muted-foreground absolute left-3 pointer-events-none" />
                 <input
                   type="text"
                   id="discover-search-input"
@@ -2239,7 +2239,7 @@ export const DiscoverView: React.FC = () => {
                       void handleExecuteSearch();
                     }
                   }}
-                  className="w-full pl-9 pr-8 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 shadow-xs"
+                  className="w-full pl-9 pr-8 py-2 rounded-lg border border-border bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/40 shadow-xs"
                 />
                 {searchQuery && (
                   <button
@@ -2247,7 +2247,7 @@ export const DiscoverView: React.FC = () => {
                     onClick={handleClearSearch}
                     aria-label="Clear search query"
                     title="Clear query"
-                    className="absolute right-2.5 p-1 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                    className="absolute right-2.5 p-1 rounded-full text-muted-foreground hover:text-foreground"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -2259,7 +2259,7 @@ export const DiscoverView: React.FC = () => {
                 aria-pressed={ieeeOnly}
                 disabled={isSearching}
                 title="Search IEEE papers by topic or DOI"
-                className="h-9 px-3 rounded-lg border text-xs font-semibold aria-pressed:bg-indigo-600 aria-pressed:text-white"
+                className="h-9 px-3 rounded-lg border text-xs font-semibold aria-pressed:bg-primary aria-pressed:text-white"
                 onClick={() => {
                   if (ieeeOnly) {
                     const previous = previousIeeeSelection.current;
@@ -2281,7 +2281,7 @@ export const DiscoverView: React.FC = () => {
                   variant="outline"
                   size="sm"
                   onClick={handleCancelSearch}
-                  className="h-9 px-3 text-rose-600 border-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                  className="h-9 px-3 text-destructive border-destructive/25 hover:bg-destructive-muted"
                 >
                   <X className="w-3.5 h-3.5 mr-1" />
                   Cancel
@@ -2306,18 +2306,18 @@ export const DiscoverView: React.FC = () => {
                   aria-haspopup="dialog"
                   aria-expanded={isSourceSelectorOpen}
                   onClick={() => setIsSourceSelectorOpen((prev) => !prev)}
-                  className="h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60 flex items-center gap-1.5 transition-colors"
+                  className="h-9 px-3 rounded-lg border border-border bg-surface-muted text-xs font-medium text-foreground hover:bg-background flex items-center gap-1.5 transition-colors"
                 >
-                  <Globe className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                  <Globe className="w-3.5 h-3.5 text-primary" />
                   <span>Sources ({selectedSources.length})</span>
-                  <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                  <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
                 </button>
 
                 {/* Sources Popover */}
                 {isSourceSelectorOpen && (
-                  <div className="absolute right-0 top-11 w-80 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xl p-3 z-50 space-y-2.5">
-                    <div className="flex items-center justify-between pb-1.5 border-b border-slate-100 dark:border-slate-800">
-                      <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                  <div className="absolute right-0 top-11 w-80 bg-card rounded-xl border border-border shadow-xl p-3 z-50 space-y-2.5">
+                    <div className="flex items-center justify-between pb-1.5 border-b border-border-subtle">
+                      <span className="text-xs font-bold text-foreground">
                         Academic Sources
                       </span>
                       <div className="flex items-center gap-2">
@@ -2330,14 +2330,14 @@ export const DiscoverView: React.FC = () => {
                                 .map((s) => s.id)
                             )
                           }
-                          className="text-[10px] text-indigo-600 dark:text-indigo-400 hover:underline"
+                          className="text-[10px] text-primary hover:underline"
                         >
                           Select All
                         </button>
                         <button
                           type="button"
                           onClick={() => setSelectedSources([])}
-                          className="text-[10px] text-slate-400 hover:underline"
+                          className="text-[10px] text-muted-foreground hover:underline"
                         >
                           Clear
                         </button>
@@ -2349,7 +2349,7 @@ export const DiscoverView: React.FC = () => {
                       placeholder="Filter sources..."
                       value={sourceSearchText}
                       onChange={(e) => setSourceSearchText(e.target.value)}
-                      className="w-full px-2.5 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                      className="w-full px-2.5 py-1 text-xs rounded border border-border bg-background"
                     />
 
                     <div className="max-h-56 overflow-y-auto space-y-1 pr-1">
@@ -2370,8 +2370,8 @@ export const DiscoverView: React.FC = () => {
                             <label
                               key={source.id}
                               className={`flex items-start gap-2 p-1.5 rounded-lg text-xs cursor-pointer transition-colors ${!isEnabled
-                                  ? "opacity-60 bg-slate-50 dark:bg-slate-800/40 cursor-not-allowed"
-                                  : "hover:bg-slate-50 dark:hover:bg-slate-800/80"
+                                  ? "opacity-60 bg-background cursor-not-allowed"
+                                  : "hover:bg-background"
                                 }`}
                             >
                               <input
@@ -2387,19 +2387,19 @@ export const DiscoverView: React.FC = () => {
                                     );
                                   }
                                 }}
-                                className="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500"
+                                className="mt-0.5 rounded text-primary focus:ring-primary/40"
                               />
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center justify-between gap-1">
-                                  <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">
+                                  <span className="font-semibold text-foreground truncate">
                                     {source.name}
                                   </span>
                                   <span
-                                    className={`text-[9px] px-1.5 py-0.2 rounded font-mono ${source.status === "enabled"
-                                        ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                                    className={`text-[9px] px-1.5 py-0.5 rounded font-mono ${source.status === "enabled"
+                                        ? "bg-success-muted text-success"
                                         : source.status === "manual_only"
-                                          ? "bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300"
-                                          : "bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
+                                          ? "bg-warning-muted text-warning"
+                                          : "bg-destructive-muted text-destructive"
                                       }`}
                                   >
                                     {source.status === "enabled"
@@ -2409,7 +2409,7 @@ export const DiscoverView: React.FC = () => {
                                         : "Disabled"}
                                   </span>
                                 </div>
-                                <span className="text-[10px] text-slate-400 block truncate">
+                                <span className="text-[10px] text-muted-foreground block truncate">
                                   {source.domain}
                                 </span>
                               </div>
@@ -2427,14 +2427,14 @@ export const DiscoverView: React.FC = () => {
                 aria-expanded={isFiltersOpen}
                 onClick={() => setIsFiltersOpen(!isFiltersOpen)}
                 className={`h-9 px-3 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors ${isFiltersOpen || activeFiltersCount > 0
-                    ? "border-indigo-300 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:border-indigo-800 dark:text-indigo-300"
-                    : "border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60"
+                    ? "border-primary/25 bg-primary/10 text-primary"
+                    : "border-border bg-surface-muted text-foreground hover:bg-background"
                   }`}
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
                 <span>Filters</span>
                 {activeFiltersCount > 0 && (
-                  <span className="w-4 h-4 rounded-full bg-indigo-600 text-white text-[10px] flex items-center justify-center font-bold">
+                  <span className="w-4 h-4 rounded-full bg-primary text-primary-foreground text-[10px] flex items-center justify-center font-bold">
                     {activeFiltersCount}
                   </span>
                 )}
@@ -2446,8 +2446,8 @@ export const DiscoverView: React.FC = () => {
               </button>
 
               {/* Papers Per Source Limit Selector */}
-              <div className="flex items-center gap-1.5 h-9 px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 shrink-0">
-                <span className="text-slate-400 text-[11px] whitespace-nowrap">
+              <div className="flex items-center gap-1.5 h-9 px-2.5 rounded-lg border border-border bg-surface-muted text-xs font-medium text-foreground shrink-0">
+                <span className="text-muted-foreground text-[11px] whitespace-nowrap">
                   Fetch:
                 </span>
                 <select
@@ -2457,46 +2457,46 @@ export const DiscoverView: React.FC = () => {
                     setLimitPerSource(val);
                     discoverSessionStore.setState({ limitPerSource: val });
                   }}
-                  className="bg-transparent text-slate-800 dark:text-slate-200 font-semibold text-xs border-none outline-none cursor-pointer pr-1"
+                  className="bg-transparent text-foreground font-semibold text-xs border-none outline-none cursor-pointer pr-1"
                   title="Target papers to fetch per academic source (Default: 50)"
                 >
-                  <option value={15} className="dark:bg-slate-800">
+                  <option value={15} className="">
                     15 / source
                   </option>
-                  <option value={25} className="dark:bg-slate-800">
+                  <option value={25} className="">
                     25 / source
                   </option>
-                  <option value={50} className="dark:bg-slate-800">
+                  <option value={50} className="">
                     50 / source (Default)
                   </option>
-                  <option value={100} className="dark:bg-slate-800">
+                  <option value={100} className="">
                     100 / source
                   </option>
                 </select>
               </div>
 
               {/* Scraping Engine Switcher */}
-              <div className="flex items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/80 p-0.5 text-xs shrink-0">
+              <div className="flex items-center rounded-lg border border-border bg-surface-muted p-0.5 text-xs shrink-0">
                 <button
                   type="button"
                   onClick={() => setScrapingEngine("python")}
-                  className={`h-7 px-2.5 rounded-md font-medium text-[11px] transition-all flex items-center gap-1.5 ${scrapingEngine === "python"
-                      ? "bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs font-semibold"
-                      : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                  className={`h-7 px-2.5 rounded-md font-medium text-[11px] transition-colors flex items-center gap-1.5 ${scrapingEngine === "python"
+                      ? "bg-muted text-primary shadow-xs font-semibold"
+                      : "text-muted-foreground hover:text-foreground"
                     }`}
                   title={`Python Scraping Engine: ${pythonEngineStatus?.available ? "Online (v1.0.0)" : "Initializing"} with Anti-SSRF & JavaScript support`}
                 >
                   <span
-                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${pythonEngineStatus?.available ? "bg-emerald-500" : "bg-amber-400"}`}
+                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${pythonEngineStatus?.available ? "bg-success" : "bg-warning"}`}
                   />
                   <span>Python Engine</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setScrapingEngine("rust")}
-                  className={`h-7 px-2.5 rounded-md font-medium text-[11px] transition-all flex items-center gap-1.5 ${scrapingEngine === "rust"
-                      ? "bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs font-semibold"
-                      : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                  className={`h-7 px-2.5 rounded-md font-medium text-[11px] transition-colors flex items-center gap-1.5 ${scrapingEngine === "rust"
+                      ? "bg-muted text-primary shadow-xs font-semibold"
+                      : "text-muted-foreground hover:text-foreground"
                     }`}
                   title="Rust Native Engine: Fast static HTML parsing with Spider-hardened architecture"
                 >
@@ -2508,10 +2508,10 @@ export const DiscoverView: React.FC = () => {
               <button
                 type="button"
                 onClick={handleOpenDiagnostics}
-                className="h-9 px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60 flex items-center gap-1.5 transition-colors shrink-0"
+                className="h-9 px-2.5 rounded-lg border border-border bg-surface-muted text-xs font-medium text-foreground hover:bg-background flex items-center gap-1.5 transition-colors shrink-0"
                 title="View Scraping Engine Diagnostics & Metrics"
               >
-                <Activity className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                <Activity className="w-3.5 h-3.5 text-primary" />
                 <span className="hidden sm:inline">Diagnostics</span>
               </button>
             </div>
@@ -2522,21 +2522,21 @@ export const DiscoverView: React.FC = () => {
                 data-testid="structured-query-preview"
                 className="flex flex-wrap items-center gap-1.5 pt-1 text-xs"
               >
-                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                <span className="text-[11px] font-semibold text-muted-foreground">
                   Query Plan:
                 </span>
                 {parsedQuery.fields.title && (
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-medium text-[11px] border border-indigo-200 dark:border-indigo-800">
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-primary/10 text-primary font-medium text-[11px] border border-primary/25">
                     Title: "{parsedQuery.fields.title}"
                   </span>
                 )}
                 {parsedQuery.fields.author && (
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 font-medium text-[11px] border border-purple-200 dark:border-purple-800">
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-primary/10 text-primary font-medium text-[11px] border border-primary/25">
                     Author: "{parsedQuery.fields.author}"
                   </span>
                 )}
                 {(parsedQuery.fields.yearStart || parsedQuery.fields.yearEnd) && (
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 font-medium text-[11px] border border-amber-200 dark:border-amber-800">
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-warning-muted text-warning font-medium text-[11px] border border-warning/25">
                     Year:{" "}
                     {parsedQuery.fields.yearStart === parsedQuery.fields.yearEnd
                       ? parsedQuery.fields.yearStart
@@ -2544,34 +2544,34 @@ export const DiscoverView: React.FC = () => {
                   </span>
                 )}
                 {parsedQuery.fields.doi && (
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-medium text-[11px] border border-emerald-200 dark:border-emerald-800">
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-success-muted text-success font-medium text-[11px] border border-success/25">
                     DOI: {parsedQuery.fields.doi}
                   </span>
                 )}
                 {parsedQuery.fields.source && (
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-medium text-[11px] border border-blue-200 dark:border-blue-800">
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-info-muted text-info font-medium text-[11px] border border-info/25">
                     Source: {parsedQuery.fields.source}
                   </span>
                 )}
                 {parsedQuery.fields.contentType && (
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-cyan-50 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-300 font-medium text-[11px] border border-cyan-200 dark:border-cyan-800">
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-info-muted text-info font-medium text-[11px] border border-info/25">
                     Type: {parsedQuery.fields.contentType}
                   </span>
                 )}
                 {parsedQuery.fields.openAccess !== undefined && (
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-medium text-[11px] border border-emerald-200 dark:border-emerald-800">
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-success-muted text-success font-medium text-[11px] border border-success/25">
                     OA: {String(parsedQuery.fields.openAccess)}
                   </span>
                 )}
                 {parsedQuery.fields.venue && (
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium text-[11px] border border-slate-200 dark:border-slate-700">
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-surface-muted text-foreground font-medium text-[11px] border border-border">
                     Venue: "{parsedQuery.fields.venue}"
                   </span>
                 )}
                 {parsedQuery.syntaxErrors.map((err, i) => (
                   <span
                     key={i}
-                    className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 font-medium text-[11px] border border-rose-200 dark:border-rose-800"
+                    className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-destructive-muted text-destructive font-medium text-[11px] border border-destructive/25"
                   >
                     {err}
                   </span>
@@ -2581,8 +2581,8 @@ export const DiscoverView: React.FC = () => {
 
             {/* Recent Searches Chips */}
             {recentSearches.length > 0 && (
-              <div className="flex items-center gap-1.5 overflow-x-auto text-[11px] text-slate-500 pt-0.5">
-                <span className="font-semibold text-slate-400 text-[10px] flex items-center gap-1 uppercase tracking-wider shrink-0">
+              <div className="flex items-center gap-1.5 overflow-x-auto text-[11px] text-muted-foreground pt-0.5">
+                <span className="font-semibold text-muted-foreground text-[10px] flex items-center gap-1 shrink-0">
                   <History className="w-3 h-3" /> Recent:
                 </span>
                 {recentSearches.slice(0, 4).map((term) => (
@@ -2593,7 +2593,7 @@ export const DiscoverView: React.FC = () => {
                       setSearchQuery(term);
                       void handleExecuteSearch(term);
                     }}
-                    className="px-2 py-0.5 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-950/60 text-slate-700 dark:text-slate-300 text-[10px] truncate max-w-[200px] transition-colors shrink-0"
+                    className="px-2 py-0.5 rounded-full border border-border bg-background hover:bg-primary/10 hover:text-primary text-foreground text-[10px] truncate max-w-[200px] transition-colors shrink-0"
                   >
                     {term}
                   </button>
@@ -2601,7 +2601,7 @@ export const DiscoverView: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleClearRecentSearches}
-                  className="text-[10px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 underline shrink-0 ml-1"
+                  className="text-[10px] text-muted-foreground hover:text-foreground underline shrink-0 ml-1"
                 >
                   Clear history
                 </button>
@@ -2610,11 +2610,11 @@ export const DiscoverView: React.FC = () => {
 
             {/* Collapsible Advanced Filters Drawer */}
             {isFiltersOpen && (
-              <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 space-y-3">
+              <div className="p-3 rounded-xl border border-border bg-background/70 space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
                   {/* Publication Year */}
                   <div className="space-y-1">
-                    <label className="font-semibold text-slate-700 dark:text-slate-300 block text-[11px]">
+                    <label className="font-semibold text-foreground block text-[11px]">
                       Publication Year
                     </label>
                     <div className="flex items-center gap-1.5">
@@ -2627,9 +2627,9 @@ export const DiscoverView: React.FC = () => {
                             e.target.value ? parseInt(e.target.value, 10) : null
                           )
                         }
-                        className="w-full px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
+                        className="w-full px-2 py-1 rounded border border-border bg-surface-muted text-xs"
                       />
-                      <span className="text-slate-400">–</span>
+                      <span className="text-muted-foreground">–</span>
                       <input
                         type="number"
                         placeholder="To"
@@ -2639,7 +2639,7 @@ export const DiscoverView: React.FC = () => {
                             e.target.value ? parseInt(e.target.value, 10) : null
                           )
                         }
-                        className="w-full px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
+                        className="w-full px-2 py-1 rounded border border-border bg-surface-muted text-xs"
                       />
                     </div>
                     {/* Quick year buttons */}
@@ -2659,8 +2659,8 @@ export const DiscoverView: React.FC = () => {
                             setFilterYearEnd(null);
                           }}
                           className={`px-1.5 py-0.5 rounded text-[10px] border ${filterYearStart === yr.start
-                              ? "bg-indigo-600 text-white border-indigo-600 font-bold"
-                              : "border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400"
+                              ? "bg-primary text-primary-foreground border-primary/40 font-bold"
+                              : "border-border hover:bg-surface-muted text-foreground"
                             }`}
                         >
                           {yr.label}
@@ -2671,13 +2671,13 @@ export const DiscoverView: React.FC = () => {
 
                   {/* Content Type */}
                   <div className="space-y-1">
-                    <label className="font-semibold text-slate-700 dark:text-slate-300 block text-[11px]">
+                    <label className="font-semibold text-foreground block text-[11px]">
                       Content Type
                     </label>
                     <select
                       value={filterContentType}
                       onChange={(e) => setFilterContentType(e.target.value)}
-                      className="w-full px-2 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
+                      className="w-full px-2 py-1.5 rounded border border-border bg-surface-muted text-xs"
                     >
                       <option value="all">All Types</option>
                       <option value="preprint">Preprint</option>
@@ -2689,13 +2689,13 @@ export const DiscoverView: React.FC = () => {
 
                   {/* Access Status */}
                   <div className="space-y-1">
-                    <label className="font-semibold text-slate-700 dark:text-slate-300 block text-[11px]">
+                    <label className="font-semibold text-foreground block text-[11px]">
                       Access Status
                     </label>
                     <select
                       value={filterAccessStatus}
                       onChange={(e) => setFilterAccessStatus(e.target.value)}
-                      className="w-full px-2 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
+                      className="w-full px-2 py-1.5 rounded border border-border bg-surface-muted text-xs"
                     >
                       <option value="all">All Access</option>
                       
@@ -2705,7 +2705,7 @@ export const DiscoverView: React.FC = () => {
 
                   {/* Author Name */}
                   <div className="space-y-1">
-                    <label className="font-semibold text-slate-700 dark:text-slate-300 block text-[11px]">
+                    <label className="font-semibold text-foreground block text-[11px]">
                       Author
                     </label>
                     <input
@@ -2713,16 +2713,16 @@ export const DiscoverView: React.FC = () => {
                       placeholder="e.g. Vaswani, LeCun..."
                       value={filterAuthor}
                       onChange={(e) => setFilterAuthor(e.target.value)}
-                      className="w-full px-2 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
+                      className="w-full px-2 py-1.5 rounded border border-border bg-surface-muted text-xs"
                     />
                   </div>
                 </div>
 
                 {/* Filter footer: Sort & Clear all */}
-                <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800 text-xs">
+                <div className="flex items-center justify-between pt-2 border-t border-border text-xs">
                   <div className="flex items-center gap-3">
                     <div className="flex items-center gap-1.5">
-                      <span className="font-semibold text-slate-600 dark:text-slate-400 text-[11px]">
+                      <span className="font-semibold text-foreground text-[11px]">
                         Sort By:
                       </span>
                       <select
@@ -2739,7 +2739,7 @@ export const DiscoverView: React.FC = () => {
                             | "citations"
                           )
                         }
-                        className="px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
+                        className="px-2 py-1 rounded border border-border bg-surface-muted text-xs"
                       >
                         <option value="best_match">Best Match (Relevance)</option>
                         <option value="newest">Newest First</option>
@@ -2751,7 +2751,7 @@ export const DiscoverView: React.FC = () => {
                     </div>
 
                     <div className="flex items-center gap-1.5">
-                      <span className="font-semibold text-slate-600 dark:text-slate-400 text-[11px]">
+                      <span className="font-semibold text-foreground text-[11px]">
                         Limit / Source:
                       </span>
                       <select
@@ -2761,7 +2761,7 @@ export const DiscoverView: React.FC = () => {
                           setLimitPerSource(val);
                           discoverSessionStore.setState({ limitPerSource: val });
                         }}
-                        className="px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
+                        className="px-2 py-1 rounded border border-border bg-surface-muted text-xs"
                       >
                         <option value={15}>15 papers</option>
                         <option value={25}>25 papers</option>
@@ -2776,7 +2776,7 @@ export const DiscoverView: React.FC = () => {
                       <button
                         type="button"
                         onClick={handleClearAllFilters}
-                        className="text-xs text-rose-600 dark:text-rose-400 hover:underline font-medium"
+                        className="text-xs text-destructive hover:underline font-medium"
                       >
                         Clear All Filters
                       </button>
@@ -2798,16 +2798,16 @@ export const DiscoverView: React.FC = () => {
           >
             {/* Global PDF File Drag-and-Drop Overlay */}
             {isGlobalDraggingFile && (
-              <div className="absolute inset-0 z-50 bg-indigo-900/20 backdrop-blur-xs border-2 border-dashed border-indigo-500 m-3 rounded-2xl flex flex-col items-center justify-center pointer-events-none select-none">
-                <div className="p-4 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl flex items-center gap-3 border border-indigo-200 dark:border-indigo-800">
-                  <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-                    <Upload className="w-5 h-5 animate-bounce" />
+              <div className="absolute inset-0 z-50 bg-primary/15 backdrop-blur-xs border-2 border-dashed border-primary/40 m-3 rounded-2xl flex flex-col items-center justify-center pointer-events-none select-none">
+                <div className="p-4 bg-card rounded-2xl shadow-2xl flex items-center gap-3 border border-primary/25">
+                  <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                    <Upload className="w-5 h-5" strokeWidth={1.5} />
                   </div>
                   <div>
-                    <h4 className="font-semibold text-sm text-slate-800 dark:text-slate-100">
+                    <h4 className="font-semibold text-sm text-foreground">
                       Drop PDF to Import & Read
                     </h4>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="text-xs text-muted-foreground">
                       Release file here to inspect metadata and open in Reader
                     </p>
                   </div>
@@ -2819,7 +2819,7 @@ export const DiscoverView: React.FC = () => {
             {/* LEFT PANE: Results & Source Badges */}
             {/* =============================================================== */}
             {effectiveLeftCollapsed && (
-              <div className="w-9 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col items-center py-3 select-none z-10 transition-colors">
+              <div className="w-9 shrink-0 border-r border-border bg-card flex flex-col items-center py-3 select-none z-10 transition-colors">
                 <button
                   type="button"
                   onClick={() => {
@@ -2827,11 +2827,11 @@ export const DiscoverView: React.FC = () => {
                     setIsDistractionFree(false);
                   }}
                   title="Expand results list"
-                  className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="p-1.5 rounded-lg text-muted-foreground hover:text-primary hover:bg-surface-muted transition-colors cursor-pointer"
                 >
                   <Sidebar className="w-4 h-4" />
                 </button>
-                <div className="mt-8 [writing-mode:vertical-rl] rotate-180 text-[10px] font-bold text-slate-400 tracking-wider uppercase select-none">
+                <div className="mt-8 [writing-mode:vertical-rl] rotate-180 text-[10px] font-bold text-muted-foreground tracking-wider uppercase select-none">
                   Results ({filteredPapers.length})
                 </div>
               </div>
@@ -2840,12 +2840,12 @@ export const DiscoverView: React.FC = () => {
             {!effectiveLeftCollapsed && (
               <aside
                 style={{ width: `${leftPaneWidth}px` }}
-                className="shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col min-h-0 h-full"
+                className="shrink-0 border-r border-border bg-card flex flex-col min-h-0 h-full"
               >
                 {/* Results Toolbar */}
-                <div className="p-2.5 border-b border-slate-200 dark:border-slate-800 space-y-2 shrink-0 bg-slate-50/50 dark:bg-slate-900/40">
+                <div className="p-2.5 border-b border-border space-y-2 shrink-0 bg-background/50">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                    <span className="text-xs font-bold text-foreground">
                       Results ({filteredPapers.length})
                     </span>
                     <div className="sr-only" aria-live="polite" role="status">
@@ -2861,8 +2861,8 @@ export const DiscoverView: React.FC = () => {
                           type="button"
                           onClick={() => changeMode("all")} aria-pressed={quickFilter === "all"}
                           className={`px-2 py-0.5 rounded font-semibold transition-colors ${quickFilter === "all"
-                              ? "bg-indigo-600 text-white"
-                              : "text-slate-500 hover:bg-slate-200/60 dark:hover:bg-slate-800"
+                              ? "bg-primary text-primary-foreground"
+                              : "text-muted-foreground hover:bg-muted/60"
                             }`}
                         >
                           All papers
@@ -2871,8 +2871,8 @@ export const DiscoverView: React.FC = () => {
                           type="button"
                           onClick={() => changeMode("oa")} aria-pressed={quickFilter === "oa"}
                           className={`px-2 py-0.5 rounded font-semibold transition-colors ${quickFilter === "oa"
-                              ? "bg-indigo-600 text-white"
-                              : "text-slate-500 hover:bg-slate-200/60 dark:hover:bg-slate-800"
+                              ? "bg-primary text-primary-foreground"
+                              : "text-muted-foreground hover:bg-muted/60"
                             }`}
                         >
                           Open PDFs only
@@ -2881,21 +2881,21 @@ export const DiscoverView: React.FC = () => {
                           type="button"
                           onClick={() => changeMode("downloaded")} aria-pressed={quickFilter === "downloaded"}
                           className={`px-2 py-0.5 rounded font-semibold transition-colors ${quickFilter === "downloaded"
-                              ? "bg-indigo-600 text-white"
-                              : "text-slate-500 hover:bg-slate-200/60 dark:hover:bg-slate-800"
+                              ? "bg-primary text-primary-foreground"
+                              : "text-muted-foreground hover:bg-muted/60"
                             }`}
                         >
                           PDF
                         </button>
                       </div>
 
-                      <div className="h-3 w-px bg-slate-200 dark:bg-slate-700 mx-0.5" />
+                      <div className="h-3 w-px bg-muted mx-0.5" />
 
                       <button
                         type="button"
                         onClick={() => handleOpenImportModal("local")}
                         title="Import or link a local PDF"
-                        className="px-1.5 py-0.5 rounded text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900 flex items-center gap-1 cursor-pointer transition-colors"
+                        className="px-1.5 py-0.5 rounded text-[10px] font-semibold text-success bg-success-muted border border-success/25 hover:bg-success-muted flex items-center gap-1 cursor-pointer transition-colors"
                       >
                         <Upload className="w-2.5 h-2.5" />
                         <span>Import</span>
@@ -2905,7 +2905,7 @@ export const DiscoverView: React.FC = () => {
                         type="button"
                         onClick={() => setIsLeftPaneCollapsed(true)}
                         title="Collapse results list"
-                        className="p-1 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                        className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-surface-muted transition-colors cursor-pointer"
                       >
                         <ChevronLeft className="w-3.5 h-3.5" />
                       </button>
@@ -2914,9 +2914,9 @@ export const DiscoverView: React.FC = () => {
 
                   {/* Live Search Progress Banner */}
                   {isSearching && (
-                    <div className="flex items-center justify-between p-2 rounded-lg bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-xs text-sky-800 dark:text-sky-200">
+                    <div className="flex items-center justify-between p-2 rounded-lg bg-info-muted border border-info/25 text-xs text-info">
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-600 shrink-0" />
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-info shrink-0" />
                         <span className="truncate">
                           Searching{" "}
                           {
@@ -2931,7 +2931,7 @@ export const DiscoverView: React.FC = () => {
                       <button
                         type="button"
                         onClick={handleCancelSearch}
-                        className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-sky-300 dark:border-sky-700 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900 text-[10px] font-semibold shrink-0 ml-1 cursor-pointer"
+                        className="px-2 py-0.5 rounded bg-card border border-info/25 text-info hover:bg-info-muted text-[10px] font-semibold shrink-0 ml-1 cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -2947,7 +2947,7 @@ export const DiscoverView: React.FC = () => {
                     </div>
                   )}
                   {!isSearching && pendingChecks === 0 && sourceStatuses.length > 0 && (
-                    <div className="flex items-center justify-between p-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-[11px] text-slate-600 dark:text-slate-300">
+                    <div className="flex items-center justify-between p-1.5 rounded-lg bg-background border border-border text-[11px] text-foreground">
                       <span className="truncate">
                         {discoveredResults.length} paper
                         {discoveredResults.length === 1 ? "" : "s"} found across{" "}
@@ -2969,7 +2969,7 @@ export const DiscoverView: React.FC = () => {
                           <button
                             type="button"
                             onClick={handleRetryFailedSources}
-                            className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-[10px] font-semibold hover:bg-indigo-100 shrink-0 ml-1 flex items-center gap-1 cursor-pointer"
+                            className="px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/25 text-[10px] font-semibold hover:bg-primary/10 shrink-0 ml-1 flex items-center gap-1 cursor-pointer"
                           >
                             <RefreshCw className="w-2.5 h-2.5" />
                             Retry Failed
@@ -2980,57 +2980,57 @@ export const DiscoverView: React.FC = () => {
 
                   {/* Honest Source Status Chips with Diagnostics click */}
                   {sourceStatuses.length > 0 && (
-                    <div className="flex flex-wrap gap-1 pt-1 border-t border-slate-100 dark:border-slate-800/80">
+                    <div className="flex flex-wrap gap-1 pt-1 border-t border-border-subtle">
                       {sourceStatuses.map((st) => {
                         const shortName = st.source_name.split(" ")[0];
                         let chipStyle =
-                          "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700";
+                          "bg-surface-muted text-foreground border border-border";
                         let statusLabel = `${quickFilter === "oa" ? discoveredResults.filter(p => p.source_id === st.source_id).length : st.results_count} found`;
                         let icon: React.ReactNode = null;
 
                         if (st.status === "searching" || st.status === "queued") {
                           chipStyle =
-                            "bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 border border-sky-200 dark:border-sky-800";
+                            "bg-info-muted text-info border border-info/25";
                           statusLabel = "searching";
                           icon = (
-                            <Loader2 className="w-2.5 h-2.5 animate-spin text-sky-600" />
+                            <Loader2 className="w-2.5 h-2.5 animate-spin text-info" />
                           );
                         } else if (st.status === "completed") {
                           chipStyle =
-                            "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800";
-                          icon = <Check className="w-2.5 h-2.5 text-emerald-600" />;
+                            "bg-success-muted text-success border border-success/25";
+                          icon = <Check className="w-2.5 h-2.5 text-success" />;
                         } else if (st.status === "no_results") {
                           chipStyle =
-                            "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700";
+                            "bg-surface-muted text-foreground border border-border";
                           statusLabel = "0 found";
                         } else if (st.status === "blocked") {
                           chipStyle =
-                            "bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800";
+                            "bg-warning-muted text-warning border border-warning/25";
                           statusLabel = "blocked";
-                          icon = <ShieldAlert className="w-2.5 h-2.5 text-amber-600" />;
+                          icon = <ShieldAlert className="w-2.5 h-2.5 text-warning" />;
                         } else if (st.status === "unsupported") {
                           chipStyle =
-                            "bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800";
+                            "bg-warning-muted text-warning border border-warning/25";
                           statusLabel = "unsupported";
-                          icon = <AlertCircle className="w-2.5 h-2.5 text-amber-600" />;
+                          icon = <AlertCircle className="w-2.5 h-2.5 text-warning" />;
                         } else if (st.status === "rate_limited") {
                           chipStyle =
-                            "bg-orange-50 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300 border border-orange-200 dark:border-orange-800";
+                            "bg-warning-muted text-warning border border-warning/25";
                           statusLabel = "rate limited";
-                          icon = <AlertCircle className="w-2.5 h-2.5 text-orange-600" />;
+                          icon = <AlertCircle className="w-2.5 h-2.5 text-warning" />;
                         } else if (st.status === "failed") {
                           chipStyle =
-                            "bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800";
+                            "bg-destructive-muted text-destructive border border-destructive/25";
                           statusLabel = "failed";
-                          icon = <X className="w-2.5 h-2.5 text-rose-600" />;
+                          icon = <X className="w-2.5 h-2.5 text-destructive" />;
                         } else if (st.status === "timeout") {
                           chipStyle =
-                            "bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800";
+                            "bg-warning-muted text-warning border border-warning/25";
                           statusLabel = "timed out";
-                          icon = <Clock className="w-2.5 h-2.5 text-amber-600" />;
+                          icon = <Clock className="w-2.5 h-2.5 text-warning" />;
                         } else if (st.status === "cancelled") {
                           chipStyle =
-                            "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700";
+                            "bg-surface-muted text-muted-foreground border border-border";
                           statusLabel = "cancelled";
                         }
 
@@ -3056,9 +3056,9 @@ export const DiscoverView: React.FC = () => {
                 <div className="flex-1 overflow-y-auto p-2 space-y-2">
                   {/* Empty state when no papers match */}
                   {filteredPapers.length === 0 && !isSearching && !pendingChecks && (
-                    <div className="p-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/40 text-center">
+                    <div className="p-4 rounded-xl border border-dashed border-border bg-background/60 text-center">
                       <EmptyState
-                        icon={<Search className="w-7 h-7 text-slate-400" />}
+                        icon={<Search className="w-7 h-7 text-muted-foreground" />}
                         title="No Papers Found"
                         description="Enter a research topic or phrase above to discover papers across academic sources."
                       />
@@ -3087,18 +3087,18 @@ export const DiscoverView: React.FC = () => {
                             setSelectedPaperId(paper.id);
                           }
                         }}
-                        className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all ${isSelected
-                            ? "bg-indigo-50/60 dark:bg-white/10 border-indigo-400 dark:border-white/20 shadow-xs"
-                            : "bg-white dark:bg-[#0e1524] border-slate-200 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/20"
+                        className={`p-2.5 rounded-xl border text-left cursor-pointer transition-colors ${isSelected
+                            ? "bg-primary/10 border-primary/40"
+                            : "bg-white dark:bg-[#0e1524] border-border hover:border-border dark:hover:border-white/20"
                           }`}
                       >
                         <div className="flex items-start justify-between gap-1.5 mb-1">
-                          <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 line-clamp-2 leading-snug">
+                          <h3 className="text-xs font-bold text-foreground line-clamp-2 leading-snug">
                             {paper.title}
                           </h3>
                         </div>
 
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mb-1.5">
+                        <div className="text-[11px] text-muted-foreground truncate mb-1.5">
                           {paper.authors.length > 0
                             ? paper.authors.slice(0, 3).join(", ") +
                             (paper.authors.length > 3 ? " et al." : "")
@@ -3112,50 +3112,50 @@ export const DiscoverView: React.FC = () => {
 
                           {/* Storage & Verified Document Status Badges */}
                           {paper.is_downloaded ? (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full font-semibold bg-emerald-600 text-white shadow-2xs">
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full font-semibold bg-success text-success-foreground shadow-2xs">
                               <Check className="w-2.5 h-2.5" />
                               <span>Saved Offline</span>
                             </span>
                           ) : paper.is_imported ? (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 shadow-2xs">
-                              <Bookmark className="w-2.5 h-2.5 text-indigo-500" />
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full font-semibold bg-primary/10 text-primary border border-primary/25 shadow-2xs">
+                              <Bookmark className="w-2.5 h-2.5 text-primary" />
                               <span>In Library</span>
                             </span>
                           ) : paper.pdf_url ? (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full font-semibold bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 border border-sky-200 dark:border-sky-800 shadow-2xs">
-                              <Cloud className="w-2.5 h-2.5 text-sky-500" />
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full font-semibold bg-info-muted text-info border border-info/25 shadow-2xs">
+                              <Cloud className="w-2.5 h-2.5 text-info" />
                               <span>Verified PDF</span>
                             </span>
                           ) : null}
 
                           {/* Academic Version Taxonomy Badge */}
                           {paper.version_type === "preprint" ? (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full font-semibold bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200 dark:border-purple-800 shadow-2xs">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full font-semibold bg-primary/10 text-primary border border-primary/25 shadow-2xs">
                               Preprint
                             </span>
                           ) : paper.version_type === "accepted_manuscript" ? (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800 shadow-2xs">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full font-semibold bg-info-muted text-info border border-info/25 shadow-2xs">
                               Accepted Manuscript
                             </span>
                           ) : paper.version_type === "published_version" ? (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shadow-2xs">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full font-semibold bg-success-muted text-success border border-success/25 shadow-2xs">
                               Published Version
                             </span>
                           ) : paper.version_type === "repository_version" ? (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full font-semibold bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300 border border-teal-200 dark:border-teal-800 shadow-2xs">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full font-semibold bg-success-muted text-success border border-success/25 shadow-2xs">
                               Repository Copy
                             </span>
                           ) : null}
 
                           {/* Open Access vs Access Restricted vs Verification State */}
                           {paper.is_downloaded ? (
-                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shadow-2xs">
-                              <Unlock className="w-2.5 h-2.5 text-emerald-600 dark:text-emerald-400" />
+                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full font-semibold bg-success-muted text-success border border-success/25 shadow-2xs">
+                              <Unlock className="w-2.5 h-2.5 text-success" />
                               <span>Local PDF Ready</span>
                             </span>
                           ) : paper.is_open_access || paper.pdf_url ? (
-                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shadow-2xs">
-                              <Unlock className="w-2.5 h-2.5 text-emerald-600 dark:text-emerald-400" />
+                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full font-semibold bg-success-muted text-success border border-success/25 shadow-2xs">
+                              <Unlock className="w-2.5 h-2.5 text-success" />
                               <span>
                                 {paper.version_type === "accepted_manuscript"
                                   ? "Alternative Manuscript Available"
@@ -3163,11 +3163,11 @@ export const DiscoverView: React.FC = () => {
                               </span>
                             </span>
                           ) : paper.canonical_doi ? (
-                            <span className="px-1.5 py-0.5 rounded-full font-medium bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                            <span className="px-1.5 py-0.5 rounded-full font-medium bg-warning-muted text-warning border border-warning/25">
                               Publisher Access Required
                             </span>
                           ) : (
-                            <span className="px-1.5 py-0.5 rounded-full font-medium bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                            <span className="px-1.5 py-0.5 rounded-full font-medium bg-surface-muted text-muted-foreground">
                               Metadata Only
                             </span>
                           )}
@@ -3176,7 +3176,7 @@ export const DiscoverView: React.FC = () => {
                           {typeof paper.citation_count === "number" &&
                             paper.citation_count > 0 && (
                               <span
-                                className="px-1.5 py-0.5 rounded font-medium bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
+                                className="px-1.5 py-0.5 rounded font-medium bg-surface-muted text-foreground border border-border"
                                 title={`${paper.citation_count} academic citations`}
                               >
                                 {paper.citation_count} citations
@@ -3188,7 +3188,7 @@ export const DiscoverView: React.FC = () => {
                             paper.relevance_score > 0 &&
                             paper.relevance_score < 0.999 && (
                               <span
-                                className="px-1.5 py-0.5 rounded font-medium bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
+                                className="px-1.5 py-0.5 rounded font-medium bg-warning-muted text-warning border border-warning/25"
                                 title="Calculated relevance score based on query term coverage and ranking"
                               >
                                 Match: {Math.round(paper.relevance_score * 100)}%
@@ -3198,7 +3198,7 @@ export const DiscoverView: React.FC = () => {
                           {/* Genuine Metadata Confidence */}
                           {typeof paper.metadata_confidence === "number" && (
                             <span
-                              className="px-1.5 py-0.5 rounded font-medium bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200 dark:border-purple-800"
+                              className="px-1.5 py-0.5 rounded font-medium bg-primary/10 text-primary border border-primary/25"
                               title="Metadata confidence across bibliographic fields, identifiers, and sources"
                             >
                               Conf: {Math.round(paper.metadata_confidence * 100)}%
@@ -3221,7 +3221,7 @@ export const DiscoverView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setVisibleCount((prev) => prev + 50)}
-                          className="w-full py-2.5 px-3 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50/80 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
+                          className="w-full py-2.5 px-3 rounded-lg border border-primary/25 bg-primary/10 hover:bg-primary/10 text-primary text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           <span>
@@ -3230,7 +3230,7 @@ export const DiscoverView: React.FC = () => {
                           </span>
                         </button>
                       ) : (
-                        <div className="text-center py-1.5 text-[11px] text-slate-400">
+                        <div className="text-center py-1.5 text-[11px] text-muted-foreground">
                           Showing all {filteredPapers.length} matching papers
                         </div>
                       )}
@@ -3239,17 +3239,17 @@ export const DiscoverView: React.FC = () => {
                         type="button"
                         onClick={handleLoadMoreFromSources}
                         disabled={isSearching}
-                        className="w-full py-2.5 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/60 text-slate-700 dark:text-slate-300 text-xs font-medium flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer shadow-xs"
+                        className="w-full py-2.5 px-3 rounded-lg border border-border bg-surface-muted hover:bg-background text-foreground text-xs font-medium flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer shadow-xs"
                         title="Query academic sources for +50 additional papers without clearing existing results"
                       >
                         {isSearching ? (
                           <>
-                            <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-600 dark:text-indigo-400" />
+                            <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
                             <span>Fetching +50 from Sources...</span>
                           </>
                         ) : (
                           <>
-                            <Plus className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                            <Plus className="w-3.5 h-3.5 text-primary" />
                             <span>Fetch +50 More from Academic Sources</span>
                           </>
                         )}
@@ -3270,13 +3270,13 @@ export const DiscoverView: React.FC = () => {
                 onPointerDown={handleLeftResizeStart}
                 onMouseDown={handleLeftResizeStart}
                 onDoubleClick={() => setLeftPaneWidth(360)}
-                className={`relative group w-2 -ml-1 cursor-col-resize z-20 flex items-center justify-center select-none transition-colors shrink-0 ${isDraggingLeft ? "bg-indigo-600/30" : "hover:bg-indigo-500/20"
+                className={`relative group w-2 -ml-1 cursor-col-resize z-20 flex items-center justify-center select-none transition-colors shrink-0 ${isDraggingLeft ? "bg-primary/30" : "hover:bg-primary/20"
                   }`}
               >
                 <div
                   className={`w-0.5 h-8 rounded-full transition-colors ${isDraggingLeft
-                      ? "bg-indigo-600 dark:bg-indigo-400 shadow-sm"
-                      : "bg-slate-300 dark:bg-slate-700 group-hover:bg-indigo-500"
+                      ? "bg-primary shadow-sm"
+                      : "bg-accent group-hover:bg-primary"
                     }`}
                 />
               </div>
@@ -3285,10 +3285,10 @@ export const DiscoverView: React.FC = () => {
             {/* =============================================================== */}
             {/* CENTER PANE: Embedded PDF Viewer or Truthful Retrieval State */}
             {/* =============================================================== */}
-            <main className="flex-1 flex flex-col min-w-0 bg-slate-100 dark:bg-slate-900/60 relative overflow-hidden">
+            <main className="flex-1 flex flex-col min-w-0 bg-surface-muted relative overflow-hidden">
               {selectedPaper ? (
                 <div className="flex-1 flex flex-col h-full w-full overflow-hidden">
-                  {/* Viewer / Retrieval Body - Seamless Unified Header */}
+                  {/* Viewer / Retrieval Body */}
                   <div className="flex-1 relative overflow-hidden flex flex-col items-center justify-center">
                     {selectedPaper.is_downloaded && selectedPaper.local_pdf_path ? (
                       <EmbeddedPdfViewer
@@ -3349,14 +3349,14 @@ export const DiscoverView: React.FC = () => {
                         }}
                       />
                     ) : (
-                      <div className="flex-1 flex flex-col w-full h-full overflow-y-auto bg-slate-50 dark:bg-slate-950/40">
+                      <div className="flex-1 flex flex-col w-full h-full overflow-y-auto bg-background">
                         {/* Top Sticky Header */}
-                        <div className="px-6 py-3 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0 sticky top-0 z-10">
+                        <div className="px-6 py-3 bg-card backdrop-blur-md border-b border-border flex items-center justify-between shrink-0 sticky top-0 z-10">
                           <div className="min-w-0 pr-4">
-                            <h2 className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
+                            <h2 className="text-xs font-bold text-foreground truncate">
                               {selectedPaper.title}
                             </h2>
-                            <div className="text-[10px] text-slate-400 flex items-center gap-2 mt-0.5">
+                            <div className="text-[10px] text-muted-foreground flex items-center gap-2 mt-0.5">
                               {selectedPaper.source_name && (
                                 <SourceBadge
                                   sourceName={selectedPaper.source_name}
@@ -3378,12 +3378,12 @@ export const DiscoverView: React.FC = () => {
                                   handleCopyDoi(selectedPaper.canonical_doi!)
                                 }
                                 title="Copy DOI"
-                                className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px] font-mono text-slate-600 dark:text-slate-300 flex items-center gap-1 cursor-pointer transition-colors"
+                                className="px-2.5 py-1.5 rounded-lg border border-border hover:bg-surface-muted text-[11px] font-mono text-foreground flex items-center gap-1 cursor-pointer transition-colors"
                               >
                                 {copiedDoi ? (
-                                  <Check className="w-3 h-3 text-emerald-600" />
+                                  <Check className="w-3 h-3 text-success" />
                                 ) : (
-                                  <Copy className="w-3 h-3 text-slate-400" />
+                                  <Copy className="w-3 h-3 text-muted-foreground" />
                                 )}
                                 <span>DOI</span>
                               </button>
@@ -3394,7 +3394,7 @@ export const DiscoverView: React.FC = () => {
                                 href={selectedPaper.url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
+                                className="px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
                               >
                                 <ExternalLink className="w-3.5 h-3.5" />
                                 <span>Source Page</span>
@@ -3406,46 +3406,46 @@ export const DiscoverView: React.FC = () => {
                         {/* Main Hero Container */}
                         <div className="p-6 md:p-8 max-w-4xl mx-auto w-full space-y-6">
                           {/* Hero Title & Authors Card */}
-                          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                          <div className="p-6 rounded-2xl bg-card border border-border shadow-sm space-y-4">
                             <div className="flex flex-wrap items-center gap-2">
                               <SourceBadge sourceName={selectedPaper.source_name} size="md" />
-                              {selectedPaper.verified_public_pdf && <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">Verified public PDF</span>}
+                              {selectedPaper.verified_public_pdf && <span className="text-xs font-semibold text-success">Verified public PDF</span>}
                               {(selectedPaper.publisher_reported_oa ?? selectedPaper.is_open_access) ? (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                                  <Unlock className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-success-muted text-success border border-success/25">
+                                  <Unlock className="w-3 h-3 text-success" />
                                   <span>{selectedPaper.license_name || "Open Access"}</span>
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                                  <ShieldAlert className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-warning-muted text-warning border border-warning/25">
+                                  <ShieldAlert className="w-3 h-3 text-warning" />
                                   <span>Publisher Protected</span>
                                 </span>
                               )}
                               {selectedPaper.peer_reviewed && (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-                                  <Award className="w-3 h-3 text-blue-600" />
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-info-muted text-info border border-info/25">
+                                  <Award className="w-3 h-3 text-info" />
                                   <span>Peer Reviewed</span>
                                 </span>
                               )}
                               {selectedPaper.publication_year && (
-                                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-surface-muted text-foreground border border-border">
                                   {selectedPaper.publication_year}
                                 </span>
                               )}
                             </div>
 
-                            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight leading-snug">
+                            <h1 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight leading-snug">
                               {selectedPaper.title}
                             </h1>
 
                             {/* Authors Strip */}
                             {selectedPaper.authors && selectedPaper.authors.length > 0 && (
-                              <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-slate-600 dark:text-slate-300">
-                                <span className="font-semibold text-slate-400">Authors:</span>
+                              <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-foreground">
+                                <span className="font-semibold text-muted-foreground">Authors:</span>
                                 {selectedPaper.authors.map((author, idx) => (
                                   <span
                                     key={idx}
-                                    className="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium"
+                                    className="px-2.5 py-1 rounded-md bg-surface-muted text-foreground font-medium"
                                   >
                                     {author}
                                   </span>
@@ -3454,13 +3454,13 @@ export const DiscoverView: React.FC = () => {
                             )}
 
                             {selectedPaper.venue && (
-                              <p className="text-xs text-slate-500 dark:text-slate-400 italic pt-1">
+                              <p className="text-xs text-muted-foreground italic pt-1">
                                 Published in: {selectedPaper.venue}
                               </p>
                             )}
 
                             {/* Primary Action Buttons */}
-                            <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+                            <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-border-subtle">
                               {selectedPaper.url ? (
                                 <Button
                                   variant="primary"
@@ -3497,7 +3497,7 @@ export const DiscoverView: React.FC = () => {
                                 isLoading={isResolvingPdf}
                                 disabled={isResolvingPdf}
                                 onClick={() => handleResolvePdf(selectedPaper)}
-                                className="text-xs font-semibold px-4 py-2 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/40"
+                                className="text-xs font-semibold px-4 py-2 text-primary border-primary/25 hover:bg-primary/10"
                               >
                                 <Globe className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
                                 {isResolvingPdf ? "Checking OA Mirrors..." : "Resolve OA Mirrors"}
@@ -3525,7 +3525,7 @@ export const DiscoverView: React.FC = () => {
                                       );
                                     }
                                   }}
-                                  className="text-xs font-semibold px-4 py-2 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800 hover:bg-amber-50 dark:hover:bg-amber-950/40"
+                                  className="text-xs font-semibold px-4 py-2 text-warning border-warning/25 hover:bg-warning-muted"
                                 >
                                   <Key className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
                                   Open via Institutional Proxy
@@ -3542,7 +3542,7 @@ export const DiscoverView: React.FC = () => {
                                     `https://arxiv.org/search/?query=${q}&searchtype=title`
                                   ).catch(() => {});
                                 }}
-                                className="text-xs font-medium px-3 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                                className="text-xs font-medium px-3 py-2 text-foreground hover:bg-surface-muted"
                               >
                                 <Search className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
                                 Search Preprint
@@ -3554,7 +3554,7 @@ export const DiscoverView: React.FC = () => {
                                 onClick={() =>
                                   handleOpenImportModal("local", selectedPaper)
                                 }
-                                className="text-xs font-semibold px-4 py-2 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
+                                className="text-xs font-semibold px-4 py-2 text-success border-success/25 hover:bg-success-muted"
                               >
                                 <Upload className="w-3.5 h-3.5 mr-1.5" />
                                 Import or Link Downloaded PDF
@@ -3564,19 +3564,19 @@ export const DiscoverView: React.FC = () => {
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => handleToggleSave(selectedPaper)}
-                                className="text-xs font-semibold px-3 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                                className="text-xs font-semibold px-3 py-2 text-foreground hover:bg-surface-muted"
                               >
-                                <Bookmark className="w-3.5 h-3.5 mr-1.5 text-indigo-500" />
+                                <Bookmark className="w-3.5 h-3.5 mr-1.5 text-primary" />
                                 {selectedPaper.is_imported ? "In Library" : "Save to Library"}
                               </Button>
                             </div>
                           </div>
 
                           {/* Abstract Card */}
-                          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                          <div className="p-6 rounded-2xl bg-card border border-border shadow-sm space-y-3">
                             <div className="flex items-center justify-between">
-                              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
-                                <BookOpen className="w-4 h-4 text-indigo-500" />
+                              <h3 className="text-xs font-bold text-muted-foreground flex items-center gap-2">
+                                <BookOpen className="w-4 h-4 text-primary" />
                                 Abstract & Summary
                               </h3>
                               {selectedPaper.abstract_text && (
@@ -3586,7 +3586,7 @@ export const DiscoverView: React.FC = () => {
                                     navigator.clipboard.writeText(selectedPaper.abstract_text || "");
                                     showToast("Abstract copied to clipboard!", "success");
                                   }}
-                                  className="text-[11px] text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 flex items-center gap-1 cursor-pointer transition-colors"
+                                  className="text-[11px] text-muted-foreground hover:text-primary flex items-center gap-1 cursor-pointer transition-colors"
                                 >
                                   <Copy className="w-3 h-3" />
                                   <span>Copy Abstract</span>
@@ -3595,13 +3595,13 @@ export const DiscoverView: React.FC = () => {
                             </div>
 
                             {selectedPaper.abstract_text ? (
-                              <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-sans">
+                              <p className="text-sm text-foreground leading-relaxed font-sans">
                                 {selectedPaper.abstract_text}
                               </p>
                             ) : (
-                              <div className="py-8 text-center text-slate-400 dark:text-slate-500 text-xs italic space-y-2">
+                              <div className="py-8 text-center text-muted-foreground text-xs italic space-y-2">
                                 <p>No abstract text was provided in the publisher metadata feed for this record.</p>
-                                <p className="text-[11px] text-slate-400">Click "Open Official Article Page" to view the complete article on the publisher website.</p>
+                                <p className="text-[11px] text-muted-foreground">Click "Open Official Article Page" to view the complete article on the publisher website.</p>
                               </div>
                             )}
                           </div>
@@ -3616,13 +3616,13 @@ export const DiscoverView: React.FC = () => {
                               ((activeRes.attempted_sources && activeRes.attempted_sources.length > 0) ||
                                 activeRes.evidence.length > 0);
                             return (
-                              <div className="p-5 rounded-2xl bg-amber-500/5 dark:bg-amber-400/5 border border-amber-500/20 flex items-start gap-3.5">
-                                <div className="p-2 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5">
+                              <div className="p-5 rounded-2xl bg-warning/5 border border-warning/20 flex items-start gap-3.5">
+                                <div className="p-2 rounded-xl bg-warning-muted text-warning shrink-0 mt-0.5">
                                   <ShieldAlert className="w-5 h-5" aria-hidden="true" />
                                 </div>
                                 <div className="flex-1 min-w-0 space-y-2 text-xs">
                                   <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <h4 className="font-bold text-slate-800 dark:text-slate-200">
+                                    <h4 className="font-bold text-foreground">
                                       {activeRes?.status === "authentication_required"
                                         ? "Authentication / Institutional Login Required"
                                         : activeRes?.status === "access_restricted"
@@ -3632,12 +3632,12 @@ export const DiscoverView: React.FC = () => {
                                             : "No Direct PDF Stream Available"}
                                     </h4>
                                     {activeRes?.from_cache && (
-                                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-muted text-muted-foreground">
                                         cached
                                       </span>
                                     )}
                                   </div>
-                                  <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
+                                  <p className="text-foreground leading-relaxed">
                                     {activeRes && !activeRes.best_url
                                       ? "Checked Unpaywall, OpenAlex, arXiv, Europe PMC, Semantic Scholar, Crossref, CORE, and HAL for lawful preprints or author manuscripts. Use your Institutional Proxy in Settings, open the publisher page in your browser, or import a downloaded copy."
                                       : selectedPaper.source_name.toLowerCase().includes("ieee")
@@ -3645,8 +3645,8 @@ export const DiscoverView: React.FC = () => {
                                         : `${selectedPaper.source_name} provides article metadata and abstract on its public page, but does not expose an unauthenticated direct PDF stream link.`}
                                   </p>
                                   {hasDiag && (
-                                    <details className="pt-1.5 rounded-xl border border-amber-500/20 bg-white/70 dark:bg-slate-900/60 p-3">
-                                      <summary className="cursor-pointer font-semibold text-slate-700 dark:text-slate-200 select-none">
+                                    <details className="pt-1.5 rounded-xl border border-warning/20 bg-card p-3">
+                                      <summary className="cursor-pointer font-semibold text-foreground select-none">
                                         Checked Sources Trace ({activeRes.attempted_sources?.length ?? activeRes.evidence.length})
                                       </summary>
                                       <div className="mt-2.5 space-y-1.5">
@@ -3654,23 +3654,23 @@ export const DiscoverView: React.FC = () => {
                                           activeRes.attempted_sources.map((src, idx) => (
                                             <div
                                               key={`${src.provider_id}-${idx}`}
-                                              className="flex flex-wrap items-center justify-between gap-2 py-1 border-b border-slate-100 dark:border-slate-800 last:border-0"
+                                              className="flex flex-wrap items-center justify-between gap-2 py-1 border-b border-border-subtle last:border-0"
                                             >
                                               <div className="min-w-0 flex-1">
-                                                <span className="font-mono text-[11px] font-semibold text-slate-800 dark:text-slate-200">
+                                                <span className="font-mono text-[11px] font-semibold text-foreground">
                                                   {src.provider_id}
                                                 </span>
-                                                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                                <p className="text-[11px] text-muted-foreground truncate">
                                                   {src.detail}
                                                 </p>
                                               </div>
                                               <span
                                                 className={`text-[10px] font-mono px-1.5 py-0.5 rounded shrink-0 ${
                                                   src.outcome === "hit"
-                                                    ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                                                    ? "bg-success-muted text-success"
                                                     : src.outcome === "restricted"
-                                                      ? "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300"
-                                                      : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
+                                                      ? "bg-warning-muted text-warning"
+                                                      : "bg-surface-muted text-foreground"
                                                 }`}
                                               >
                                                 {src.outcome} · {src.latency_ms}ms
@@ -3678,7 +3678,7 @@ export const DiscoverView: React.FC = () => {
                                             </div>
                                           ))
                                         ) : (
-                                          <ul className="space-y-1 text-[11px] text-slate-600 dark:text-slate-300 list-disc pl-4">
+                                          <ul className="space-y-1 text-[11px] text-foreground list-disc pl-4">
                                             {activeRes.evidence.map((line, idx) => (
                                               <li key={idx}>{line}</li>
                                             ))}
@@ -3699,16 +3699,16 @@ export const DiscoverView: React.FC = () => {
               ) : isSearching || pendingChecks > 0 ? (
                 <div className="flex-1 flex flex-col p-6 space-y-5 overflow-y-auto">
                   {/* Status Banner */}
-                  <div className="flex items-center justify-between p-3.5 rounded-xl border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/70 dark:bg-indigo-950/40">
+                  <div className="flex items-center justify-between p-3.5 rounded-xl border border-primary/25 bg-primary/10">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                        <Loader2 className="w-4 h-4 animate-spin text-indigo-600 dark:text-indigo-400" />
+                      <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                        <Loader2 className="w-4 h-4 animate-spin text-primary" />
                       </div>
                       <div>
-                        <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                        <h3 className="text-xs font-bold text-foreground">
                           Searching Academic Sources
                         </h3>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        <p className="text-[11px] text-muted-foreground">
                           Querying{" "}
                           {sourceStatuses.filter(
                             (s) => s.status === "searching" || s.status === "queued"
@@ -3724,7 +3724,7 @@ export const DiscoverView: React.FC = () => {
                   </div>
 
                   {/* Skeletons representing incoming paper detail view */}
-                  <div className="p-6 rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-white/70 dark:bg-[#0e1524]/70 space-y-5">
+                  <div className="p-6 rounded-2xl border border-border bg-card space-y-5">
                     {/* Header Badges */}
                     <div className="flex items-center gap-2">
                       <Skeleton className="h-5 w-24 rounded-full" />
@@ -3745,7 +3745,7 @@ export const DiscoverView: React.FC = () => {
                     </div>
 
                     {/* Action Buttons Toolbar Skeleton */}
-                    <div className="flex items-center gap-2.5 pt-2 border-t border-slate-100 dark:border-white/[0.04]">
+                    <div className="flex items-center gap-2.5 pt-2 border-t border-border-subtle">
                       <Skeleton className="h-8 w-28 rounded-lg" />
                       <Skeleton className="h-8 w-28 rounded-lg" />
                       <Skeleton className="h-8 w-32 rounded-lg" />
@@ -3766,14 +3766,14 @@ export const DiscoverView: React.FC = () => {
                 </div>
               ) : submittedQuery && filteredPapers.length === 0 ? (
                 <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-4 max-w-md mx-auto">
-                  <div className="w-14 h-14 rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-600 dark:text-amber-400 flex items-center justify-center shadow-xs">
-                    <AlertCircle className="w-7 h-7 text-amber-600 dark:text-amber-400" />
+                  <div className="w-14 h-14 rounded-2xl bg-warning-muted border border-warning/25 text-warning flex items-center justify-center shadow-xs">
+                    <AlertCircle className="w-7 h-7 text-warning" />
                   </div>
                   <div className="space-y-1.5">
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    <h3 className="text-sm font-bold text-foreground">
                       {quickFilter === "oa" ? "No public PDF verified" : "No Papers Found"}
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                    <p className="text-xs text-muted-foreground leading-relaxed">
                       {quickFilter === "oa" ? "No verified public PDF is available for" : "No papers were returned for"} &ldquo;{submittedQuery}&rdquo;.
                       {sourceStatuses.some(
                         (s) => s.status === "failed" || s.status === "blocked"
@@ -3813,7 +3813,7 @@ export const DiscoverView: React.FC = () => {
               ) : (
                 <div className="flex-1 flex items-center justify-center">
                   <EmptyState
-                    icon={<BookOpen className="w-8 h-8 text-slate-400" />}
+                    icon={<BookOpen className="w-8 h-8 text-muted-foreground" />}
                     title="No Paper Selected"
                     description="Select a research paper from the left pane or perform a query search above."
                   />
@@ -3831,13 +3831,13 @@ export const DiscoverView: React.FC = () => {
                 onPointerDown={handleRightResizeStart}
                 onMouseDown={handleRightResizeStart}
                 onDoubleClick={() => setRightPaneWidth(380)}
-                className={`relative group w-2 -mr-1 cursor-col-resize z-20 flex items-center justify-center select-none transition-colors shrink-0 ${isDraggingRight ? "bg-indigo-600/30" : "hover:bg-indigo-500/20"
+                className={`relative group w-2 -mr-1 cursor-col-resize z-20 flex items-center justify-center select-none transition-colors shrink-0 ${isDraggingRight ? "bg-primary/30" : "hover:bg-primary/20"
                   }`}
               >
                 <div
                   className={`w-0.5 h-8 rounded-full transition-colors ${isDraggingRight
-                      ? "bg-indigo-600 dark:bg-indigo-400 shadow-sm"
-                      : "bg-slate-300 dark:bg-slate-700 group-hover:bg-indigo-500"
+                      ? "bg-primary shadow-sm"
+                      : "bg-accent group-hover:bg-primary"
                     }`}
                 />
               </div>
@@ -3845,7 +3845,7 @@ export const DiscoverView: React.FC = () => {
 
             {/* Collapsed Right Strip */}
             {effectiveRightCollapsed && selectedPaper && (
-              <div className="w-9 shrink-0 border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col items-center py-3 select-none z-10 transition-colors">
+              <div className="w-9 shrink-0 border-l border-border bg-card flex flex-col items-center py-3 select-none z-10 transition-colors">
                 <button
                   type="button"
                   onClick={() => {
@@ -3853,11 +3853,11 @@ export const DiscoverView: React.FC = () => {
                     setIsDistractionFree(false);
                   }}
                   title="Expand assistant strip"
-                  className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="p-1.5 rounded-lg text-foreground hover:bg-surface-muted transition-colors cursor-pointer"
                 >
                   <FileText className="w-4 h-4" />
                 </button>
-                <div className="mt-8 [writing-mode:vertical-rl] text-[10px] font-medium text-slate-400 select-none">
+                <div className="mt-8 [writing-mode:vertical-rl] text-[10px] font-medium text-muted-foreground select-none">
                   Assistant & Details
                 </div>
               </div>
@@ -3870,16 +3870,16 @@ export const DiscoverView: React.FC = () => {
               (selectedPaper ? (
                 <aside
                   style={{ width: `${rightPaneWidth}px` }}
-                  className="shrink-0 border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col min-h-0 h-full overflow-hidden"
+                  className="shrink-0 border-l border-border bg-card flex flex-col min-h-0 h-full overflow-hidden"
                 >
                   {/* 4 Tabs Navigation Bar */}
-                  <div className="flex items-center border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/80 p-1.5 shrink-0 gap-1">
+                  <div className="flex items-center border-b border-border bg-background/80 p-1.5 shrink-0 gap-1">
                     <button
                       type="button"
                       onClick={() => setActiveRightTab("details")}
                       className={`flex-1 py-1.5 text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer ${activeRightTab === "details"
-                          ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700"
-                          : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+                          ? "bg-surface-muted text-foreground shadow-xs border border-border"
+                          : "text-foreground hover:text-foreground"
                         }`}
                     >
                       <Info className="w-3.5 h-3.5" />
@@ -3890,8 +3890,8 @@ export const DiscoverView: React.FC = () => {
                       type="button"
                       onClick={() => setActiveRightTab("chat")}
                       className={`flex-1 py-1.5 text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer ${activeRightTab === "chat"
-                          ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700"
-                          : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+                          ? "bg-surface-muted text-foreground shadow-xs border border-border"
+                          : "text-foreground hover:text-foreground"
                         }`}
                     >
                       <MessageSquare className="w-3.5 h-3.5" />
@@ -3902,8 +3902,8 @@ export const DiscoverView: React.FC = () => {
                       type="button"
                       onClick={() => setActiveRightTab("insights")}
                       className={`flex-1 py-1.5 text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer ${activeRightTab === "insights"
-                          ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700"
-                          : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+                          ? "bg-surface-muted text-foreground shadow-xs border border-border"
+                          : "text-foreground hover:text-foreground"
                         }`}
                     >
                       <BarChart2 className="w-3.5 h-3.5" />
@@ -3914,14 +3914,14 @@ export const DiscoverView: React.FC = () => {
                       type="button"
                       onClick={() => setActiveRightTab("notes")}
                       className={`flex-1 py-1.5 text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer ${activeRightTab === "notes"
-                          ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700"
-                          : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+                          ? "bg-surface-muted text-foreground shadow-xs border border-border"
+                          : "text-foreground hover:text-foreground"
                         }`}
                     >
                       <BookOpen className="w-3.5 h-3.5" />
                       <span>Notes</span>
                       {notes.length > 0 && (
-                        <span className="w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-[9px] flex items-center justify-center font-bold">
+                        <span className="w-4 h-4 rounded-full bg-muted text-foreground text-[9px] flex items-center justify-center font-bold">
                           {notes.length}
                         </span>
                       )}
@@ -3931,7 +3931,7 @@ export const DiscoverView: React.FC = () => {
                       type="button"
                       onClick={() => setIsRightPaneCollapsed(true)}
                       title="Minimize details"
-                      className="p-1 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer ml-0.5"
+                      className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-surface-muted transition-colors cursor-pointer ml-0.5"
                     >
                       <ChevronRight className="w-3.5 h-3.5" />
                     </button>
@@ -3944,19 +3944,19 @@ export const DiscoverView: React.FC = () => {
                       <div className="p-4 space-y-4">
                         {/* Article Details Header */}
                         <div className="space-y-1.5">
-                          <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
+                          <span className="text-[10px] font-semibold text-muted-foreground block">
                             Article Details
                           </span>
-                          <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-snug">
+                          <h2 className="text-sm font-bold text-foreground leading-snug">
                             {selectedPaper.title}
                           </h2>
-                          <p className="text-xs text-slate-600 dark:text-slate-300">
+                          <p className="text-xs text-foreground">
                             {selectedPaper.authors.join(", ") || "Unknown Author"}
                           </p>
                         </div>
 
                         {/* Actions: Save to Library, Edit, Import PDF & Matrix */}
-                        <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100 dark:border-slate-800">
+                        <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-border-subtle">
                           <Button
                             variant={selectedPaper.is_imported ? "outline" : "primary"}
                             size="sm"
@@ -3992,10 +3992,10 @@ export const DiscoverView: React.FC = () => {
                                 }
                                 className={
                                   isInWorkspace
-                                    ? "text-xs text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700"
+                                    ? "text-xs text-success border-success/25"
                                     : !canAddToWorkspace
                                       ? "text-xs opacity-60 cursor-not-allowed"
-                                      : "text-xs bg-indigo-600 hover:bg-indigo-700 text-white"
+                                      : "text-xs bg-primary hover:bg-primary-hover text-primary-foreground"
                                 }
                                 title={
                                   isInWorkspace
@@ -4041,7 +4041,7 @@ export const DiscoverView: React.FC = () => {
                               }
                               setActiveSection("literature_workspace");
                             }}
-                            className="text-xs text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/40"
+                            className="text-xs text-primary border-primary/25 hover:bg-primary/10"
                             title="Open paper in full Literature Workspace reader"
                           >
                             <BookOpen className="w-3.5 h-3.5 mr-1" />
@@ -4057,7 +4057,7 @@ export const DiscoverView: React.FC = () => {
                                 selectedPaper
                               )
                             }
-                            className="text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+                            className="text-xs text-foreground border-border hover:bg-background"
                             title="Edit or enrich paper metadata"
                           >
                             <Edit3 className="w-3.5 h-3.5 mr-1" />
@@ -4071,7 +4071,7 @@ export const DiscoverView: React.FC = () => {
                               onClick={() =>
                                 handleOpenImportModal("local", selectedPaper)
                               }
-                              className="text-xs text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
+                              className="text-xs text-success border-success/25 hover:bg-success-muted"
                               title="Link or import downloaded PDF"
                             >
                               <Upload className="w-3.5 h-3.5 mr-1" />
@@ -4097,7 +4097,7 @@ export const DiscoverView: React.FC = () => {
                                 );
                               }
                             }}
-                            className="text-xs text-cyan-600 dark:text-cyan-400 border-cyan-200 dark:border-cyan-800 hover:bg-cyan-50 dark:hover:bg-cyan-950/40"
+                            className="text-xs text-info border-info/25 hover:bg-info-muted"
                             title="Add to Literature Review Matrix"
                           >
                             <TableProperties className="w-3.5 h-3.5 mr-1" />
@@ -4114,7 +4114,7 @@ export const DiscoverView: React.FC = () => {
                               }}
                               defaultValue=""
                               aria-label="Add to Collection"
-                              className="px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-300"
+                              className="px-2 py-1.5 rounded-lg border border-border bg-surface-muted text-xs text-foreground"
                             >
                               <option value="" disabled>
                                 + Add to Collection...
@@ -4129,17 +4129,17 @@ export const DiscoverView: React.FC = () => {
                         </div>
 
                         {/* Paper Assistant Quick Launcher Card */}
-                        <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5">
+                        <div className="p-3 rounded-xl bg-card border border-border space-y-2.5">
                           <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-white">
-                              <FileText className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+                            <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                              <FileText className="w-3.5 h-3.5 text-muted-foreground" />
                               <span>Paper Assistant</span>
                             </div>
-                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-muted text-foreground border border-border">
                               Grounded
                             </span>
                           </div>
-                          <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">
+                          <p className="text-[11px] text-foreground leading-snug">
                             Ask questions with page-level citations, or trigger instant
                             structured insights.
                           </p>
@@ -4147,7 +4147,7 @@ export const DiscoverView: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setActiveRightTab("chat")}
-                              className="flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium rounded-lg bg-slate-900 hover:bg-slate-800 text-white dark:bg-slate-100 dark:hover:bg-white dark:text-slate-900 transition-colors cursor-pointer"
+                              className="flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground transition-colors cursor-pointer"
                             >
                               <MessageSquare className="w-3.5 h-3.5" />
                               <span>Paper Chat</span>
@@ -4155,9 +4155,9 @@ export const DiscoverView: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setActiveRightTab("insights")}
-                              className="flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 shadow-xs transition-colors cursor-pointer"
+                              className="flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold rounded-lg bg-surface-muted hover:bg-background text-foreground border border-border shadow-xs transition-colors cursor-pointer"
                             >
-                              <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
+                              <Lightbulb className="w-3.5 h-3.5 text-warning" />
                               <span>8 AI Insights</span>
                             </button>
                           </div>
@@ -4169,7 +4169,7 @@ export const DiscoverView: React.FC = () => {
                               );
                               setActiveSection("ai_hub");
                             }}
-                            className="w-full flex items-center justify-center gap-1 py-1 text-[11px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                            className="w-full flex items-center justify-center gap-1 py-1 text-[11px] font-medium text-primary hover:underline cursor-pointer"
                           >
                             <ExternalLink className="w-3 h-3" />
                             <span>Open in Dedicated AI Workspace</span>
@@ -4177,43 +4177,43 @@ export const DiscoverView: React.FC = () => {
                         </div>
 
                         {/* Verified Information Section */}
-                        <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                          <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
+                        <div className="space-y-2 pt-2 border-t border-border-subtle">
+                          <span className="text-[10px] font-semibold text-muted-foreground block">
                             Verified Information
                           </span>
 
-                          <div className="space-y-1.5 text-xs text-slate-600 dark:text-slate-400">
-                            <div className="flex justify-between py-1 border-b border-slate-50 dark:border-slate-800/40">
-                              <span className="text-slate-400">Source</span>
-                              <span className="font-semibold text-slate-800 dark:text-slate-200">
+                          <div className="space-y-1.5 text-xs text-foreground">
+                            <div className="flex justify-between py-1 border-b border-border-subtle">
+                              <span className="text-muted-foreground">Source</span>
+                              <span className="font-semibold text-foreground">
                                 {selectedPaper.source_name}
                               </span>
                             </div>
 
                             {selectedPaper.publication_year && (
-                              <div className="flex justify-between py-1 border-b border-slate-50 dark:border-slate-800/40">
-                                <span className="text-slate-400">Year</span>
-                                <span className="font-semibold text-slate-800 dark:text-slate-200">
+                              <div className="flex justify-between py-1 border-b border-border-subtle">
+                                <span className="text-muted-foreground">Year</span>
+                                <span className="font-semibold text-foreground">
                                   {selectedPaper.publication_year}
                                 </span>
                               </div>
                             )}
 
                             {selectedPaper.canonical_doi && (
-                              <div className="flex justify-between py-1 border-b border-slate-50 dark:border-slate-800/40">
-                                <span className="text-slate-400">DOI</span>
-                                <span className="font-mono text-[11px] text-slate-800 dark:text-slate-200 truncate max-w-[180px]">
+                              <div className="flex justify-between py-1 border-b border-border-subtle">
+                                <span className="text-muted-foreground">DOI</span>
+                                <span className="font-mono text-[11px] text-foreground truncate max-w-[180px]">
                                   {selectedPaper.canonical_doi}
                                 </span>
                               </div>
                             )}
 
-                            <div className="flex justify-between py-1 border-b border-slate-50 dark:border-slate-800/40">
-                              <span className="text-slate-400">Access Status</span>
+                            <div className="flex justify-between py-1 border-b border-border-subtle">
+                              <span className="text-muted-foreground">Access Status</span>
                               <span
                                 className={`font-semibold ${selectedPaper.is_open_access
-                                    ? "text-emerald-600 dark:text-emerald-400"
-                                    : "text-slate-500"
+                                    ? "text-success"
+                                    : "text-muted-foreground"
                                   }`}
                               >
                                 {selectedPaper.is_open_access
@@ -4222,12 +4222,12 @@ export const DiscoverView: React.FC = () => {
                               </span>
                             </div>
 
-                            <div className="flex justify-between py-1 border-b border-slate-50 dark:border-slate-800/40">
-                              <span className="text-slate-400">PDF Document</span>
+                            <div className="flex justify-between py-1 border-b border-border-subtle">
+                              <span className="text-muted-foreground">PDF Document</span>
                               <span
                                 className={`font-semibold ${selectedPaper.is_downloaded
-                                    ? "text-indigo-600 dark:text-indigo-400"
-                                    : "text-slate-500"
+                                    ? "text-primary"
+                                    : "text-muted-foreground"
                                   }`}
                               >
                                 {selectedPaper.is_downloaded
@@ -4268,7 +4268,7 @@ export const DiscoverView: React.FC = () => {
                                       }
                                     }}
                                     disabled={isRunningDiscoverOcr}
-                                    className="w-full flex items-center justify-center gap-1.5 py-1.5 px-3 text-xs font-medium rounded-lg bg-cyan-50 hover:bg-cyan-100 dark:bg-cyan-950/40 dark:hover:bg-cyan-900/50 text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800/60 transition-colors cursor-pointer disabled:opacity-50"
+                                    className="w-full flex items-center justify-center gap-1.5 py-1.5 px-3 text-xs font-medium rounded-lg bg-info-muted hover:bg-info-muted text-info border border-info/25 transition-colors cursor-pointer disabled:opacity-50"
                                   >
                                     {isRunningDiscoverOcr ? (
                                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -4285,9 +4285,9 @@ export const DiscoverView: React.FC = () => {
                               )}
 
                             {selectedPaper.license_name && (
-                              <div className="flex justify-between py-1 border-b border-slate-50 dark:border-slate-800/40">
-                                <span className="text-slate-400">License</span>
-                                <span className="font-mono text-[10px] text-slate-800 dark:text-slate-200">
+                              <div className="flex justify-between py-1 border-b border-border-subtle">
+                                <span className="text-muted-foreground">License</span>
+                                <span className="font-mono text-[10px] text-foreground">
                                   {selectedPaper.license_name}
                                 </span>
                               </div>
@@ -4298,12 +4298,12 @@ export const DiscoverView: React.FC = () => {
                         {/* Abstract Section */}
                         {selectedPaper.paper_id &&
                           (!selectedPaper.abstract_text || !selectedPaper.pdf_url) && (
-                            <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+                            <div className="pt-2 border-t border-border-subtle">
                               <button
                                 type="button"
                                 onClick={handleEnrichSelectedPaper}
                                 disabled={isEnrichingMetadata}
-                                className="w-full flex items-center justify-center gap-1.5 py-1.5 px-3 text-xs font-medium rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 transition-colors cursor-pointer disabled:opacity-50"
+                                className="w-full flex items-center justify-center gap-1.5 py-1.5 px-3 text-xs font-medium rounded-lg bg-primary/10 hover:bg-primary/10 text-primary transition-colors cursor-pointer disabled:opacity-50"
                               >
                                 {isEnrichingMetadata ? (
                                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -4320,19 +4320,19 @@ export const DiscoverView: React.FC = () => {
                           )}
 
                         {selectedPaper.abstract_text && (
-                          <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-                            <span className="text-[10px] font-medium text-slate-500 block">
+                          <div className="space-y-1.5 pt-2 border-t border-border-subtle">
+                            <span className="text-[10px] font-medium text-muted-foreground block">
                               Abstract
                             </span>
-                            <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed max-h-48 overflow-y-auto pr-1">
+                            <p className="text-xs text-foreground leading-relaxed max-h-48 overflow-y-auto pr-1">
                               {selectedPaper.abstract_text}
                             </p>
                           </div>
                         )}
 
                         {/* Collections List */}
-                        <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-                          <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
+                        <div className="space-y-1.5 pt-2 border-t border-border-subtle">
+                          <span className="text-[10px] font-semibold text-muted-foreground block">
                             Collections
                           </span>
                           {selectedPaper.collection_ids &&
@@ -4343,13 +4343,13 @@ export const DiscoverView: React.FC = () => {
                                 return (
                                   <span
                                     key={cid}
-                                    className="px-2 py-0.5 rounded-full text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center gap-1"
+                                    className="px-2 py-0.5 rounded-full text-[10px] bg-surface-muted text-foreground flex items-center gap-1"
                                   >
                                     <span>{col ? col.name : cid}</span>
                                     <button
                                       type="button"
                                       onClick={() => handleRemoveFromCollection(cid)}
-                                      className="text-slate-400 hover:text-rose-500"
+                                      className="text-muted-foreground hover:text-destructive"
                                     >
                                       ×
                                     </button>
@@ -4358,15 +4358,15 @@ export const DiscoverView: React.FC = () => {
                               })}
                             </div>
                           ) : (
-                            <p className="text-xs text-slate-400">
+                            <p className="text-xs text-muted-foreground">
                               Not assigned to any collections.
                             </p>
                           )}
                         </div>
 
                         {/* Research Notes (SQLite Persistent) */}
-                        <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                          <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
+                        <div className="space-y-2 pt-2 border-t border-border-subtle">
+                          <span className="text-[10px] font-semibold text-muted-foreground block">
                             Research Notes
                           </span>
 
@@ -4377,7 +4377,7 @@ export const DiscoverView: React.FC = () => {
                               placeholder="Add a private note about this paper..."
                               value={newNoteText}
                               onChange={(e) => setNewNoteText(e.target.value)}
-                              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
+                              className="w-full px-2.5 py-1.5 rounded-lg border border-border bg-background text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary/40"
                             />
                             <Button
                               variant="secondary"
@@ -4395,21 +4395,21 @@ export const DiscoverView: React.FC = () => {
                             {notes.map((n) => (
                               <div
                                 key={n.id}
-                                className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 text-xs space-y-1 group"
+                                className="p-2 rounded-lg bg-background border border-border text-xs space-y-1 group"
                               >
                                 <div className="flex items-center justify-between">
-                                  <span className="text-[10px] text-slate-400">
+                                  <span className="text-[10px] text-muted-foreground">
                                     {new Date(n.created_at).toLocaleDateString()}
                                   </span>
                                   <button
                                     type="button"
                                     onClick={() => handleDeleteNote(n.id)}
-                                    className="text-slate-400 hover:text-rose-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                                    className="text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
                                   >
                                     <Trash2 className="w-3 h-3" />
                                   </button>
                                 </div>
-                                <p className="text-slate-700 dark:text-slate-300 leading-snug whitespace-pre-wrap">
+                                <p className="text-foreground leading-snug whitespace-pre-wrap">
                                   {n.content_markdown}
                                 </p>
                               </div>
@@ -4445,10 +4445,10 @@ export const DiscoverView: React.FC = () => {
                     {activeRightTab === "notes" && (
                       <div className="p-4 space-y-4">
                         <div className="space-y-1.5">
-                          <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
+                          <span className="text-[10px] font-semibold text-muted-foreground block">
                             Research Notes
                           </span>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          <p className="text-[11px] text-muted-foreground">
                             Notes are saved to your local SQLite database and tied to this
                             paper.
                           </p>
@@ -4461,7 +4461,7 @@ export const DiscoverView: React.FC = () => {
                             placeholder="Add a private note about this paper..."
                             value={newNoteText}
                             onChange={(e) => setNewNoteText(e.target.value)}
-                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-indigo-500 resize-none"
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-border bg-background text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary/40 resize-none"
                           />
                           <Button
                             variant="secondary"
@@ -4475,31 +4475,31 @@ export const DiscoverView: React.FC = () => {
                         </div>
 
                         {/* Notes List */}
-                        <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <div className="space-y-2 pt-2 border-t border-border-subtle">
                           {notes.length === 0 ? (
-                            <p className="text-xs text-slate-400 text-center py-4">
+                            <p className="text-xs text-muted-foreground text-center py-4">
                               No notes added for this paper yet.
                             </p>
                           ) : (
                             notes.map((n) => (
                               <div
                                 key={n.id}
-                                className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 text-xs space-y-1 group"
+                                className="p-2.5 rounded-lg bg-background border border-border text-xs space-y-1 group"
                               >
                                 <div className="flex items-center justify-between">
-                                  <span className="text-[10px] text-slate-400">
+                                  <span className="text-[10px] text-muted-foreground">
                                     {new Date(n.created_at).toLocaleDateString()}
                                   </span>
                                   <button
                                     type="button"
                                     onClick={() => handleDeleteNote(n.id)}
-                                    className="text-slate-400 hover:text-rose-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                                    className="text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
                                     title="Delete note"
                                   >
                                     <Trash2 className="w-3 h-3" />
                                   </button>
                                 </div>
-                                <p className="text-slate-700 dark:text-slate-300 leading-snug whitespace-pre-wrap">
+                                <p className="text-foreground leading-snug whitespace-pre-wrap">
                                   {n.content_markdown}
                                 </p>
                               </div>
@@ -4511,14 +4511,14 @@ export const DiscoverView: React.FC = () => {
                   </div>
                 </aside>
               ) : (
-                <aside className="w-full sm:w-80 md:w-96 lg:w-[380px] shrink-0 border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col min-h-0 h-full overflow-hidden items-center justify-center p-6 text-center">
-                  <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 mb-3">
+                <aside className="w-full sm:w-80 md:w-96 lg:w-[380px] shrink-0 border-l border-border bg-card flex flex-col min-h-0 h-full overflow-hidden items-center justify-center p-6 text-center">
+                  <div className="w-10 h-10 rounded-full bg-surface-muted flex items-center justify-center text-muted-foreground mb-3">
                     <Info className="w-5 h-5" />
                   </div>
-                  <h4 className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <h4 className="text-xs font-semibold text-foreground">
                     {isSearching ? "Searching Sources..." : "No Paper Selected"}
                   </h4>
-                  <p className="text-[11px] text-slate-400 mt-1 max-w-[240px] leading-relaxed">
+                  <p className="text-[11px] text-muted-foreground mt-1 max-w-[240px] leading-relaxed">
                     {isSearching
                       ? `Querying sources for "${submittedQuery || searchQuery}". Discovered paper details, abstract, and AI insights will appear here.`
                       : "Select a paper from the results list to view its full metadata, abstract, PDF stream, and AI research insights."}
@@ -4534,19 +4534,19 @@ export const DiscoverView: React.FC = () => {
       {/* --------------------------------------------------------------------- */}
       {activeTab === "academic" && (
         <div className="flex-1 flex items-center justify-center p-6">
-          <div className="max-w-md w-full p-6 rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/50 dark:bg-amber-950/20 text-center space-y-3">
-            <div className="w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 mx-auto flex items-center justify-center">
+          <div className="max-w-md w-full p-6 rounded-2xl border border-warning/25 bg-warning-muted text-center space-y-3">
+            <div className="w-10 h-10 rounded-full bg-warning-muted text-warning mx-auto flex items-center justify-center">
               <AlertCircle className="w-5 h-5" />
             </div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+            <h3 className="text-sm font-bold text-foreground">
               Academic Provider APIs Inactive
             </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className="text-xs text-foreground leading-relaxed">
               Under the strict No-API Website-Driven scraper specification, external
               provider APIs (such as Crossref, OpenAlex, Semantic Scholar, and arXiv APIs)
               are disabled.
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-muted-foreground">
               Please use the <strong>Website-Driven Discovery</strong> tab above to search
               public academic websites without API keys.
             </p>
@@ -4569,47 +4569,47 @@ export const DiscoverView: React.FC = () => {
             onClick={(e) => {
               if (e.target === e.currentTarget) setSelectedDiagnosticsSource(null);
             }}
-            className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-slate-950/75 backdrop-blur-md animate-in fade-in select-none"
+            className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-background/75 backdrop-blur-md animate-in fade-in select-none"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl my-auto select-text"
+              className="bg-card border border-border rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl my-auto select-text"
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                  <Activity className="w-4 h-4 text-primary" />
+                  <h3 className="text-sm font-bold text-foreground">
                     Source Diagnostics: {selectedDiagnosticsSource.source_name}
                   </h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSelectedDiagnosticsSource(null)}
-                  className="p-1 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                  className="p-1 rounded-full text-muted-foreground hover:text-foreground cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
               <div className="space-y-2 text-xs">
-                <div className="flex items-center justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                  <span className="text-slate-500 dark:text-slate-400">
+                <div className="flex items-center justify-between p-2 rounded-lg bg-background border border-border">
+                  <span className="text-muted-foreground">
                     Operational Status
                   </span>
                   <span className="font-mono font-semibold uppercase">
                     {selectedDiagnosticsSource.status}
                   </span>
                 </div>
-                <div className="flex items-center justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                  <span className="text-slate-500 dark:text-slate-400">
+                <div className="flex items-center justify-between p-2 rounded-lg bg-background border border-border">
+                  <span className="text-muted-foreground">
                     Results Returned
                   </span>
                   <span className="font-mono font-semibold">
                     {selectedDiagnosticsSource.results_count} paper(s)
                   </span>
                 </div>
-                <div className="flex items-center justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                  <span className="text-slate-500 dark:text-slate-400">
+                <div className="flex items-center justify-between p-2 rounded-lg bg-background border border-border">
+                  <span className="text-muted-foreground">
                     Response Latency
                   </span>
                   <span className="font-mono">
@@ -4617,18 +4617,18 @@ export const DiscoverView: React.FC = () => {
                   </span>
                 </div>
                 {selectedDiagnosticsSource.message && (
-                  <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 space-y-1">
-                    <span className="font-semibold text-amber-800 dark:text-amber-200 block">
+                  <div className="p-3 rounded-lg bg-warning-muted border border-warning/25 space-y-1">
+                    <span className="font-semibold text-warning block">
                       Diagnostic Note
                     </span>
-                    <p className="text-amber-700 dark:text-amber-300 leading-relaxed font-mono text-[11px]">
+                    <p className="text-warning leading-relaxed font-mono text-[11px]">
                       {selectedDiagnosticsSource.message}
                     </p>
                   </div>
                 )}
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-border-subtle">
                 <Button
                   variant="outline"
                   size="sm"
@@ -4649,22 +4649,22 @@ export const DiscoverView: React.FC = () => {
             onClick={(e) => {
               if (e.target === e.currentTarget) setIsDiagnosticsOpen(false);
             }}
-            className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-slate-950/75 backdrop-blur-md animate-in fade-in select-none"
+            className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-background/75 backdrop-blur-md animate-in fade-in select-none"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-2xl w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto my-auto select-text"
+              className="bg-card rounded-2xl border border-border shadow-2xl max-w-2xl w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto my-auto select-text"
             >
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-center justify-between pb-3 border-b border-border-subtle">
                 <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
+                  <div className="p-2 rounded-xl bg-primary/10 text-primary">
                     <Activity className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                    <h3 className="text-base font-bold text-foreground">
                       Scraping Engine Diagnostics & Observability
                     </h3>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-muted-foreground">
                       Real-time crawler telemetry, adapter health, and session lifecycle
                       stats
                     </p>
@@ -4673,7 +4673,7 @@ export const DiscoverView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsDiagnosticsOpen(false)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-muted transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -4681,15 +4681,15 @@ export const DiscoverView: React.FC = () => {
 
               {isLoadingDiagnostics ? (
                 <div className="space-y-4 py-2">
-                  <div className="flex items-center gap-2 text-slate-500 pb-1">
-                    <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
+                  <div className="flex items-center gap-2 text-muted-foreground pb-1">
+                    <Loader2 className="w-4 h-4 animate-spin text-primary" />
                     <span className="text-xs">Fetching engine telemetry...</span>
                   </div>
-                  <div className="p-3 rounded-xl border border-slate-200/70 dark:border-white/[0.06] bg-slate-50/50 dark:bg-white/[0.02] space-y-2">
+                  <div className="p-3 rounded-xl border border-border bg-background/50 space-y-2">
                     <Skeleton className="h-4 w-40" />
                     <Skeleton className="h-3 w-3/4" />
                   </div>
-                  <div className="p-3 rounded-xl border border-slate-200/70 dark:border-white/[0.06] bg-slate-50/50 dark:bg-white/[0.02] space-y-2">
+                  <div className="p-3 rounded-xl border border-border bg-background/50 space-y-2">
                     <Skeleton className="h-4 w-48" />
                     <Skeleton className="h-3 w-5/6" />
                   </div>
@@ -4697,23 +4697,23 @@ export const DiscoverView: React.FC = () => {
               ) : engineDiagnostics ? (
                 <div className="space-y-4 text-xs">
                   {/* Active Session & Engine Details */}
-                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/80 space-y-1.5">
+                  <div className="p-3 rounded-xl bg-background border border-border space-y-1.5">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                       <div>
-                        <span className="text-slate-400">Active Job ID: </span>
-                        <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
+                        <span className="text-muted-foreground">Active Job ID: </span>
+                        <span className="font-mono font-semibold text-foreground">
                           {activeJobId || "Idle"}
                         </span>
                       </div>
                       <div>
-                        <span className="text-slate-400">Engine: </span>
-                        <span className="font-semibold text-indigo-600 dark:text-indigo-400">
+                        <span className="text-muted-foreground">Engine: </span>
+                        <span className="font-semibold text-primary">
                           {scrapingEngine === "python"
                             ? "Python Engine"
                             : "Rust Native Engine"}
                         </span>
                         {pythonEngineStatus && (
-                          <span className="text-slate-400 ml-1">
+                          <span className="text-muted-foreground ml-1">
                             ({pythonEngineStatus.available ? "Ready" : "Unavailable"})
                           </span>
                         )}
@@ -4721,8 +4721,8 @@ export const DiscoverView: React.FC = () => {
                     </div>
                     {submittedQuery && (
                       <div className="text-[11px] truncate">
-                        <span className="text-slate-400">Submitted Query: </span>
-                        <span className="italic text-slate-700 dark:text-slate-300">
+                        <span className="text-muted-foreground">Submitted Query: </span>
+                        <span className="italic text-foreground">
                           &ldquo;{submittedQuery}&rdquo;
                         </span>
                       </div>
@@ -4731,39 +4731,39 @@ export const DiscoverView: React.FC = () => {
 
                   {/* Status overview cards */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                      <span className="text-[10px] uppercase font-semibold text-slate-400 block">
+                    <div className="p-3 rounded-xl bg-background border border-border">
+                      <span className="text-[10px] uppercase font-semibold text-muted-foreground block">
                         Engine Version
                       </span>
-                      <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
+                      <span className="font-mono font-bold text-foreground">
                         {engineDiagnostics.engine_version}
                       </span>
                     </div>
-                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                      <span className="text-[10px] uppercase font-semibold text-slate-400 block">
+                    <div className="p-3 rounded-xl bg-background border border-border">
+                      <span className="text-[10px] uppercase font-semibold text-muted-foreground block">
                         Total Searches
                       </span>
-                      <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
+                      <span className="font-mono font-bold text-foreground">
                         {engineDiagnostics.total_searches}
                       </span>
                     </div>
-                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                      <span className="text-[10px] uppercase font-semibold text-slate-400 block">
+                    <div className="p-3 rounded-xl bg-background border border-border">
+                      <span className="text-[10px] uppercase font-semibold text-muted-foreground block">
                         Success / Failed
                       </span>
-                      <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                      <span className="font-mono font-bold text-success">
                         {engineDiagnostics.successful_searches}
                       </span>
-                      <span className="text-slate-400 mx-1">/</span>
-                      <span className="font-mono font-bold text-rose-500">
+                      <span className="text-muted-foreground mx-1">/</span>
+                      <span className="font-mono font-bold text-destructive">
                         {engineDiagnostics.failed_searches}
                       </span>
                     </div>
-                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                      <span className="text-[10px] uppercase font-semibold text-slate-400 block">
+                    <div className="p-3 rounded-xl bg-background border border-border">
+                      <span className="text-[10px] uppercase font-semibold text-muted-foreground block">
                         Uptime
                       </span>
-                      <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
+                      <span className="font-mono font-bold text-foreground">
                         {engineDiagnostics.uptime_seconds}s
                       </span>
                     </div>
@@ -4772,7 +4772,7 @@ export const DiscoverView: React.FC = () => {
                   {/* Adapter Telemetry Table */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-700 dark:text-slate-300 block">
+                      <span className="font-bold text-foreground block">
                         Configured Source Adapters ({engineDiagnostics.sources.length})
                       </span>
                       {sourceStatuses.some(
@@ -4784,16 +4784,16 @@ export const DiscoverView: React.FC = () => {
                               setIsDiagnosticsOpen(false);
                               handleRetryFailedSources();
                             }}
-                            className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 font-medium cursor-pointer"
+                            className="text-xs text-primary hover:underline flex items-center gap-1 font-medium cursor-pointer"
                           >
                             <RefreshCw className="w-3 h-3" />
                             <span>Retry Failed Sources</span>
                           </button>
                         )}
                     </div>
-                    <div className="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+                    <div className="rounded-xl border border-border overflow-hidden">
                       <table className="w-full text-left text-[11px]">
-                        <thead className="bg-slate-50 dark:bg-slate-800/80 text-slate-500 border-b border-slate-200 dark:border-slate-700">
+                        <thead className="bg-background text-muted-foreground border-b border-border">
                           <tr>
                             <th className="py-2 px-3 font-semibold">Source</th>
                             <th className="py-2 px-2 font-semibold">Status</th>
@@ -4803,7 +4803,7 @@ export const DiscoverView: React.FC = () => {
                             <th className="py-2 px-3 font-semibold">Last Status/Error</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                        <tbody className="divide-y divide-border-subtle">
                           {engineDiagnostics.sources.map((src) => {
                             const isFailed =
                               src.last_error &&
@@ -4812,11 +4812,11 @@ export const DiscoverView: React.FC = () => {
                             return (
                               <tr
                                 key={src.source_id}
-                                className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40"
+                                className="hover:bg-background/50"
                               >
-                                <td className="py-2 px-3 font-medium text-slate-900 dark:text-slate-100">
+                                <td className="py-2 px-3 font-medium text-foreground">
                                   <div>{src.source_name}</div>
-                                  <div className="text-[9px] text-slate-400 font-mono">
+                                  <div className="text-[9px] text-muted-foreground font-mono">
                                     {src.source_id}
                                   </div>
                                 </td>
@@ -4833,20 +4833,20 @@ export const DiscoverView: React.FC = () => {
                                     {src.status}
                                   </Badge>
                                 </td>
-                                <td className="py-2 px-2 font-mono text-slate-600 dark:text-slate-300">
+                                <td className="py-2 px-2 font-mono text-foreground">
                                   {src.total_requests} ({src.successful_requests} ok)
                                 </td>
-                                <td className="py-2 px-2 font-mono text-slate-600 dark:text-slate-300">
+                                <td className="py-2 px-2 font-mono text-foreground">
                                   {src.total_papers_found}
                                 </td>
-                                <td className="py-2 px-2 font-mono text-slate-600 dark:text-slate-300">
+                                <td className="py-2 px-2 font-mono text-foreground">
                                   {src.last_elapsed_ms}ms
                                 </td>
-                                <td className="py-2 px-3 text-[10px] text-slate-500 max-w-[200px]">
+                                <td className="py-2 px-3 text-[10px] text-muted-foreground max-w-[200px]">
                                   <div
                                     className={
                                       isFailed
-                                        ? "text-rose-600 dark:text-rose-400 font-medium truncate"
+                                        ? "text-destructive font-medium truncate"
                                         : "truncate"
                                     }
                                   >
@@ -4861,7 +4861,7 @@ export const DiscoverView: React.FC = () => {
                                           src.source_id,
                                         ]);
                                       }}
-                                      className="text-[9px] text-indigo-600 dark:text-indigo-400 hover:underline mt-0.5 block"
+                                      className="text-[9px] text-primary hover:underline mt-0.5 block"
                                     >
                                       Retry Source
                                     </button>
@@ -4876,9 +4876,9 @@ export const DiscoverView: React.FC = () => {
                   </div>
 
                   {/* Academic Scholarly Source Connectors (Rust Core Phase 17) */}
-                  <div className="space-y-2 pt-4 border-t border-slate-200 dark:border-slate-700">
+                  <div className="space-y-2 pt-4 border-t border-border">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-700 dark:text-slate-300 block">
+                      <span className="font-bold text-foreground block">
                         Scholarly API Source Connectors (
                         {academicCapabilities.length || 5})
                       </span>
@@ -4886,7 +4886,7 @@ export const DiscoverView: React.FC = () => {
                         type="button"
                         onClick={handleRunHealthCheck}
                         disabled={isCheckingHealth}
-                        className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 font-medium cursor-pointer disabled:opacity-50"
+                        className="text-xs text-primary hover:underline flex items-center gap-1 font-medium cursor-pointer disabled:opacity-50"
                       >
                         {isCheckingHealth ? (
                           <Loader2 className="w-3 h-3 animate-spin" />
@@ -4898,9 +4898,9 @@ export const DiscoverView: React.FC = () => {
                         </span>
                       </button>
                     </div>
-                    <div className="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+                    <div className="rounded-xl border border-border overflow-hidden">
                       <table className="w-full text-left text-[11px]">
-                        <thead className="bg-slate-50 dark:bg-slate-800/80 text-slate-500 border-b border-slate-200 dark:border-slate-700">
+                        <thead className="bg-background text-muted-foreground border-b border-border">
                           <tr>
                             <th className="py-2 px-3 font-semibold">
                               Scholarly Provider
@@ -4912,7 +4912,7 @@ export const DiscoverView: React.FC = () => {
                             <th className="py-2 px-3 font-semibold">Rate Limit</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                        <tbody className="divide-y divide-border-subtle">
                           {academicCapabilities.map((cap) => {
                             const health = academicHealthChecks.find(
                               (h) =>
@@ -4923,38 +4923,38 @@ export const DiscoverView: React.FC = () => {
                             return (
                               <tr
                                 key={cap.provider_id}
-                                className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40"
+                                className="hover:bg-background/50"
                               >
-                                <td className="py-2 px-3 font-medium text-slate-900 dark:text-slate-100">
+                                <td className="py-2 px-3 font-medium text-foreground">
                                   <div>{cap.display_name}</div>
-                                  <div className="text-[9px] text-slate-400 font-mono">
+                                  <div className="text-[9px] text-muted-foreground font-mono">
                                     {cap.provider_id}
                                   </div>
                                 </td>
                                 <td className="py-2 px-2">
-                                  <span className="text-[10px] text-slate-600 dark:text-slate-400">
+                                  <span className="text-[10px] text-foreground">
                                     {cap.category || "General Scholarly"}
                                   </span>
                                 </td>
                                 <td className="py-2 px-2">
                                   <div className="flex flex-wrap gap-1">
                                     {cap.supports_doi_lookup && (
-                                      <span className="px-1 py-0.5 rounded text-[9px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                                      <span className="px-1 py-0.5 rounded text-[9px] bg-surface-muted text-foreground">
                                         DOI
                                       </span>
                                     )}
                                     {cap.supports_year_filter && (
-                                      <span className="px-1 py-0.5 rounded text-[9px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                                      <span className="px-1 py-0.5 rounded text-[9px] bg-surface-muted text-foreground">
                                         Year
                                       </span>
                                     )}
                                     {cap.supports_open_access_filter && (
-                                      <span className="px-1 py-0.5 rounded text-[9px] bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">
+                                      <span className="px-1 py-0.5 rounded text-[9px] bg-success-muted text-success">
                                         Open PDFs only
                                       </span>
                                     )}
                                     {cap.supports_pdf_discovery && (
-                                      <span className="px-1 py-0.5 rounded text-[9px] bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300">
+                                      <span className="px-1 py-0.5 rounded text-[9px] bg-primary/10 text-primary">
                                         PDF
                                       </span>
                                     )}
@@ -4974,10 +4974,10 @@ export const DiscoverView: React.FC = () => {
                                     {status}
                                   </Badge>
                                 </td>
-                                <td className="py-2 px-2 font-mono text-slate-600 dark:text-slate-300">
+                                <td className="py-2 px-2 font-mono text-foreground">
                                   {health ? `${health.latency_ms}ms` : "—"}
                                 </td>
-                                <td className="py-2 px-3 font-mono text-slate-600 dark:text-slate-300">
+                                <td className="py-2 px-3 font-mono text-foreground">
                                   {cap.rate_limit_rps
                                     ? `${cap.rate_limit_rps} RPS`
                                     : "Standard"}
@@ -4991,12 +4991,12 @@ export const DiscoverView: React.FC = () => {
                   </div>
                 </div>
               ) : (
-                <div className="py-8 text-center text-slate-500">
+                <div className="py-8 text-center text-muted-foreground">
                   <span>No diagnostics telemetry available yet.</span>
                 </div>
               )}
 
-              <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex items-center justify-between pt-3 border-t border-border-subtle">
                 <Button
                   variant="outline"
                   size="sm"

@@ -162,7 +162,7 @@ export const CPMBaselineComparison: React.FC<CPMBaselineComparisonProps> = ({
                   type="button"
                   onClick={() => void handleDelete(b.id)}
                   aria-label="Delete baseline"
-                  className="p-1 text-muted-foreground hover:text-red-500"
+                  className="p-1 text-muted-foreground hover:text-destructive"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -190,8 +190,8 @@ export const CPMBaselineComparison: React.FC<CPMBaselineComparisonProps> = ({
                     <div
                       className={`font-bold ${
                         comparison.schedule_variance_minutes > 0
-                          ? "text-red-600"
-                          : "text-emerald-600"
+                          ? "text-destructive"
+                          : "text-success"
                       }`}
                     >
                       {comparison.schedule_variance_minutes >= 0 ? "+" : ""}
@@ -252,9 +252,9 @@ export const CPMBaselineComparison: React.FC<CPMBaselineComparisonProps> = ({
                         <td
                           className={`px-3 py-1.5 text-right font-semibold ${
                             (td.finish_variance_minutes ?? 0) > 0
-                              ? "text-red-600"
+                              ? "text-destructive"
                               : (td.finish_variance_minutes ?? 0) < 0
-                                ? "text-emerald-600"
+                                ? "text-success"
                                 : "text-muted-foreground"
                           }`}
                         >

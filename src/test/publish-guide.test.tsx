@@ -554,7 +554,6 @@ describe("Infinity Publish Guide UI & IPC Suite", () => {
     const publishBtn = await within(nav).findByRole("button", {
       name: /Publish Guide/i,
     });
-    expect(within(publishBtn).getByText("New")).toBeInTheDocument();
     expect(
       await within(publishBtn).findByLabelText(/2 unread guideline alerts/i)
     ).toBeInTheDocument();

@@ -123,16 +123,16 @@ export const ColumnConfigModal: React.FC<ColumnConfigModalProps> = ({
       onClick={(e) => {
         if (e.target === dialogRef.current) onClose();
       }}
-      className="w-[calc(100vw-2rem)] max-w-xl rounded-xl shadow-2xl overflow-hidden"
+      className="w-[calc(100vw-2rem)] max-w-xl rounded-xl shadow-lg dark:shadow-none overflow-hidden"
     >
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden select-text">
+      <div className="bg-card rounded-xl border border-border flex flex-col overflow-hidden select-text">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <Columns3 className="w-5 h-5 text-primary" />
+        <div className="px-6 py-4 border-b border-border bg-surface-muted flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Columns3 className="w-5 h-5 text-primary" strokeWidth={1.5} />
             <h1
               id="column-config-title"
-              className="font-semibold text-slate-900 dark:text-white text-base"
+              className="font-semibold text-foreground text-base"
             >
               Customize Matrix Columns
             </h1>
@@ -142,15 +142,15 @@ export const ColumnConfigModal: React.FC<ColumnConfigModalProps> = ({
             autoFocus
             aria-label="Close column customization"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </div>
 
         {/* Schema Presets */}
-        <div className="px-5 pt-3 pb-1 flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-slate-500 dark:text-slate-400 font-medium">
+        <div className="px-6 pt-3 pb-1 flex flex-wrap items-center gap-2 text-xs">
+          <span className="text-muted-foreground font-medium">
             Schema Preset:
           </span>
           {Object.entries(COLUMN_PRESETS).map(([presetId, preset]) => (
@@ -158,7 +158,7 @@ export const ColumnConfigModal: React.FC<ColumnConfigModalProps> = ({
               key={presetId}
               type="button"
               onClick={() => setCols(preset.cols)}
-              className="px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              className="px-2.5 py-1 rounded-md border border-border text-foreground hover:bg-muted cursor-pointer transition-colors"
             >
               {preset.label}
             </button>
@@ -166,11 +166,11 @@ export const ColumnConfigModal: React.FC<ColumnConfigModalProps> = ({
         </div>
 
         {/* Column List */}
-        <div className="p-5 overflow-y-auto max-h-[48vh] space-y-2">
+        <div className="p-6 overflow-y-auto max-h-[48vh] space-y-2">
           {pendingDeleteCol && (
             <div
               role="alert"
-              className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 flex flex-wrap items-center justify-between gap-2 text-xs text-rose-800 dark:text-rose-200"
+              className="p-3 rounded-lg bg-destructive-muted border border-destructive/25 flex flex-wrap items-center justify-between gap-2 text-xs text-destructive"
             >
               <span>
                 Remove column <strong>{pendingDeleteCol.label}</strong> from this
@@ -180,14 +180,14 @@ export const ColumnConfigModal: React.FC<ColumnConfigModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setPendingDeleteCol(null)}
-                  className="px-2.5 py-1 rounded text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                  className="px-2.5 py-1 rounded text-foreground hover:bg-muted cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleConfirmRemoveColumn}
-                  className="px-2.5 py-1 rounded bg-rose-600 text-white font-medium hover:bg-rose-700 cursor-pointer"
+                  className="px-2.5 py-1 rounded bg-destructive text-destructive-foreground font-medium hover:bg-destructive/90 cursor-pointer"
                 >
                   Remove Column
                 </button>
@@ -198,17 +198,17 @@ export const ColumnConfigModal: React.FC<ColumnConfigModalProps> = ({
           {cols.map((col) => (
             <div
               key={col.key}
-              className="flex items-center justify-between p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 text-xs"
+              className="flex items-center justify-between p-3 rounded-lg border border-border bg-surface-muted text-xs"
             >
               <div>
-                <span className="font-medium text-slate-900 dark:text-white text-sm">
+                <span className="font-medium text-foreground text-sm">
                   {col.label}
                 </span>
-                <span className="text-xs text-slate-400 ml-2 font-mono">({col.key})</span>
+                <span className="text-xs text-muted-foreground ml-2 font-mono">({col.key})</span>
               </div>
               <div className="flex items-center gap-2">
                 {col.required && (
-                  <span className="text-xs font-medium px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                  <span className="text-xs font-medium px-2 py-0.5 rounded bg-warning-muted text-warning border border-warning/25">
                     Core
                   </span>
                 )}
@@ -217,9 +217,9 @@ export const ColumnConfigModal: React.FC<ColumnConfigModalProps> = ({
                     type="button"
                     aria-label={`Remove ${col.label} column`}
                     onClick={() => setPendingDeleteCol(col)}
-                    className="p-1 rounded text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                    className="p-1 rounded text-muted-foreground hover:text-destructive hover:bg-destructive-muted transition-colors cursor-pointer"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-4 h-4" strokeWidth={1.5} />
                   </button>
                 )}
               </div>
@@ -228,10 +228,10 @@ export const ColumnConfigModal: React.FC<ColumnConfigModalProps> = ({
         </div>
 
         {/* Add Custom Column Section */}
-        <div className="p-5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20 space-y-3">
+        <div className="p-6 border-t border-border bg-surface-muted/60 space-y-3">
           <label
             htmlFor="add-custom-col-input"
-            className="text-xs font-semibold text-slate-700 dark:text-slate-300 block"
+            className="text-xs font-semibold text-foreground block"
           >
             Add Custom Dimension
           </label>
@@ -242,7 +242,7 @@ export const ColumnConfigModal: React.FC<ColumnConfigModalProps> = ({
               value={newLabel}
               onChange={(e) => setNewLabel(e.target.value)}
               placeholder="e.g. Hardware Used, Loss Function, Compute Budget..."
-              className="flex-1 p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-primary/30 focus:outline-none"
+              className="flex-1 p-2.5 rounded-lg border border-input bg-card text-xs text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring focus:outline-none"
             />
             <Button
               type="button"
@@ -259,11 +259,11 @@ export const ColumnConfigModal: React.FC<ColumnConfigModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 flex items-center justify-between">
+        <div className="p-4 border-t border-border bg-surface-muted flex items-center justify-between">
           <button
             type="button"
             onClick={() => setCols(COLUMN_PRESETS.prisma.cols)}
-            className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 font-medium cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground font-medium cursor-pointer transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset to Standard PRISMA Columns</span>

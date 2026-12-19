@@ -1,4 +1,5 @@
 import React, { useContext } from "react";
+import { ArrowRight } from "lucide-react";
 import { AppContext } from "../../../context/AppContext";
 import { navigateToAiSettings } from "../../../lib/desktop-api";
 import {
@@ -51,13 +52,13 @@ export const WorkspaceAiNoticeAlert: React.FC<WorkspaceAiNoticeAlertProps> = ({
     <div
       role={isError ? "alert" : undefined}
       className={`${
-        compact ? "px-2.5 py-2 text-[11px]" : "p-3 text-xs"
+        compact ? "px-3 py-2 text-[11px]" : "p-3 text-xs"
       } rounded-lg flex flex-col gap-2 border ${
         isError
-          ? "bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300"
+          ? "bg-destructive-muted border-destructive/25 text-destructive"
           : activeNotice.type === "success"
-            ? "bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300"
-            : "bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+            ? "bg-success-muted border-success/25 text-success"
+            : "bg-surface-muted border-border text-foreground"
       }`}
     >
       <div className="flex items-start justify-between gap-2">
@@ -84,7 +85,7 @@ export const WorkspaceAiNoticeAlert: React.FC<WorkspaceAiNoticeAlertProps> = ({
               }
               className={`${
                 compact ? "px-2 py-1 text-[10px]" : "px-2.5 py-1 text-[11px]"
-              } rounded-md font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-2xs transition-colors cursor-pointer disabled:opacity-60`}
+              } rounded-md font-semibold bg-destructive hover:bg-destructive/90 text-destructive-foreground transition-colors cursor-pointer disabled:opacity-60`}
             >
               {isRetryingPrivacyAction
                 ? "Enabling & Retrying..."
@@ -103,7 +104,7 @@ export const WorkspaceAiNoticeAlert: React.FC<WorkspaceAiNoticeAlertProps> = ({
               }
               className={`${
                 compact ? "px-2 py-1 text-[10px]" : "px-2.5 py-1 text-[11px]"
-              } rounded-md font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-2xs transition-colors cursor-pointer disabled:opacity-60`}
+              } rounded-md font-semibold bg-destructive hover:bg-destructive/90 text-destructive-foreground transition-colors cursor-pointer disabled:opacity-60`}
             >
               {isRetryingPrivacyAction
                 ? "Updating & Retrying..."
@@ -120,7 +121,7 @@ export const WorkspaceAiNoticeAlert: React.FC<WorkspaceAiNoticeAlertProps> = ({
               }
               className={`${
                 compact ? "px-2 py-1 text-[10px]" : "px-2.5 py-1 text-[11px]"
-              } rounded-md font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-2xs transition-colors cursor-pointer disabled:opacity-60`}
+              } rounded-md font-semibold bg-destructive hover:bg-destructive/90 text-destructive-foreground transition-colors cursor-pointer disabled:opacity-60`}
             >
               {isRetryingPrivacyAction
                 ? "Updating & Retrying..."
@@ -134,9 +135,10 @@ export const WorkspaceAiNoticeAlert: React.FC<WorkspaceAiNoticeAlertProps> = ({
               onClick={() => navigateToAiSettings(appCtx.setActiveSection, text)}
               className={`${
                 compact ? "text-[10px]" : "text-[11px]"
-              } font-semibold underline hover:opacity-80 cursor-pointer`}
+              } inline-flex items-center gap-1 font-semibold underline hover:opacity-80 cursor-pointer`}
             >
-              Open AI Privacy &amp; Engine Settings →
+              <span>Open AI Privacy &amp; Engine Settings</span>
+              <ArrowRight className="w-3 h-3" strokeWidth={1.5} />
             </button>
           )}
         </div>

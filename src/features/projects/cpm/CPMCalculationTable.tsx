@@ -381,9 +381,9 @@ export const CPMCalculationTable: React.FC<CPMCalculationTableProps> = ({
                 .map((s) => codeMap.get(s) ?? s)
                 .join(", ");
               const rowBg = t.is_critical
-                ? "bg-red-500/[0.06] hover:bg-red-500/[0.11]"
+                ? "bg-destructive/[0.06] hover:bg-destructive/[0.11]"
                 : t.is_near_critical
-                  ? "bg-amber-500/[0.05] hover:bg-amber-500/[0.10]"
+                  ? "bg-warning/[0.05] hover:bg-warning/[0.10]"
                   : "hover:bg-muted/40";
 
               return (
@@ -483,9 +483,9 @@ export const CPMCalculationTable: React.FC<CPMCalculationTableProps> = ({
                   <td
                     className={`px-3 py-2 text-right font-semibold ${
                       t.is_critical
-                        ? "text-red-600 dark:text-red-400"
+                        ? "text-destructive"
                         : t.is_near_critical
-                          ? "text-amber-600 dark:text-amber-400"
+                          ? "text-warning"
                           : ""
                     }`}
                   >
@@ -529,12 +529,12 @@ export const CPMCalculationTable: React.FC<CPMCalculationTableProps> = ({
                     <span
                       className={`inline-flex rounded px-1.5 py-0.5 text-[10px] font-semibold ${
                         t.is_completed
-                          ? "bg-emerald-500/12 text-emerald-600"
+                          ? "bg-success/12 text-success"
                           : t.is_critical
-                            ? "bg-red-500/15 text-red-600 dark:text-red-300"
+                            ? "bg-destructive/15 text-destructive"
                             : t.is_near_critical
-                              ? "bg-amber-500/15 text-amber-600 dark:text-amber-300"
-                              : "bg-blue-500/12 text-blue-600 dark:text-blue-300"
+                              ? "bg-warning/15 text-warning"
+                              : "bg-info/12 text-info"
                       }`}
                     >
                       {t.is_completed

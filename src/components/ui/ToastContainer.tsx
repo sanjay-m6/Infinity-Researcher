@@ -8,27 +8,27 @@ export const ToastContainer: React.FC = () => {
   if (!toast) return null;
 
   const iconMap = {
-    success: <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />,
-    warning: <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />,
-    error: <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />,
-    info: <Info className="w-4 h-4 text-sky-500 shrink-0" />,
+    success: <CheckCircle2 className="w-4 h-4 text-success shrink-0" strokeWidth={1.5} />,
+    warning: <AlertTriangle className="w-4 h-4 text-warning shrink-0" strokeWidth={1.5} />,
+    error: <AlertCircle className="w-4 h-4 text-destructive shrink-0" strokeWidth={1.5} />,
+    info: <Info className="w-4 h-4 text-info shrink-0" strokeWidth={1.5} />,
   };
 
   const borderStyles = {
-    success: "border-emerald-200 dark:border-emerald-800/60",
-    warning: "border-amber-200 dark:border-amber-800/60",
-    error: "border-rose-200 dark:border-rose-800/60",
-    info: "border-sky-200 dark:border-sky-800/60",
+    success: "border-success/30",
+    warning: "border-warning/30",
+    error: "border-destructive/30",
+    info: "border-info/30",
   }[toast.type];
 
   return (
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-5 right-5 z-50 pointer-events-none flex flex-col gap-2 max-w-sm"
+      className="fixed bottom-8 right-5 z-[60] pointer-events-none flex flex-col gap-2 max-w-sm"
     >
       <div
-        className={`pointer-events-auto flex items-center gap-3 px-4 py-3 bg-white dark:bg-slate-900 border ${borderStyles} rounded-xl shadow-lg text-sm text-slate-800 dark:text-slate-100 transition-all duration-300 animate-in slide-in-from-bottom-3`}
+        className={`pointer-events-auto flex items-center gap-3 px-4 py-3 bg-card border ${borderStyles} rounded-xl shadow-md dark:shadow-none text-sm text-foreground transition-[transform,opacity] duration-200`}
       >
         {iconMap[toast.type]}
         <span className="font-medium text-xs sm:text-sm leading-snug">

@@ -76,7 +76,7 @@ export const CPMDependencyEditor: React.FC<CPMDependencyEditorProps> = ({
             <button
               type="button"
               onClick={() => setConfirmDelete(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-500/10"
+              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-destructive hover:bg-destructive/10"
             >
               <Trash2 className="h-3.5 w-3.5" />
               Delete Link
@@ -88,7 +88,7 @@ export const CPMDependencyEditor: React.FC<CPMDependencyEditorProps> = ({
                 const ok = await onDelete(edge.id);
                 if (ok) onClose();
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-700"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-destructive px-3 py-1.5 text-xs font-medium text-white hover:bg-destructive"
             >
               Confirm Remove
             </button>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Check, RefreshCw, ShieldCheck, Sparkles, Trash2, Wand2 } from "lucide-react";
+import { Check, RefreshCw, ShieldCheck, Trash2, Wand2 } from "lucide-react";
 import {
   aiExplainCpmInsights,
   aiGenerateCpmSchedule,
@@ -16,6 +16,8 @@ import { formatPhaseLabel } from "./utils/scheduleFormat";
 
 interface CPMAssistantProps {
   schedule: CPMProjectResult;
+  initialInsights?: CpmAiInsightsResult | null;
+  onInsightsUpdated?: (next: CpmAiInsightsResult) => void;
   onImported: () => void;
   onSimulateSuggestion?: (taskId: string) => void;
   onToast?: (msg: string, type: "success" | "error" | "info" | "warning") => void;
@@ -23,6 +25,8 @@ interface CPMAssistantProps {
 
 export const CPMAssistant: React.FC<CPMAssistantProps> = ({
   schedule,
+  initialInsights,
+  onInsightsUpdated,
   onImported,
   onSimulateSuggestion,
   onToast,
@@ -37,7 +41,7 @@ export const CPMAssistant: React.FC<CPMAssistantProps> = ({
   const [editableActivities, setEditableActivities] = useState<CpmAiProposedActivity[]>([]);
   const [importing, setImporting] = useState(false);
 
-  const [insights, setInsights] = useState<CpmAiInsightsResult | null>(null);
+  const [insights, setInsights] = useState<CpmAiInsightsResult | null>(initialInsights ?? null);
   const [loadingInsights, setLoadingInsights] = useState(false);
 
   const dayMins = schedule.settings.working_minutes_per_day;
@@ -47,6 +51,7 @@ export const CPMAssistant: React.FC<CPMAssistantProps> = ({
     try {
       const res = await aiExplainCpmInsights(schedule.project_id);
       setInsights(res);
+      onInsightsUpdated?.(res);
     } catch {
       // ignore cleanly
     } finally {
@@ -55,9 +60,13 @@ export const CPMAssistant: React.FC<CPMAssistantProps> = ({
   };
 
   useEffect(() => {
+    if (initialInsights) {
+      setInsights(initialInsights);
+      return;
+    }
     void refreshInsights();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [schedule.project_id, schedule.schedule_version]);
+  }, [schedule.project_id, schedule.schedule_version, initialInsights]);
 
   const handleGenerateProposal = async () => {
     if (!prompt.trim()) return;
@@ -126,7 +135,7 @@ export const CPMAssistant: React.FC<CPMAssistantProps> = ({
               <Wand2 className="h-4 w-4 text-primary" />
               Generate Research Schedule Proposal
             </h3>
-            <span className="inline-flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400">
+            <span className="inline-flex items-center gap-1 text-[10px] text-success">
               <ShieldCheck className="h-3.5 w-3.5" />
               Privacy & DAG Guarded
             </span>
@@ -168,7 +177,7 @@ export const CPMAssistant: React.FC<CPMAssistantProps> = ({
               onClick={() => void handleGenerateProposal()}
               className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-1.5 font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
             >
-              <Sparkles className="h-3.5 w-3.5" />
+              <Wand2 className="h-3.5 w-3.5" />
               {generating ? "Generating..." : "Generate Plan"}
             </button>
           </div>
@@ -240,7 +249,7 @@ export const CPMAssistant: React.FC<CPMAssistantProps> = ({
                                 prev.filter((_, i) => i !== idx)
                               )
                             }
-                            className="text-muted-foreground hover:text-red-500"
+                            className="text-muted-foreground hover:text-destructive"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -266,7 +275,7 @@ export const CPMAssistant: React.FC<CPMAssistantProps> = ({
                   type="button"
                   disabled={importing || editableActivities.length === 0}
                   onClick={() => void handleAcceptImport()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-success px-3.5 py-1.5 font-medium text-white hover:bg-success disabled:opacity-50"
                 >
                   <Check className="h-3.5 w-3.5" />
                   {importing ? "Importing..." : "Approve & Import Schedule"}
@@ -280,7 +289,7 @@ export const CPMAssistant: React.FC<CPMAssistantProps> = ({
         <div className="rounded-xl border border-border bg-card p-4 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
-              <Sparkles className="h-4 w-4 text-primary" />
+              <Wand2 className="h-4 w-4 text-primary" />
               Schedule Intelligence & Bottleneck Recovery
             </h3>
             <button
@@ -316,13 +325,13 @@ export const CPMAssistant: React.FC<CPMAssistantProps> = ({
                   {insights.verified_optimizations.map((opt, idx) => (
                     <div
                       key={idx}
-                      className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 p-2.5 flex items-start justify-between gap-2"
+                      className="rounded-lg border border-success/35 bg-success/10 p-2.5 flex items-start justify-between gap-2"
                     >
                       <div className="space-y-0.5">
-                        <div className="font-semibold text-emerald-800 dark:text-emerald-200">
+                        <div className="font-semibold text-success">
                           {opt.title}
                         </div>
-                        <p className="text-[11px] text-emerald-700/90 dark:text-emerald-300/90">
+                        <p className="text-[11px] text-success/90">
                           {opt.explanation}
                         </p>
                       </div>
@@ -330,7 +339,7 @@ export const CPMAssistant: React.FC<CPMAssistantProps> = ({
                         <button
                           type="button"
                           onClick={() => onSimulateSuggestion(opt.target_task_id!)}
-                          className="shrink-0 rounded border border-emerald-600/30 bg-background px-2 py-1 font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20"
+                          className="shrink-0 rounded border border-success/30 bg-background px-2 py-1 font-medium text-success hover:bg-success/20"
                         >
                           Simulate
                         </button>

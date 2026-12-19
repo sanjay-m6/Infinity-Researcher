@@ -270,12 +270,27 @@ export const PaperOrchestraView: React.FC = () => {
     }
   }, []);
 
-  // Subscribe to Tauri PaperOrchestra event channels
+  // Keep refs in sync so event listener never unsubscribes mid-run or leaks foreign events when runId is null
+  const activeRunIdRef = React.useRef<string | null>(runId);
+  const activeOutputDirRef = React.useRef<string | null>(outputDir);
+  useEffect(() => {
+    activeRunIdRef.current = runId;
+  }, [runId]);
+  useEffect(() => {
+    activeOutputDirRef.current = outputDir;
+  }, [outputDir]);
+
+  // Subscribe to Tauri PaperOrchestra event channels (single stable subscription)
   useEffect(() => {
     let unlisten: (() => void) | undefined;
+    let mounted = true;
     const setup = async () => {
-      unlisten = await subscribePipelineEvents((ev: PipelineEvent) => {
-        if (runId && ev.run_id !== runId && ev.run_id !== "upstream") return;
+      const fn = await subscribePipelineEvents((ev: PipelineEvent) => {
+        const expectedRunId = activeRunIdRef.current;
+        if (ev.run_id !== "upstream") {
+          if (!expectedRunId || ev.run_id !== expectedRunId) return;
+        }
+        const currOut = activeOutputDirRef.current;
         if (ev.type === "log") {
           setLogs((prev) => [
             ...prev.slice(-400),
@@ -288,8 +303,8 @@ export const PaperOrchestraView: React.FC = () => {
           ]);
         } else if (ev.type === "step") {
           setStageStatuses((prev) => ({ ...prev, [ev.stage]: ev.status }));
-          if (ev.status === "completed" && outputDir) {
-            hydrateRunSnapshot(outputDir);
+          if (ev.status === "completed" && currOut) {
+            hydrateRunSnapshot(currOut);
           }
         } else if (ev.type === "figure") {
           setPlottingResults((prev) => [
@@ -310,7 +325,7 @@ export const PaperOrchestraView: React.FC = () => {
           setLatexZipPath(ev.latex_zip_path);
           setTimeBreakdown(ev.time_breakdown);
           setIsRunning(false);
-          if (outputDir) hydrateRunSnapshot(outputDir);
+          if (currOut) hydrateRunSnapshot(currOut);
           showToast("PaperOrchestra run completed successfully!", "success");
         } else if (ev.type === "error") {
           setIsRunning(false);
@@ -320,12 +335,18 @@ export const PaperOrchestraView: React.FC = () => {
           );
         }
       });
+      if (mounted) {
+        unlisten = fn;
+      } else {
+        fn();
+      }
     };
-    setup();
+    void setup();
     return () => {
+      mounted = false;
       unlisten?.();
     };
-  }, [runId, outputDir, hydrateRunSnapshot, showToast]);
+  }, [hydrateRunSnapshot, showToast]);
 
   const handleLoadExample = async (exampleId: string) => {
     setIsLoadingExample(true);

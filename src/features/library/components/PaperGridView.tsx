@@ -45,26 +45,26 @@ export const PaperGridView: React.FC<PaperGridViewProps> = ({
         return (
           <div
             key={paper.id}
-            className={`group relative flex flex-col justify-between rounded-xl border p-4.5 transition-all duration-200 bg-white dark:bg-slate-900/90 shadow-xs hover:shadow-md ${
+            className={`group relative flex flex-col justify-between rounded-xl border p-4 transition-colors bg-card ${
               isSelected
-                ? "border-indigo-500/70 ring-1 ring-indigo-500/20 bg-indigo-50/20 dark:bg-indigo-950/20"
-                : "border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
+                ? "border-primary ring-1 ring-primary/20 bg-primary/5"
+                : "border-border hover:border-foreground/25"
             }`}
           >
             {/* Header: Select Checkbox, Status & Source */}
             <div>
-              <div className="flex items-center justify-between gap-2 mb-2.5">
+              <div className="flex items-center justify-between gap-2 mb-3">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={(e) => onToggleSelect(paper.id, e)}
-                    className="text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 focus:outline-hidden"
+                    className="text-muted-foreground hover:text-primary focus:outline-hidden cursor-pointer"
                     aria-label={`Select paper ${paper.title}`}
                   >
                     {isSelected ? (
-                      <CheckSquare className="w-4.5 h-4.5 text-indigo-600 dark:text-indigo-400" />
+                      <CheckSquare className="w-4 h-4 text-primary" strokeWidth={1.5} />
                     ) : (
-                      <Square className="w-4.5 h-4.5" />
+                      <Square className="w-4 h-4" strokeWidth={1.5} />
                     )}
                   </button>
 
@@ -73,7 +73,7 @@ export const PaperGridView: React.FC<PaperGridViewProps> = ({
                     onChange={(e) =>
                       onUpdateReadingStatus(paper.id, e.target.value as ReadingStatus)
                     }
-                    className={`text-[11px] font-medium px-2 py-0.5 rounded-full border cursor-pointer focus:outline-hidden focus:ring-1 focus:ring-indigo-500 ${statusConfig.badgeClass}`}
+                    className={`text-[11px] font-medium px-2 py-0.5 rounded-full border cursor-pointer focus:outline-hidden focus:ring-1 focus:ring-ring ${statusConfig.badgeClass}`}
                     title="Change reading status"
                   >
                     <option value="unread">Unread</option>
@@ -83,14 +83,14 @@ export const PaperGridView: React.FC<PaperGridViewProps> = ({
                   </select>
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1">
                   <SourceBadge sourceName={paper.sourceName || "Library"} size="sm" />
                 </div>
               </div>
 
               {/* Title */}
               <h3
-                className="text-sm font-semibold text-slate-900 dark:text-slate-100 line-clamp-2 leading-snug cursor-pointer group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors mb-1.5"
+                className="text-sm font-semibold text-foreground line-clamp-2 leading-snug cursor-pointer group-hover:text-primary transition-colors mb-1"
                 onClick={() => onOpenPdf(paper)}
                 title={paper.title}
               >
@@ -98,17 +98,17 @@ export const PaperGridView: React.FC<PaperGridViewProps> = ({
               </h3>
 
               {/* Authors & Metadata */}
-              <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1 mb-2 font-normal">
-                {paper.authors.length > 0 ? paper.authors.join(", ") : "Unknown Author"}
+              <p className="text-xs text-muted-foreground line-clamp-1 mb-2 font-normal">
+                {paper.authors.length > 0 ? paper.authors.join(", ") : "Unknown author"}
               </p>
 
-              <div className="flex items-center flex-wrap gap-2 text-[11px] text-slate-500 dark:text-slate-400 mb-3">
-                <span className="font-medium text-slate-700 dark:text-slate-300">
+              <div className="flex items-center flex-wrap gap-2 text-[11px] text-muted-foreground mb-3">
+                <span className="font-medium text-foreground/85 tabular-nums">
                   {paper.year || "Year unknown"}
                 </span>
                 {paper.venue && (
                   <>
-                    <span>•</span>
+                    <span aria-hidden="true">·</span>
                     <span className="truncate max-w-[160px]" title={paper.venue}>
                       {paper.venue}
                     </span>
@@ -116,14 +116,14 @@ export const PaperGridView: React.FC<PaperGridViewProps> = ({
                 )}
                 {paper.citationCount > 0 && (
                   <>
-                    <span>•</span>
-                    <span>{paper.citationCount} cit.</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="tabular-nums">{paper.citationCount.toLocaleString()} cit.</span>
                   </>
                 )}
               </div>
 
               {/* Abstract snippet */}
-              <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-3 mb-3 leading-relaxed">
+              <p className="text-xs text-muted-foreground line-clamp-3 mb-3 leading-relaxed">
                 {paper.abstract}
               </p>
 
@@ -135,7 +135,7 @@ export const PaperGridView: React.FC<PaperGridViewProps> = ({
                     return (
                       <span
                         key={tag}
-                        className={`text-[10px] font-medium px-2 py-0.5 rounded-md border flex items-center gap-1 ${color.badgeClass}`}
+                        className={`text-[11px] font-medium px-2 py-0.5 rounded-md border flex items-center gap-1 ${color.badgeClass}`}
                       >
                         <span className={`w-1.5 h-1.5 rounded-full ${color.dotClass}`} />
                         {tag}
@@ -143,7 +143,7 @@ export const PaperGridView: React.FC<PaperGridViewProps> = ({
                     );
                   })}
                   {paper.tags.length > 4 && (
-                    <span className="text-[10px] text-slate-400 dark:text-slate-500 self-center">
+                    <span className="text-[11px] text-muted-foreground self-center tabular-nums">
                       +{paper.tags.length - 4}
                     </span>
                   )}
@@ -154,23 +154,23 @@ export const PaperGridView: React.FC<PaperGridViewProps> = ({
             {/* Reading progress & Footer Actions */}
             <div>
               {readingProgress > 0 && (
-                <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1.5 mb-3 overflow-hidden">
+                <div className="w-full bg-muted rounded-full h-1.5 mb-3 overflow-hidden">
                   <div
-                    className="bg-indigo-500 h-1.5 rounded-full transition-all duration-300"
+                    className="bg-primary h-1.5 rounded-full transition-[width] duration-300"
                     style={{ width: `${Math.min(100, readingProgress)}%` }}
                   />
                 </div>
               )}
 
-              <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs">
+              <div className="pt-3 border-t border-border-subtle flex items-center justify-between text-xs">
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => onOpenPdf(paper)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 font-medium transition-colors text-xs"
-                    title="Open in PDF Reader"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-primary/10 text-primary hover:bg-primary/15 font-medium transition-colors text-xs cursor-pointer"
+                    title="Open in PDF reader"
                   >
-                    <BookOpen className="w-3.5 h-3.5" />
+                    <BookOpen className="w-3.5 h-3.5" strokeWidth={1.5} />
                     <span>Read</span>
                   </button>
 
@@ -179,10 +179,10 @@ export const PaperGridView: React.FC<PaperGridViewProps> = ({
                       href={`https://doi.org/${paper.doi}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
+                      className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                       title={`Open DOI: ${paper.doi}`}
                     >
-                      <ExternalLink className="w-3.5 h-3.5" />
+                      <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
                     </a>
                   )}
                 </div>
@@ -191,28 +191,28 @@ export const PaperGridView: React.FC<PaperGridViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onAddToCollection(paper)}
-                    className="p-1 rounded-md text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                    className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
                     title="Add to collection"
                   >
-                    <FolderPlus className="w-3.5 h-3.5" />
+                    <FolderPlus className="w-3.5 h-3.5" strokeWidth={1.5} />
                   </button>
 
                   <button
                     type="button"
                     onClick={() => onEditPaper(paper)}
-                    className="p-1 rounded-md text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                    className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
                     title="Edit metadata"
                   >
-                    <Edit2 className="w-3.5 h-3.5" />
+                    <Edit2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                   </button>
 
                   <button
                     type="button"
                     onClick={() => onDeletePaper(paper.id)}
-                    className="p-1 rounded-md text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
+                    className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive-muted transition-colors cursor-pointer"
                     title="Remove from library"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                   </button>
                 </div>
               </div>

@@ -63,26 +63,26 @@ export const AiToolsModelSelector: React.FC<AiToolsModelSelectorProps> = ({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider">
+        <span className="text-xs font-medium text-muted-foreground">
           {label}
         </span>
         {activeProvider && (
           <span
-            className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+            className={`px-2 py-0.5 rounded-md text-[11px] font-medium border ${
               isCurrentReady
                 ? activeProvider.is_local
-                  ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800"
-                  : "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800"
-                : "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800"
+                  ? "bg-success-muted text-success border-success/25"
+                  : "bg-info-muted text-info border-info/25"
+                : "bg-warning-muted text-warning border-warning/25"
             }`}
           >
             {isCurrentReady
               ? activeProvider.is_local
-                ? "Local Ready"
-                : "API Ready"
+                ? "Local ready"
+                : "API ready"
               : activeProvider.is_local
-                ? "Local Not Installed"
-                : "API Key Needed"}
+                ? "Local not installed"
+                : "API key needed"}
           </span>
         )}
       </div>
@@ -101,7 +101,7 @@ export const AiToolsModelSelector: React.FC<AiToolsModelSelectorProps> = ({
               setCustomMode(false);
               onChange(e.target.value, nextModel, nextProv);
             }}
-            className="w-full min-w-0 h-9 appearance-none truncate text-xs font-medium pl-3 pr-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/40 cursor-pointer disabled:opacity-50"
+            className="w-full min-w-0 h-9 appearance-none truncate text-xs font-medium pl-3 pr-8 rounded-lg bg-surface-muted text-foreground border border-input focus:outline-none focus:ring-2 focus:ring-ring cursor-pointer disabled:opacity-50"
           >
             {providers.map((p) => {
               const ready = isAiProviderConfiguredAndReady(
@@ -112,14 +112,15 @@ export const AiToolsModelSelector: React.FC<AiToolsModelSelectorProps> = ({
               return (
                 <option key={p.id} value={p.id}>
                   {p.display_name} ({p.is_local ? "Local" : "Cloud"}
-                  {ready ? " · Ready" : " · Setup Needed"})
+                  {ready ? " · Ready" : " · Setup needed"})
                 </option>
               );
             })}
           </select>
           <ChevronDown
             aria-hidden="true"
-            className="pointer-events-none w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2"
+            strokeWidth={1.5}
+            className="pointer-events-none w-3.5 h-3.5 text-muted-foreground absolute right-2.5 top-1/2 -translate-y-1/2"
           />
         </div>
 
@@ -140,7 +141,7 @@ export const AiToolsModelSelector: React.FC<AiToolsModelSelectorProps> = ({
                   activeProvider
                 );
               }}
-              className="w-full min-w-0 h-9 appearance-none truncate text-xs font-mono pl-3 pr-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/40 cursor-pointer disabled:opacity-50"
+              className="w-full min-w-0 h-9 appearance-none truncate text-xs font-mono pl-3 pr-8 rounded-lg bg-surface-muted text-foreground border border-input focus:outline-none focus:ring-2 focus:ring-ring cursor-pointer disabled:opacity-50"
             >
               {modelOptions.map((m) => (
                 <option key={m} value={m}>
@@ -152,7 +153,8 @@ export const AiToolsModelSelector: React.FC<AiToolsModelSelectorProps> = ({
             </select>
             <ChevronDown
               aria-hidden="true"
-              className="pointer-events-none w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2"
+              strokeWidth={1.5}
+              className="pointer-events-none w-3.5 h-3.5 text-muted-foreground absolute right-2.5 top-1/2 -translate-y-1/2"
             />
           </div>
         ) : (
@@ -162,7 +164,7 @@ export const AiToolsModelSelector: React.FC<AiToolsModelSelectorProps> = ({
               aria-label={`${label} Custom ID`}
               value={modelId}
               disabled={disabled}
-              placeholder="Enter custom model ID..."
+              placeholder="Enter custom model ID"
               onChange={(e) =>
                 onChange(
                   activeProvider?.id || providerId,
@@ -170,13 +172,13 @@ export const AiToolsModelSelector: React.FC<AiToolsModelSelectorProps> = ({
                   activeProvider
                 )
               }
-              className="flex-1 min-w-0 h-9 px-2.5 text-xs font-mono rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/40"
+              className="flex-1 min-w-0 h-9 px-2.5 text-xs font-mono rounded-lg bg-surface-muted text-foreground border border-input focus:outline-none focus:ring-2 focus:ring-ring"
             />
             <button
               type="button"
               disabled={disabled}
               onClick={() => setCustomMode(false)}
-              className="px-2.5 py-1.5 rounded-xl text-[11px] font-medium bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
+              className="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-secondary text-secondary-foreground hover:bg-secondary-hover transition-colors cursor-pointer"
             >
               Presets
             </button>

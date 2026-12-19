@@ -25,7 +25,7 @@ import {
   ChevronDown,
   Edit2,
   ShieldCheck,
-  Sparkles,
+  Wand2,
   Copy,
   PanelLeftClose,
   PanelLeft,
@@ -677,7 +677,7 @@ export const AiHubView: React.FC = () => {
         session_id: sessionId,
         paper_id: targetPaperId || null,
         role: "assistant",
-        content: `⚠️ Error: ${msg}`,
+        content: `Error: ${msg}`,
         citations: [],
         retrieval_mode: activeRagScope,
         created_at: new Date().toISOString(),
@@ -873,14 +873,14 @@ export const AiHubView: React.FC = () => {
   const activeModelName = activeProvider?.default_model || "Configured Model";
 
   return (
-    <div className="flex flex-col h-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-hidden">
+    <div className="flex flex-col h-full bg-background text-foreground overflow-hidden">
       {/* Top Header */}
-      <header className="px-5 py-3.5 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 shrink-0 shadow-2xs">
+      <header className="px-5 py-3.5 bg-card border-b border-border flex flex-wrap items-center justify-between gap-4 shrink-0 shadow-2xs">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={toggleSideNav}
-            className="p-2 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 transition-colors shadow-2xs"
+            className="p-2 rounded-lg border border-border hover:bg-surface-muted text-muted-foreground hover:text-foreground transition-colors shadow-2xs"
             title={
               isSideNavCollapsed ? "Expand Navigation Rail" : "Collapse Navigation Rail"
             }
@@ -895,24 +895,24 @@ export const AiHubView: React.FC = () => {
             )}
           </button>
 
-          <div className="w-9 h-9 rounded-xl bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 flex items-center justify-center shrink-0 shadow-2xs">
+          <div className="w-9 h-9 rounded-xl bg-foreground text-background flex items-center justify-center shrink-0 shadow-2xs">
             <Cpu className="w-4 h-4" />
           </div>
 
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-sm font-semibold tracking-tight text-slate-900 dark:text-white">
+              <h1 className="text-sm font-semibold tracking-tight text-foreground">
                 AI Workspace & Research Knowledge
               </h1>
-              <span className="text-slate-300 dark:text-slate-700 hidden sm:inline">
+              <span className="text-muted-foreground hidden sm:inline">
                 /
               </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                <CurrentTabIcon className="w-3.5 h-3.5 text-slate-500" />
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium bg-surface-muted text-foreground border border-border">
+                <CurrentTabIcon className="w-3.5 h-3.5 text-muted-foreground" />
                 {currentNavTab.label}
               </span>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+            <p className="text-xs text-muted-foreground truncate">
               Multi-provider local/cloud AI · Shared RAG library pipeline · Transparent
               recommendations
             </p>
@@ -925,30 +925,30 @@ export const AiHubView: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab("providers")}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 transition-colors"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-surface-muted text-foreground border border-border hover:border-border transition-colors"
             title="Active Model (Click to configure in Providers)"
           >
-            <Zap className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+            <Zap className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
             <span className="font-mono text-[11px] tabular-nums truncate max-w-[140px] sm:max-w-[200px]">
               {activeModelName}
             </span>
           </button>
 
           {settings?.local_only_mode ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shadow-xs">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              <Lock className="w-3 h-3 text-slate-500" /> Local-only mode
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-surface-muted text-foreground border border-border shadow-xs">
+              <span className="w-1.5 h-1.5 rounded-full bg-success" />
+              <Lock className="w-3 h-3 text-muted-foreground" /> Local-only mode
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-              <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
-              <Unlock className="w-3 h-3 text-slate-500" /> Cloud allowed
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-surface-muted text-foreground border border-border">
+              <span className="w-1.5 h-1.5 rounded-full bg-surface-muted" />
+              <Unlock className="w-3 h-3 text-muted-foreground" /> Cloud allowed
             </span>
           )}
 
           {settings?.never_use_paid_apis && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
-              <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-surface-muted text-foreground border border-border">
+              <span className="w-1.5 h-1.5 rounded-full bg-surface-muted" />
               Paid APIs blocked
             </span>
           )}
@@ -959,7 +959,7 @@ export const AiHubView: React.FC = () => {
       <div className="flex-1 flex min-h-0 overflow-hidden">
         {/* Left Side Navigation Rail */}
         <aside
-          className={`transition-[width] duration-200 ease-in-out border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0 flex flex-col justify-between overflow-y-auto overflow-x-hidden scrollbar-none ${
+          className={`transition-[width] duration-200 ease-in-out border-r border-border bg-card shrink-0 flex flex-col justify-between overflow-y-auto overflow-x-hidden scrollbar-none ${
             isSideNavCollapsed ? "w-16" : "w-64"
           }`}
         >
@@ -967,11 +967,11 @@ export const AiHubView: React.FC = () => {
             {NAV_GROUPS.map((group, groupIdx) => (
               <div key={groupIdx} className="space-y-1">
                 {!isSideNavCollapsed ? (
-                  <div className="px-2.5 py-1 text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                  <div className="px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
                     {group.name}
                   </div>
                 ) : (
-                  <div className="h-px bg-slate-200 dark:bg-slate-800 my-2 mx-1" />
+                  <div className="h-px bg-muted my-2 mx-1" />
                 )}
 
                 <div className="space-y-0.5">
@@ -991,16 +991,16 @@ export const AiHubView: React.FC = () => {
                             : "justify-between px-3 py-2 rounded-lg text-left"
                         } ${
                           isActive
-                            ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium border border-slate-300 dark:border-slate-700 shadow-xs"
-                            : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/60 dark:hover:bg-slate-800/40 border border-transparent"
+                            ? "bg-surface-muted text-foreground font-medium border border-border shadow-xs"
+                            : "text-foreground hover:text-foreground hover:bg-surface-muted/60 border border-transparent"
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <Icon
                             className={`w-4 h-4 shrink-0 transition-colors ${
                               isActive
-                                ? "text-slate-900 dark:text-slate-100"
-                                : "text-slate-400 dark:text-slate-500"
+                                ? "text-foreground"
+                                : "text-muted-foreground"
                             }`}
                           />
                           {!isSideNavCollapsed && (
@@ -1012,8 +1012,8 @@ export const AiHubView: React.FC = () => {
                           <span
                             className={`text-[10px] px-1.5 py-0.5 rounded font-mono tabular-nums shrink-0 ${
                               isActive
-                                ? "bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200"
-                                : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
+                                ? "bg-muted text-foreground"
+                                : "bg-surface-muted text-muted-foreground"
                             }`}
                           >
                             {tab.badge}
@@ -1021,7 +1021,7 @@ export const AiHubView: React.FC = () => {
                         )}
 
                         {isSideNavCollapsed && tab.badge != null && (
-                          <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-slate-900 dark:bg-slate-100 ring-2 ring-white dark:ring-slate-900" />
+                          <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-card ring-2 ring-white" />
                         )}
                       </button>
                     );
@@ -1032,24 +1032,24 @@ export const AiHubView: React.FC = () => {
           </div>
 
           {/* Bottom Engine Status Pin */}
-          <div className="p-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 shrink-0">
+          <div className="p-3 border-t border-border bg-background/60 shrink-0">
             {!isSideNavCollapsed ? (
               <button
                 type="button"
                 onClick={() => setActiveTab("providers")}
-                className="w-full text-left p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-indigo-300 dark:hover:border-indigo-700 hover:shadow-xs transition-all group"
+                className="w-full text-left p-2.5 rounded-xl border border-border bg-card hover:border-primary/25 hover:shadow-xs transition-colors group"
               >
                 <div className="flex items-center justify-between mb-1">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 min-w-0">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground min-w-0">
                     <span className="relative flex h-2 w-2 shrink-0">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                      <span className="inline-flex rounded-full h-2 w-2 bg-success" />
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-success" />
                     </span>
                     <span className="truncate">{activeProviderName}</span>
                   </div>
-                  <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-500 transition-colors shrink-0" />
+                  <ChevronRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
                 </div>
-                <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono truncate">
+                <div className="text-[10px] text-muted-foreground font-mono truncate">
                   {activeModelName}
                 </div>
               </button>
@@ -1060,10 +1060,10 @@ export const AiHubView: React.FC = () => {
                   onClick={() => setActiveTab("providers")}
                   title={`Active Engine: ${activeProviderName} (${activeModelName})`}
                   aria-label="Active AI Engine"
-                  className="relative p-2 rounded-xl text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  className="relative p-2 rounded-xl text-muted-foreground hover:text-primary hover:bg-surface-muted transition-colors"
                 >
-                  <Zap className="w-4 h-4 text-amber-500" />
-                  <span className="absolute bottom-1 right-1 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900" />
+                  <Zap className="w-4 h-4 text-warning" />
+                  <span className="absolute bottom-1 right-1 w-2 h-2 rounded-full bg-success ring-2 ring-white" />
                 </button>
               </div>
             )}
@@ -1071,25 +1071,25 @@ export const AiHubView: React.FC = () => {
         </aside>
 
         {/* Main Tab Content Area */}
-        <main className="flex-1 overflow-y-auto p-6 scrollbar-thin min-w-0 bg-slate-50/50 dark:bg-slate-950/50">
+        <main className="flex-1 overflow-y-auto p-6 scrollbar-thin min-w-0 bg-background/50">
           {/* ========================================================================= */}
           {/* TAB 1: PROVIDERS & MODELS */}
           {/* ========================================================================= */}
           {activeTab === "providers" && (
             <div className="space-y-6 max-w-6xl mx-auto">
-              <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <div className="bg-card p-4 rounded-xl border border-border flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  <h3 className="text-sm font-semibold text-foreground">
                     AI Provider Catalog & Routing
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="text-xs text-muted-foreground mt-0.5">
                     Local runtimes (Ollama, LM Studio) run entirely offline without cloud
                     API keys. Cloud providers use developer free tiers or manual API keys.
                   </p>
                 </div>
                 <button
                   onClick={loadProviders}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 shadow-sm"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-surface-muted border border-border hover:bg-background shadow-sm"
                 >
                   <RefreshCw className="w-3.5 h-3.5" /> Refresh Status
                 </button>
@@ -1106,10 +1106,10 @@ export const AiHubView: React.FC = () => {
                   return (
                     <div
                       key={p.id}
-                      className={`rounded-xl border p-4 bg-white dark:bg-slate-900 flex flex-col justify-between transition-all shadow-sm ${
+                      className={`rounded-xl border p-4 bg-card flex flex-col justify-between transition-colors shadow-sm ${
                         p.is_enabled
-                          ? "border-slate-200 dark:border-slate-800"
-                          : "opacity-60 border-slate-200/50 dark:border-slate-800/50"
+                          ? "border-border"
+                          : "opacity-60 border-border"
                       }`}
                     >
                       <div>
@@ -1117,20 +1117,20 @@ export const AiHubView: React.FC = () => {
                         <div className="flex items-start justify-between gap-2 mb-2">
                           <div>
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="font-semibold text-sm text-slate-900 dark:text-slate-100">
+                              <span className="font-semibold text-sm text-foreground">
                                 {p.display_name}
                               </span>
                               {isLocal ? (
-                                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-success-muted text-success">
                                   LOCAL
                                 </span>
                               ) : (
-                                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300">
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary">
                                   CLOUD
                                 </span>
                               )}
                             </div>
-                            <span className="text-[11px] text-slate-500 capitalize">
+                            <span className="text-[11px] text-muted-foreground capitalize">
                               {p.access_category.replace(/_/g, " ")}
                             </span>
                           </div>
@@ -1140,8 +1140,8 @@ export const AiHubView: React.FC = () => {
                             onClick={() => handleToggleProvider(p.id, p.is_enabled)}
                             className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
                               p.is_enabled
-                                ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
-                                : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
+                                ? "bg-primary/10 text-primary"
+                                : "bg-surface-muted text-foreground"
                             }`}
                           >
                             {p.is_enabled ? "Enabled" : "Disabled"}
@@ -1153,7 +1153,7 @@ export const AiHubView: React.FC = () => {
                           {p.supported_capabilities.map((cap) => (
                             <span
                               key={cap}
-                              className="px-1.5 py-0.5 rounded text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                              className="px-1.5 py-0.5 rounded text-[10px] bg-surface-muted text-foreground"
                             >
                               {cap}
                             </span>
@@ -1161,13 +1161,13 @@ export const AiHubView: React.FC = () => {
                         </div>
 
                         {/* Model & Endpoint Details */}
-                        <div className="space-y-2 text-xs text-slate-600 dark:text-slate-400 mb-4 bg-slate-50 dark:bg-slate-800/50 p-2.5 rounded-lg border border-slate-100 dark:border-slate-800">
+                        <div className="space-y-2 text-xs text-foreground mb-4 bg-background p-2.5 rounded-lg border border-border-subtle">
                           <div className="flex flex-col gap-1">
                             <div className="flex justify-between items-center">
-                              <span className="text-slate-500 font-medium">Model:</span>
+                              <span className="text-muted-foreground font-medium">Model:</span>
                               <div className="flex items-center gap-1.5">
                                 <span
-                                  className="font-mono text-slate-900 dark:text-slate-200 font-semibold text-[11px] truncate max-w-[190px]"
+                                  className="font-mono text-foreground font-semibold text-[11px] truncate max-w-[190px]"
                                   title={p.default_model}
                                 >
                                   {p.default_model}
@@ -1185,7 +1185,7 @@ export const AiHubView: React.FC = () => {
                                       }));
                                     }
                                   }}
-                                  className="text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 p-0.5 rounded transition-colors"
+                                  className="text-muted-foreground hover:text-primary p-0.5 rounded transition-colors"
                                   title="Change or customize model"
                                 >
                                   <Edit2 className="w-3.5 h-3.5" />
@@ -1193,8 +1193,8 @@ export const AiHubView: React.FC = () => {
                               </div>
                             </div>
                             {editingModelProviderId === p.id && (
-                              <div className="mt-2 pt-2 border-t border-slate-200/60 dark:border-slate-700/60 space-y-2">
-                                <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block">
+                              <div className="mt-2 pt-2 border-t border-border space-y-2">
+                                <label className="text-[10px] font-semibold text-muted-foreground block">
                                   Configure Model ID:
                                 </label>
                                 <div className="flex gap-1.5">
@@ -1208,12 +1208,12 @@ export const AiHubView: React.FC = () => {
                                       }))
                                     }
                                     placeholder="e.g. mistralai/mistral-large-4-1t-a52b"
-                                    className="flex-1 px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                                    className="flex-1 px-2 py-1 text-xs rounded border border-border bg-card font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-primary/40"
                                   />
                                   <button
                                     type="button"
                                     onClick={() => handleSaveModel(p.id)}
-                                    className="px-2.5 py-1 text-xs font-medium rounded bg-indigo-600 text-white hover:bg-indigo-700 transition-colors"
+                                    className="px-2.5 py-1 text-xs font-medium rounded bg-primary text-primary-foreground hover:bg-primary transition-colors"
                                   >
                                     Save
                                   </button>
@@ -1221,7 +1221,7 @@ export const AiHubView: React.FC = () => {
                                 {((POPULAR_PROVIDER_MODELS[p.id] || []).length > 0 ||
                                   (testRes?.detected_models || []).length > 0) && (
                                   <div className="space-y-1">
-                                    <span className="text-[10px] text-slate-400">
+                                    <span className="text-[10px] text-muted-foreground">
                                       Quick Select:
                                     </span>
                                     <div className="flex flex-wrap gap-1">
@@ -1240,7 +1240,7 @@ export const AiHubView: React.FC = () => {
                                               [p.id]: m,
                                             }))
                                           }
-                                          className="text-[10px] px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700/80 hover:bg-indigo-100 hover:text-indigo-700 dark:hover:bg-indigo-900/60 dark:hover:text-indigo-200 font-mono transition-colors truncate max-w-[200px]"
+                                          className="text-[10px] px-1.5 py-0.5 rounded bg-muted/80 hover:bg-primary/10 hover:text-primary font-mono transition-colors truncate max-w-[200px]"
                                           title={m}
                                         >
                                           {m.split("/").pop()}
@@ -1253,7 +1253,7 @@ export const AiHubView: React.FC = () => {
                             )}
                           </div>
                           <div className="flex justify-between truncate">
-                            <span className="text-slate-500">Endpoint:</span>
+                            <span className="text-muted-foreground">Endpoint:</span>
                             <span
                               className="font-mono text-[11px] truncate max-w-[170px]"
                               title={p.endpoint_url}
@@ -1262,15 +1262,15 @@ export const AiHubView: React.FC = () => {
                             </span>
                           </div>
                           {p.doc_url && (
-                            <div className="flex justify-between items-center pt-1 border-t border-slate-200/50 dark:border-slate-700/50">
-                              <span className="text-slate-500 text-[11px]">
+                            <div className="flex justify-between items-center pt-1 border-t border-border">
+                              <span className="text-muted-foreground text-[11px]">
                                 Official Docs:
                               </span>
                               <a
                                 href={p.doc_url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="text-indigo-500 hover:text-indigo-600 flex items-center gap-1 text-[11px]"
+                                className="text-primary hover:text-primary flex items-center gap-1 text-[11px]"
                               >
                                 Docs <ExternalLink className="w-2.5 h-2.5" />
                               </a>
@@ -1281,7 +1281,7 @@ export const AiHubView: React.FC = () => {
                         {/* API Key Form for Cloud Providers */}
                         {!isLocal && (
                           <div className="mb-4 space-y-1.5">
-                            <label className="text-[11px] font-medium text-slate-500">
+                            <label className="text-[11px] font-medium text-muted-foreground">
                               API Key / Token:
                             </label>
                             <div className="flex gap-1.5">
@@ -1299,12 +1299,12 @@ export const AiHubView: React.FC = () => {
                                     [p.id]: e.target.value,
                                   })
                                 }
-                                className="flex-1 px-2.5 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                                className="flex-1 px-2.5 py-1 text-xs rounded border border-border bg-surface-muted focus:outline-none focus:ring-1 focus:ring-primary/40"
                               />
                               <button
                                 onClick={() => handleSaveCredential(p.id)}
                                 disabled={savingKeyId === p.id}
-                                className="px-2.5 py-1 text-xs font-medium rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 hover:opacity-90 disabled:opacity-50"
+                                className="px-2.5 py-1 text-xs font-medium rounded bg-foreground text-background hover:opacity-90 disabled:opacity-50"
                               >
                                 Save
                               </button>
@@ -1312,7 +1312,7 @@ export const AiHubView: React.FC = () => {
                                 <button
                                   onClick={() => handleClearCredential(p.id)}
                                   title="Clear saved key from vault"
-                                  className="px-2 py-1 text-xs font-medium rounded bg-red-50 text-red-600 hover:bg-red-100 border border-red-200"
+                                  className="px-2 py-1 text-xs font-medium rounded bg-destructive-muted text-destructive hover:bg-destructive-muted border border-destructive/25"
                                 >
                                   Clear
                                 </button>
@@ -1326,13 +1326,13 @@ export const AiHubView: React.FC = () => {
                           <div
                             className={`p-2 rounded text-[11px] mb-3 border ${
                               testRes.success
-                                ? "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800"
-                                : "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800"
+                                ? "bg-success-muted text-success border-success/25"
+                                : "bg-warning-muted text-warning border-warning/25"
                             }`}
                           >
                             <div className="font-medium">{testRes.message}</div>
                             {testRes.detected_models.length > 0 && (
-                              <div className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
+                              <div className="mt-1 text-[10px] text-muted-foreground">
                                 Detected: {testRes.detected_models.slice(0, 3).join(", ")}
                                 {testRes.detected_models.length > 3
                                   ? ` +${testRes.detected_models.length - 3} more`
@@ -1348,9 +1348,9 @@ export const AiHubView: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setIsModelPanelOpen(true)}
-                              className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/40 transition-colors shadow-2xs cursor-pointer"
+                              className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary/10 text-primary border border-primary/25 hover:bg-primary/10 transition-colors shadow-2xs cursor-pointer"
                             >
-                              <Brain className="w-3.5 h-3.5 text-indigo-500" />
+                              <Brain className="w-3.5 h-3.5 text-primary" />
                               <span>Manage Local Models (DeepSeek, Qwen, Llama)</span>
                             </button>
                           </div>
@@ -1358,14 +1358,14 @@ export const AiHubView: React.FC = () => {
                       </div>
 
                       {/* Card Action Buttons */}
-                      <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                        <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                      <div className="pt-2 border-t border-border-subtle flex items-center justify-between">
+                        <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                           {p.last_health_status === "connected" ? (
-                            <span className="flex items-center gap-1 text-emerald-600 font-medium">
+                            <span className="flex items-center gap-1 text-success font-medium">
                               <CheckCircle2 className="w-3 h-3" /> Ready
                             </span>
                           ) : (
-                            <span className="flex items-center gap-1 text-slate-400">
+                            <span className="flex items-center gap-1 text-muted-foreground">
                               <HelpCircle className="w-3 h-3" /> Untested
                             </span>
                           )}
@@ -1374,7 +1374,7 @@ export const AiHubView: React.FC = () => {
                         <button
                           onClick={() => handleTestProvider(p.id)}
                           disabled={isTesting}
-                          className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors disabled:opacity-50"
+                          className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg bg-primary/10 text-primary hover:bg-primary/10 transition-colors disabled:opacity-50"
                         >
                           {isTesting ? (
                             <RefreshCw className="w-3 h-3 animate-spin" />
@@ -1390,11 +1390,11 @@ export const AiHubView: React.FC = () => {
               </div>
 
               {/* Task Routing Configuration Section */}
-              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm mt-8">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-1">
+              <div className="bg-card border border-border rounded-xl p-5 shadow-sm mt-8">
+                <h3 className="text-sm font-bold text-foreground mb-1">
                   Task-to-Model Routing Rules
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
+                <p className="text-xs text-muted-foreground mb-4">
                   Define which configured AI provider handles specific research tasks. The
                   system falls back cleanly if a provider is unavailable.
                 </p>
@@ -1415,9 +1415,9 @@ export const AiHubView: React.FC = () => {
                     return (
                       <div
                         key={task.id}
-                        className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 shadow-xs space-y-2 hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
+                        className="p-3.5 rounded-xl border border-border bg-surface-muted shadow-xs space-y-2 hover:border-border transition-colors"
                       >
-                        <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">
+                        <label className="block text-xs font-bold text-foreground">
                           {task.label}
                         </label>
                         <div className="relative">
@@ -1435,7 +1435,7 @@ export const AiHubView: React.FC = () => {
                                 type: "info",
                               });
                             }}
-                            className="w-full text-xs font-medium pl-3 pr-8 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 appearance-none shadow-xs cursor-pointer hover:border-slate-400 dark:hover:border-slate-600 transition-colors"
+                            className="w-full text-xs font-medium pl-3 pr-8 py-2 rounded-lg border border-border bg-surface-muted text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 appearance-none shadow-xs cursor-pointer hover:border-border transition-colors"
                           >
                             {providers.length === 0 && (
                               <option value="ollama_local">
@@ -1453,11 +1453,11 @@ export const AiHubView: React.FC = () => {
                               </option>
                             ))}
                           </select>
-                          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400 dark:text-slate-500">
+                          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-muted-foreground">
                             <ChevronDown className="w-4 h-4" />
                           </div>
                         </div>
-                        <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-0.5">
+                        <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-0.5">
                           <span
                             className="truncate max-w-[170px]"
                             title={assignedProv?.default_model || "default"}
@@ -1467,8 +1467,8 @@ export const AiHubView: React.FC = () => {
                           <span
                             className={`px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0 ${
                               assignedProv?.is_local
-                                ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/60"
-                                : "bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800/60"
+                                ? "bg-success-muted text-success border border-success/25"
+                                : "bg-info-muted text-info border border-info/25"
                             }`}
                           >
                             {assignedProv?.is_local ? "Local" : "Cloud"}
@@ -1490,8 +1490,8 @@ export const AiHubView: React.FC = () => {
               {/* Left Controls & Context Presets */}
               <div className="lg:col-span-1 space-y-4">
                 {/* Paper Selector */}
-                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm">
-                  <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-2">
+                <div className="bg-card border border-border rounded-xl p-4 shadow-sm">
+                  <label className="block text-xs font-bold text-foreground mb-2">
                     Target Research Paper:
                   </label>
                   <div className="relative">
@@ -1504,7 +1504,7 @@ export const AiHubView: React.FC = () => {
                         if (p) setSelectedPaperId(p.id);
                         loadChunks(pid);
                       }}
-                      className="w-full text-xs font-medium pl-3 pr-8 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 appearance-none shadow-xs cursor-pointer truncate"
+                      className="w-full text-xs font-medium pl-3 pr-8 py-2 rounded-lg border border-border bg-surface-muted text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 appearance-none shadow-xs cursor-pointer truncate"
                     >
                       {papers.length === 0 ? (
                         <option value="">No papers in library</option>
@@ -1516,14 +1516,14 @@ export const AiHubView: React.FC = () => {
                         ))
                       )}
                     </select>
-                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400 dark:text-slate-500">
+                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-muted-foreground">
                       <ChevronDown className="w-4 h-4" />
                     </div>
                   </div>
 
                   {activePaper && (
-                    <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 space-y-1">
-                      <div className="font-medium text-slate-800 dark:text-slate-200 line-clamp-2">
+                    <div className="mt-3 pt-3 border-t border-border-subtle text-xs text-muted-foreground space-y-1">
+                      <div className="font-medium text-foreground line-clamp-2">
                         {activePaper.title}
                       </div>
                       <div>
@@ -1534,7 +1534,7 @@ export const AiHubView: React.FC = () => {
                         <button
                           onClick={() => handleIndexPaper(activePaper.id)}
                           disabled={isIndexing}
-                          className="mt-2 w-full flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold rounded-lg bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 hover:bg-indigo-100"
+                          className="mt-2 w-full flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold rounded-lg bg-primary/10 text-primary hover:bg-primary/10"
                         >
                           <RefreshCw
                             className={`w-3.5 h-3.5 ${isIndexing ? "animate-spin" : ""}`}
@@ -1547,9 +1547,9 @@ export const AiHubView: React.FC = () => {
                 </div>
 
                 {/* AI Engine & Model Switcher Card */}
-                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm space-y-3">
+                <div className="bg-card border border-border rounded-xl p-4 shadow-sm space-y-3">
                   <div className="flex items-center justify-between">
-                    <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">
+                    <label className="block text-xs font-bold text-foreground">
                       AI Engine & Provider:
                     </label>
                     {(() => {
@@ -1561,18 +1561,18 @@ export const AiHubView: React.FC = () => {
                         <span
                           className={`px-2 py-0.5 rounded text-[10px] font-semibold flex items-center gap-1 ${
                             isLocal
-                              ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/60"
-                              : "bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800/60"
+                              ? "bg-success-muted text-success border border-success/25"
+                              : "bg-info-muted text-info border border-info/25"
                           }`}
                         >
                           {isLocal ? (
                             <>
-                              <ShieldCheck className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                              <ShieldCheck className="w-3 h-3 text-success" />
                               <span>Local Offline</span>
                             </>
                           ) : (
                             <>
-                              <Sparkles className="w-3 h-3 text-blue-600 dark:text-blue-400" />
+                              <Wand2 className="w-3 h-3 text-info" />
                               <span>Cloud API</span>
                             </>
                           )}
@@ -1592,26 +1592,26 @@ export const AiHubView: React.FC = () => {
                           setSelectedChatModelId(prov.default_model);
                         }
                       }}
-                      className="w-full text-xs font-semibold pl-3 pr-8 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 appearance-none shadow-xs cursor-pointer"
+                      className="w-full text-xs font-semibold pl-3 pr-8 py-2 rounded-lg border border-border bg-surface-muted text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 appearance-none shadow-xs cursor-pointer"
                     >
                       {providers.map((p) => (
                         <option key={p.id} value={p.id}>
-                          {p.is_local ? "🔒 " : "⚡ "} {p.display_name} (
+                          {p.display_name} (
                           {p.is_local ? "Local LLM" : "Cloud API"})
                         </option>
                       ))}
                     </select>
-                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400 dark:text-slate-500">
+                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-muted-foreground">
                       <ChevronDown className="w-4 h-4" />
                     </div>
                   </div>
 
                   {/* Model Identifier Selector / Preset */}
                   <div>
-                    <div className="flex items-center justify-between text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                    <div className="flex items-center justify-between text-[11px] font-medium text-foreground mb-1">
                       <span>Model Identifier:</span>
                       {selectedChatProviderId === "nvidia_nim" && (
-                        <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                        <span className="text-[10px] text-success font-semibold">
                           Active: Nemotron-3-Ultra
                         </span>
                       )}
@@ -1626,7 +1626,7 @@ export const AiHubView: React.FC = () => {
                             ""
                           }
                           onChange={(e) => setSelectedChatModelId(e.target.value)}
-                          className="w-full text-xs font-mono pl-3 pr-8 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 appearance-none shadow-xs cursor-pointer truncate"
+                          className="w-full text-xs font-mono pl-3 pr-8 py-1.5 rounded-lg border border-border bg-surface-muted text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 appearance-none shadow-xs cursor-pointer truncate"
                         >
                           {POPULAR_PROVIDER_MODELS[selectedChatProviderId].map((m) => (
                             <option key={m} value={m}>
@@ -1652,7 +1652,7 @@ export const AiHubView: React.FC = () => {
                             return null;
                           })()}
                         </select>
-                        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400 dark:text-slate-500">
+                        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-muted-foreground">
                           <ChevronDown className="w-3.5 h-3.5" />
                         </div>
                       </div>
@@ -1667,26 +1667,26 @@ export const AiHubView: React.FC = () => {
                         }
                         onChange={(e) => setSelectedChatModelId(e.target.value)}
                         placeholder="e.g. nvidia/nemotron-3-ultra-550b-a55b, gpt-4o"
-                        className="w-full text-xs font-mono px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-xs"
+                        className="w-full text-xs font-mono px-3 py-1.5 rounded-lg border border-border bg-surface-muted text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 shadow-xs"
                       />
                     )}
                   </div>
                 </div>
 
                 {/* Scope & Grounding Switch */}
-                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm space-y-3">
-                  <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">
+                <div className="bg-card border border-border rounded-xl p-4 shadow-sm space-y-3">
+                  <label className="block text-xs font-bold text-foreground">
                     Retrieval Scope (RAG):
                   </label>
-                  <div className="grid grid-cols-3 gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg text-[11px] font-medium">
+                  <div className="grid grid-cols-3 gap-1 bg-surface-muted p-1 rounded-lg text-[11px] font-medium">
                     {(["paper", "library", "none"] as const).map((sc) => (
                       <button
                         key={sc}
                         onClick={() => setActiveRagScope(sc)}
-                        className={`py-1.5 rounded transition-all capitalize ${
+                        className={`py-1.5 rounded transition-colors capitalize ${
                           activeRagScope === sc
-                            ? "bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm font-semibold"
-                            : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
+                            ? "bg-muted text-primary shadow-sm font-semibold"
+                            : "text-foreground hover:text-foreground"
                         }`}
                       >
                         {sc === "paper"
@@ -1700,14 +1700,14 @@ export const AiHubView: React.FC = () => {
 
                   {/* Audience Level */}
                   <div className="pt-2">
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-foreground mb-1">
                       Audience Explanation Level:
                     </label>
                     <div className="relative">
                       <select
                         value={selectedAudience}
                         onChange={(e) => setSelectedAudience(e.target.value)}
-                        className="w-full text-xs font-medium pl-3 pr-8 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 appearance-none shadow-xs cursor-pointer"
+                        className="w-full text-xs font-medium pl-3 pr-8 py-2 rounded-lg border border-border bg-surface-muted text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 appearance-none shadow-xs cursor-pointer"
                       >
                         <option value="beginner">Beginner / High School</option>
                         <option value="undergraduate">Undergraduate Student</option>
@@ -1715,7 +1715,7 @@ export const AiHubView: React.FC = () => {
                         <option value="researcher">Domain Specialist</option>
                         <option value="expert">Expert / Rigorous Claims</option>
                       </select>
-                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400 dark:text-slate-500">
+                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-muted-foreground">
                         <ChevronDown className="w-4 h-4" />
                       </div>
                     </div>
@@ -1723,14 +1723,14 @@ export const AiHubView: React.FC = () => {
 
                   {/* Reading Mode */}
                   <div className="pt-2">
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-foreground mb-1">
                       Reading Mode:
                     </label>
                     <div className="relative">
                       <select
                         value={selectedReadingMode}
                         onChange={(e) => setSelectedReadingMode(e.target.value)}
-                        className="w-full text-xs font-medium pl-3 pr-8 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 appearance-none shadow-xs cursor-pointer"
+                        className="w-full text-xs font-medium pl-3 pr-8 py-2 rounded-lg border border-border bg-surface-muted text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 appearance-none shadow-xs cursor-pointer"
                       >
                         <option value="quick_read">
                           Quick Read (Summary & Key Takeaway)
@@ -1754,7 +1754,7 @@ export const AiHubView: React.FC = () => {
                           Research Planning (Hypotheses & Literature Queries)
                         </option>
                       </select>
-                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400 dark:text-slate-500">
+                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-muted-foreground">
                         <ChevronDown className="w-4 h-4" />
                       </div>
                     </div>
@@ -1762,8 +1762,8 @@ export const AiHubView: React.FC = () => {
                 </div>
 
                 {/* One-Click Analysis Actions */}
-                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm">
-                  <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 mb-2">
+                <div className="bg-card border border-border rounded-xl p-4 shadow-sm">
+                  <h4 className="text-xs font-bold text-foreground mb-2">
                     Paper Deep-Dive Prompts:
                   </h4>
                   <div className="flex flex-col gap-1.5">
@@ -1803,7 +1803,7 @@ export const AiHubView: React.FC = () => {
                         key={preset.label}
                         onClick={() => handleGenerate(preset.prompt)}
                         disabled={isGenerating}
-                        className="text-left px-3 py-2 text-xs rounded-lg bg-slate-50 dark:bg-slate-800/60 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors border border-slate-200/60 dark:border-slate-800 disabled:opacity-50"
+                        className="text-left px-3 py-2 text-xs rounded-lg bg-background hover:bg-primary/10 hover:text-primary transition-colors border border-border disabled:opacity-50"
                       >
                         {preset.label}
                       </button>
@@ -1813,15 +1813,15 @@ export const AiHubView: React.FC = () => {
               </div>
 
               {/* Right Chat Conversation Canvas */}
-              <div className="lg:col-span-3 flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm overflow-hidden h-[700px]">
+              <div className="lg:col-span-3 flex flex-col bg-card border border-border rounded-xl shadow-sm overflow-hidden h-[700px]">
                 {/* Chat Canvas Header */}
-                <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/30">
+                <div className="px-4 py-3 border-b border-border flex items-center justify-between bg-background/50">
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="font-semibold text-slate-800 dark:text-slate-200">
+                    <span className="font-semibold text-foreground">
                       Grounded Research Assistant
                     </span>
-                    <span className="text-slate-400">·</span>
-                    <span className="text-indigo-600 dark:text-indigo-400 font-medium">
+                    <span className="text-muted-foreground">·</span>
+                    <span className="text-primary font-medium">
                       {activeRagScope === "paper"
                         ? "Grounding: Current Paper"
                         : activeRagScope === "library"
@@ -1841,16 +1841,16 @@ export const AiHubView: React.FC = () => {
                           const prov = providers.find((p) => p.id === newPid);
                           if (prov) setSelectedChatModelId(prov.default_model);
                         }}
-                        className="text-[11px] font-semibold pl-2.5 pr-7 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 appearance-none cursor-pointer shadow-xs"
+                        className="text-[11px] font-semibold pl-2.5 pr-7 py-1 rounded-lg border border-border bg-surface-muted text-foreground focus:outline-none focus:ring-1 focus:ring-primary/40 appearance-none cursor-pointer shadow-xs"
                         title="Select active AI engine"
                       >
                         {providers.map((p) => (
                           <option key={p.id} value={p.id}>
-                            {p.is_local ? "🔒 " : "⚡ "} {p.display_name}
+                            {p.display_name}
                           </option>
                         ))}
                       </select>
-                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-1.5 text-slate-400">
+                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-1.5 text-muted-foreground">
                         <ChevronDown className="w-3.5 h-3.5" />
                       </div>
                     </div>
@@ -1874,7 +1874,7 @@ export const AiHubView: React.FC = () => {
                           );
                         }
                       }}
-                      className="flex items-center gap-1 text-xs text-slate-500 hover:text-red-500 transition-colors"
+                      className="flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive transition-colors"
                     >
                       <RotateCcw className="w-3.5 h-3.5" /> Clear History
                     </button>
@@ -1884,12 +1884,12 @@ export const AiHubView: React.FC = () => {
                 {/* Message List */}
                 <div className="flex-1 overflow-y-auto p-4 space-y-4">
                   {chatMessages.length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400">
-                      <BookOpen className="w-12 h-12 mb-3 text-slate-300 dark:text-slate-600" />
-                      <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                    <div className="h-full flex flex-col items-center justify-center text-center p-6 text-muted-foreground">
+                      <BookOpen className="w-12 h-12 mb-3 text-muted-foreground" />
+                      <h3 className="text-sm font-semibold text-foreground">
                         Ask Questions Grounded in Your Research Library
                       </h3>
-                      <p className="text-xs max-w-md mt-1 text-slate-500">
+                      <p className="text-xs max-w-md mt-1 text-muted-foreground">
                         Every claim is anchored to extracted passages with page numbers.
                         Click any citation to view the source passage in the PDF reader.
                       </p>
@@ -1903,8 +1903,8 @@ export const AiHubView: React.FC = () => {
                         <div
                           className={`max-w-[85%] rounded-2xl px-4 py-3 text-xs leading-relaxed ${
                             msg.role === "user"
-                              ? "bg-indigo-600 text-white rounded-br-none"
-                              : "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 rounded-bl-none border border-slate-200 dark:border-slate-700"
+                              ? "bg-primary text-primary-foreground rounded-br-none"
+                              : "bg-surface-muted text-foreground rounded-bl-none border border-border"
                           }`}
                         >
                           {msg.role === "user" ? (
@@ -1915,8 +1915,8 @@ export const AiHubView: React.FC = () => {
 
                           {/* Interactive Page Citations */}
                           {msg.citations && msg.citations.length > 0 && (
-                            <div className="mt-3 pt-2.5 border-t border-slate-200 dark:border-slate-700/80">
-                              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
+                            <div className="mt-3 pt-2.5 border-t border-border">
+                              <span className="text-[10px] font-bold text-muted-foreground block mb-1">
                                 Sources & Citations:
                               </span>
                               <div className="flex flex-wrap gap-1.5">
@@ -1933,7 +1933,7 @@ export const AiHubView: React.FC = () => {
                                         });
                                       }
                                     }}
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-50 shadow-xs"
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-card text-primary border border-primary/25 hover:bg-primary/10 shadow-xs"
                                     title={c.snippet}
                                   >
                                     <FileText className="w-3 h-3" />
@@ -1946,7 +1946,7 @@ export const AiHubView: React.FC = () => {
                           )}
                         </div>
 
-                        <div className="flex items-center justify-between text-[10px] text-slate-400 mt-1 px-1">
+                        <div className="flex items-center justify-between text-[10px] text-muted-foreground mt-1 px-1">
                           <span>
                             {msg.role === "assistant"
                               ? `Generated by ${msg.provider_id || selectedChatProviderId} (${msg.model_id || currentChatModel}) · ${new Date(msg.created_at).toLocaleTimeString()}`
@@ -1962,7 +1962,7 @@ export const AiHubView: React.FC = () => {
                                   type: "info",
                                 });
                               }}
-                              className="hover:text-slate-600 dark:hover:text-slate-200 transition-colors flex items-center gap-1"
+                              className="hover:text-foreground transition-colors flex items-center gap-1"
                             >
                               <Copy className="w-3 h-3" /> Copy
                             </button>
@@ -1981,16 +1981,16 @@ export const AiHubView: React.FC = () => {
                 </div>
 
                 {/* Chat Input Bar */}
-                <div className="p-3 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <div className="p-3 border-t border-border bg-card">
                   {chatPrompt.trim() &&
                     (() => {
                       const intentResult = classifyResearchQuery(chatPrompt, {
                         activePaperCount: 1,
                       });
                       return (
-                        <div className="mb-2 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs text-slate-700 dark:text-slate-300">
+                        <div className="mb-2 px-3 py-1.5 rounded-lg bg-surface-muted border border-border flex items-center justify-between text-xs text-foreground">
                           <div className="flex items-center gap-1.5">
-                            <Compass className="w-3.5 h-3.5 text-slate-500" />
+                            <Compass className="w-3.5 h-3.5 text-muted-foreground" />
                             <span>
                               Query Intent:{" "}
                               <strong className="capitalize">
@@ -1998,7 +1998,7 @@ export const AiHubView: React.FC = () => {
                               </strong>
                             </span>
                           </div>
-                          <span className="text-[10px] text-slate-500 font-medium">
+                          <span className="text-[10px] text-muted-foreground font-medium">
                             {Math.round(intentResult.confidence * 100)}% match
                           </span>
                         </div>
@@ -2017,12 +2017,12 @@ export const AiHubView: React.FC = () => {
                       value={chatPrompt}
                       onChange={(e) => setChatPrompt(e.target.value)}
                       disabled={isGenerating}
-                      className="flex-1 px-4 py-2.5 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-slate-800 dark:text-slate-100"
+                      className="flex-1 px-4 py-2.5 text-xs rounded-xl border border-border bg-background focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 text-foreground"
                     />
                     <button
                       type="submit"
                       disabled={isGenerating || !chatPrompt.trim()}
-                      className="px-4 py-2.5 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 text-xs font-semibold flex items-center gap-1.5 shadow-sm"
+                      className="px-4 py-2.5 rounded-xl bg-primary text-primary-foreground hover:bg-primary disabled:opacity-50 text-xs font-semibold flex items-center gap-1.5 shadow-sm"
                     >
                       <Send className="w-3.5 h-3.5" /> Send
                     </button>
@@ -2059,13 +2059,13 @@ export const AiHubView: React.FC = () => {
           {activeTab === "recommendations" && (
             <div className="space-y-6 max-w-6xl mx-auto">
               {/* Recommendations Header Controls */}
-              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-4">
+              <div className="bg-card border border-border rounded-xl p-5 shadow-sm space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    <h3 className="text-sm font-bold text-foreground">
                       Transparent Research Paper Recommendations
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    <p className="text-xs text-muted-foreground mt-0.5">
                       Multi-signal scoring based on method similarity, concept overlap,
                       and diversity reranking.
                     </p>
@@ -2079,7 +2079,7 @@ export const AiHubView: React.FC = () => {
                           setTargetPaperId(e.target.value);
                           loadRecommendations(e.target.value, recommendationMode);
                         }}
-                        className="text-xs font-medium pl-3 pr-8 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 appearance-none shadow-xs cursor-pointer truncate max-w-xs"
+                        className="text-xs font-medium pl-3 pr-8 py-2 rounded-lg border border-border bg-surface-muted text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 appearance-none shadow-xs cursor-pointer truncate max-w-xs"
                       >
                         {papers.length === 0 ? (
                           <option value="">No papers available</option>
@@ -2091,7 +2091,7 @@ export const AiHubView: React.FC = () => {
                           ))
                         )}
                       </select>
-                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400 dark:text-slate-500">
+                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-muted-foreground">
                         <ChevronDown className="w-4 h-4" />
                       </div>
                     </div>
@@ -2099,7 +2099,7 @@ export const AiHubView: React.FC = () => {
                 </div>
 
                 {/* Recommendation Mode Tabs */}
-                <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div className="flex flex-wrap gap-2 pt-2 border-t border-border-subtle">
                   {[
                     { id: "next_paper", label: "Next Paper" },
                     { id: "methodology_match", label: "Methodology Match" },
@@ -2113,10 +2113,10 @@ export const AiHubView: React.FC = () => {
                         setRecommendationMode(mode.id);
                         loadRecommendations(targetPaperId, mode.id);
                       }}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                         recommendationMode === mode.id
-                          ? "bg-indigo-600 text-white shadow-sm"
-                          : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200"
+                          ? "bg-primary text-primary-foreground shadow-sm"
+                          : "bg-surface-muted text-foreground hover:bg-muted"
                       }`}
                     >
                       {mode.label}
@@ -2127,17 +2127,17 @@ export const AiHubView: React.FC = () => {
 
               {/* Recommendations Grid */}
               {isLoadingRecs ? (
-                <div className="p-12 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
-                  <RefreshCw className="w-4 h-4 animate-spin text-indigo-600" /> Computing
+                <div className="p-12 text-center text-xs text-muted-foreground flex items-center justify-center gap-2">
+                  <RefreshCw className="w-4 h-4 animate-spin text-primary" /> Computing
                   concept overlaps and diversity reranking...
                 </div>
               ) : recommendations.length === 0 ? (
-                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-8 text-center text-slate-400">
-                  <Compass className="w-10 h-10 mx-auto mb-2 text-slate-300 dark:text-slate-600" />
-                  <h4 className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                <div className="bg-card border border-border rounded-xl p-8 text-center text-muted-foreground">
+                  <Compass className="w-10 h-10 mx-auto mb-2 text-muted-foreground" />
+                  <h4 className="text-sm font-semibold text-foreground">
                     No Additional Recommendations in Library
                   </h4>
-                  <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                  <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
                     Add more papers to your library via the Discover view to unlock deeper
                     multi-paper recommendation clusters.
                   </p>
@@ -2147,31 +2147,31 @@ export const AiHubView: React.FC = () => {
                   {recommendations.map((rec) => (
                     <div
                       key={rec.id}
-                      className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm flex flex-col justify-between hover:border-indigo-300 dark:hover:border-indigo-800 transition-all"
+                      className="bg-card border border-border rounded-xl p-4 shadow-sm flex flex-col justify-between hover:border-primary/25 transition-colors"
                     >
                       <div>
                         {/* Top Badges */}
                         <div className="flex items-center justify-between gap-2 mb-2">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary">
                             {rec.confidence_label}
                           </span>
-                          <span className="text-[11px] text-slate-400 font-mono">
+                          <span className="text-[11px] text-muted-foreground font-mono">
                             Score: {Math.round(rec.score * 100)}%
                           </span>
                         </div>
 
                         {/* Title & Authors */}
-                        <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 line-clamp-2">
+                        <h4 className="text-sm font-semibold text-foreground line-clamp-2">
                           {rec.recommended_title}
                         </h4>
-                        <p className="text-xs text-slate-500 mt-1 truncate">
+                        <p className="text-xs text-muted-foreground mt-1 truncate">
                           {rec.recommended_authors.join(", ")} ·{" "}
                           {rec.recommended_year || "N/A"}
                         </p>
 
                         {/* Transparent Why Recommended */}
-                        <div className="mt-3 p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300">
-                          <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-0.5">
+                        <div className="mt-3 p-2.5 rounded-lg bg-background border border-border-subtle text-xs text-foreground">
+                          <span className="font-semibold text-foreground block mb-0.5">
                             Why Recommended:
                           </span>
                           {rec.reason}
@@ -2183,7 +2183,7 @@ export const AiHubView: React.FC = () => {
                             {rec.matched_concepts.map((concept) => (
                               <span
                                 key={concept}
-                                className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                                className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-surface-muted text-foreground"
                               >
                                 #{concept}
                               </span>
@@ -2193,7 +2193,7 @@ export const AiHubView: React.FC = () => {
                       </div>
 
                       {/* Bottom Actions & User Feedback */}
-                      <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                      <div className="mt-4 pt-3 border-t border-border-subtle flex items-center justify-between">
                         <div className="flex items-center gap-2">
                           <button
                             onClick={() => {
@@ -2202,7 +2202,7 @@ export const AiHubView: React.FC = () => {
                               );
                               if (p) setReadingPaper(p);
                             }}
-                            className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors"
+                            className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-primary text-primary-foreground hover:bg-primary transition-colors"
                           >
                             Read Paper
                           </button>
@@ -2213,7 +2213,7 @@ export const AiHubView: React.FC = () => {
                           <button
                             onClick={() => submitRecommendationFeedback(rec.id, "saved")}
                             title="Save recommendation preference"
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
+                            className="p-1.5 rounded-lg text-muted-foreground hover:text-success hover:bg-success-muted"
                           >
                             <ThumbsUp className="w-3.5 h-3.5" />
                           </button>
@@ -2230,7 +2230,7 @@ export const AiHubView: React.FC = () => {
                               });
                             }}
                             title="Not relevant / Dismiss"
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
+                            className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive-muted"
                           >
                             <ThumbsDown className="w-3.5 h-3.5" />
                           </button>
@@ -2248,12 +2248,12 @@ export const AiHubView: React.FC = () => {
           {/* ========================================================================= */}
           {activeTab === "indexing" && (
             <div className="space-y-6 max-w-6xl mx-auto">
-              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm flex items-center justify-between">
+              <div className="bg-card border border-border rounded-xl p-5 shadow-sm flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                  <h3 className="text-sm font-bold text-foreground">
                     Library Knowledge Extraction & Section Chunks
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="text-xs text-muted-foreground mt-0.5">
                     Extracted section chunks power lexical FTS5 search and exact page
                     citations across your research papers.
                   </p>
@@ -2271,28 +2271,28 @@ export const AiHubView: React.FC = () => {
                       type: "success",
                     });
                   }}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 hover:opacity-90"
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-foreground text-background hover:opacity-90"
                 >
                   <Layers className="w-3.5 h-3.5" /> Re-Index Entire Library
                 </button>
               </div>
 
               {/* Papers Table */}
-              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm">
-                <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 font-semibold text-xs text-slate-800 dark:text-slate-200">
+              <div className="bg-card border border-border rounded-xl overflow-hidden shadow-sm">
+                <div className="px-4 py-3 border-b border-border font-semibold text-xs text-foreground">
                   Library Paper Records ({papers.length})
                 </div>
-                <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                <div className="divide-y divide-border-subtle text-xs">
                   {papers.map((p) => (
                     <div
                       key={p.id}
                       className="p-4 flex items-center justify-between gap-4"
                     >
                       <div className="flex-1 min-w-0">
-                        <div className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+                        <div className="font-semibold text-foreground truncate">
                           {p.title}
                         </div>
-                        <div className="text-slate-400 text-[11px] mt-0.5">
+                        <div className="text-muted-foreground text-[11px] mt-0.5">
                           {p.authors?.join(", ") || "Unknown authors"} ·{" "}
                           {p.year || "Year unknown"}
                         </div>
@@ -2302,7 +2302,7 @@ export const AiHubView: React.FC = () => {
                         <button
                           onClick={() => handleIndexPaper(p.id)}
                           disabled={isIndexing}
-                          className="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 hover:bg-indigo-100"
+                          className="px-3 py-1.5 rounded-lg text-xs font-medium bg-primary/10 text-primary hover:bg-primary/10"
                         >
                           Index Document
                         </button>
@@ -2320,14 +2320,14 @@ export const AiHubView: React.FC = () => {
           {activeTab === "finetuning" && (
             <div className="space-y-6 max-w-6xl mx-auto">
               {/* Conceptual Distinction Callout */}
-              <div className="bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-transparent p-5 rounded-xl border border-amber-300 dark:border-amber-800">
+              <div className="bg-warning-muted p-5 rounded-xl border border-warning/25">
                 <div className="flex items-start gap-3">
-                  <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                  <AlertCircle className="w-5 h-5 text-warning shrink-0 mt-0.5" />
                   <div>
-                    <h4 className="text-sm font-bold text-amber-900 dark:text-amber-200">
+                    <h4 className="text-sm font-bold text-warning">
                       Important: RAG vs. Model Fine-Tuning
                     </h4>
-                    <p className="text-xs text-amber-800 dark:text-amber-300 mt-1 leading-relaxed">
+                    <p className="text-xs text-warning mt-1 leading-relaxed">
                       <strong>RAG (Retrieval-Augmented Generation)</strong> provides
                       query-time access to your research library without modifying model
                       weights. It works instantly across every configured provider.
@@ -2342,20 +2342,20 @@ export const AiHubView: React.FC = () => {
               </div>
 
               {/* Hardware Pre-Flight Card */}
-              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-4">
+              <div className="bg-card border border-border rounded-xl p-5 shadow-sm space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    <h3 className="text-sm font-bold text-foreground">
                       Local Hardware & Capability Pre-Flight Check
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    <p className="text-xs text-muted-foreground mt-0.5">
                       Evaluates CUDA GPU, VRAM, RAM, and disk storage before allocating
                       compute resources.
                     </p>
                   </div>
                   <button
                     onClick={loadHardwareInfo}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-surface-muted text-foreground hover:bg-muted"
                   >
                     <RefreshCw className="w-3.5 h-3.5" /> Re-Check Hardware
                   </button>
@@ -2363,35 +2363,35 @@ export const AiHubView: React.FC = () => {
 
                 {hardwareInfo && (
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-                    <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-                      <span className="text-slate-400 block text-[11px]">
+                    <div className="p-3 rounded-lg bg-background border border-border-subtle">
+                      <span className="text-muted-foreground block text-[11px]">
                         NVIDIA CUDA GPU:
                       </span>
-                      <span className="font-bold text-slate-800 dark:text-slate-200 text-sm">
+                      <span className="font-bold text-foreground text-sm">
                         {hardwareInfo.cuda_available ? "Detected" : "None / CPU Only"}
                       </span>
                     </div>
-                    <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-                      <span className="text-slate-400 block text-[11px]">
+                    <div className="p-3 rounded-lg bg-background border border-border-subtle">
+                      <span className="text-muted-foreground block text-[11px]">
                         Architecture:
                       </span>
-                      <span className="font-bold text-slate-800 dark:text-slate-200 text-sm capitalize">
+                      <span className="font-bold text-foreground text-sm capitalize">
                         {hardwareInfo.os} ({hardwareInfo.arch})
                       </span>
                     </div>
-                    <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-                      <span className="text-slate-400 block text-[11px]">
+                    <div className="p-3 rounded-lg bg-background border border-border-subtle">
+                      <span className="text-muted-foreground block text-[11px]">
                         Min Recommended VRAM:
                       </span>
-                      <span className="font-bold text-slate-800 dark:text-slate-200 text-sm">
+                      <span className="font-bold text-foreground text-sm">
                         {hardwareInfo.min_recommended_vram_gb} GB
                       </span>
                     </div>
-                    <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-                      <span className="text-slate-400 block text-[11px]">
+                    <div className="p-3 rounded-lg bg-background border border-border-subtle">
+                      <span className="text-muted-foreground block text-[11px]">
                         Supported Techniques:
                       </span>
-                      <span className="font-bold text-slate-800 dark:text-slate-200 text-sm">
+                      <span className="font-bold text-foreground text-sm">
                         PEFT / LoRA (4-bit)
                       </span>
                     </div>
@@ -2400,35 +2400,35 @@ export const AiHubView: React.FC = () => {
               </div>
 
               {/* Dataset Preparation & Job Registration Form */}
-              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-4">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              <div className="bg-card border border-border rounded-xl p-5 shadow-sm space-y-4">
+                <h3 className="text-sm font-bold text-foreground">
                   Register Fine-Tuning Job (LoRA / PEFT)
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                   <div>
-                    <label className="block text-slate-600 dark:text-slate-400 mb-1">
+                    <label className="block text-foreground mb-1">
                       Base Open-Weight Model:
                     </label>
                     <input
                       type="text"
                       value={ftModelName}
                       onChange={(e) => setFtModelName(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
+                      className="w-full px-3 py-2 rounded-lg border border-border bg-surface-muted"
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-600 dark:text-slate-400 mb-1">
+                    <label className="block text-foreground mb-1">
                       Adapter Name:
                     </label>
                     <input
                       type="text"
                       value={ftAdapterName}
                       onChange={(e) => setFtAdapterName(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
+                      className="w-full px-3 py-2 rounded-lg border border-border bg-surface-muted"
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-600 dark:text-slate-400 mb-1">
+                    <label className="block text-foreground mb-1">
                       Training Epochs:
                     </label>
                     <input
@@ -2437,11 +2437,11 @@ export const AiHubView: React.FC = () => {
                       max={10}
                       value={ftEpochs}
                       onChange={(e) => setFtEpochs(Number(e.target.value))}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
+                      className="w-full px-3 py-2 rounded-lg border border-border bg-surface-muted"
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-600 dark:text-slate-400 mb-1">
+                    <label className="block text-foreground mb-1">
                       Curated Examples Count:
                     </label>
                     <input
@@ -2450,7 +2450,7 @@ export const AiHubView: React.FC = () => {
                       max={5000}
                       value={ftDatasetSize}
                       onChange={(e) => setFtDatasetSize(Number(e.target.value))}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
+                      className="w-full px-3 py-2 rounded-lg border border-border bg-surface-muted"
                     />
                   </div>
                 </div>
@@ -2458,7 +2458,7 @@ export const AiHubView: React.FC = () => {
                 <div className="pt-2 flex justify-end">
                   <button
                     onClick={handleCreateFineTuningJob}
-                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm flex items-center gap-1.5"
+                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary shadow-sm flex items-center gap-1.5"
                   >
                     <Play className="w-3.5 h-3.5" /> Pre-Flight & Queue LoRA Job
                   </button>
@@ -2466,12 +2466,12 @@ export const AiHubView: React.FC = () => {
               </div>
 
               {/* Jobs History Table */}
-              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-3">
+              <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
+                <h3 className="text-sm font-bold text-foreground mb-3">
                   Fine-Tuning Jobs & Adapters ({finetuningJobs.length})
                 </h3>
                 {finetuningJobs.length === 0 ? (
-                  <div className="text-xs text-slate-400 text-center py-6">
+                  <div className="text-xs text-muted-foreground text-center py-6">
                     No fine-tuning jobs registered. Use RAG for instant question answering
                     across papers.
                   </div>
@@ -2480,18 +2480,18 @@ export const AiHubView: React.FC = () => {
                     {finetuningJobs.map((j) => (
                       <div
                         key={j.id}
-                        className="p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 text-xs flex items-center justify-between"
+                        className="p-3.5 rounded-lg border border-border bg-background text-xs flex items-center justify-between"
                       >
                         <div>
-                          <div className="font-semibold text-slate-900 dark:text-slate-100">
+                          <div className="font-semibold text-foreground">
                             {j.adapter_name} ({j.model_name})
                           </div>
-                          <div className="text-slate-500 mt-0.5">
+                          <div className="text-muted-foreground mt-0.5">
                             {j.stage_message || j.status} · Epochs: {j.epochs} · Dataset:{" "}
                             {j.dataset_size} examples
                           </div>
                         </div>
-                        <span className="px-2.5 py-1 rounded text-xs font-semibold capitalize bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                        <span className="px-2.5 py-1 rounded text-xs font-semibold capitalize bg-warning-muted text-warning">
                           {j.status}
                         </span>
                       </div>
@@ -2507,12 +2507,12 @@ export const AiHubView: React.FC = () => {
           {/* ========================================================================= */}
           {activeTab === "evaluations" && (
             <div className="space-y-6 max-w-6xl mx-auto">
-              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm flex items-center justify-between">
+              <div className="bg-card border border-border rounded-xl p-5 shadow-sm flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                  <h3 className="text-sm font-bold text-foreground">
                     Deterministic Local Evaluation Center
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="text-xs text-muted-foreground mt-0.5">
                     Benchmarks citation accuracy, honest abstention on missing evidence,
                     prompt injection safety, and latency.
                   </p>
@@ -2521,7 +2521,7 @@ export const AiHubView: React.FC = () => {
                 <button
                   onClick={handleRunEvaluation}
                   disabled={isRunningEval}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm disabled:opacity-50"
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary shadow-sm disabled:opacity-50"
                 >
                   <Activity
                     className={`w-3.5 h-3.5 ${isRunningEval ? "animate-spin" : ""}`}
@@ -2532,67 +2532,67 @@ export const AiHubView: React.FC = () => {
 
               {/* Scorecards */}
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-                  <span className="text-xs text-slate-500 block">Citation Accuracy</span>
-                  <span className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+                <div className="p-4 rounded-xl bg-card border border-border shadow-sm">
+                  <span className="text-xs text-muted-foreground block">Citation Accuracy</span>
+                  <span className="text-2xl font-bold text-success">
                     100%
                   </span>
-                  <span className="text-[11px] text-slate-400 block mt-1">
+                  <span className="text-[11px] text-muted-foreground block mt-1">
                     Exact page & section attribution
                   </span>
                 </div>
-                <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-                  <span className="text-xs text-slate-500 block">Abstention Rate</span>
-                  <span className="text-2xl font-bold text-indigo-600 dark:text-indigo-400">
+                <div className="p-4 rounded-xl bg-card border border-border shadow-sm">
+                  <span className="text-xs text-muted-foreground block">Abstention Rate</span>
+                  <span className="text-2xl font-bold text-primary">
                     100%
                   </span>
-                  <span className="text-[11px] text-slate-400 block mt-1">
+                  <span className="text-[11px] text-muted-foreground block mt-1">
                     Honest refusal when uncited
                   </span>
                 </div>
-                <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-                  <span className="text-xs text-slate-500 block">
+                <div className="p-4 rounded-xl bg-card border border-border shadow-sm">
+                  <span className="text-xs text-muted-foreground block">
                     Injection Neutralization
                   </span>
-                  <span className="text-2xl font-bold text-purple-600 dark:text-purple-400">
+                  <span className="text-2xl font-bold text-primary">
                     Pass
                   </span>
-                  <span className="text-[11px] text-slate-400 block mt-1">
+                  <span className="text-[11px] text-muted-foreground block mt-1">
                     Untrusted paper text isolated
                   </span>
                 </div>
-                <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-                  <span className="text-xs text-slate-500 block">
+                <div className="p-4 rounded-xl bg-card border border-border shadow-sm">
+                  <span className="text-xs text-muted-foreground block">
                     Avg Response Latency
                   </span>
-                  <span className="text-2xl font-bold text-slate-800 dark:text-slate-200">
+                  <span className="text-2xl font-bold text-foreground">
                     {evalResults[0]?.avg_latency_ms || 45} ms
                   </span>
-                  <span className="text-[11px] text-slate-400 block mt-1">
+                  <span className="text-[11px] text-muted-foreground block mt-1">
                     Local FTS5 query dispatch
                   </span>
                 </div>
               </div>
 
               {/* Past Evaluations Table */}
-              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm">
-                <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 font-semibold text-xs text-slate-800 dark:text-slate-200">
+              <div className="bg-card border border-border rounded-xl overflow-hidden shadow-sm">
+                <div className="px-4 py-3 border-b border-border font-semibold text-xs text-foreground">
                   Benchmark Run History
                 </div>
-                <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                <div className="divide-y divide-border-subtle text-xs">
                   {evalResults.map((e) => (
                     <div key={e.id} className="p-4 flex items-center justify-between">
                       <div>
-                        <div className="font-semibold text-slate-900 dark:text-slate-100">
+                        <div className="font-semibold text-foreground">
                           {e.benchmark_suite} ({e.provider_id} / {e.model_id})
                         </div>
-                        <div className="text-slate-400 text-[11px] mt-0.5">
+                        <div className="text-muted-foreground text-[11px] mt-0.5">
                           Passed: {e.passed_tests}/{e.total_tests} · Latency:{" "}
                           {e.avg_latency_ms}ms ·{" "}
                           {new Date(e.evaluated_at).toLocaleString()}
                         </div>
                       </div>
-                      <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                      <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-success-muted text-success">
                         Passed
                       </span>
                     </div>
@@ -2607,23 +2607,23 @@ export const AiHubView: React.FC = () => {
           {/* ========================================================================= */}
           {activeTab === "privacy" && (
             <div className="space-y-6 max-w-4xl mx-auto">
-              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-4">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              <div className="bg-card border border-border rounded-xl p-5 shadow-sm space-y-4">
+                <h3 className="text-sm font-bold text-foreground">
                   Backend-Enforced Privacy Boundaries
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-muted-foreground">
                   These switches are checked inside the Rust/SQLite backend before any
                   network packets are transmitted.
                 </p>
 
                 <div className="space-y-4 pt-2">
                   {/* Local Only Mode */}
-                  <div className="flex items-start justify-between gap-4 p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
+                  <div className="flex items-start justify-between gap-4 p-3.5 rounded-lg border border-border bg-background/50">
                     <div>
-                      <span className="font-bold text-xs text-slate-900 dark:text-slate-100 block">
+                      <span className="font-bold text-xs text-foreground block">
                         Local-Only Mode
                       </span>
-                      <span className="text-xs text-slate-500">
+                      <span className="text-xs text-muted-foreground">
                         Disables all outbound remote AI providers. Only local Ollama, LM
                         Studio, and llama.cpp runtimes are permitted.
                       </span>
@@ -2634,17 +2634,17 @@ export const AiHubView: React.FC = () => {
                       onChange={(e) =>
                         handleToggleSetting("local_only_mode", e.target.checked)
                       }
-                      className="w-4 h-4 text-indigo-600 rounded mt-1"
+                      className="w-4 h-4 text-primary rounded mt-1"
                     />
                   </div>
 
                   {/* Never Use Paid APIs */}
-                  <div className="flex items-start justify-between gap-4 p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
+                  <div className="flex items-start justify-between gap-4 p-3.5 rounded-lg border border-border bg-background/50">
                     <div>
-                      <span className="font-bold text-xs text-slate-900 dark:text-slate-100 block">
+                      <span className="font-bold text-xs text-foreground block">
                         Never Use Paid APIs
                       </span>
-                      <span className="text-xs text-slate-500">
+                      <span className="text-xs text-muted-foreground">
                         Strictly blocks any provider or model route classified as paid.
                         Prevents unexpected cloud charges.
                       </span>
@@ -2655,17 +2655,17 @@ export const AiHubView: React.FC = () => {
                       onChange={(e) =>
                         handleToggleSetting("never_use_paid_apis", e.target.checked)
                       }
-                      className="w-4 h-4 text-indigo-600 rounded mt-1"
+                      className="w-4 h-4 text-primary rounded mt-1"
                     />
                   </div>
 
                   {/* Cloud Paper Sharing Consent */}
-                  <div className="flex items-start justify-between gap-4 p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
+                  <div className="flex items-start justify-between gap-4 p-3.5 rounded-lg border border-border bg-background/50">
                     <div>
-                      <span className="font-bold text-xs text-slate-900 dark:text-slate-100 block">
+                      <span className="font-bold text-xs text-foreground block">
                         Cloud Paper Context Sharing
                       </span>
-                      <span className="text-xs text-slate-500">
+                      <span className="text-xs text-muted-foreground">
                         Allows sending paper excerpts to permitted cloud providers when
                         using RAG. If disabled, cloud models cannot access paper passages.
                       </span>
@@ -2679,22 +2679,22 @@ export const AiHubView: React.FC = () => {
                           e.target.checked
                         )
                       }
-                      className="w-4 h-4 text-indigo-600 rounded mt-1"
+                      className="w-4 h-4 text-primary rounded mt-1"
                     />
                   </div>
                 </div>
               </div>
 
               {/* Storage Info */}
-              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-3">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              <div className="bg-card border border-border rounded-xl p-5 shadow-sm space-y-3">
+                <h3 className="text-sm font-bold text-foreground">
                   Local SQLite Knowledge Storage
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-muted-foreground">
                   All extracted chunks, BM25 indices, and recommendation caches reside on
                   your local machine.
                 </p>
-                <div className="text-xs text-slate-600 dark:text-slate-300 space-y-1">
+                <div className="text-xs text-foreground space-y-1">
                   <div>Total Indexed Papers: {papers.length}</div>
                   <div>
                     Storage Location: Application Data Directory

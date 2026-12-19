@@ -13,7 +13,7 @@ import {
   CheckSquare,
   TableProperties,
   GitCompare,
-  Sparkles,
+  Wand2,
   ScanEye,
   FileSearch,
   RefreshCw,
@@ -27,6 +27,7 @@ import {
   BookOpenCheck,
   GitBranch,
   FolderKanban,
+  Activity,
 } from "lucide-react";
 import { CommandDefinition } from "./searchTypes";
 
@@ -177,6 +178,24 @@ export const APP_COMMANDS: CommandDefinition[] = [
     icon: FolderKanban,
   },
   {
+    id: "nav-tasks",
+    title: "My Tasks & To-Do",
+    category: "navigation",
+    description: "View and manage global and project-linked research tasks",
+    keywords: ["tasks", "todo", "backlog", "kanban", "blocked", "deadlines"],
+    section: "tasks",
+    icon: CheckSquare,
+  },
+  {
+    id: "nav-ai-diagnostics",
+    title: "AI Diagnostics",
+    category: "navigation",
+    description: "Inspect configured AI providers, local engine health, and runtime status",
+    keywords: ["ai", "diagnostics", "health", "provider", "ollama", "gpu"],
+    section: "ai_diagnostics",
+    icon: Activity,
+  },
+  {
     id: "nav-cpm-planner",
     title: "CPM Critical Path Intelligence",
     category: "tool",
@@ -229,7 +248,7 @@ export const APP_COMMANDS: CommandDefinition[] = [
     description: "Comprehensive suite of academic AI assistance tools",
     keywords: ["hub", "tools", "generators", "nlp"],
     section: "ai_tools",
-    icon: Sparkles,
+    icon: Wand2,
   },
   {
     id: "tool-ai-detector",

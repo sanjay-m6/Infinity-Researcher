@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { AlertCircle, AlertTriangle, ChevronDown, ChevronRight, Info, Sparkles, Wrench } from "lucide-react";
+import { AlertCircle, AlertTriangle, ChevronDown, ChevronRight, Info, Wand2, Wrench } from "lucide-react";
 import type { CPMProjectResult } from "../../../../lib/desktop-api/cpm";
 
 interface CPMWarningsProps {
@@ -43,7 +43,7 @@ export const CPMWarnings: React.FC<CPMWarningsProps> = ({
           <button
             type="button"
             onClick={onOpenDurationConverter}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500/15 border border-amber-500/35 px-2.5 py-1 text-xs font-medium text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-warning/15 border border-warning/35 px-2.5 py-1 text-xs font-medium text-warning hover:bg-warning/25 transition-colors"
           >
             <Wrench className="h-3.5 w-3.5" />
             Review & Convert Estimated Hours ({schedule.legacy_tasks_needing_review.length})
@@ -61,10 +61,10 @@ export const CPMWarnings: React.FC<CPMWarningsProps> = ({
                 key={`${w.code}_${idx}`}
                 className={`flex flex-wrap items-start justify-between gap-3 rounded-lg border px-3 py-2 text-xs ${
                   isCrit
-                    ? "border-red-500/35 bg-red-500/10 text-red-700 dark:text-red-300"
+                    ? "border-destructive/35 bg-destructive/10 text-destructive"
                     : isWarn
-                      ? "border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300"
-                      : "border-blue-500/25 bg-blue-500/8 text-blue-700 dark:text-blue-300"
+                      ? "border-warning/35 bg-warning/10 text-warning"
+                      : "border-info/25 bg-info/8 text-info"
                 }`}
               >
                 <div className="flex items-start gap-2 min-w-0 flex-1">
@@ -106,7 +106,7 @@ export const CPMWarnings: React.FC<CPMWarningsProps> = ({
                       onClick={onOpenSettings}
                       className="inline-flex items-center gap-1 rounded-md bg-background/80 px-2 py-1 font-medium hover:bg-background border border-current/20"
                     >
-                      <Sparkles className="h-3 w-3" />
+                      <Wand2 className="h-3 w-3" />
                       Calendar / Target
                     </button>
                   )}

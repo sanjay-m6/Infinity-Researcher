@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Check,
   GitBranch,
@@ -8,6 +8,7 @@ import {
   Save,
   Trash2,
 } from "lucide-react";
+import { ConfirmDialog } from "../../../components/ui/ConfirmDialog";
 import type {
   CPMProjectResult,
   DurationUnit,
@@ -49,6 +50,19 @@ export const CPMSimulator: React.FC<CPMSimulatorProps> = ({
   const [holidayDate, setHolidayDate] = useState("");
   const [holidayTitle, setHolidayTitle] = useState("Research Break");
   const [scenarioName, setScenarioName] = useState("");
+  const [confirmApplyOpen, setConfirmApplyOpen] = useState(false);
+
+  useEffect(() => {
+    if (preselectedTaskId && schedule.tasks.some((t) => t.task_id === preselectedTaskId)) {
+      setSelectedTaskId(preselectedTaskId);
+      const found = schedule.tasks.find((t) => t.task_id === preselectedTaskId);
+      if (found) {
+        setDurationInput(
+          String(convertMinutesToUnit(found.effective_duration_minutes, unit, dayMins))
+        );
+      }
+    }
+  }, [preselectedTaskId, schedule.tasks, unit, dayMins]);
 
   const addDurationOverride = () => {
     if (!activeTask) return;
@@ -90,7 +104,7 @@ export const CPMSimulator: React.FC<CPMSimulatorProps> = ({
         <div className="space-y-3 rounded-xl border border-border bg-card p-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-foreground">What-If Controls</h3>
-            <span className="rounded bg-blue-500/12 px-2 py-0.5 text-[10px] font-medium text-blue-600 dark:text-blue-300">
+            <span className="rounded bg-info/12 px-2 py-0.5 text-[10px] font-medium text-info">
               Isolated Sandbox
             </span>
           </div>
@@ -221,7 +235,7 @@ export const CPMSimulator: React.FC<CPMSimulatorProps> = ({
                         sim.setChanges(next);
                         void sim.runSimulation(next);
                       }}
-                      className="text-red-500 hover:text-red-600"
+                      className="text-destructive hover:text-destructive"
                     >
                       <Trash2 className="h-3 w-3" />
                     </button>
@@ -253,8 +267,8 @@ export const CPMSimulator: React.FC<CPMSimulatorProps> = ({
               <button
                 type="button"
                 disabled={sim.applying || Boolean(sim.simError)}
-                onClick={() => void sim.applyToProject()}
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+                onClick={() => setConfirmApplyOpen(true)}
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-success px-3 py-2 font-medium text-white hover:bg-success disabled:opacity-50"
               >
                 <Check className="h-3.5 w-3.5" />
                 {sim.applying ? "Applying Transaction..." : "Apply Scenario to Live Schedule"}
@@ -285,7 +299,7 @@ export const CPMSimulator: React.FC<CPMSimulatorProps> = ({
                   <button
                     type="button"
                     onClick={() => void sim.removeScenario(sc.id)}
-                    className="text-muted-foreground hover:text-red-500 p-1"
+                    className="text-muted-foreground hover:text-destructive p-1"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -298,7 +312,7 @@ export const CPMSimulator: React.FC<CPMSimulatorProps> = ({
         {/* Comparison Output Column */}
         <div className="lg:col-span-2 space-y-3">
           {sim.simError && (
-            <div className="rounded-xl border border-red-500/40 bg-red-500/12 p-3 text-red-700 dark:text-red-300 font-medium">
+            <div className="rounded-xl border border-destructive/40 bg-destructive/12 p-3 text-destructive font-medium">
               {sim.simError}
             </div>
           )}
@@ -332,10 +346,10 @@ export const CPMSimulator: React.FC<CPMSimulatorProps> = ({
                 <div
                   className={`rounded-xl border p-3 tabular-nums ${
                     diff.duration_delta_minutes > 0
-                      ? "border-red-500/35 bg-red-500/10 text-red-700 dark:text-red-300"
+                      ? "border-destructive/35 bg-destructive/10 text-destructive"
                       : diff.duration_delta_minutes < 0
-                        ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                        : "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300"
+                        ? "border-success/35 bg-success/10 text-success"
+                        : "border-info/30 bg-info/10 text-info"
                   }`}
                 >
                   <div className="text-[11px] opacity-85">Net Impact</div>
@@ -391,12 +405,12 @@ export const CPMSimulator: React.FC<CPMSimulatorProps> = ({
                     {diff.task_diffs.map((td) => {
                       const cls =
                         td.status_tag === "delayed"
-                          ? "bg-red-500/12 text-red-700 dark:text-red-300"
+                          ? "bg-destructive/12 text-destructive"
                           : td.status_tag === "saved"
-                            ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
+                            ? "bg-success/12 text-success"
                             : td.status_tag === "reduced_float"
-                              ? "bg-amber-500/12 text-amber-700 dark:text-amber-300"
-                              : "bg-blue-500/10 text-blue-700 dark:text-blue-300";
+                              ? "bg-warning/12 text-warning"
+                              : "bg-info/10 text-info";
                       const floatDelta = td.simulated_total_float - td.original_total_float;
                       return (
                         <tr key={td.task_id}>
@@ -429,6 +443,16 @@ export const CPMSimulator: React.FC<CPMSimulatorProps> = ({
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        isOpen={confirmApplyOpen}
+        onClose={() => setConfirmApplyOpen(false)}
+        onConfirm={() => void sim.applyToProject()}
+        title="Apply simulated scenario to live schedule?"
+        message={`This transactionally writes ${sim.changes.length} simulated change(s) to the project's live CPM schedule. You can still capture a baseline first or revert manually later.`}
+        confirmLabel="Apply to Live Schedule"
+        isDestructive={false}
+      />
     </div>
   );
 };

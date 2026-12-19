@@ -24,7 +24,7 @@ const HighlightText: React.FC<{ text: string; query: string; className?: string 
         seg.isMatch ? (
           <span
             key={i}
-            className="text-indigo-600 dark:text-indigo-400 font-semibold underline decoration-indigo-400/60 dark:decoration-indigo-500/60 underline-offset-2"
+            className="text-primary font-medium underline decoration-primary/50 underline-offset-2"
           >
             {seg.text}
           </span>
@@ -252,7 +252,7 @@ export const CommandPalette: React.FC = () => {
     return (
       <div key={categoryKey} className="mb-3 last:mb-1">
         <div className="flex items-center justify-between px-3 py-1 mb-1">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+          <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
             {title} ({items.length})
           </span>
           {extraHeaderAction}
@@ -277,16 +277,16 @@ export const CommandPalette: React.FC = () => {
                 onMouseEnter={() => setSelectedIndex(itemIndex)}
                 className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs cursor-pointer select-none transition-colors ${
                   isSelected
-                    ? "bg-indigo-50 text-indigo-900 dark:bg-indigo-950/60 dark:text-indigo-200"
-                    : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    ? "bg-primary/10 text-foreground"
+                    : "text-foreground/85 hover:bg-muted"
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1 pr-2">
                   <div
                     className={`p-1.5 rounded-md shrink-0 ${
                       isSelected
-                        ? "bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300"
-                        : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
+                        ? "bg-primary/15 text-primary"
+                        : "bg-muted text-muted-foreground"
                     }`}
                   >
                     <AppIcon icon={item.icon} size="xs" />
@@ -296,7 +296,7 @@ export const CommandPalette: React.FC = () => {
                       <HighlightText text={item.title} query={cleanQuery} />
                     </div>
                     {item.subtitle && (
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                      <p className="text-[11px] text-muted-foreground truncate">
                         {item.subtitle}
                       </p>
                     )}
@@ -313,7 +313,7 @@ export const CommandPalette: React.FC = () => {
                     <AppIcon
                       icon={ArrowRight}
                       size="xs"
-                      className="text-indigo-500 dark:text-indigo-400 hidden sm:inline-block ml-1"
+                      className="text-primary hidden sm:inline-block ml-1"
                     />
                   )}
                 </div>
@@ -330,16 +330,16 @@ export const CommandPalette: React.FC = () => {
       role="dialog"
       aria-modal="true"
       aria-label="Command Palette"
-      className="fixed inset-0 z-[100] flex items-start justify-center pt-16 sm:pt-20 p-4 bg-slate-950/75 backdrop-blur-md animate-in fade-in duration-150 select-none"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-20 p-4 bg-black/55 select-none"
       onClick={() => setIsCommandPaletteOpen(false)}
     >
       <div
-        className="w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl overflow-hidden flex flex-col select-text transition-colors"
+        className="w-full max-w-2xl bg-popover border border-border rounded-xl shadow-lg dark:shadow-none overflow-hidden flex flex-col select-text transition-colors"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Input Bar */}
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-200 dark:border-slate-800">
-          <AppIcon icon={Search} size="sm" className="text-slate-400 shrink-0" />
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-border">
+          <AppIcon icon={Search} size="sm" className="text-muted-foreground shrink-0" />
           <input
             ref={inputRef}
             type="text"
@@ -357,7 +357,7 @@ export const CommandPalette: React.FC = () => {
             }}
             onKeyDown={handleInputKeyDown}
             placeholder="Type a screen name or search papers..."
-            className="w-full bg-transparent text-slate-900 dark:text-slate-100 placeholder:text-slate-400 text-sm focus:outline-none"
+            className="w-full bg-transparent text-foreground placeholder:text-muted-foreground text-sm focus:outline-none"
           />
 
           {query && (
@@ -369,13 +369,13 @@ export const CommandPalette: React.FC = () => {
                 inputRef.current?.focus();
               }}
               aria-label="Clear search input"
-              className="p-1 rounded text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
+              className="p-1 rounded text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
             >
               <AppIcon icon={X} size="xs" />
             </button>
           )}
 
-          <kbd className="hidden sm:inline-block text-[10px] font-mono px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-500">
+          <kbd className="hidden sm:inline-block text-[10px] font-mono px-1.5 py-0.5 rounded border border-border bg-muted text-muted-foreground">
             ESC
           </kbd>
         </div>
@@ -386,26 +386,26 @@ export const CommandPalette: React.FC = () => {
           role="listbox"
           id="command-palette-results"
           aria-label="Search Results"
-          className="max-h-96 overflow-y-auto p-2 divide-y divide-slate-100/50 dark:divide-slate-800/40"
+          className="max-h-96 overflow-y-auto p-2 divide-y divide-border-subtle"
         >
           {/* History / Recent Searches */}
           {renderCategorySection(
-            "Recent Searches",
+            "Recent searches",
             "history",
             resultsByCategory.history,
             <button
               type="button"
               onClick={handleClearHistory}
               aria-label="Clear recent searches"
-              className="text-[10px] text-slate-400 hover:text-rose-500 flex items-center gap-1 transition-colors cursor-pointer"
+              className="text-[11px] text-muted-foreground hover:text-destructive flex items-center gap-1 transition-colors cursor-pointer"
             >
               <AppIcon icon={Trash2} size="xs" />
-              <span>Clear History</span>
+              <span>Clear history</span>
             </button>
           )}
 
           {/* Research Papers */}
-          {renderCategorySection("Research Papers", "papers", resultsByCategory.papers)}
+          {renderCategorySection("Research papers", "papers", resultsByCategory.papers)}
 
           {/* Research Collections */}
           {renderCategorySection(
@@ -415,7 +415,7 @@ export const CommandPalette: React.FC = () => {
           )}
 
           {/* Research Tools */}
-          {renderCategorySection("Research Tools", "tools", resultsByCategory.tools)}
+          {renderCategorySection("Research tools", "tools", resultsByCategory.tools)}
 
           {/* Navigation Pages */}
           {renderCategorySection(
@@ -430,14 +430,14 @@ export const CommandPalette: React.FC = () => {
           {/* Empty State */}
           {cleanQuery && totalResultsCount === 0 && (
             <div className="py-12 px-4 text-center space-y-3">
-              <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto text-slate-400">
+              <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center mx-auto text-muted-foreground">
                 <AppIcon icon={Search} size="sm" />
               </div>
               <div className="space-y-1">
-                <h3 className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                <h3 className="text-xs font-medium text-foreground">
                   No matching results found for &quot;{query}&quot;
                 </h3>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
+                <p className="text-[11px] text-muted-foreground max-w-sm mx-auto">
                   Try searching by author surname, DOI identifier, or query academic
                   preprint repositories.
                 </p>
@@ -448,9 +448,9 @@ export const CommandPalette: React.FC = () => {
                   recordSearch(cleanQuery);
                   handleRunOnlineSearch(cleanQuery);
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-primary/10 text-primary hover:bg-primary/15 border border-primary/20 transition-colors cursor-pointer"
               >
-                <span>Search Online in Discover</span>
+                <span>Search online in Discover</span>
                 <AppIcon icon={ArrowRight} size="xs" />
               </button>
             </div>
@@ -458,7 +458,7 @@ export const CommandPalette: React.FC = () => {
         </div>
 
         {/* Footer Navigation Hints */}
-        <div className="px-4 py-2 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 flex items-center justify-between text-[11px] text-slate-400">
+        <div className="px-4 py-2 border-t border-border bg-surface-muted flex items-center justify-between text-[11px] text-muted-foreground">
           <div className="flex items-center gap-3">
             <span>
               Use <kbd className="font-mono">↑</kbd> <kbd className="font-mono">↓</kbd> to

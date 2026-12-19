@@ -6,7 +6,6 @@ import {
   Plus,
   Trash2,
   CheckCircle2,
-  Sparkles,
   Tag,
 } from "lucide-react";
 import { AppIcon } from "../../../components/icons/AppIcon";
@@ -227,41 +226,39 @@ export const DashboardTasksModule: React.FC<DashboardTasksModuleProps> = ({
   return (
     <section
       aria-label="Research Milestones & To-Do Tasks"
-      className="rounded-xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#0b101b] p-5 shadow-xs transition-all space-y-4"
+      className="rounded-xl border border-border bg-card p-5 space-y-4"
     >
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-0.5">
           <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/40">
-              <AppIcon icon={CheckSquare} size="xs" />
-            </div>
-            <h2 className="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100">
-              Research To-Do & Milestones
+            <AppIcon icon={CheckSquare} size="xs" className="text-muted-foreground" />
+            <h2 className="text-sm font-semibold tracking-tight text-foreground">
+              Research to-do & milestones
             </h2>
             <Badge
               variant="secondary"
               size="sm"
-              className="font-mono tabular-nums text-[10px]"
+              className="font-mono tabular-nums text-[11px]"
             >
               {completedCount}/{tasks.length}
             </Badge>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Actionable research targets, literature review tasks, and paper annotations.
+          <p className="text-xs text-muted-foreground">
+            Actionable research targets, literature review tasks, and paper annotations
           </p>
         </div>
 
         {/* Action Controls & Filter Pills */}
         <div className="flex flex-wrap items-center gap-2">
           {/* Filter Pills */}
-          <div className="flex items-center rounded-lg bg-slate-100 dark:bg-white/[0.04] p-0.5 border border-slate-200 dark:border-white/[0.06] text-[11px]">
+          <div className="flex items-center rounded-lg bg-muted p-0.5 border border-border text-[11px]">
             <button
               type="button"
               onClick={() => setFilter("all")}
-              className={`px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer ${filter === "all"
-                  ? "bg-white dark:bg-white/10 text-slate-900 dark:text-white shadow-xs font-semibold"
-                  : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+              className={`px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer ${filter === "all"
+                  ? "bg-card text-foreground border border-border"
+                  : "text-muted-foreground hover:text-foreground border border-transparent"
                 }`}
             >
               All
@@ -269,9 +266,9 @@ export const DashboardTasksModule: React.FC<DashboardTasksModuleProps> = ({
             <button
               type="button"
               onClick={() => setFilter("active")}
-              className={`px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer ${filter === "active"
-                  ? "bg-white dark:bg-white/10 text-slate-900 dark:text-white shadow-xs font-semibold"
-                  : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+              className={`px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer tabular-nums ${filter === "active"
+                  ? "bg-card text-foreground border border-border"
+                  : "text-muted-foreground hover:text-foreground border border-transparent"
                 }`}
             >
               Active ({tasks.length - completedCount})
@@ -279,9 +276,9 @@ export const DashboardTasksModule: React.FC<DashboardTasksModuleProps> = ({
             <button
               type="button"
               onClick={() => setFilter("done")}
-              className={`px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer ${filter === "done"
-                  ? "bg-white dark:bg-white/10 text-slate-900 dark:text-white shadow-xs font-semibold"
-                  : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+              className={`px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer tabular-nums ${filter === "done"
+                  ? "bg-card text-foreground border border-border"
+                  : "text-muted-foreground hover:text-foreground border border-transparent"
                 }`}
             >
               Done ({completedCount})
@@ -305,29 +302,26 @@ export const DashboardTasksModule: React.FC<DashboardTasksModuleProps> = ({
             <button
               type="button"
               onClick={clearCompleted}
-              className="text-[11px] text-slate-400 hover:text-rose-500 transition-colors cursor-pointer px-1.5"
+              className="text-[11px] text-muted-foreground hover:text-destructive transition-colors cursor-pointer px-1.5"
               title="Clear all completed tasks"
             >
-              Clear Done
+              Clear done
             </button>
           )}
         </div>
       </div>
 
       {/* Progress Bar */}
-      <div className="space-y-1.5 bg-slate-50 dark:bg-white/[0.02] p-2.5 rounded-lg border border-slate-200/60 dark:border-white/[0.04]">
+      <div className="space-y-1.5 bg-surface-muted p-3 rounded-lg border border-border-subtle">
         <div className="flex items-center justify-between text-xs font-medium">
-          <span className="text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
-            <span>Milestone Progress</span>
-          </span>
-          <span className="font-mono tabular-nums text-slate-900 dark:text-slate-100 font-semibold">
+          <span className="text-muted-foreground">Milestone progress</span>
+          <span className="font-mono tabular-nums text-foreground font-medium">
             {progressPercent}%
           </span>
         </div>
-        <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+        <div className="w-full h-2 rounded-full bg-muted overflow-hidden">
           <motion.div
-            className="h-full bg-linear-to-r from-indigo-500 to-emerald-500 rounded-full"
+            className="h-full bg-primary rounded-full"
             initial={{ width: 0 }}
             animate={{ width: `${progressPercent}%` }}
             transition={{ duration: 0.4, ease: "easeOut" }}
@@ -344,7 +338,7 @@ export const DashboardTasksModule: React.FC<DashboardTasksModuleProps> = ({
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.2 }}
             onSubmit={handleAddTask}
-            className="overflow-hidden p-3 rounded-lg border border-indigo-200 dark:border-indigo-800/40 bg-indigo-50/40 dark:bg-indigo-950/20 space-y-3"
+            className="overflow-hidden p-3 rounded-lg border border-border bg-surface-muted space-y-3"
           >
             <div className="flex items-center gap-2">
               <input
@@ -353,7 +347,7 @@ export const DashboardTasksModule: React.FC<DashboardTasksModuleProps> = ({
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
                 placeholder="What research task needs to be completed next?"
-                className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="flex-1 bg-background border border-input rounded-lg px-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
               />
               <Button
                 type="submit"
@@ -368,7 +362,7 @@ export const DashboardTasksModule: React.FC<DashboardTasksModuleProps> = ({
                 variant="ghost"
                 size="sm"
                 onClick={() => setIsAdding(false)}
-                className="h-8 text-xs px-2 text-slate-400"
+                className="h-8 text-xs px-2 text-muted-foreground"
               >
                 Cancel
               </Button>
@@ -376,20 +370,20 @@ export const DashboardTasksModule: React.FC<DashboardTasksModuleProps> = ({
 
             {/* Quick selectors for Priority and Phase */}
             <div className="flex flex-wrap items-center gap-3 text-xs">
-              <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
-                <span className="text-[11px] font-medium">Priority:</span>
+              <div className="flex items-center gap-1.5 text-muted-foreground">
+                <span className="text-[11px] font-medium">Priority</span>
                 {(["high", "medium", "low"] as TaskPriority[]).map((p) => (
                   <button
                     key={p}
                     type="button"
                     onClick={() => setNewPriority(p)}
-                    className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider capitalize cursor-pointer border ${newPriority === p
+                    className={`px-2 py-0.5 rounded-md text-[11px] font-medium capitalize cursor-pointer border transition-colors ${newPriority === p
                         ? p === "high"
-                          ? "bg-rose-500/20 text-rose-600 dark:text-rose-400 border-rose-500/30"
+                          ? "bg-destructive-muted text-destructive border-destructive/25"
                           : p === "medium"
-                            ? "bg-amber-500/20 text-amber-600 dark:text-amber-400 border-amber-500/30"
-                            : "bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-white/20"
-                        : "text-slate-400 border-transparent hover:border-slate-300"
+                            ? "bg-warning-muted text-warning border-warning/25"
+                            : "bg-secondary text-secondary-foreground border-border"
+                        : "text-muted-foreground border-transparent hover:border-border"
                       }`}
                   >
                     {p}
@@ -397,17 +391,17 @@ export const DashboardTasksModule: React.FC<DashboardTasksModuleProps> = ({
                 ))}
               </div>
 
-              <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
-                <span className="text-[11px] font-medium">Phase:</span>
+              <div className="flex items-center gap-1.5 text-muted-foreground">
+                <span className="text-[11px] font-medium">Phase</span>
                 {["Literature Review", "Methodology", "Synthesis", "Drafting"].map(
                   (ph) => (
                     <button
                       key={ph}
                       type="button"
                       onClick={() => setNewPhase(ph)}
-                      className={`px-2 py-0.5 rounded text-[11px] cursor-pointer border ${newPhase === ph
-                          ? "bg-indigo-600 text-white border-indigo-600 font-medium"
-                          : "text-slate-400 border-transparent hover:border-slate-300 dark:hover:border-slate-700"
+                      className={`px-2 py-0.5 rounded-md text-[11px] cursor-pointer border transition-colors ${newPhase === ph
+                          ? "bg-primary text-primary-foreground border-primary font-medium"
+                          : "text-muted-foreground border-transparent hover:border-border"
                         }`}
                     >
                       {ph}
@@ -428,9 +422,9 @@ export const DashboardTasksModule: React.FC<DashboardTasksModuleProps> = ({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="py-8 text-center text-xs text-slate-400 dark:text-slate-500 space-y-1.5"
+              className="py-8 text-center text-xs text-muted-foreground space-y-1.5"
             >
-              <CheckCircle2 className="w-6 h-6 mx-auto text-slate-300 dark:text-slate-600" />
+              <CheckCircle2 className="w-6 h-6 mx-auto text-muted-foreground/50" />
               <p>No {filter !== "all" ? filter : ""} tasks found</p>
               <button
                 type="button"
@@ -438,7 +432,7 @@ export const DashboardTasksModule: React.FC<DashboardTasksModuleProps> = ({
                   setIsAdding(true);
                   setTimeout(() => inputRef.current?.focus(), 50);
                 }}
-                className="text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer font-medium"
+                className="text-primary hover:underline cursor-pointer font-medium"
               >
                 + Add a research task
               </button>
@@ -452,20 +446,20 @@ export const DashboardTasksModule: React.FC<DashboardTasksModuleProps> = ({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95 }}
                 transition={{ duration: 0.15 }}
-                className={`group flex items-center justify-between p-2.5 rounded-lg border transition-all ${task.completed
-                    ? "bg-slate-50/50 dark:bg-white/[0.01] border-slate-200/50 dark:border-white/[0.03] text-slate-400 dark:text-slate-500"
-                    : "bg-white dark:bg-white/[0.03] border-slate-200/90 dark:border-white/[0.06] hover:border-indigo-400/50 dark:hover:border-indigo-500/30 text-slate-800 dark:text-slate-200 shadow-2xs"
+                className={`group flex items-center justify-between p-3 rounded-lg border transition-colors ${task.completed
+                    ? "bg-surface-muted border-border-subtle text-muted-foreground"
+                    : "bg-card border-border hover:border-primary/40 text-foreground"
                   }`}
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   <button
                     type="button"
                     onClick={() => toggleTask(task.id)}
-                    className="shrink-0 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
+                    className="shrink-0 text-muted-foreground hover:text-primary transition-colors cursor-pointer"
                     aria-label={`Toggle task: ${task.title}`}
                   >
                     {task.completed ? (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                      <CheckCircle2 className="w-4 h-4 text-success" />
                     ) : (
                       <Square className="w-4 h-4" />
                     )}
@@ -478,18 +472,18 @@ export const DashboardTasksModule: React.FC<DashboardTasksModuleProps> = ({
                     >
                       {task.title}
                     </p>
-                    <div className="flex items-center gap-2 text-[10px] text-slate-400 font-normal">
+                    <div className="flex items-center gap-2 text-[11px] text-muted-foreground font-normal">
                       <span className="flex items-center gap-1">
-                        <Tag className="w-2.5 h-2.5 text-slate-400" />
+                        <Tag className="w-3 h-3 text-muted-foreground" />
                         <span>{task.phase}</span>
                       </span>
-                      <span>•</span>
+                      <span aria-hidden="true">·</span>
                       <span
-                        className={`font-semibold uppercase tracking-wider text-[9px] ${task.priority === "high"
-                            ? "text-rose-500 dark:text-rose-400"
+                        className={`font-medium capitalize text-[11px] ${task.priority === "high"
+                            ? "text-destructive"
                             : task.priority === "medium"
-                              ? "text-amber-500 dark:text-amber-400"
-                              : "text-slate-400"
+                              ? "text-warning"
+                              : "text-muted-foreground"
                           }`}
                       >
                         {task.priority}
@@ -502,7 +496,7 @@ export const DashboardTasksModule: React.FC<DashboardTasksModuleProps> = ({
                   type="button"
                   onClick={() => deleteTask(task.id)}
                   aria-label={`Delete task ${task.title}`}
-                  className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-500 transition-all cursor-pointer rounded shrink-0 ml-2"
+                  className="opacity-0 group-hover:opacity-100 p-1 text-muted-foreground hover:text-destructive transition-opacity cursor-pointer rounded-md shrink-0 ml-2"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>

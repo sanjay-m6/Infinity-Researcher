@@ -131,7 +131,7 @@ export const Sidebar: React.FC = () => {
     () => [
       {
         id: "research",
-        label: "RESEARCH",
+        label: "Research",
         shortLabel: "Research",
         icon: Compass,
         items: [
@@ -149,8 +149,6 @@ export const Sidebar: React.FC = () => {
             id: "literature_workspace",
             label: "Literature Workspace",
             icon: Layers,
-            badge: "3-Pane",
-            badgeColor: "bg-primary text-white",
           },
           {
             id: "library",
@@ -170,25 +168,19 @@ export const Sidebar: React.FC = () => {
             id: "paper_orchestra",
             label: "Paper Synthesis",
             icon: PenTool,
-            badge: "Multi-Agent",
-            badgeColor: "bg-indigo-600 text-white",
           },
           {
             id: "publish_guide",
             label: "Publish Guide",
             icon: BookOpenCheck,
-            isNew: true,
             badge: publishUnreadCount > 0 ? publishUnreadCount : undefined,
-            badgeColor:
-              "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/35",
           },
         ],
       },
       {
         id: "ai_tools",
-        label: "AI TOOLS",
+        label: "AI tools",
         shortLabel: "AI Tools",
-        tag: "Beta",
         icon: Wrench,
         items: [
           {
@@ -215,7 +207,6 @@ export const Sidebar: React.FC = () => {
             id: "academic_writing_assistant",
             label: "Academic Writing Assistant",
             icon: PenTool,
-            badge: "Beta",
           },
           {
             id: "paraphrasing_tool",
@@ -241,7 +232,7 @@ export const Sidebar: React.FC = () => {
       },
       {
         id: "workspace",
-        label: "WORKSPACE",
+        label: "Workspace",
         shortLabel: "Workspace",
         icon: FolderOpen,
         items: [
@@ -266,13 +257,13 @@ export const Sidebar: React.FC = () => {
             label: "History & Activity",
             icon: Clock,
             badge: activeJobsCount > 0 ? activeJobsCount : undefined,
-            badgeColor: "bg-amber-500/20 text-amber-500 border-amber-500/40",
+            badgeColor: "text-warning bg-warning-muted border-warning/25",
           },
         ],
       },
       {
         id: "system",
-        label: "SYSTEM",
+        label: "System",
         shortLabel: "System",
         icon: Settings,
         items: [
@@ -336,11 +327,14 @@ export const Sidebar: React.FC = () => {
     setActiveCategory(parentCategory);
   }, [activeSection, findCategoryForSection]);
 
-  // Secondary Column collapsed state (persistence)
+  // Secondary Column collapsed state (persistence + narrow-width auto-collapse <1024px)
   const [isSecondaryCollapsed, setIsSecondaryCollapsed] = useState<boolean>(() => {
     try {
       const stored = localStorage.getItem("infinity_sidebar_v3_secondary_collapsed");
-      return stored === "true";
+      if (stored === "true") return true;
+      if (stored === "false") return false;
+      if (typeof window !== "undefined" && window.innerWidth < 1024) return true;
+      return false;
     } catch {
       return false;
     }
@@ -407,13 +401,13 @@ export const Sidebar: React.FC = () => {
 
   return (
     <aside
-      className="h-full flex select-none z-30 shrink-0 border-r border-slate-200 dark:border-slate-800 transition-all duration-200"
+      className="h-full flex select-none z-30 shrink-0 border-r border-border"
       aria-label="Main Sidebar"
     >
       {/* =================================================================== */}
       {/* COLUMN 1: PRIMARY ICON RAIL (56px)                                */}
       {/* =================================================================== */}
-      <div className="w-14 bg-slate-100 dark:bg-[#070b12] text-slate-500 dark:text-slate-400 flex flex-col items-center py-3 justify-between border-r border-slate-200 dark:border-slate-800/80 shrink-0 z-20 transition-colors duration-200">
+      <div className="w-14 bg-surface-muted text-muted-foreground flex flex-col items-center py-3 justify-between border-r border-border shrink-0 z-20 transition-colors duration-150">
         {/* Top: Brand Logo / Animated ThinkingOrb */}
         <div className="flex flex-col items-center gap-4">
           <Tooltip content="Infinity Researcher — About" side="right">
@@ -421,7 +415,7 @@ export const Sidebar: React.FC = () => {
               type="button"
               onClick={() => setIsAboutModalOpen(true)}
               aria-label="About Infinity Researcher"
-              className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 flex items-center justify-center transition-transform hover:scale-105 cursor-pointer shadow-xs select-none group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 overflow-hidden"
+              className="w-9 h-9 rounded-full bg-card border border-border flex items-center justify-center transition-colors hover:bg-muted cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 overflow-hidden"
               title="Infinity Researcher — About"
             >
               <ThinkingOrb
@@ -432,7 +426,7 @@ export const Sidebar: React.FC = () => {
           </Tooltip>
 
           {/* Primary Navigation Icons with Tooltips & Active Accent Bar */}
-          <div className="flex flex-col items-center gap-1.5 pt-2">
+          <div className="flex flex-col items-center gap-1 pt-2">
             {categories.map((cat) => {
               const Icon = cat.icon;
               const isCatActive = activeCategory === cat.id;
@@ -445,16 +439,16 @@ export const Sidebar: React.FC = () => {
                     aria-label={`${cat.shortLabel} navigation group`}
                     aria-current={isCatActive ? "page" : undefined}
                     title={`${cat.shortLabel} (Click to open)`}
-                    className={`relative w-9 h-9 rounded-lg flex items-center justify-center transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
+                    className={`relative w-9 h-9 rounded-lg flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                       isCatActive
-                        ? "bg-slate-200/90 dark:bg-white/10 text-slate-900 dark:text-white border border-slate-300/80 dark:border-white/10 shadow-xs"
-                        : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/60 dark:hover:bg-white/[0.04]"
+                        ? "bg-card text-foreground border border-border"
+                        : "text-muted-foreground hover:text-foreground hover:bg-muted border border-transparent"
                     }`}
                   >
                     {/* Active Route Indicator Accent Line */}
                     {isCatActive && (
                       <span
-                        className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-indigo-600 dark:bg-indigo-400 rounded-r"
+                        className="absolute left-0 top-2 bottom-2 w-0.5 bg-primary rounded-r"
                         aria-hidden="true"
                       />
                     )}
@@ -483,7 +477,7 @@ export const Sidebar: React.FC = () => {
             onClick={toggleSecondaryColumn}
             isExpanded={!isSecondaryCollapsed}
             chevronAngle={180}
-            className="w-8 h-8 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/70 dark:hover:bg-white/[0.06]"
+            className="w-8 h-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
           />
 
           {/* User Profile / Creator Badge with Menu */}
@@ -494,7 +488,7 @@ export const Sidebar: React.FC = () => {
               title={user ? `${user.username} (${user.email})` : "Local Profile"}
               aria-label={user ? `User Profile for ${user.username}` : "Local Profile"}
               aria-expanded={isProfileMenuOpen}
-              className="w-7 h-7 rounded-full bg-indigo-100 dark:bg-indigo-950/80 hover:bg-indigo-200 dark:hover:bg-indigo-900 border border-indigo-300 dark:border-indigo-500/30 flex items-center justify-center text-[10px] font-bold text-indigo-700 dark:text-indigo-300 transition-colors cursor-pointer shadow-xs uppercase focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+              className="w-7 h-7 rounded-full bg-primary/10 hover:bg-primary/15 border border-primary/25 flex items-center justify-center text-[10px] font-medium text-primary transition-colors cursor-pointer uppercase focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               {user?.username ? user.username.slice(0, 2) : "IR"}
             </button>
@@ -505,13 +499,13 @@ export const Sidebar: React.FC = () => {
                   className="fixed inset-0 z-40"
                   onClick={() => setIsProfileMenuOpen(false)}
                 />
-                <div className="absolute bottom-0 left-9 z-50 w-48 bg-white dark:bg-[#0b101b] border border-slate-200 dark:border-white/10 rounded-xl shadow-xl p-1.5 text-xs text-slate-700 dark:text-slate-200 animate-in fade-in slide-in-from-left-2 duration-150">
-                  <div className="px-2.5 py-2 border-b border-slate-100 dark:border-white/5 mb-1">
-                    <p className="font-semibold text-slate-900 dark:text-white truncate">
+                <div className="absolute bottom-0 left-9 z-50 w-48 bg-popover border border-border rounded-xl shadow-md dark:shadow-none p-1.5 text-xs text-popover-foreground">
+                  <div className="px-2.5 py-2 border-b border-border-subtle mb-1">
+                    <p className="font-medium text-foreground truncate">
                       {user?.username || "Researcher"}
                     </p>
-                    <p className="text-[10px] text-slate-400 truncate">
-                      {user?.email || "Offline Account"}
+                    <p className="text-[11px] text-muted-foreground truncate">
+                      {user?.email || "Offline account"}
                     </p>
                   </div>
 
@@ -521,10 +515,10 @@ export const Sidebar: React.FC = () => {
                       setIsProfileMenuOpen(false);
                       void lockApplication();
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-500"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-foreground hover:bg-muted transition-colors text-left cursor-pointer"
                   >
-                    <AppIcon icon={Lock} size="xs" />
-                    <span>Lock Application</span>
+                    <AppIcon icon={Lock} size="xs" className="text-muted-foreground" />
+                    <span>Lock application</span>
                   </button>
 
                   <button
@@ -533,10 +527,14 @@ export const Sidebar: React.FC = () => {
                       setIsProfileMenuOpen(false);
                       setIsAboutModalOpen(true);
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.05] transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-indigo-500"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-foreground hover:bg-muted transition-colors text-left cursor-pointer"
                   >
-                    <AppIcon icon={ShieldCheck} size="xs" />
-                    <span>About System</span>
+                    <AppIcon
+                      icon={ShieldCheck}
+                      size="xs"
+                      className="text-muted-foreground"
+                    />
+                    <span>About system</span>
                   </button>
 
                   <button
@@ -545,14 +543,10 @@ export const Sidebar: React.FC = () => {
                       setIsProfileMenuOpen(false);
                       setIsDonationModalOpen(true);
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-rose-500 font-medium"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-foreground hover:bg-muted transition-colors text-left cursor-pointer"
                   >
-                    <AppIcon
-                      icon={Heart}
-                      size="xs"
-                      className="fill-current text-rose-500"
-                    />
-                    <span>Support & Donate</span>
+                    <AppIcon icon={Heart} size="xs" className="text-muted-foreground" />
+                    <span>Support development</span>
                   </button>
 
                   <button
@@ -561,10 +555,10 @@ export const Sidebar: React.FC = () => {
                       setIsProfileMenuOpen(false);
                       void logoutUser();
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-rose-500"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-destructive hover:bg-destructive-muted transition-colors text-left cursor-pointer"
                   >
                     <AppIcon icon={LogOut} size="xs" />
-                    <span>Log Out</span>
+                    <span>Log out</span>
                   </button>
                 </div>
               </>
@@ -577,18 +571,13 @@ export const Sidebar: React.FC = () => {
       {/* COLUMN 2: CATEGORY SUB-NAVIGATION PANEL (216px)                    */}
       {/* =================================================================== */}
       {!isSecondaryCollapsed && (
-        <div className="w-54 sm:w-56 bg-slate-50/90 dark:bg-[#0b101b] text-slate-700 dark:text-slate-300 flex flex-col justify-between h-full border-r border-slate-200 dark:border-slate-800/80 shrink-0 animate-in fade-in duration-150 transition-colors duration-200">
+        <div className="w-54 sm:w-56 bg-card text-foreground flex flex-col justify-between h-full border-r border-border shrink-0 transition-colors duration-150">
           {/* Header with Category Name */}
-          <div className="h-12 px-4 flex items-center justify-between border-b border-slate-200 dark:border-slate-800/80 shrink-0">
+          <div className="h-12 px-4 flex items-center justify-between border-b border-border shrink-0">
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <span className="text-xs font-medium text-muted-foreground">
                 {currentCategory.label}
               </span>
-              {currentCategory.tag && (
-                <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 leading-none tracking-normal">
-                  {currentCategory.tag}
-                </span>
-              )}
             </div>
 
             <button
@@ -596,16 +585,16 @@ export const Sidebar: React.FC = () => {
               onClick={toggleSecondaryColumn}
               title="Collapse category panel"
               aria-label="Collapse category panel"
-              className="p-1 rounded-md text-slate-400 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-white/[0.06] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <PanelLeftClose className="w-3.5 h-3.5" />
+              <PanelLeftClose className="w-3.5 h-3.5" strokeWidth={1.5} />
             </button>
           </div>
 
           {/* Sub-navigation Items List inside semantic <nav> */}
           <nav
             aria-label="Main Navigation"
-            className="flex-1 overflow-y-auto px-2.5 py-3 space-y-1"
+            className="flex-1 overflow-y-auto px-2 py-3 space-y-0.5"
           >
             {currentCategory.items.map((item, idx) => {
               const Icon = item.icon;
@@ -613,7 +602,6 @@ export const Sidebar: React.FC = () => {
               const isActive =
                 activeSection === item.id ||
                 (item.id === "paper_comparison" && activeSection === "review_matrix") ||
-                (item.id === "projects" && activeSection === "collections") ||
                 (item.id === "history" &&
                   (activeSection === "activity" || activeSection === "downloads")) ||
                 (item.id === "ai_models" && activeSection === "ai_hub");
@@ -626,44 +614,31 @@ export const Sidebar: React.FC = () => {
                     onClick={() => setActiveSection(item.id)}
                     onKeyDown={(e) => handleNavKeyDown(e, idx)}
                     aria-current={isActive ? "page" : undefined}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-all text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
+                    className={`w-full h-8 flex items-center gap-2.5 px-3 rounded-md text-xs transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
                       isActive
-                        ? "bg-white dark:bg-white/[0.08] text-indigo-700 dark:text-white font-medium border border-indigo-200/80 dark:border-white/10 shadow-xs"
-                        : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/60 dark:hover:bg-white/[0.04] border border-transparent"
+                        ? "bg-surface-muted text-foreground font-medium border border-border"
+                        : "text-muted-foreground hover:text-foreground hover:bg-muted/70 border border-transparent"
                     }`}
                   >
                     <AppIcon
                       icon={Icon}
                       size="sm"
-                      className={`transition-colors ${
-                        isActive
-                          ? "text-indigo-600 dark:text-slate-200"
-                          : "text-slate-400 dark:text-slate-400"
-                      }`}
+                      className={isActive ? "text-primary" : "text-muted-foreground"}
                     />
 
                     <span className="flex-1 truncate">{item.label}</span>
-
-                    {item.isNew && (
-                      <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-blue-500/15 text-blue-700 dark:text-cyan-300 border border-blue-500/30 leading-none">
-                        New
-                      </span>
-                    )}
 
                     {item.badge !== undefined && (
                       <span
                         aria-label={
                           item.id === "publish_guide"
                             ? `${item.badge} unread guideline alerts`
-                            : `${item.badge} tag`
+                            : `${item.badge} items`
                         }
-                        className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full leading-none tracking-normal border ${
-                          item.badgeColor ||
-                          (item.badge === "Beta" || item.badge === "BETA"
-                            ? "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30"
-                            : isActive
-                              ? "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-white/10 dark:text-slate-200 dark:border-white/10"
-                              : "bg-slate-200/80 text-slate-600 border-slate-300 dark:bg-white/[0.05] dark:text-slate-400 dark:border-white/[0.08]")
+                        className={`text-[11px] font-mono tabular-nums px-1.5 rounded leading-tight ${
+                          item.badgeColor
+                            ? `border ${item.badgeColor}`
+                            : "text-muted-foreground"
                         }`}
                       >
                         {item.badge}
@@ -688,11 +663,11 @@ export const Sidebar: React.FC = () => {
                           key={sub.tab}
                           type="button"
                           onClick={() => setPublishGuideDeepLink(sub.tab)}
-                          className="w-full flex items-center justify-between px-2 py-1 rounded-md text-[11px] text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-cyan-200 hover:bg-slate-200/50 dark:hover:bg-white/[0.04] transition-colors text-left cursor-pointer"
+                          className="w-full h-7 flex items-center justify-between px-2 rounded-md text-[11px] text-muted-foreground hover:text-foreground hover:bg-muted/70 transition-colors text-left cursor-pointer"
                         >
                           <span className="truncate">{sub.label}</span>
                           {sub.tab === "notifications" && publishUnreadCount > 0 && (
-                            <span className="text-[9px] font-semibold px-1.5 py-0.2 rounded-full bg-cyan-500/20 text-cyan-700 dark:text-cyan-300">
+                            <span className="text-[11px] font-mono tabular-nums text-primary">
                               {publishUnreadCount}
                             </span>
                           )}
@@ -704,15 +679,6 @@ export const Sidebar: React.FC = () => {
               );
             })}
           </nav>
-
-          {/* Footer Status & Storage info */}
-          <div className="p-3 border-t border-slate-200 dark:border-slate-800/80 bg-slate-100/60 dark:bg-white/[0.02] flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-            <div className="flex items-center gap-1.5 truncate">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              <span className="truncate">Local Engine: Ready</span>
-            </div>
-            <span className="text-[10px] font-mono opacity-60">SQLite</span>
-          </div>
         </div>
       )}
     </aside>

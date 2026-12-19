@@ -1833,6 +1833,7 @@ export interface ProjectPaper {
   publication_year?: number | null;
   venue?: string | null;
   relationship_type: string;
+  screening_status?: "undecided" | "include" | "maybe" | "exclude";
   notes?: string | null;
   added_at: string;
 }
@@ -1852,6 +1853,7 @@ export interface TaskWithDetails {
   milestone_title?: string | null;
   dependencies: string[];
   dependency_titles: string[];
+  unmet_dependency_titles?: string[];
   is_blocked: boolean;
   linked_papers: TaskPaper[];
   subtask_count: number;
@@ -1869,6 +1871,7 @@ export interface ProjectWithDetails {
   total_milestones: number;
   completed_milestones: number;
   linked_papers_count: number;
+  has_published_submission?: boolean;
 }
 
 export interface ProjectActivityEvent {
@@ -1910,6 +1913,7 @@ export interface AiProjectPlanProposal {
 export interface ApplyPlanInput {
   project_id: string;
   milestones: ProposedMilestone[];
+  idempotency_token?: string | null;
 }
 
 export interface AiDiagnosticReport {

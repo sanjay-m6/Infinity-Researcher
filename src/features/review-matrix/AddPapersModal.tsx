@@ -90,21 +90,21 @@ export const AddPapersModal: React.FC<AddPapersModalProps> = ({
       onClick={(e) => {
         if (e.target === dialogRef.current) onClose();
       }}
-      className="w-[calc(100vw-2rem)] max-w-2xl rounded-xl shadow-2xl overflow-hidden"
+      className="w-[calc(100vw-2rem)] max-w-2xl rounded-xl shadow-lg dark:shadow-none overflow-hidden"
     >
-      <div className="w-full bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden max-h-[82vh] select-text">
+      <div className="w-full bg-card rounded-xl border border-border flex flex-col overflow-hidden max-h-[82vh] select-text">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <BookOpen className="w-5 h-5 text-primary" />
+        <div className="px-6 py-4 border-b border-border bg-surface-muted flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <BookOpen className="w-5 h-5 text-primary" strokeWidth={1.5} />
             <div>
               <h1
                 id="add-papers-modal-title"
-                className="font-semibold text-slate-900 dark:text-white text-base"
+                className="font-semibold text-foreground text-base"
               >
                 Add Papers to Literature Review Matrix
               </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-muted-foreground">
                 Pick papers from your saved Research Library to extract and compare
               </p>
             </div>
@@ -113,16 +113,16 @@ export const AddPapersModal: React.FC<AddPapersModalProps> = ({
             type="button"
             aria-label="Close add papers dialog"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </div>
 
         {/* Search Bar */}
-        <div className="p-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
+        <div className="p-4 border-b border-border bg-card">
           <div className="relative">
-            <Search className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" />
+            <Search className="w-4 h-4 absolute left-3 top-2.5 text-muted-foreground" strokeWidth={1.5} />
             <label htmlFor="add-papers-search-input" className="sr-only">
               Search saved library papers
             </label>
@@ -133,22 +133,22 @@ export const AddPapersModal: React.FC<AddPapersModalProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search library by paper title, abstract, or venue..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-primary/30 focus:outline-none"
+              className="w-full pl-9 pr-4 py-2 rounded-lg border border-input bg-surface-muted text-sm text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring focus:outline-none"
             />
           </div>
         </div>
 
         {/* Paper List */}
-        <div className="p-4 overflow-y-auto flex-1 space-y-2.5">
+        <div className="p-4 overflow-y-auto flex-1 space-y-3">
           {isLoading ? (
             <PaperCardSkeleton count={3} />
           ) : filteredPapers.length === 0 ? (
-            <div className="p-8 text-center text-sm text-slate-500 space-y-1">
-              <p className="font-medium text-slate-700 dark:text-slate-300">
+            <div className="p-8 text-center text-sm text-muted-foreground space-y-1">
+              <p className="font-medium text-foreground">
                 No matching papers found
               </p>
-              <p className="text-xs text-slate-400">
-                Discover and save papers from Search or import PDFs into your Library.
+              <p className="text-xs text-muted-foreground">
+                Discover and save papers from Search or import PDFs into your Library
               </p>
             </div>
           ) : (
@@ -159,21 +159,21 @@ export const AddPapersModal: React.FC<AddPapersModalProps> = ({
               return (
                 <div
                   key={paper.id}
-                  className="p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 hover:border-slate-300 dark:hover:border-slate-700 flex items-center justify-between gap-4 transition-colors"
+                  className="p-4 rounded-lg border border-border bg-surface-muted hover:border-border-subtle flex items-center justify-between gap-4 transition-colors"
                 >
                   <div className="flex-1 min-w-0 space-y-1">
                     <div className="flex items-center gap-2">
-                      <h2 className="text-sm font-medium text-slate-900 dark:text-white truncate">
+                      <h2 className="text-sm font-medium text-foreground truncate">
                         {paper.title}
                       </h2>
                       {paper.publication_year && (
-                        <span className="text-xs px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-mono tabular-nums shrink-0">
+                        <span className="text-xs px-2 py-0.5 rounded bg-muted text-foreground font-mono tabular-nums shrink-0">
                           {paper.publication_year}
                         </span>
                       )}
                     </div>
                     {paper.abstract_text && (
-                      <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                      <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
                         {paper.abstract_text}
                       </p>
                     )}
@@ -181,7 +181,7 @@ export const AddPapersModal: React.FC<AddPapersModalProps> = ({
 
                   <div className="shrink-0">
                     {isAlreadyAdded ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-success px-2.5 py-1 rounded-md bg-success-muted border border-success/25">
                         <Check className="w-3.5 h-3.5" />
                         <span>In Matrix</span>
                       </span>
@@ -210,7 +210,7 @@ export const AddPapersModal: React.FC<AddPapersModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 flex justify-end">
+        <div className="p-4 border-t border-border bg-surface-muted flex justify-end">
           <Button type="button" variant="primary" size="sm" onClick={onClose}>
             Done
           </Button>

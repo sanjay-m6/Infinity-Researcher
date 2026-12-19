@@ -17,17 +17,20 @@ export const DashboardQuickActions: React.FC<DashboardQuickActionsProps> = ({
 
   return (
     <div
-      className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs"
+      className="p-4 rounded-xl border border-border bg-card"
       data-testid="dashboard-quick-actions"
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            Quick Actions
+          <span className="text-xs font-medium text-muted-foreground">
+            Quick actions
           </span>
-          <span className="hidden sm:inline-block w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700" />
-          <span className="text-xs text-slate-400 hidden sm:inline-block">
-            High-frequency research workflows
+          <span
+            aria-hidden="true"
+            className="hidden sm:inline-block w-1 h-1 rounded-full bg-border"
+          />
+          <span className="text-xs text-muted-foreground hidden sm:inline-block">
+            Common research workflows
           </span>
         </div>
 
@@ -39,10 +42,10 @@ export const DashboardQuickActions: React.FC<DashboardQuickActionsProps> = ({
             size="sm"
             onClick={onNewTaskClick}
             aria-label="Add new research task"
-            className="h-8 text-xs font-medium gap-1.5 border-slate-200 dark:border-slate-700 hover:border-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400"
+            className="h-8 text-xs font-medium gap-1.5"
           >
-            <AppIcon icon={Plus} size="xs" className="text-indigo-500" />
-            <span>New Task</span>
+            <AppIcon icon={Plus} size="xs" className="text-muted-foreground" />
+            <span>New task</span>
           </Button>
 
           {/* 2. Ingest / Discover Paper */}
@@ -54,10 +57,10 @@ export const DashboardQuickActions: React.FC<DashboardQuickActionsProps> = ({
               else setActiveSection("discover");
             }}
             aria-label="Search or ingest research paper"
-            className="h-8 text-xs font-medium gap-1.5 border-slate-200 dark:border-slate-700 hover:border-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-400"
+            className="h-8 text-xs font-medium gap-1.5"
           >
-            <AppIcon icon={UploadCloud} size="xs" className="text-emerald-500" />
-            <span>Ingest Paper</span>
+            <AppIcon icon={UploadCloud} size="xs" className="text-muted-foreground" />
+            <span>Ingest paper</span>
           </Button>
 
           {/* 3. Literature Workspace */}
@@ -66,10 +69,10 @@ export const DashboardQuickActions: React.FC<DashboardQuickActionsProps> = ({
             size="sm"
             onClick={() => setActiveSection("literature_workspace")}
             aria-label="Launch Workspace"
-            className="h-8 text-xs font-medium gap-1.5 text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400"
+            className="h-8 text-xs font-medium gap-1.5 text-foreground hover:text-primary"
           >
-            <AppIcon icon={BookOpen} size="xs" className="text-indigo-500" />
-            <span>Literature Workspace</span>
+            <AppIcon icon={BookOpen} size="xs" className="text-muted-foreground" />
+            <span>Literature workspace</span>
           </Button>
 
           {/* 4. AI Copilot */}
@@ -78,10 +81,10 @@ export const DashboardQuickActions: React.FC<DashboardQuickActionsProps> = ({
             size="sm"
             onClick={() => setActiveSection("research_assistant")}
             aria-label="Quick launch AI assistant"
-            className="h-8 text-xs font-medium gap-1.5 text-slate-700 dark:text-slate-300 hover:text-purple-600 dark:hover:text-purple-400"
+            className="h-8 text-xs font-medium gap-1.5 text-foreground hover:text-primary"
           >
-            <AppIcon icon={Bot} size="xs" className="text-purple-500" />
-            <span>AI Copilot</span>
+            <AppIcon icon={Bot} size="xs" className="text-muted-foreground" />
+            <span>AI copilot</span>
           </Button>
 
           {/* 5. Review Matrix */}
@@ -90,10 +93,10 @@ export const DashboardQuickActions: React.FC<DashboardQuickActionsProps> = ({
             size="sm"
             onClick={() => setActiveSection("review_matrix")}
             aria-label="Quick open review matrix"
-            className="h-8 text-xs font-medium gap-1.5 text-slate-700 dark:text-slate-300 hover:text-amber-600 dark:hover:text-amber-400 hidden md:inline-flex"
+            className="h-8 text-xs font-medium gap-1.5 text-foreground hover:text-primary hidden md:inline-flex"
           >
-            <AppIcon icon={Table} size="xs" className="text-amber-500" />
-            <span>Review Matrix</span>
+            <AppIcon icon={Table} size="xs" className="text-muted-foreground" />
+            <span>Review matrix</span>
           </Button>
 
           {/* 6. Compare Papers */}
@@ -102,10 +105,10 @@ export const DashboardQuickActions: React.FC<DashboardQuickActionsProps> = ({
             size="sm"
             onClick={() => setActiveSection("paper_comparison")}
             aria-label="Quick compare papers"
-            className="h-8 text-xs font-medium gap-1.5 text-slate-700 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-400 hidden lg:inline-flex"
+            className="h-8 text-xs font-medium gap-1.5 text-foreground hover:text-primary hidden lg:inline-flex"
           >
-            <AppIcon icon={GitCompare} size="xs" className="text-sky-500" />
-            <span>Compare Papers</span>
+            <AppIcon icon={GitCompare} size="xs" className="text-muted-foreground" />
+            <span>Compare papers</span>
           </Button>
         </div>
       </div>

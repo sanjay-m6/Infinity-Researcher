@@ -144,7 +144,7 @@ export const PdfCanvasModal: React.FC<PdfCanvasModalProps> = ({
         </div>
       }
     >
-      <div className="flex flex-col items-center justify-center min-h-[420px] max-h-[68vh] overflow-auto bg-slate-100 dark:bg-slate-950 rounded-lg p-4 border border-border">
+      <div className="flex flex-col items-center justify-center min-h-[420px] max-h-[68vh] overflow-auto bg-surface-muted rounded-lg p-4 border border-border">
         {isLoading && (
           <div className="flex items-center gap-2 text-sm text-muted-foreground py-16">
             <Loader2 className="w-4 h-4 animate-spin" />
@@ -152,7 +152,7 @@ export const PdfCanvasModal: React.FC<PdfCanvasModalProps> = ({
           </div>
         )}
         {error && (
-          <div className="text-xs text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-lg p-3">
+          <div className="text-xs text-destructive bg-destructive-muted border border-destructive/25 rounded-lg p-3">
             {error}
           </div>
         )}

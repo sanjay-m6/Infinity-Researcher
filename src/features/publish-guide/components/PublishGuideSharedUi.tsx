@@ -31,7 +31,7 @@ export const CardPanel: React.FC<CardPanelProps> = ({
   ...props
 }) => (
   <div
-    className={`rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#1E293B] text-slate-900 dark:text-slate-100 shadow-2xs ${className}`}
+    className={`rounded-2xl border border-border bg-white dark:bg-card text-foreground shadow-2xs ${className}`}
     {...props}
   >
     {children}
@@ -65,14 +65,14 @@ export const PublicationRouteBadge: React.FC<{ venue: VenueRecord }> = ({
   const label = formatPublicationRouteLabel(venue.publication_route);
   const toneClass =
     venue.publication_route === "diamond_oa"
-      ? "bg-cyan-50 text-cyan-700 border-cyan-200 dark:bg-cyan-950/60 dark:text-cyan-300 dark:border-cyan-700/60"
+      ? "bg-info-muted text-info border-info/25"
       : venue.publication_route === "gold_oa"
-        ? "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-700/60"
+        ? "bg-warning-muted text-warning border-warning/25"
         : venue.publication_route === "green_oa"
-          ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-700/60"
+          ? "bg-success-muted text-success border-success/25"
           : venue.publication_route === "subscription"
-            ? "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-700/60"
-            : "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700";
+            ? "bg-info-muted text-info border-info/25"
+            : "bg-surface-muted text-foreground border-border";
 
   return (
     <span
@@ -91,10 +91,10 @@ export const FreeReadVsPublishBadges: React.FC<{ venue: VenueRecord }> = ({
 
   const toneClass = (tone: "free" | "paid" | "unknown") =>
     tone === "free"
-      ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-700/60"
+      ? "bg-success-muted text-success border-success/25"
       : tone === "paid"
-        ? "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-700/60"
-        : "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800/80 dark:text-slate-300 dark:border-slate-700";
+        ? "bg-warning-muted text-warning border-warning/25"
+        : "bg-surface-muted text-foreground border-border";
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -272,8 +272,8 @@ export const ExternalSafeLinkButton: React.FC<ExternalSafeLinkButtonProps> = ({
       }
       className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium border transition-colors ${
         safe
-          ? "border-slate-200 dark:border-slate-700 text-blue-600 dark:text-cyan-300 hover:bg-blue-50 dark:hover:bg-blue-950/40 cursor-pointer"
-          : "border-rose-200 dark:border-rose-800/70 text-rose-500 opacity-70 cursor-not-allowed"
+          ? "border-border text-info hover:bg-info-muted cursor-pointer"
+          : "border-destructive/25 text-destructive opacity-70 cursor-not-allowed"
       } ${className}`}
     >
       <ExternalLink className="w-3 h-3 shrink-0" />

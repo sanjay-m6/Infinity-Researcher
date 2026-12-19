@@ -15,7 +15,7 @@ export const ViewModeSelector: React.FC<ViewModeSelectorProps> = ({
     <div
       role="group"
       aria-label="Library view layout"
-      className="inline-flex items-center p-0.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100/60 dark:bg-slate-900/60 text-slate-600 dark:text-slate-300"
+      className="inline-flex items-center p-1 rounded-lg border border-border bg-surface-muted text-muted-foreground"
     >
       <button
         type="button"
@@ -23,13 +23,13 @@ export const ViewModeSelector: React.FC<ViewModeSelectorProps> = ({
         aria-label="Table View"
         aria-pressed={currentMode === "table"}
         onClick={() => onChange("table")}
-        className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-all ${
+        className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
           currentMode === "table"
-            ? "bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-xs font-semibold"
-            : "hover:text-slate-900 dark:hover:text-white"
+            ? "bg-card text-primary shadow-xs font-semibold"
+            : "hover:text-foreground"
         }`}
       >
-        <List className="w-3.5 h-3.5" />
+        <List className="w-4 h-4" strokeWidth={1.5} />
         <span className="hidden sm:inline">Table</span>
       </button>
 
@@ -39,13 +39,13 @@ export const ViewModeSelector: React.FC<ViewModeSelectorProps> = ({
         aria-label="Grid View"
         aria-pressed={currentMode === "grid"}
         onClick={() => onChange("grid")}
-        className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-all ${
+        className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
           currentMode === "grid"
-            ? "bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-xs font-semibold"
-            : "hover:text-slate-900 dark:hover:text-white"
+            ? "bg-card text-primary shadow-xs font-semibold"
+            : "hover:text-foreground"
         }`}
       >
-        <LayoutGrid className="w-3.5 h-3.5" />
+        <LayoutGrid className="w-4 h-4" strokeWidth={1.5} />
         <span className="hidden sm:inline">Grid</span>
       </button>
 
@@ -55,13 +55,13 @@ export const ViewModeSelector: React.FC<ViewModeSelectorProps> = ({
         aria-label="Compact View"
         aria-pressed={currentMode === "compact"}
         onClick={() => onChange("compact")}
-        className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-all ${
+        className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
           currentMode === "compact"
-            ? "bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-xs font-semibold"
-            : "hover:text-slate-900 dark:hover:text-white"
+            ? "bg-card text-primary shadow-xs font-semibold"
+            : "hover:text-foreground"
         }`}
       >
-        <AlignJustify className="w-3.5 h-3.5" />
+        <AlignJustify className="w-4 h-4" strokeWidth={1.5} />
         <span className="hidden sm:inline">Compact</span>
       </button>
     </div>

@@ -12,7 +12,7 @@ export const InputsTab: React.FC<InputsTabProps> = ({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 p-5">
       <section className="rounded-xl border border-border bg-card p-4 flex flex-col gap-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <h3 className="text-xs font-semibold text-muted-foreground">
           Locked Research Idea (`idea.md`)
         </h3>
         <pre className="whitespace-pre-wrap text-xs font-mono leading-relaxed text-foreground bg-background rounded-lg border border-border p-3 max-h-[65vh] overflow-y-auto">
@@ -21,7 +21,7 @@ export const InputsTab: React.FC<InputsTabProps> = ({
       </section>
 
       <section className="rounded-xl border border-border bg-card p-4 flex flex-col gap-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <h3 className="text-xs font-semibold text-muted-foreground">
           Locked Experimental Log (`experimental_log.md`)
         </h3>
         <pre className="whitespace-pre-wrap text-xs font-mono leading-relaxed text-foreground bg-background rounded-lg border border-border p-3 max-h-[65vh] overflow-y-auto">

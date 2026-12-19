@@ -28,29 +28,33 @@ export const LockScreenView: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 dark:bg-black/70 backdrop-blur-sm text-slate-900 dark:text-slate-100">
-      <div className="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm p-8">
-        <div className="text-center mb-6">
-          <div className="flex justify-center mb-3">
-            <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 flex items-center justify-center">
-              <Lock className="w-6 h-6 stroke-[1.5]" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-background/85 backdrop-blur-xs text-foreground">
+      <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-8 shadow-sm dark:shadow-none">
+        <div className="mb-6">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="w-10 h-10 rounded-xl bg-background border border-border text-muted-foreground flex items-center justify-center shrink-0">
+              <Lock className="w-4 h-4" strokeWidth={1.5} />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-base font-semibold tracking-[-0.01em] text-foreground">
+                Application Locked
+              </h2>
+              <p className="font-mono text-[11px] tabular-nums text-muted-foreground truncate">
+                {user?.username || "Researcher"}
+              </p>
             </div>
           </div>
-          <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-            Application Locked
-          </h2>
-          <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-mono bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            {user?.username || "Researcher"}
-          </div>
-          <p className="text-[12px] text-slate-500 dark:text-slate-400 mt-2">
-            Enter your password to resume your workspace.
+          <p className="text-[13px] text-muted-foreground leading-snug">
+            Enter your password to resume your workspace
           </p>
         </div>
 
         {error && (
-          <div className="mb-4 p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-medium flex items-center gap-2">
-            <ShieldAlert className="w-4 h-4 shrink-0" />
+          <div
+            role="alert"
+            className="mb-4 p-3 rounded-lg bg-destructive/10 border border-destructive/25 text-destructive text-xs font-medium flex items-center gap-2"
+          >
+            <ShieldAlert className="w-4 h-4 shrink-0" strokeWidth={1.5} />
             <span>{error}</span>
           </div>
         )}
@@ -64,17 +68,18 @@ export const LockScreenView: React.FC = () => {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter password to unlock"
-              className="w-full pl-3 pr-10 py-2.5 text-xs rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-all font-mono"
+              className="w-full h-10 pl-3 pr-10 text-[13px] rounded-lg bg-background border border-border text-foreground placeholder:text-muted-foreground/70 focus:outline-hidden focus:ring-2 focus:ring-ring/20 focus:border-ring transition-colors font-mono"
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="absolute inset-y-0 right-0 pr-3 flex items-center text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
             >
               {showPassword ? (
-                <EyeOff className="w-3.5 h-3.5" />
+                <EyeOff className="w-4 h-4" strokeWidth={1.5} />
               ) : (
-                <Eye className="w-3.5 h-3.5" />
+                <Eye className="w-4 h-4" strokeWidth={1.5} />
               )}
             </button>
           </div>
@@ -82,20 +87,20 @@ export const LockScreenView: React.FC = () => {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-2.5 px-4 rounded-xl font-medium text-xs text-white bg-amber-600 hover:bg-amber-500 active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-amber-500/20 disabled:opacity-50"
+            className="w-full h-10 px-4 rounded-lg font-medium text-[13px] text-primary-foreground bg-primary hover:bg-primary-hover active:scale-[0.98] transition-[transform,background-color] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
-            {isLoading ? "Unlocking..." : "Unlock Application"}
-            <Unlock className="w-4 h-4" />
+            <span>{isLoading ? "Unlocking" : "Unlock Application"}</span>
+            <Unlock className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </form>
 
-        <div className="mt-5 pt-4 border-t border-slate-200 dark:border-white/10 flex items-center justify-center">
+        <div className="mt-6 pt-4 border-t border-border flex items-center justify-center">
           <button
             type="button"
             onClick={logoutUser}
-            className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-rose-500 transition-colors cursor-pointer"
+            className="flex items-center gap-2 text-xs text-muted-foreground hover:text-destructive transition-colors cursor-pointer"
           >
-            <LogOut className="w-3.5 h-3.5" />
+            <LogOut className="w-4 h-4" strokeWidth={1.5} />
             <span>Switch account or Log out</span>
           </button>
         </div>

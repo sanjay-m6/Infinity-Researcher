@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { BarChart3, TrendingUp, PieChart, Sparkles, Info, Layers } from "lucide-react";
+import { BarChart3, TrendingUp, PieChart, Info, Layers } from "lucide-react";
 import { AppIcon } from "../../../components/icons/AppIcon";
 import { Badge } from "../../../components/ui/Badge";
 import { Paper } from "../../../types/domain";
@@ -170,14 +170,14 @@ export const DashboardAnalyticsCharts: React.FC<DashboardAnalyticsChartsProps> =
   const renderTopicBars = (compact = false) => {
     if (topicData.length === 0) {
       return (
-        <div className="py-6 text-center text-xs text-slate-400 dark:text-slate-500">
+        <div className="py-6 text-center text-xs text-muted-foreground">
           No library papers yet. Discover or import papers to view topic distribution.
         </div>
       );
     }
 
     return (
-      <div className="space-y-2.5">
+      <div className="space-y-3">
         {topicData.slice(0, compact ? 4 : 6).map((topic, idx) => (
         <div
           key={topic.label}
@@ -187,54 +187,54 @@ export const DashboardAnalyticsCharts: React.FC<DashboardAnalyticsChartsProps> =
         >
           <div className="flex items-center justify-between text-xs mb-1">
             <span
-              className="font-medium text-slate-800 dark:text-slate-200 truncate pr-2 max-w-[70%]"
+              className="font-medium text-foreground truncate pr-2 max-w-[70%]"
               title={topic.label}
             >
               {topic.label}
             </span>
-            <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 font-mono text-[11px]">
+            <div className="flex items-center gap-1.5 text-muted-foreground font-mono text-[11px] tabular-nums">
               <span>
                 {topic.count} {topic.count === 1 ? "item" : "items"}
               </span>
-              <span className="text-slate-400 font-semibold">{topic.pct}%</span>
+              <span className="font-semibold">{topic.pct}%</span>
             </div>
           </div>
           {/* Bar Track */}
-          <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden relative">
+          <div className="h-2 rounded-full bg-muted overflow-hidden relative">
             <motion.div
               initial={{ width: 0 }}
               animate={{ width: `${Math.max(topic.pct, 4)}%` }}
               transition={{ duration: 0.4, delay: idx * 0.05 }}
-              className={`h-full rounded-full transition-all ${
+              className={`h-full rounded-full transition-colors ${
                 idx === 0
-                  ? "bg-indigo-600 dark:bg-indigo-500"
+                  ? "bg-primary"
                   : idx === 1
-                    ? "bg-sky-500 dark:bg-sky-400"
+                    ? "bg-foreground/50"
                     : idx === 2
-                      ? "bg-emerald-500 dark:bg-emerald-400"
-                      : "bg-slate-400 dark:bg-slate-500"
+                      ? "bg-foreground/30"
+                      : "bg-muted-foreground/35"
               }`}
             />
           </div>
 
           {/* Hover details if matching papers exist */}
           {hoveredItem === topic.label && topic.papers && topic.papers.length > 0 && (
-            <div className="absolute left-0 bottom-full mb-2 z-20 w-72 p-2.5 rounded-lg bg-slate-900 text-white text-xs shadow-xl border border-slate-700 pointer-events-auto animate-in fade-in duration-100">
-              <div className="font-semibold text-indigo-300 text-[11px] mb-1">
-                Matching Literature ({topic.papers.length}):
+            <div className="absolute left-0 bottom-full mb-2 z-20 w-72 p-3 rounded-lg bg-popover text-popover-foreground text-xs shadow-md border border-border pointer-events-auto animate-in fade-in duration-100">
+              <div className="font-semibold text-foreground text-[11px] mb-1 tabular-nums">
+                Matching literature ({topic.papers.length})
               </div>
-              <ul className="space-y-1 text-[11px] text-slate-300">
+              <ul className="space-y-1 text-[11px] text-muted-foreground">
                 {topic.papers.slice(0, 3).map((p) => (
                   <li
                     key={p.id}
                     onClick={() => onSelectPaper?.(p.id)}
-                    className="truncate list-disc list-inside cursor-pointer hover:text-white hover:underline transition-colors"
+                    className="truncate list-disc list-inside cursor-pointer hover:text-foreground hover:underline transition-colors"
                   >
                     {p.title}
                   </li>
                 ))}
                 {topic.papers.length > 3 && (
-                  <li className="text-[10px] text-slate-400 italic">
+                  <li className="text-[11px] text-muted-foreground tabular-nums">
                     + {topic.papers.length - 3} more in library
                   </li>
                 )}
@@ -245,9 +245,9 @@ export const DashboardAnalyticsCharts: React.FC<DashboardAnalyticsChartsProps> =
       ))}
 
       {papers.length < 2 && (
-        <div className="pt-1 flex items-center gap-1.5 text-[10px] text-slate-400 italic">
+        <div className="pt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
           <AppIcon icon={Info} size="xs" />
-          <span>Automatic topic clustering expands as library grows.</span>
+          <span>Automatic topic clustering expands as library grows</span>
         </div>
       )}
       </div>
@@ -258,7 +258,7 @@ export const DashboardAnalyticsCharts: React.FC<DashboardAnalyticsChartsProps> =
   const renderTimeline = (compact = false) => (
     <div className="space-y-3">
       <div
-        className={`flex items-end justify-between gap-2 px-1 ${compact ? "h-24 pt-2" : "h-32 pt-4 px-2"}`}
+        className={`flex items-end justify-between gap-2 px-1 border-b border-border-subtle pb-1 ${compact ? "h-24 pt-2" : "h-32 pt-4 px-2"}`}
       >
         {timelineData.items.map((item, idx) => {
           const heightPercent =
@@ -277,31 +277,31 @@ export const DashboardAnalyticsCharts: React.FC<DashboardAnalyticsChartsProps> =
               className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group relative cursor-default"
             >
               {hoveredItem === `year-${item.year}` && (
-                <div className="absolute bottom-full mb-2 z-20 p-2 rounded-lg bg-slate-900 text-white text-[11px] shadow-lg border border-slate-700 whitespace-nowrap pointer-events-none">
-                  <div className="font-semibold text-indigo-300">{item.year} Cohort</div>
+                <div className="absolute bottom-full mb-2 z-20 p-2 rounded-lg bg-popover text-popover-foreground text-[11px] shadow-md border border-border whitespace-nowrap pointer-events-none tabular-nums">
+                  <div className="font-semibold text-foreground">{item.year} cohort</div>
                   <div>{item.count} items indexed</div>
-                  <div>{item.citations} citations</div>
+                  <div>{item.citations.toLocaleString()} citations</div>
                 </div>
               )}
 
-              <span className="text-[10px] font-mono text-slate-400 tabular-nums">
-                {item.count > 0 ? `${item.count}v` : "-"}
+              <span className="text-[11px] font-mono text-muted-foreground tabular-nums">
+                {item.count > 0 ? `${item.count}` : "-"}
               </span>
 
-              <div className="w-full max-w-[32px] bg-slate-100 dark:bg-slate-800 rounded-t-md h-full max-h-[75px] flex items-end overflow-hidden">
+              <div className="w-full max-w-[32px] bg-muted rounded-t-md h-full max-h-[75px] flex items-end overflow-hidden">
                 <motion.div
                   initial={{ height: 0 }}
                   animate={{ height: `${heightPercent}%` }}
                   transition={{ duration: 0.4, delay: idx * 0.05 }}
                   className={`w-full rounded-t-md ${
                     item.count > 0
-                      ? "bg-indigo-600 dark:bg-indigo-500 group-hover:bg-indigo-500 transition-colors"
+                      ? "bg-primary group-hover:bg-primary-hover transition-colors"
                       : "bg-transparent"
                   }`}
                 />
               </div>
 
-              <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+              <span className="text-[11px] font-mono text-muted-foreground tabular-nums">
                 {item.year}
               </span>
             </div>
@@ -309,17 +309,14 @@ export const DashboardAnalyticsCharts: React.FC<DashboardAnalyticsChartsProps> =
         })}
       </div>
 
-      <div className="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
-        <span className="flex items-center gap-1">
-          <AppIcon icon={Sparkles} size="xs" className="text-amber-500" />
-          <span>
-            Citations:{" "}
-            <strong className="text-slate-800 dark:text-slate-200 font-mono">
-              {timelineData.totalCitations}
-            </strong>
-          </span>
+      <div className="flex items-center justify-between pt-1 text-[11px] text-muted-foreground tabular-nums">
+        <span>
+          Citations:{" "}
+          <strong className="text-foreground font-mono font-medium tabular-nums">
+            {timelineData.totalCitations.toLocaleString()}
+          </strong>
         </span>
-        <span className="font-mono text-[10px]">
+        <span className="font-mono text-[11px]">
           {new Date().getFullYear()}:{" "}
           {timelineData.items[timelineData.items.length - 1]?.count || 0} items
         </span>
@@ -342,7 +339,7 @@ export const DashboardAnalyticsCharts: React.FC<DashboardAnalyticsChartsProps> =
               cx="50"
               cy="50"
               r="40"
-              className="stroke-slate-100 dark:stroke-slate-800"
+              className="stroke-muted"
               strokeWidth="8"
               fill="none"
             />
@@ -350,13 +347,13 @@ export const DashboardAnalyticsCharts: React.FC<DashboardAnalyticsChartsProps> =
               cx="50"
               cy="50"
               r="40"
-              className="stroke-emerald-500 dark:stroke-emerald-400"
+              className="stroke-primary"
               strokeWidth="8"
               strokeDasharray="251.2"
               initial={{ strokeDashoffset: 251.2 }}
               animate={{
                 strokeDashoffset:
-                  251.2 - (251.2 * (readingData.completionRate || 5)) / 100,
+                  251.2 - (251.2 * (readingData.completionRate || 0)) / 100,
               }}
               transition={{ duration: 0.6, ease: "easeOut" }}
               strokeLinecap="round"
@@ -365,56 +362,56 @@ export const DashboardAnalyticsCharts: React.FC<DashboardAnalyticsChartsProps> =
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <span
-              className={`${compact ? "text-base" : "text-xl"} font-bold font-mono tracking-tight text-slate-900 dark:text-slate-100 tabular-nums`}
+              className={`${compact ? "text-base" : "text-xl"} font-semibold font-mono tracking-tight text-foreground tabular-nums`}
             >
               {readingData.completionRate}%
             </span>
-            <span className="text-[9px] text-slate-400 font-medium">Synthesized</span>
+            <span className="text-[10px] text-muted-foreground font-medium">Read</span>
           </div>
         </div>
       </div>
 
       {/* Status Breakdown List */}
       <div className={`space-y-1.5 ${compact ? "" : "md:col-span-2"}`}>
-        <div className="p-1.5 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+        <div className="p-2 rounded-lg bg-surface-muted border border-border-subtle flex items-center justify-between text-xs">
           <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-            <span className="text-slate-700 dark:text-slate-300 text-[11px]">
+            <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
+            <span className="text-foreground text-[11px]">
               Completed / Read
             </span>
           </div>
-          <span className="font-mono font-semibold text-slate-900 dark:text-slate-100 text-[11px] tabular-nums">
+          <span className="font-mono font-medium text-foreground text-[11px] tabular-nums">
             {readingData.completed} doc(s)
           </span>
         </div>
 
-        <div className="p-1.5 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+        <div className="p-2 rounded-lg bg-surface-muted border border-border-subtle flex items-center justify-between text-xs">
           <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
-            <span className="text-slate-700 dark:text-slate-300 text-[11px]">
-              In Review / Reading
+            <span className="w-2 h-2 rounded-full bg-foreground/45 shrink-0" />
+            <span className="text-foreground text-[11px]">
+              In review / Reading
             </span>
           </div>
-          <span className="font-mono font-semibold text-slate-900 dark:text-slate-100 text-[11px] tabular-nums">
+          <span className="font-mono font-medium text-foreground text-[11px] tabular-nums">
             {readingData.reading} doc(s)
           </span>
         </div>
 
-        <div className="p-1.5 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+        <div className="p-2 rounded-lg bg-surface-muted border border-border-subtle flex items-center justify-between text-xs">
           <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-slate-400 shrink-0" />
-            <span className="text-slate-700 dark:text-slate-300 text-[11px]">
-              Unread in Library
+            <span className="w-2 h-2 rounded-full bg-muted-foreground/35 shrink-0" />
+            <span className="text-foreground text-[11px]">
+              Unread in library
             </span>
           </div>
-          <span className="font-mono font-semibold text-slate-900 dark:text-slate-100 text-[11px] tabular-nums">
+          <span className="font-mono font-medium text-foreground text-[11px] tabular-nums">
             {readingData.unread} doc(s)
           </span>
         </div>
 
-        <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 pt-0.5">
-          <span>Open Access:</span>
-          <span className="font-mono font-semibold text-indigo-600 dark:text-indigo-400">
+        <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-0.5 tabular-nums">
+          <span>Open access</span>
+          <span className="font-mono font-medium text-foreground">
             {readingData.openAccess} / {papers.length} (
             {papers.length > 0
               ? Math.round((readingData.openAccess / papers.length) * 100)
@@ -428,28 +425,26 @@ export const DashboardAnalyticsCharts: React.FC<DashboardAnalyticsChartsProps> =
 
   return (
     <div
-      className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs"
+      className="p-5 rounded-xl border border-border bg-card"
       data-testid="dashboard-analytics-charts"
     >
       {/* Header and Switcher Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
-        <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400">
-            <AppIcon icon={BarChart3} size="sm" />
-          </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border-subtle">
+        <div className="flex items-center gap-2.5">
+          <AppIcon icon={BarChart3} size="sm" className="text-muted-foreground" />
           <div>
-            <h2 className="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              Research Visual Analytics
+            <h2 className="text-sm font-semibold tracking-tight text-foreground flex items-center gap-2">
+              Research visual analytics
               <Badge
                 variant="outline"
                 size="sm"
-                className="font-mono text-[10px] py-0 px-1.5"
+                className="font-mono text-[11px] tabular-nums"
               >
                 {papers.length} indexed
               </Badge>
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Live corpus topology, publication distributions, and reading velocity
+            <p className="text-xs text-muted-foreground">
+              Corpus distribution, publication years, and reading progress
             </p>
           </div>
         </div>
@@ -458,21 +453,21 @@ export const DashboardAnalyticsCharts: React.FC<DashboardAnalyticsChartsProps> =
         <div
           role="tablist"
           aria-label="Analytics Views"
-          className="flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-xs self-start sm:self-auto"
+          className="flex items-center gap-1 p-1 rounded-lg bg-muted text-xs self-start sm:self-auto"
         >
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === "all"}
             onClick={() => setActiveTab("all")}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md font-medium transition-all ${
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer ${
               activeTab === "all"
-                ? "bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs"
-                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+                ? "bg-card text-foreground border border-border"
+                : "text-muted-foreground hover:text-foreground border border-transparent"
             }`}
           >
             <AppIcon icon={Layers} size="xs" />
-            <span>All in One</span>
+            <span>All in one</span>
           </button>
 
           <button
@@ -480,10 +475,10 @@ export const DashboardAnalyticsCharts: React.FC<DashboardAnalyticsChartsProps> =
             role="tab"
             aria-selected={activeTab === "topics"}
             onClick={() => setActiveTab("topics")}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md font-medium transition-all ${
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer ${
               activeTab === "topics"
-                ? "bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs"
-                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+                ? "bg-card text-foreground border border-border"
+                : "text-muted-foreground hover:text-foreground border border-transparent"
             }`}
           >
             <AppIcon icon={BarChart3} size="xs" />
@@ -495,10 +490,10 @@ export const DashboardAnalyticsCharts: React.FC<DashboardAnalyticsChartsProps> =
             role="tab"
             aria-selected={activeTab === "timeline"}
             onClick={() => setActiveTab("timeline")}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md font-medium transition-all ${
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer ${
               activeTab === "timeline"
-                ? "bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs"
-                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+                ? "bg-card text-foreground border border-border"
+                : "text-muted-foreground hover:text-foreground border border-transparent"
             }`}
           >
             <AppIcon icon={TrendingUp} size="xs" />
@@ -510,10 +505,10 @@ export const DashboardAnalyticsCharts: React.FC<DashboardAnalyticsChartsProps> =
             role="tab"
             aria-selected={activeTab === "reading"}
             onClick={() => setActiveTab("reading")}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md font-medium transition-all ${
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer ${
               activeTab === "reading"
-                ? "bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs"
-                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+                ? "bg-card text-foreground border border-border"
+                : "text-muted-foreground hover:text-foreground border border-transparent"
             }`}
           >
             <AppIcon icon={PieChart} size="xs" />
@@ -533,16 +528,16 @@ export const DashboardAnalyticsCharts: React.FC<DashboardAnalyticsChartsProps> =
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.18 }}
-              className="grid grid-cols-1 md:grid-cols-3 gap-6 divide-y md:divide-y-0 md:divide-x divide-slate-100 dark:divide-slate-800"
+              className="grid grid-cols-1 md:grid-cols-3 gap-6 divide-y md:divide-y-0 md:divide-x divide-border-subtle"
             >
               {/* Section 1: Topics */}
               <div className="space-y-3 md:pr-4">
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300 pb-1.5 border-b border-slate-100 dark:border-slate-800/80">
+                <div className="flex items-center justify-between text-xs font-medium text-foreground pb-2 border-b border-border-subtle">
                   <span className="flex items-center gap-1.5">
-                    <AppIcon icon={BarChart3} size="xs" className="text-indigo-500" />
-                    <span>Topics & Domains</span>
+                    <AppIcon icon={BarChart3} size="xs" className="text-muted-foreground" />
+                    <span>Topics & domains</span>
                   </span>
-                  <span className="text-[10px] text-slate-400 font-mono">
+                  <span className="text-[11px] text-muted-foreground font-mono tabular-nums">
                     {topicData.length} clusters
                   </span>
                 </div>
@@ -551,13 +546,13 @@ export const DashboardAnalyticsCharts: React.FC<DashboardAnalyticsChartsProps> =
 
               {/* Section 2: Timeline */}
               <div className="space-y-3 pt-4 md:pt-0 md:px-4">
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300 pb-1.5 border-b border-slate-100 dark:border-slate-800/80">
+                <div className="flex items-center justify-between text-xs font-medium text-foreground pb-2 border-b border-border-subtle">
                   <span className="flex items-center gap-1.5">
-                    <AppIcon icon={TrendingUp} size="xs" className="text-sky-500" />
-                    <span>Publication Timeline</span>
+                    <AppIcon icon={TrendingUp} size="xs" className="text-muted-foreground" />
+                    <span>Publication timeline</span>
                   </span>
-                  <span className="text-[10px] text-slate-400 font-mono">
-                    {timelineData.totalCitations} citations
+                  <span className="text-[11px] text-muted-foreground font-mono tabular-nums">
+                    {timelineData.totalCitations.toLocaleString()} citations
                   </span>
                 </div>
                 {renderTimeline(true)}
@@ -565,12 +560,12 @@ export const DashboardAnalyticsCharts: React.FC<DashboardAnalyticsChartsProps> =
 
               {/* Section 3: Reading Progress */}
               <div className="space-y-3 pt-4 md:pt-0 md:pl-4">
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300 pb-1.5 border-b border-slate-100 dark:border-slate-800/80">
+                <div className="flex items-center justify-between text-xs font-medium text-foreground pb-2 border-b border-border-subtle">
                   <span className="flex items-center gap-1.5">
-                    <AppIcon icon={PieChart} size="xs" className="text-emerald-500" />
-                    <span>Reading & Synthesis</span>
+                    <AppIcon icon={PieChart} size="xs" className="text-muted-foreground" />
+                    <span>Reading progress</span>
                   </span>
-                  <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400">
+                  <span className="text-[11px] font-mono text-primary tabular-nums">
                     {readingData.completionRate}% done
                   </span>
                 </div>

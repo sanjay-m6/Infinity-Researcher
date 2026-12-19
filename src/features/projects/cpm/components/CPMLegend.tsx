@@ -17,38 +17,38 @@ interface CPMLegendProps {
 const ITEMS = [
   {
     label: "Critical (TF = 0)",
-    icon: <Flame className="h-3 w-3 text-red-500" />,
-    ring: "border-red-500/70 bg-red-500/10",
+    icon: <Flame className="h-3 w-3 text-destructive" />,
+    ring: "border-destructive/70 bg-destructive/10",
   },
   {
     label: "Near-Critical",
-    icon: <AlertTriangle className="h-3 w-3 text-amber-500" />,
-    ring: "border-amber-500/70 bg-amber-500/10",
+    icon: <AlertTriangle className="h-3 w-3 text-warning" />,
+    ring: "border-warning/70 bg-warning/10",
   },
   {
     label: "Normal Float",
-    icon: <Circle className="h-3 w-3 text-blue-500" />,
-    ring: "border-blue-500/70 bg-blue-500/10",
+    icon: <Circle className="h-3 w-3 text-info" />,
+    ring: "border-info/70 bg-info/10",
   },
   {
     label: "Completed",
-    icon: <CheckCircle2 className="h-3 w-3 text-emerald-500" />,
-    ring: "border-emerald-500/70 bg-emerald-500/10",
+    icon: <CheckCircle2 className="h-3 w-3 text-success" />,
+    ring: "border-success/70 bg-success/10",
   },
   {
     label: "Milestone (0d)",
-    icon: <Diamond className="h-3 w-3 text-violet-500" />,
-    ring: "border-violet-500/70 bg-violet-500/10",
+    icon: <Diamond className="h-3 w-3 text-primary" />,
+    ring: "border-primary/70 bg-primary/10",
   },
   {
     label: "Blocked",
-    icon: <Lock className="h-3 w-3 text-orange-500" />,
-    ring: "border-orange-500/70 bg-orange-500/10",
+    icon: <Lock className="h-3 w-3 text-warning" />,
+    ring: "border-warning/70 bg-warning/10",
   },
   {
     label: "Excluded / Cancelled",
-    icon: <MinusCircle className="h-3 w-3 text-slate-500" />,
-    ring: "border-slate-400/70 border-dashed bg-muted/40",
+    icon: <MinusCircle className="h-3 w-3 text-muted-foreground" />,
+    ring: "border-border border-dashed bg-muted/40",
   },
 ];
 

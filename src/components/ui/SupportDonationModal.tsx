@@ -28,7 +28,7 @@ const SUPPORT_LINKS: SupportLink[] = [
       </svg>
     ),
     colorClass:
-      "bg-[#ff5f5f] hover:bg-[#ff4a4a] text-white shadow-lg shadow-red-500/15 hover:shadow-red-500/25",
+      "bg-surface-muted hover:bg-muted text-foreground border border-border",
   },
   {
     name: "PayPal",
@@ -42,7 +42,7 @@ const SUPPORT_LINKS: SupportLink[] = [
       </svg>
     ),
     colorClass:
-      "bg-[#0079c1] hover:bg-[#006cae] text-white shadow-lg shadow-blue-500/15 hover:shadow-blue-500/25",
+      "bg-surface-muted hover:bg-muted text-foreground border border-border",
   },
   {
     name: "GitHub",
@@ -60,7 +60,7 @@ const SUPPORT_LINKS: SupportLink[] = [
       </svg>
     ),
     colorClass:
-      "bg-[#24292e] hover:bg-[#1c2024] text-white shadow-lg shadow-black/20 hover:shadow-black/30",
+      "bg-surface-muted hover:bg-muted text-foreground border border-border",
   },
 ];
 
@@ -148,69 +148,62 @@ export const SupportDonationModal: React.FC<SupportDonationModalProps> = ({
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           {/* Backdrop dismiss */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
             onClick={handleClose}
-            className="fixed inset-0 bg-black/75 backdrop-blur-md cursor-default"
+            className="fixed inset-0 bg-black/55 cursor-default"
           />
 
           {/* Dialog Container */}
           <motion.div
-            initial={{ scale: 0.95, opacity: 0, y: 10 }}
-            animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ scale: 0.95, opacity: 0, y: 10 }}
-            transition={{ type: "spring", duration: 0.4, bounce: 0.15 }}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 6 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              "relative w-full max-w-md bg-white dark:bg-[#0c111d] border border-slate-200 dark:border-white/10 rounded-3xl shadow-2xl overflow-hidden",
+              "relative w-full max-w-md bg-card border border-border rounded-xl shadow-lg dark:shadow-none overflow-hidden",
               "flex flex-col items-center p-6 sm:p-8 text-center z-10"
             )}
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Decorative Top Highlight */}
-            <div className="absolute top-0 left-0 right-0 h-32 bg-gradient-to-b from-rose-500/15 via-rose-500/5 to-transparent pointer-events-none" />
-
             {/* Top close button */}
             <button
               type="button"
               onClick={handleClose}
-              className="absolute top-4 right-4 p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+              className="absolute top-4 right-4 p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
               aria-label="Close"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" strokeWidth={1.5} />
             </button>
 
             {/* Heart Icon Container */}
-            <div className="relative mt-2 mb-4">
-              <div className="absolute inset-0 bg-rose-500/25 rounded-full blur-lg animate-pulse" />
-              <div className="relative flex items-center justify-center w-14 h-14 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-500 shadow-inner">
-                <Heart className="w-7 h-7 text-rose-500 fill-rose-500" />
-              </div>
+            <div className="mt-2 mb-4 flex items-center justify-center w-12 h-12 rounded-xl bg-surface-muted border border-border text-muted-foreground">
+              <Heart className="w-5 h-5" strokeWidth={1.5} />
             </div>
 
             {/* Title & Subtitle */}
-            <h3 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
-              Support the Development
+            <h3 className="text-lg font-semibold text-foreground tracking-tight">
+              Support development
             </h3>
-            <p className="text-sm text-slate-600 dark:text-slate-300 mt-2 mb-6 leading-relaxed">
-              Infinity Researcher is free and open-source. If it helps your academic
-              workflow, please consider a small contribution to support ongoing updates
-              and features.
+            <p className="text-sm text-muted-foreground mt-2 mb-6 leading-relaxed">
+              Infinity Researcher is free and open-source. If it helps your research
+              workflow, you can support ongoing updates and maintenance.
             </p>
 
             {/* Action Buttons Row */}
-            <div className="grid grid-cols-3 gap-3 w-full mb-4">
+            <div className="grid grid-cols-3 gap-2 w-full mb-4">
               {SUPPORT_LINKS.map((link) => (
                 <button
                   key={link.name}
                   type="button"
                   onClick={() => handleActionClick(link.url)}
                   className={cn(
-                    "flex items-center justify-center px-4 py-3 rounded-xl text-[13px] font-bold transition-all duration-300",
-                    "hover:scale-[1.02] active:scale-[0.98] shrink-0 cursor-pointer",
+                    "flex items-center justify-center px-3 py-2.5 rounded-lg text-xs font-medium transition-colors shrink-0 cursor-pointer",
                     link.colorClass
                   )}
                 >
@@ -224,9 +217,9 @@ export const SupportDonationModal: React.FC<SupportDonationModalProps> = ({
             <button
               type="button"
               onClick={handleClose}
-              className="w-full py-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 hover:border-sky-500/40 transition-all text-xs font-bold uppercase tracking-wider cursor-pointer shadow-xs"
+              className="w-full py-2.5 rounded-lg bg-card hover:bg-muted text-foreground border border-border transition-colors text-xs font-medium cursor-pointer"
             >
-              Remind Me Later
+              Remind me later
             </button>
           </motion.div>
         </div>

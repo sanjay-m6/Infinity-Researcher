@@ -120,16 +120,16 @@ export const AiDiagnosticsView: React.FC = () => {
   return (
     <div className="flex-1 overflow-y-auto p-6 space-y-6 max-w-6xl mx-auto">
       {/* Header Banner */}
-      <div className="p-5 rounded-2xl border border-indigo-200 dark:border-indigo-900/50 bg-gradient-to-r from-indigo-50/80 via-purple-50/40 to-white dark:from-indigo-950/20 dark:via-purple-950/10 dark:to-slate-900 shadow-2xs">
+      <div className="p-5 rounded-xl border border-border bg-card">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <Activity className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-              <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              <Activity className="w-5 h-5 text-primary" />
+              <h1 className="text-lg font-bold text-foreground">
                 AI System Reliability & Diagnostics
               </h1>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-muted-foreground">
               Inspect model configurations, verify credentials in the local secure vault,
               test live inference, and troubleshoot routing failures.
             </p>
@@ -150,29 +150,29 @@ export const AiDiagnosticsView: React.FC = () => {
         </div>
 
         {/* Quick Health Metrics Bar */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 pt-4 border-t border-indigo-100 dark:border-indigo-900/40 text-xs">
-          <div className="p-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700">
-            <span className="text-[11px] text-slate-500 block">Total Providers</span>
-            <span className="text-base font-bold text-slate-800 dark:text-slate-100">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 pt-4 border-t border-primary/25 text-xs">
+          <div className="p-2.5 rounded-xl bg-surface-muted border border-border">
+            <span className="text-[11px] text-muted-foreground block">Total Providers</span>
+            <span className="text-base font-bold text-foreground">
               {reports.length}
             </span>
           </div>
-          <div className="p-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700">
-            <span className="text-[11px] text-slate-500 block">Configured & Ready</span>
-            <span className="text-base font-bold text-emerald-600 dark:text-emerald-400">
+          <div className="p-2.5 rounded-xl bg-surface-muted border border-border">
+            <span className="text-[11px] text-muted-foreground block">Configured & Ready</span>
+            <span className="text-base font-bold text-success">
               {readyCount}
             </span>
           </div>
-          <div className="p-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700">
-            <span className="text-[11px] text-slate-500 block">Active Health Check</span>
-            <span className="text-base font-bold text-indigo-600 dark:text-indigo-400">
+          <div className="p-2.5 rounded-xl bg-surface-muted border border-border">
+            <span className="text-[11px] text-muted-foreground block">Active Health Check</span>
+            <span className="text-base font-bold text-primary">
               {connectedCount} Online
             </span>
           </div>
-          <div className="p-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700">
-            <span className="text-[11px] text-slate-500 block">Vault Security</span>
-            <span className="text-base font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1">
-              <Shield className="w-3.5 h-3.5 text-emerald-500" /> AES Protected
+          <div className="p-2.5 rounded-xl bg-surface-muted border border-border">
+            <span className="text-[11px] text-muted-foreground block">Vault Security</span>
+            <span className="text-base font-bold text-foreground flex items-center gap-1">
+              <Shield className="w-3.5 h-3.5 text-success" /> AES Protected
             </span>
           </div>
         </div>
@@ -180,7 +180,7 @@ export const AiDiagnosticsView: React.FC = () => {
 
       {/* Troubleshooting Alert If No Provider Ready */}
       {readyCount === 0 && (
-        <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs flex items-start gap-3">
+        <div className="p-4 rounded-xl bg-warning-muted border border-warning/25 text-warning text-xs flex items-start gap-3">
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
           <div className="space-y-1">
             <span className="font-bold">
@@ -198,7 +198,7 @@ export const AiDiagnosticsView: React.FC = () => {
 
       {/* Provider Matrix Cards */}
       <div className="space-y-4">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+        <h2 className="text-xs font-bold text-muted-foreground">
           Configured AI Providers & Inference Endpoints
         </h2>
 
@@ -214,39 +214,39 @@ export const AiDiagnosticsView: React.FC = () => {
             return (
               <div
                 key={p.provider_id}
-                className={`p-4 rounded-xl border bg-white dark:bg-slate-900 shadow-2xs space-y-3.5 transition-all ${
+                className={`p-4 rounded-xl border bg-card shadow-2xs space-y-4 transition-colors ${
                   p.is_ready
-                    ? "border-slate-200 dark:border-slate-800"
-                    : "border-slate-200/60 dark:border-slate-800/50 opacity-80"
+                    ? "border-border"
+                    : "border-border opacity-80"
                 }`}
               >
                 {/* Header Row */}
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="font-semibold text-sm text-slate-900 dark:text-slate-100">
+                      <span className="font-semibold text-sm text-foreground">
                         {p.display_name}
                       </span>
                       {p.is_local ? (
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-success-muted text-success">
                           LOCAL
                         </span>
                       ) : (
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300">
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary">
                           CLOUD
                         </span>
                       )}
                       {p.is_ready ? (
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 flex items-center gap-0.5">
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-success-muted text-success border border-success/25 flex items-center gap-0.5">
                           <CheckCircle2 className="w-2.5 h-2.5" /> READY
                         </span>
                       ) : (
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 border border-amber-200 dark:border-amber-800 flex items-center gap-0.5">
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-warning-muted text-warning border border-warning/25 flex items-center gap-0.5">
                           <AlertTriangle className="w-2.5 h-2.5" /> NEEDS SETUP
                         </span>
                       )}
                     </div>
-                    <span className="text-[11px] text-slate-500 capitalize">
+                    <span className="text-[11px] text-muted-foreground capitalize">
                       {p.access_category.replace(/_/g, " ")} • ID: {p.provider_id}
                     </span>
                   </div>
@@ -263,11 +263,11 @@ export const AiDiagnosticsView: React.FC = () => {
                 </div>
 
                 {/* Endpoint & Model Specs */}
-                <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 text-xs space-y-2">
+                <div className="p-3 rounded-lg bg-background border border-border-subtle text-xs space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-medium text-[11px]">Model:</span>
+                    <span className="text-muted-foreground font-medium text-[11px]">Model:</span>
                     <div className="flex items-center gap-1.5">
-                      <span className="font-mono text-[11px] font-semibold text-slate-800 dark:text-slate-200 truncate max-w-[200px]">
+                      <span className="font-mono text-[11px] font-semibold text-foreground truncate max-w-[200px]">
                         {p.selected_model}
                       </span>
                       <button
@@ -282,7 +282,7 @@ export const AiDiagnosticsView: React.FC = () => {
                             [p.provider_id]: p.selected_model,
                           }));
                         }}
-                        className="text-slate-400 hover:text-indigo-600 p-0.5 rounded"
+                        className="text-muted-foreground hover:text-primary p-0.5 rounded"
                         title="Change model identifier"
                       >
                         <Sliders className="w-3 h-3" />
@@ -291,7 +291,7 @@ export const AiDiagnosticsView: React.FC = () => {
                   </div>
 
                   {isEditingThisModel && (
-                    <div className="flex gap-1.5 pt-1.5 border-t border-slate-200/60 dark:border-slate-700">
+                    <div className="flex gap-1.5 pt-1.5 border-t border-border">
                       <input
                         type="text"
                         value={modelInputs[p.provider_id] || ""}
@@ -302,7 +302,7 @@ export const AiDiagnosticsView: React.FC = () => {
                           })
                         }
                         placeholder="Model ID (e.g. mistralai/mistral-large-4-1t-a52b)"
-                        className="flex-1 px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-slate-900 dark:text-slate-100"
+                        className="flex-1 px-2 py-1 text-xs rounded border border-border bg-card font-mono text-foreground"
                       />
                       <Button
                         type="button"
@@ -317,20 +317,20 @@ export const AiDiagnosticsView: React.FC = () => {
                   )}
 
                   <div className="flex items-center justify-between truncate">
-                    <span className="text-slate-500 text-[11px]">Endpoint:</span>
-                    <span className="font-mono text-[11px] truncate max-w-[210px] text-slate-600 dark:text-slate-400">
+                    <span className="text-muted-foreground text-[11px]">Endpoint:</span>
+                    <span className="font-mono text-[11px] truncate max-w-[210px] text-foreground">
                       {p.endpoint_url}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-slate-500">Vault Credential:</span>
+                    <span className="text-muted-foreground">Vault Credential:</span>
                     {p.has_credential ? (
-                      <span className="text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
+                      <span className="text-success font-medium flex items-center gap-1">
                         <Key className="w-3 h-3" /> Saved in Vault
                       </span>
                     ) : (
-                      <span className="text-rose-500 font-medium flex items-center gap-1">
+                      <span className="text-destructive font-medium flex items-center gap-1">
                         <Key className="w-3 h-3" /> Missing Key
                       </span>
                     )}
@@ -341,7 +341,7 @@ export const AiDiagnosticsView: React.FC = () => {
                 {!p.is_local && (
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <label className="text-[11px] font-medium text-slate-500">
+                      <label className="text-[11px] font-medium text-muted-foreground">
                         API Key / Token:
                       </label>
                       <button
@@ -352,7 +352,7 @@ export const AiDiagnosticsView: React.FC = () => {
                             [p.provider_id]: !prev[p.provider_id],
                           }))
                         }
-                        className="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline"
+                        className="text-[11px] text-primary hover:underline"
                       >
                         {isEditingThisKey
                           ? "Cancel"
@@ -374,7 +374,7 @@ export const AiDiagnosticsView: React.FC = () => {
                               [p.provider_id]: e.target.value,
                             })
                           }
-                          className="flex-1 px-2.5 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                          className="flex-1 px-2.5 py-1 text-xs rounded border border-border bg-surface-muted text-foreground"
                         />
                         <Button
                           type="button"
@@ -387,7 +387,7 @@ export const AiDiagnosticsView: React.FC = () => {
                         </Button>
                       </div>
                     ) : (
-                      <div className="text-[11px] text-slate-400 font-mono">
+                      <div className="text-[11px] text-muted-foreground font-mono">
                         {p.has_credential
                           ? "••••••••••••••••••••••••"
                           : "No credential entered"}
@@ -397,7 +397,7 @@ export const AiDiagnosticsView: React.FC = () => {
                 )}
 
                 {/* Action Buttons */}
-                <div className="flex items-center gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
+                <div className="flex items-center gap-2 pt-1 border-t border-border-subtle">
                   <Button
                     type="button"
                     variant="outline"
@@ -428,8 +428,8 @@ export const AiDiagnosticsView: React.FC = () => {
                   <div
                     className={`p-2.5 rounded-lg text-xs space-y-1 border ${
                       connRes.success
-                        ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
-                        : "bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800"
+                        ? "bg-success-muted text-success border-success/25"
+                        : "bg-destructive-muted text-destructive border-destructive/25"
                     }`}
                   >
                     <div className="flex items-center justify-between font-semibold">
@@ -447,8 +447,8 @@ export const AiDiagnosticsView: React.FC = () => {
                   <div
                     className={`p-2.5 rounded-lg text-xs space-y-1.5 border ${
                       genRes.success
-                        ? "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-900 dark:text-indigo-200 border-indigo-200 dark:border-indigo-800"
-                        : "bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 border-amber-200 dark:border-amber-800"
+                        ? "bg-primary/10 text-primary border-primary/25"
+                        : "bg-warning-muted text-warning border-warning/25"
                     }`}
                   >
                     <div className="flex items-center justify-between font-semibold">
@@ -460,12 +460,12 @@ export const AiDiagnosticsView: React.FC = () => {
                       </span>
                     </div>
                     {genRes.response_text && (
-                      <p className="p-2 rounded bg-white dark:bg-slate-900 border border-indigo-100 dark:border-indigo-900 font-mono text-[11px] text-slate-800 dark:text-slate-200">
+                      <p className="p-2 rounded bg-card border border-primary/25 font-mono text-[11px] text-foreground">
                         {genRes.response_text}
                       </p>
                     )}
                     {genRes.error_message && (
-                      <p className="text-[11px] text-rose-600 dark:text-rose-400">
+                      <p className="text-[11px] text-destructive">
                         {genRes.error_message}
                       </p>
                     )}

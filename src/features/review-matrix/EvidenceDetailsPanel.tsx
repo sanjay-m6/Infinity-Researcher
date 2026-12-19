@@ -9,7 +9,8 @@ import {
   Save,
   ChevronDown,
   ChevronUp,
-  Sparkles,
+  Cpu,
+  MessageSquare,
   ExternalLink,
   Trash2,
 } from "lucide-react";
@@ -66,14 +67,14 @@ export const EvidenceDetailsPanel: React.FC<EvidenceDetailsPanelProps> = ({
 
   if (!row || !column) {
     return (
-      <div className="h-full flex flex-col items-center justify-center p-6 text-center text-slate-400 dark:text-slate-500">
-        <FileText className="w-10 h-10 mb-2 opacity-50 text-cyan-600" />
-        <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
+      <div className="h-full flex flex-col items-center justify-center p-6 text-center text-muted-foreground">
+        <FileText className="w-10 h-10 mb-2 opacity-50 text-primary" strokeWidth={1.5} />
+        <p className="text-sm font-medium text-foreground">
           No cell selected
         </p>
         <p className="text-xs max-w-xs mt-1">
           Click on any matrix cell to inspect source passages, page references, and
-          verification metadata.
+          verification metadata
         </p>
       </div>
     );
@@ -134,16 +135,16 @@ export const EvidenceDetailsPanel: React.FC<EvidenceDetailsPanelProps> = ({
   };
 
   return (
-    <div className="flex flex-col h-full bg-white dark:bg-slate-900 overflow-y-auto">
+    <div className="flex flex-col h-full bg-card overflow-y-auto">
       {/* Header */}
-      <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between sticky top-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs z-10">
+      <div className="p-4 border-b border-border flex items-center justify-between sticky top-0 bg-card z-10">
         <div>
-          <h3 className="font-semibold text-slate-900 dark:text-white text-sm">
+          <h3 className="font-semibold text-foreground text-sm">
             Evidence details
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-muted-foreground">
             Dimension:{" "}
-            <span className="font-medium text-cyan-600 dark:text-cyan-400">
+            <span className="font-medium text-primary">
               {column.label}
             </span>
           </p>
@@ -151,29 +152,29 @@ export const EvidenceDetailsPanel: React.FC<EvidenceDetailsPanelProps> = ({
         <button
           onClick={onClose}
           aria-label="Close evidence details"
-          className="p-1 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
         >
-          <X className="w-4 h-4" />
+          <X className="w-4 h-4" strokeWidth={1.5} />
         </button>
       </div>
 
       <div className="p-4 space-y-5 flex-1">
         {/* Target Paper Card */}
-        <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 space-y-2">
-          <div className="flex items-start gap-2.5">
-            <div className="p-2 rounded-lg bg-cyan-100 dark:bg-cyan-950/70 text-cyan-700 dark:text-cyan-300 shrink-0">
-              <FileText className="w-4 h-4" />
+        <div className="p-4 rounded-xl border border-border bg-surface-muted space-y-2">
+          <div className="flex items-start gap-2">
+            <div className="p-2 rounded-lg bg-primary/10 text-primary shrink-0">
+              <FileText className="w-4 h-4" strokeWidth={1.5} />
             </div>
             <div className="min-w-0">
-              <h4 className="font-medium text-xs text-slate-900 dark:text-white leading-snug">
+              <h4 className="font-medium text-xs text-foreground leading-snug">
                 {row.paper_title}
               </h4>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-[11px] text-muted-foreground mt-0.5 tabular-nums">
                 {row.authors.length > 0 ? row.authors.join(", ") : "Unknown authors"}
                 {row.year ? ` (${row.year})` : ""}
               </p>
               {row.venue && (
-                <span className="inline-block mt-1 text-[10px] text-cyan-700 dark:text-cyan-300 font-medium bg-cyan-50 dark:bg-cyan-950/60 px-1.5 py-0.5 rounded border border-cyan-200/60 dark:border-cyan-800/60">
+                <span className="inline-block mt-1 text-[10px] text-primary font-medium bg-primary/10 px-1.5 py-0.5 rounded border border-primary/20">
                   {row.venue}
                 </span>
               )}
@@ -184,10 +185,10 @@ export const EvidenceDetailsPanel: React.FC<EvidenceDetailsPanelProps> = ({
         {/* Selected Claim */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label className="text-xs font-semibold text-foreground">
               Selected claim
             </label>
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               {onAiExtractRow && (
                 <button
                   type="button"
@@ -202,7 +203,7 @@ export const EvidenceDetailsPanel: React.FC<EvidenceDetailsPanelProps> = ({
                   }}
                   className="text-xs text-primary hover:underline flex items-center gap-1 font-medium cursor-pointer disabled:opacity-50"
                 >
-                  <Sparkles className="w-3 h-3" />
+                  <Cpu className="w-3 h-3" strokeWidth={1.5} />
                   <span>{isAiExtractingCell ? "Extracting..." : "AI Extract"}</span>
                 </button>
               )}
@@ -210,9 +211,9 @@ export const EvidenceDetailsPanel: React.FC<EvidenceDetailsPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsEditing(true)}
-                  className="text-xs text-cyan-600 dark:text-cyan-400 hover:underline flex items-center gap-1 font-medium cursor-pointer"
+                  className="text-xs text-primary hover:underline flex items-center gap-1 font-medium cursor-pointer"
                 >
-                  <Edit3 className="w-3 h-3" />
+                  <Edit3 className="w-3 h-3" strokeWidth={1.5} />
                   <span>Edit</span>
                 </button>
               ) : (
@@ -220,9 +221,9 @@ export const EvidenceDetailsPanel: React.FC<EvidenceDetailsPanelProps> = ({
                   type="button"
                   onClick={() => handleSave()}
                   disabled={isSaving}
-                  className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 font-medium cursor-pointer"
+                  className="text-xs text-success hover:underline flex items-center gap-1 font-medium cursor-pointer"
                 >
-                  <Save className="w-3 h-3" />
+                  <Save className="w-3 h-3" strokeWidth={1.5} />
                   <span>{isSaving ? "Saving..." : "Save"}</span>
                 </button>
               )}
@@ -231,9 +232,9 @@ export const EvidenceDetailsPanel: React.FC<EvidenceDetailsPanelProps> = ({
                   type="button"
                   onClick={() => onDeleteExtraction(extraction)}
                   aria-label={`Delete claim for ${column.label}`}
-                  className="text-xs text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1 font-medium cursor-pointer"
+                  className="text-xs text-destructive hover:underline flex items-center gap-1 font-medium cursor-pointer"
                 >
-                  <Trash2 className="w-3 h-3" />
+                  <Trash2 className="w-3 h-3" strokeWidth={1.5} />
                   <span>Delete</span>
                 </button>
               )}
@@ -245,14 +246,14 @@ export const EvidenceDetailsPanel: React.FC<EvidenceDetailsPanelProps> = ({
               value={value}
               onChange={(e) => setValue(e.target.value)}
               rows={4}
-              className="w-full p-2.5 rounded-lg border border-cyan-400 dark:border-cyan-600 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-cyan-500 resize-none leading-relaxed"
+              className="w-full p-3 rounded-lg border border-primary bg-background text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring resize-none leading-relaxed"
               placeholder={`Enter ${column.label.toLowerCase()} claim...`}
             />
           ) : (
-            <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-xs text-slate-800 dark:text-slate-200 leading-relaxed min-h-[50px]">
+            <div className="p-3 rounded-lg border border-border bg-background text-xs text-foreground leading-relaxed min-h-[50px]">
               {value || (
-                <span className="text-slate-400 italic">
-                  No claim extracted yet. Click edit to add.
+                <span className="text-muted-foreground">
+                  No claim extracted yet. Click edit to add
                 </span>
               )}
             </div>
@@ -262,32 +263,32 @@ export const EvidenceDetailsPanel: React.FC<EvidenceDetailsPanelProps> = ({
         {/* Source in Paper */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <span className="text-xs font-semibold text-foreground">
               Source in paper
             </span>
             <div className="flex items-center gap-2">
-              <span className="text-[11px] px-2 py-0.5 rounded-md font-mono bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center gap-1">
-                <FileText className="w-3 h-3 text-cyan-500" />
+              <span className="text-[11px] px-2 py-0.5 rounded-md font-mono tabular-nums bg-surface-muted text-foreground flex items-center gap-1 border border-border-subtle">
+                <FileText className="w-3 h-3 text-primary" strokeWidth={1.5} />
                 Page {pageNum}
               </span>
-              <span className="text-[11px] px-2 py-0.5 rounded-full font-medium bg-emerald-50 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center gap-1">
-                <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+              <span className="text-[11px] px-2 py-0.5 rounded-md font-medium tabular-nums bg-success-muted text-success border border-success/25 flex items-center gap-1">
+                <CheckCircle2 className="w-3 h-3" strokeWidth={1.5} />
                 {confidencePercent}% confidence
               </span>
             </div>
           </div>
 
           {/* Highlighted Passage Excerpt */}
-          <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/70 text-xs leading-relaxed text-slate-700 dark:text-slate-300 shadow-inner">
+          <div className="p-4 rounded-xl border border-border bg-surface-muted text-xs leading-relaxed text-foreground">
             {extraction?.source_passage ? (
-              <blockquote className="border-l-2 border-cyan-500 pl-2.5 py-0.5 italic">
-                <mark className="bg-amber-100 dark:bg-amber-900/50 text-slate-900 dark:text-slate-100 rounded px-1 font-medium not-italic">
+              <blockquote className="border-l-2 border-primary pl-3 py-0.5">
+                <mark className="bg-warning-muted text-foreground rounded px-1 font-medium">
                   {extraction.source_passage}
                 </mark>
               </blockquote>
             ) : (
-              <p className="text-slate-400 italic">
-                Extracted from the paper abstract and structural synthesis.
+              <p className="text-muted-foreground">
+                Extracted from the paper abstract and structural synthesis
               </p>
             )}
           </div>
@@ -298,42 +299,42 @@ export const EvidenceDetailsPanel: React.FC<EvidenceDetailsPanelProps> = ({
               <Button
                 variant="primary"
                 onClick={() => onNavigateToPdf(row.paper_id, pageNum)}
-                className="w-full flex items-center justify-center gap-2 py-2 text-xs shadow-xs"
+                className="w-full flex items-center justify-center gap-2 py-2 text-xs"
               >
-                <BookOpen className="w-3.5 h-3.5" />
-                <span>Open PDF at page {pageNum}</span>
+                <BookOpen className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>Open PDF at page <span className="tabular-nums">{pageNum}</span></span>
               </Button>
             )}
 
             <div className="flex items-center justify-between pt-0.5">
               <button
                 onClick={() => setShowFullContext(!showFullContext)}
-                className="text-[11px] text-cyan-600 dark:text-cyan-400 hover:underline flex items-center gap-1 font-medium"
+                className="text-[11px] text-primary hover:underline flex items-center gap-1 font-medium cursor-pointer"
               >
-                <ExternalLink className="w-3 h-3" />
+                <ExternalLink className="w-3 h-3" strokeWidth={1.5} />
                 <span>{showFullContext ? "Hide full context" : "View full context"}</span>
               </button>
 
               {onAskAiAboutClaim && value && (
                 <button
                   onClick={() => onAskAiAboutClaim(value, row.paper_title)}
-                  className="text-[11px] text-cyan-600 dark:text-cyan-400 hover:underline flex items-center gap-1 font-medium"
+                  className="text-[11px] text-primary hover:underline flex items-center gap-1 font-medium cursor-pointer"
                 >
-                  <Sparkles className="w-3 h-3 text-cyan-500" />
+                  <MessageSquare className="w-3 h-3" strokeWidth={1.5} />
                   <span>Ask AI about this claim</span>
                 </button>
               )}
             </div>
 
             {showFullContext && (
-              <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-xs text-slate-600 dark:text-slate-300 space-y-1">
-                <p className="font-semibold text-slate-800 dark:text-slate-200">
-                  Surrounding Context:
+              <div className="p-3 rounded-lg border border-border bg-background text-xs text-muted-foreground space-y-1">
+                <p className="font-semibold text-foreground">
+                  Surrounding context
                 </p>
-                <p className="italic text-[11px] leading-relaxed">
+                <p className="text-[11px] leading-relaxed">
                   {extraction?.source_passage
                     ? extraction.source_passage
-                    : "No extended context available for this extraction."}
+                    : "No extended context available for this extraction"}
                 </p>
               </div>
             )}
@@ -341,42 +342,42 @@ export const EvidenceDetailsPanel: React.FC<EvidenceDetailsPanelProps> = ({
         </div>
 
         {/* Evidence Metadata (Collapsible) */}
-        <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+        <div className="border border-border rounded-xl overflow-hidden">
           <button
             onClick={() => setIsMetadataExpanded(!isMetadataExpanded)}
-            className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/40 flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="w-full px-4 py-2 bg-surface-muted flex items-center justify-between text-xs font-semibold text-foreground hover:bg-muted transition-colors cursor-pointer"
           >
             <span>Evidence metadata</span>
             {isMetadataExpanded ? (
-              <ChevronUp className="w-3.5 h-3.5 text-slate-400" />
+              <ChevronUp className="w-3.5 h-3.5 text-muted-foreground" />
             ) : (
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+              <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
             )}
           </button>
 
           {isMetadataExpanded && (
-            <div className="p-3.5 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800/80 text-xs">
+            <div className="p-4 bg-card divide-y divide-border-subtle text-xs">
               <div className="py-1.5 flex items-center justify-between gap-2">
-                <span className="text-slate-500 dark:text-slate-400">Field Key</span>
-                <span className="font-mono text-slate-800 dark:text-slate-200">
+                <span className="text-muted-foreground">Field key</span>
+                <span className="font-mono text-foreground">
                   {column.key}
                 </span>
               </div>
               <div className="py-1.5 flex items-center justify-between gap-2">
-                <span className="text-slate-500 dark:text-slate-400">Confidence</span>
-                <span className="font-mono tabular-nums text-slate-800 dark:text-slate-200">
+                <span className="text-muted-foreground">Confidence</span>
+                <span className="font-mono tabular-nums text-foreground">
                   {extraction ? `${confidencePercent}%` : "Manual"}
                 </span>
               </div>
               <div className="py-1.5 flex items-center justify-between gap-2">
-                <span className="text-slate-500 dark:text-slate-400">Claim type</span>
-                <span className="font-medium text-slate-800 dark:text-slate-200">
+                <span className="text-muted-foreground">Claim type</span>
+                <span className="font-medium text-foreground">
                   {column.label}
                 </span>
               </div>
               <div className="py-1.5 flex items-center justify-between gap-2">
-                <span className="text-slate-500 dark:text-slate-400">Text span</span>
-                <span className="font-mono tabular-nums text-slate-700 dark:text-slate-300">
+                <span className="text-muted-foreground">Text span</span>
+                <span className="font-mono tabular-nums text-foreground">
                   {extraction?.char_offset_start != null &&
                   extraction?.char_offset_end != null
                     ? `${extraction.char_offset_start}–${extraction.char_offset_end}`
@@ -384,14 +385,14 @@ export const EvidenceDetailsPanel: React.FC<EvidenceDetailsPanelProps> = ({
                 </span>
               </div>
               <div className="py-1.5 flex items-center justify-between gap-2">
-                <span className="text-slate-500 dark:text-slate-400">Added</span>
-                <span className="text-slate-600 dark:text-slate-400 font-mono text-xs tabular-nums">
+                <span className="text-muted-foreground">Added</span>
+                <span className="text-muted-foreground font-mono text-xs tabular-nums">
                   {formattedDate(extraction?.created_at)}
                 </span>
               </div>
               <div className="py-1.5 flex items-center justify-between gap-2">
-                <span className="text-slate-500 dark:text-slate-400">Last edited</span>
-                <span className="text-slate-600 dark:text-slate-400 font-mono text-xs tabular-nums">
+                <span className="text-muted-foreground">Last edited</span>
+                <span className="text-muted-foreground font-mono text-xs tabular-nums">
                   {formattedDate(extraction?.updated_at)}
                 </span>
               </div>
@@ -401,32 +402,32 @@ export const EvidenceDetailsPanel: React.FC<EvidenceDetailsPanelProps> = ({
 
         {/* Verification Controls */}
         <div className="space-y-2 pt-2">
-          <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+          <span className="text-[11px] font-medium text-muted-foreground">
             Verification status
           </span>
           <div className="grid grid-cols-2 gap-2">
             <button
               onClick={() => handleSave("user_verified")}
               disabled={isSaving}
-              className={`p-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 border transition-all ${
+              className={`p-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 border transition-colors cursor-pointer ${
                 status === "user_verified"
-                  ? "bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 shadow-xs"
-                  : "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/80"
+                  ? "bg-success-muted border-success/25 text-success"
+                  : "bg-card border-border text-foreground hover:bg-surface-muted"
               }`}
             >
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-success" strokeWidth={1.5} />
               <span>Verify Claim</span>
             </button>
             <button
               onClick={() => handleSave("flagged")}
               disabled={isSaving}
-              className={`p-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 border transition-all ${
+              className={`p-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 border transition-colors cursor-pointer ${
                 status === "flagged"
-                  ? "bg-amber-50 dark:bg-amber-950/60 border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 shadow-xs"
-                  : "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/80"
+                  ? "bg-warning-muted border-warning/25 text-warning"
+                  : "bg-card border-border text-foreground hover:bg-surface-muted"
               }`}
             >
-              <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
+              <AlertTriangle className="w-3.5 h-3.5 text-warning" strokeWidth={1.5} />
               <span>Flag Concern</span>
             </button>
           </div>

@@ -54,19 +54,19 @@ export const AI_TOOLS_REGISTRY: AiToolMetadata[] = [
     category: "detection",
     categoryLabel: "Detection and Verification",
     shortDescription:
-      "Empirical stylometric analysis evaluating perplexity variance, sentence length uniformity, and lexical burstiness.",
+      "Stylometric analysis evaluating perplexity variance, sentence length uniformity, and lexical burstiness.",
     icon: ScanEye,
-    iconColor: "text-indigo-600 dark:text-indigo-400",
-    iconBg: "bg-indigo-50 dark:bg-indigo-950/60 border-indigo-200 dark:border-indigo-800",
+    iconColor: "text-foreground",
+    iconBg: "bg-surface-muted border-border",
     mainUseCase:
-      "Screen draft manuscripts or student submissions for automated machine generation signatures without external data leakage.",
-    statusLabel: "API Key / Local LLM · Ready",
+      "Screen draft manuscripts or student submissions for machine generation signatures without external data leakage.",
+    statusLabel: "API key or local LLM",
     statusType: "success",
     features: [
-      "Dual-Model / Zero-Shot Signals",
-      "LLM Diagnostic Explanation",
-      "Sentence Burstiness",
-      "Uncertainty Caveats",
+      "Dual-model / zero-shot signals",
+      "LLM diagnostic explanation",
+      "Sentence burstiness",
+      "Uncertainty caveats",
     ],
   },
   {
@@ -77,18 +77,17 @@ export const AI_TOOLS_REGISTRY: AiToolMetadata[] = [
     shortDescription:
       "Winnowing n-gram fingerprint comparison against your saved library papers and open academic reference corpus.",
     icon: FileSearch,
-    iconColor: "text-emerald-600 dark:text-emerald-400",
-    iconBg:
-      "bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800",
+    iconColor: "text-foreground",
+    iconBg: "bg-surface-muted border-border",
     mainUseCase:
       "Detect unquoted verbatim text, missing citation anchors, and accidental duplication against your private paper library.",
-    statusLabel: "Library Corpus · Active",
+    statusLabel: "Library corpus active",
     statusType: "success",
     features: [
-      "Winnowing Fingerprints",
-      "Exact Phrase Matching",
-      "Local Paper Library Index",
-      "Quote Exclusion",
+      "Winnowing fingerprints",
+      "Exact phrase matching",
+      "Local paper library index",
+      "Quote exclusion",
     ],
   },
   {
@@ -97,19 +96,19 @@ export const AI_TOOLS_REGISTRY: AiToolMetadata[] = [
     category: "writing",
     categoryLabel: "Writing and Editing",
     shortDescription:
-      "Restructures repetitive machine cadence and monotonous sentence structures into authentic scholarly syntax with strict invariant token guarding.",
+      "Restructures repetitive phrasing and monotonous sentence structures into clear academic prose with invariant token guarding.",
     icon: Zap,
-    iconColor: "text-purple-600 dark:text-purple-400",
-    iconBg: "bg-purple-50 dark:bg-purple-950/60 border-purple-200 dark:border-purple-800",
+    iconColor: "text-foreground",
+    iconBg: "bg-surface-muted border-border",
     mainUseCase:
-      "Elevate synthesized drafts into natural academic discourse with varied syntax while retaining 100% conceptual accuracy. Not intended to bypass AI detectors.",
-    statusLabel: "Connected LLM · Ready",
+      "Improve synthesized drafts for readability and varied syntax while preserving citations and equations. Not intended to bypass AI detectors.",
+    statusLabel: "Connected LLM",
     statusType: "primary",
     features: [
-      "Sentence Length Variation",
-      "Natural Transition Smoothing",
-      "Anti-Cliché Filtering",
-      "Peer Review Voice",
+      "Sentence length variation",
+      "Transition smoothing",
+      "Cliché filtering",
+      "Peer review voice",
     ],
   },
   {
@@ -120,17 +119,17 @@ export const AI_TOOLS_REGISTRY: AiToolMetadata[] = [
     shortDescription:
       "Context-aware academic rewriting, active/passive voice balancing, and scientific terminology calibration.",
     icon: PenTool,
-    iconColor: "text-sky-600 dark:text-sky-400",
-    iconBg: "bg-sky-50 dark:bg-sky-950/60 border-sky-200 dark:border-sky-800",
+    iconColor: "text-foreground",
+    iconBg: "bg-surface-muted border-border",
     mainUseCase:
-      "Polish manuscript sections (Abstract, Methodology, Discussion) to meet high-impact journal standards.",
-    statusLabel: "Local / Ollama · Ready",
+      "Polish manuscript sections (Abstract, Methodology, Discussion) for journal submission.",
+    statusLabel: "Local / Ollama ready",
     statusType: "primary",
     features: [
-      "Clarity & Precision",
-      "Journal Tone Calibration",
-      "Passive Voice Balancer",
-      "Formula & Citation Guard",
+      "Clarity and precision",
+      "Journal tone calibration",
+      "Passive voice balancer",
+      "Formula and citation guard",
     ],
   },
   {
@@ -139,19 +138,19 @@ export const AI_TOOLS_REGISTRY: AiToolMetadata[] = [
     category: "writing",
     categoryLabel: "Writing and Editing",
     shortDescription:
-      "Scholarly rephrasing with strict verbatim preservation of equations, numbers, author citations, and canonical DOIs.",
+      "Scholarly rephrasing with verbatim preservation of equations, numbers, author citations, and canonical DOIs.",
     icon: RefreshCw,
-    iconColor: "text-amber-600 dark:text-amber-400",
-    iconBg: "bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800",
+    iconColor: "text-foreground",
+    iconBg: "bg-surface-muted border-border",
     mainUseCase:
-      "Express complex related work and technical background concepts with fresh scholarly phrasing without altering scientific meaning.",
-    statusLabel: "Precision Engine · Ready",
+      "Express related work and technical background concepts with alternative phrasing without altering scientific meaning.",
+    statusLabel: "Precision engine",
     statusType: "success",
     features: [
-      "Citation Locking",
-      "Mathematical Symbol Guard",
-      "Multi-Variation Output",
-      "Dense Synthesis Mode",
+      "Citation locking",
+      "Mathematical symbol guard",
+      "Multi-variation output",
+      "Dense synthesis mode",
     ],
   },
   {
@@ -162,17 +161,17 @@ export const AI_TOOLS_REGISTRY: AiToolMetadata[] = [
     shortDescription:
       "Validates canonical DOIs, cross-checks BibTeX keys, detects broken references, and standardizes IEEE/APA formats.",
     icon: CheckCircle2,
-    iconColor: "text-cyan-600 dark:text-cyan-400",
-    iconBg: "bg-cyan-50 dark:bg-cyan-950/60 border-cyan-200 dark:border-cyan-800",
+    iconColor: "text-foreground",
+    iconBg: "bg-surface-muted border-border",
     mainUseCase:
-      "Ensure reference integrity and eliminate broken links, missing publication years, or unreferenced citations before submission.",
-    statusLabel: "Crossref Validator · Active",
+      "Check reference integrity and catch broken links, missing publication years, or unreferenced citations before submission.",
+    statusLabel: "Crossref validator",
     statusType: "info",
     features: [
-      "DOI Resolution Check",
-      "BibTeX Syntax Validation",
-      "IEEE / APA Auto-Format",
-      "Missing Citation Detection",
+      "DOI resolution check",
+      "BibTeX syntax validation",
+      "IEEE / APA formatting",
+      "Missing citation detection",
     ],
   },
   {
@@ -183,17 +182,17 @@ export const AI_TOOLS_REGISTRY: AiToolMetadata[] = [
     shortDescription:
       "Empirical metrics computing Flesch-Kincaid Grade Level, Gunning Fog Index, SMOG index, and lexical diversity.",
     icon: BarChart2,
-    iconColor: "text-rose-600 dark:text-rose-400",
-    iconBg: "bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800",
+    iconColor: "text-foreground",
+    iconBg: "bg-surface-muted border-border",
     mainUseCase:
-      "Evaluate manuscript accessibility and sentence complexity against target journal reading level distributions.",
-    statusLabel: "Algorithmic Engine · Ready",
+      "Evaluate manuscript readability and sentence complexity against target journal reading level distributions.",
+    statusLabel: "Local algorithm",
     statusType: "success",
     features: [
       "Flesch Reading Ease",
       "Gunning Fog Index",
       "Coleman-Liau Metric",
-      "Syllable & Polysyllabic Counts",
+      "Syllable and polysyllabic counts",
     ],
   },
   {
@@ -202,20 +201,19 @@ export const AI_TOOLS_REGISTRY: AiToolMetadata[] = [
     category: "quality",
     categoryLabel: "Academic Quality",
     shortDescription:
-      "Peer-review readiness audit, methodology transparency checklist, and data availability statement generator.",
+      "Peer-review readiness audit, methodology transparency checklist, and data availability statement builder.",
     icon: ShieldCheck,
-    iconColor: "text-emerald-600 dark:text-emerald-400",
-    iconBg:
-      "bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800",
+    iconColor: "text-foreground",
+    iconBg: "bg-surface-muted border-border",
     mainUseCase:
-      "Verify publishing ethics compliance, conflict-of-interest declarations, and open science transparency statements.",
-    statusLabel: "Ethics Auditor · Ready",
+      "Verify publishing ethics disclosures, conflict-of-interest statements, and open science transparency sections.",
+    statusLabel: "Audit checklist",
     statusType: "info",
     features: [
-      "Preprint & OA Check",
-      "Data Availability Builder",
-      "COI Disclosures",
-      "Submission Readiness Score",
+      "Preprint and OA check",
+      "Data availability builder",
+      "COI disclosures",
+      "Submission readiness audit",
     ],
   },
 ];
@@ -290,39 +288,35 @@ export const AiToolsHubView: React.FC = () => {
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Hero Header */}
-      <div className="rounded-xl bg-slate-900 p-6 sm:p-8 text-white border border-slate-800 shadow-sm">
+      {/* Header */}
+      <div className="rounded-xl bg-card p-6 sm:p-8 text-foreground border border-border">
         <div className="max-w-3xl space-y-3">
-          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded text-[11px] font-mono bg-slate-800 border border-slate-700 text-slate-300">
-            <Cpu className="w-3.5 h-3.5" />
+          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-md text-xs font-medium bg-surface-muted border border-border text-muted-foreground">
+            <Cpu className="w-3.5 h-3.5" strokeWidth={1.5} />
             <span>AI Research & Writing Suite</span>
-            <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 leading-none">
-              Beta
-            </span>
           </div>
 
-          <h1 className="text-2xl font-bold tracking-tight text-white">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             Professional AI Academic Tools
           </h1>
 
-          <p className="text-sm text-slate-300 leading-relaxed max-w-2xl">
-            A comprehensive suite of local-first research writing, detection, readability,
-            and verification tools. Designed specifically for peer-reviewed publishing
-            standards with zero privacy compromise.
+          <p className="text-sm text-muted-foreground leading-relaxed max-w-2xl">
+            Local-first research writing, similarity detection, readability, and
+            citation verification tools calibrated for academic manuscripts.
           </p>
 
-          <div className="pt-2 flex flex-wrap items-center gap-4 text-xs text-slate-400">
+          <div className="pt-2 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
             <div className="flex items-center gap-1.5">
-              <Check className="w-4 h-4 text-emerald-400" />
-              <span>8 Specialized Academic Tools</span>
+              <Check className="w-4 h-4 text-success" strokeWidth={1.5} />
+              <span className="tabular-nums">8 specialized academic tools</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <Check className="w-4 h-4 text-emerald-400" />
-              <span>Multi-Provider &amp; Local LLM Ready</span>
+              <Check className="w-4 h-4 text-success" strokeWidth={1.5} />
+              <span>Multi-provider and local LLM support</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <Check className="w-4 h-4 text-emerald-400" />
-              <span>Preserves DOIs & Equations</span>
+              <Check className="w-4 h-4 text-success" strokeWidth={1.5} />
+              <span>Preserves DOIs and equations</span>
             </div>
           </div>
         </div>
@@ -338,40 +332,38 @@ export const AiToolsHubView: React.FC = () => {
       <ManuscriptUploadExtractPanel variant="hub" readiness={readiness} />
 
       {/* In-App AI Engine & Model Panel Banner */}
-      <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="p-4 rounded-xl border border-border bg-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div
-            className={`p-2.5 rounded-lg border ${
-              engineStatus.is_running
-                ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800"
-                : "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800/60"
-            }`}
+            className={`p-2.5 rounded-lg border ${engineStatus.is_running
+                ? "bg-success-muted text-success border-success/25"
+                : "bg-surface-muted text-muted-foreground border-border"
+              }`}
           >
-            <HardDrive className="w-5 h-5 stroke-[1.5]" />
+            <HardDrive className="w-5 h-5" strokeWidth={1.5} />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="text-sm font-semibold text-foreground">
                 In-App AI Engine & Model Panel
               </h3>
               <span
-                className={`text-[10px] font-mono px-2 py-0.5 rounded border ${
-                  engineStatus.is_running
-                    ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
-                    : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border-slate-200 dark:border-slate-700"
-                }`}
+                className={`text-[11px] font-mono tabular-nums px-2 py-0.5 rounded-md border ${engineStatus.is_running
+                    ? "bg-success-muted text-success border-success/25"
+                    : "bg-surface-muted text-muted-foreground border-border"
+                  }`}
               >
                 {engineStatus.is_running
                   ? `Active: ${engineStatus.active_model || "DeepSeek-R1"}`
                   : "Offline (0 MB RAM used)"}
               </span>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">
               {engineStatus.is_running
-                ? `Running on port ${engineStatus.port} with low-RAM 4-bit KV cache & mmap.`
+                ? `Running on port ${engineStatus.port} with 4-bit KV cache and memory mapping.`
                 : hardware
-                  ? `System RAM: ${(hardware.total_ram_mb / 1024).toFixed(1)} GB. Recommended: DeepSeek-R1 (8B Reasoning SOTA) & Qwen 2.5 (7B).`
-                  : "Run top-tier open-source models (DeepSeek-R1, Qwen 2.5, Llama 3.1) locally with zero external setup."}
+                  ? `System RAM: ${(hardware.total_ram_mb / 1024).toFixed(1)} GB. Suggested: DeepSeek-R1 Distill Qwen 8B or Qwen 2.5 7B.`
+                  : "Run quantized open-weight models (DeepSeek-R1, Qwen 2.5, Llama 3.1) locally via the built-in GGUF sidecar."}
             </p>
           </div>
         </div>
@@ -380,10 +372,10 @@ export const AiToolsHubView: React.FC = () => {
           variant="primary"
           size="sm"
           onClick={() => setIsModelModalOpen(true)}
-          className="shrink-0 text-xs gap-1.5 shadow-xs"
+          className="shrink-0 text-xs gap-1.5"
         >
-          <Settings className="w-3.5 h-3.5 mr-1" />
-          <span>Open AI Model Panel</span>
+          <Settings className="w-3.5 h-3.5 mr-1" strokeWidth={1.5} />
+          <span>Open AI model panel</span>
         </Button>
       </div>
 
@@ -391,19 +383,22 @@ export const AiToolsHubView: React.FC = () => {
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         {/* Search input */}
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search
+            className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            strokeWidth={1.5}
+          />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search AI tools by name, capability, or use case..."
-            className="w-full pl-9 pr-4 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 shadow-2xs transition-all"
+            className="w-full pl-9 pr-4 py-2 text-xs sm:text-sm rounded-lg border border-input bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-colors"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
             >
               Clear
             </button>
@@ -419,19 +414,17 @@ export const AiToolsHubView: React.FC = () => {
                 key={cat.id}
                 type="button"
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
-                  isActive
-                    ? "bg-indigo-600 text-white shadow-xs font-semibold"
-                    : "bg-white dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border border-slate-200 dark:border-slate-700/80"
-                }`}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer border ${isActive
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "bg-card text-muted-foreground hover:text-foreground border-border"
+                  }`}
               >
                 <span>{cat.label}</span>
                 <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                    isActive
-                      ? "bg-indigo-700 text-white"
-                      : "bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400"
-                  }`}
+                  className={`text-[11px] px-1.5 py-0.5 rounded-md font-medium tabular-nums ${isActive
+                      ? "bg-primary-foreground/20 text-primary-foreground"
+                      : "bg-surface-muted text-muted-foreground"
+                    }`}
                 >
                   {cat.count}
                 </span>
@@ -443,13 +436,13 @@ export const AiToolsHubView: React.FC = () => {
 
       {/* Tools Grid */}
       {filteredTools.length === 0 ? (
-        <div className="text-center py-16 bg-white dark:bg-slate-900/60 rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 space-y-3">
-          <Search className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
-          <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+        <div className="text-center py-16 bg-card rounded-xl border border-dashed border-border space-y-3">
+          <Search className="w-8 h-8 text-muted-foreground mx-auto" strokeWidth={1.5} />
+          <h2 className="text-sm font-semibold text-foreground">
             No AI tools match &ldquo;{searchQuery}&rdquo;
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Try adjusting your search query or selecting a different category filter.
+          <p className="text-xs text-muted-foreground">
+            Try adjusting your search query or selecting a different category filter
           </p>
           <Button
             variant="secondary"
@@ -459,7 +452,7 @@ export const AiToolsHubView: React.FC = () => {
               setSelectedCategory("all");
             }}
           >
-            Reset Filters
+            Reset filters
           </Button>
         </div>
       ) : (
@@ -469,22 +462,22 @@ export const AiToolsHubView: React.FC = () => {
             return (
               <div
                 key={tool.id}
-                className="group relative bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-600/80 p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
+                className="group relative bg-card rounded-xl border border-border hover:border-primary/40 p-5 transition-colors flex flex-col justify-between"
               >
-                <div className="space-y-3.5">
+                <div className="space-y-4">
                   {/* Top Bar: Icon, Category Badge & Availability Status */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <div
-                        className={`w-11 h-11 rounded-xl flex items-center justify-center border shadow-2xs shrink-0 transition-transform group-hover:scale-105 ${tool.iconBg}`}
+                        className={`w-10 h-10 rounded-lg flex items-center justify-center border shrink-0 ${tool.iconBg}`}
                       >
-                        <Icon className={`w-5 h-5 ${tool.iconColor}`} />
+                        <Icon className={`w-4 h-4 ${tool.iconColor}`} />
                       </div>
                       <div>
-                        <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                        <h2 className="text-base font-semibold text-foreground group-hover:text-primary transition-colors">
                           {tool.name}
                         </h2>
-                        <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                        <span className="text-xs font-medium text-muted-foreground">
                           {tool.categoryLabel}
                         </span>
                       </div>
@@ -496,14 +489,14 @@ export const AiToolsHubView: React.FC = () => {
                   </div>
 
                   {/* Short Description */}
-                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  <p className="text-xs text-muted-foreground leading-relaxed">
                     {tool.shortDescription}
                   </p>
 
                   {/* Main Use Case Box */}
-                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800/80 text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
-                    <span className="font-semibold text-slate-700 dark:text-slate-300 block mb-0.5">
-                      Main Use Case:
+                  <div className="p-3 rounded-lg bg-surface-muted border border-border-subtle text-xs text-muted-foreground leading-relaxed">
+                    <span className="font-medium text-foreground block mb-1">
+                      Main use case
                     </span>
                     {tool.mainUseCase}
                   </div>
@@ -513,7 +506,7 @@ export const AiToolsHubView: React.FC = () => {
                     {tool.features.map((feature) => (
                       <span
                         key={feature}
-                        className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200/80 dark:border-slate-700/60"
+                        className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-surface-muted text-muted-foreground border border-border"
                       >
                         {feature}
                       </span>
@@ -522,8 +515,8 @@ export const AiToolsHubView: React.FC = () => {
                 </div>
 
                 {/* Card Action Footer */}
-                <div className="pt-4 mt-4 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
-                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate max-w-[240px]">
+                <div className="pt-4 mt-4 border-t border-border-subtle flex items-center justify-between gap-2">
+                  <span className="text-xs text-muted-foreground truncate max-w-[240px]">
                     {uploadedManuscript
                       ? `Ready with "${uploadedManuscript.file_name}"`
                       : "Ready for manuscript analysis"}
@@ -532,10 +525,10 @@ export const AiToolsHubView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setActiveSection(tool.id)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors shadow-xs cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-primary hover:bg-primary-hover text-primary-foreground transition-colors cursor-pointer"
                   >
                     <span>Open Tool</span>
-                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                    <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
                   </button>
                 </div>
               </div>

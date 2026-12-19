@@ -12,7 +12,7 @@ export const Skeleton: React.FC<SkeletonProps> = ({ className = "", ...props }) 
   return (
     <div
       data-slot="skeleton"
-      className={`animate-pulse rounded-md bg-slate-200/80 dark:bg-white/[0.08] ${className}`}
+      className={`animate-pulse rounded-md bg-muted ${className}`}
       {...props}
     />
   );
@@ -33,7 +33,7 @@ export const PaperCardSkeleton: React.FC<{ count?: number; className?: string }>
         <div
           key={i}
           data-slot="skeleton-paper-card"
-          className="p-3 rounded-xl border border-slate-200/70 dark:border-white/[0.06] bg-white/60 dark:bg-[#0e1524]/60 space-y-2.5"
+          className="p-3 rounded-xl border border-border bg-card space-y-2.5"
         >
           {/* Title (2 lines ragged) */}
           <div className="space-y-1.5">
@@ -108,7 +108,7 @@ export const CardSkeleton: React.FC<{
   return (
     <div
       data-slot="skeleton-card"
-      className={`p-4 rounded-xl border border-slate-200/70 dark:border-white/[0.06] bg-white/60 dark:bg-[#0e1524]/60 space-y-3 ${className}`}
+      className={`p-4 rounded-xl border border-border bg-card space-y-3 ${className}`}
     >
       {hasMedia && <Skeleton className="h-28 w-full rounded-lg" />}
       <div className="space-y-2">
@@ -116,7 +116,7 @@ export const CardSkeleton: React.FC<{
         <Skeleton className="h-3 w-1/2" />
       </div>
       <TextSkeleton lines={lines} lastLineWidth="70%" />
-      <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-white/[0.04]">
+      <div className="flex items-center gap-2 pt-2 border-t border-border-subtle">
         <Skeleton className="h-6 w-16 rounded-md" />
         <Skeleton className="h-6 w-20 rounded-md" />
       </div>
@@ -135,10 +135,10 @@ export const TableSkeleton: React.FC<{
   return (
     <div
       data-slot="skeleton-table"
-      className={`w-full divide-y divide-slate-100 dark:divide-white/[0.04] rounded-lg border border-slate-200/70 dark:border-white/[0.06] overflow-hidden ${className}`}
+      className={`w-full divide-y divide-border-subtle rounded-lg border border-border overflow-hidden ${className}`}
     >
       {/* Header */}
-      <div className="flex items-center gap-4 bg-slate-50/70 dark:bg-white/[0.02] p-3">
+      <div className="flex items-center gap-4 bg-surface-muted p-3">
         {Array.from({ length: cols }).map((_, c) => (
           <Skeleton key={c} className="h-3 flex-1" />
         ))}
@@ -147,7 +147,7 @@ export const TableSkeleton: React.FC<{
       {Array.from({ length: rows }).map((_, r) => (
         <div
           key={r}
-          className="flex items-center gap-4 p-3 bg-white/40 dark:bg-[#0e1524]/40"
+          className="flex items-center gap-4 p-3 bg-card"
         >
           {Array.from({ length: cols }).map((_, c) => (
             <Skeleton
@@ -174,18 +174,18 @@ export const PdfDocumentSkeleton: React.FC<{
   return (
     <div
       data-slot="skeleton-pdf-document"
-      className={`relative w-full h-full flex flex-col items-center p-4 md:p-6 overflow-y-auto bg-slate-100/90 dark:bg-slate-950/80 ${className}`}
+      className={`relative w-full h-full flex flex-col items-center p-4 md:p-6 overflow-y-auto bg-background ${className}`}
     >
       {/* Simulated A4/Letter Paper Sheet Canvas */}
-      <div className="relative w-full max-w-[720px] min-h-[960px] bg-white dark:bg-[#161f30] rounded-lg shadow-md border border-slate-200/90 dark:border-slate-800/90 p-8 md:p-12 space-y-6 select-none shrink-0 overflow-hidden">
-        {/* Subtle shimmer accent line at very top of paper sheet */}
-        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500/20 via-indigo-500/80 to-indigo-500/20 animate-pulse" />
+      <div className="relative w-full max-w-[720px] min-h-[960px] bg-card rounded-lg shadow-sm dark:shadow-none border border-border p-8 md:p-12 space-y-6 select-none shrink-0 overflow-hidden">
+        {/* Subtle progress accent line at very top of paper sheet */}
+        <div className="absolute top-0 left-0 right-0 h-0.5 bg-primary/40 animate-pulse" />
 
         {/* Top Journal / Conference Header Meta */}
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/60 pb-4">
+        <div className="flex items-center justify-between border-b border-border-subtle pb-4">
           <div className="flex items-center gap-2">
             <Skeleton className="h-3 w-28 rounded-full" />
-            <span className="text-slate-300 dark:text-slate-700">•</span>
+            <span className="text-muted-foreground/40">•</span>
             <Skeleton className="h-3 w-20 rounded-full" />
           </div>
           <Skeleton className="h-3 w-32 rounded-full" />
@@ -209,7 +209,7 @@ export const PdfDocumentSkeleton: React.FC<{
         </div>
 
         {/* Abstract Container */}
-        <div className="p-4 rounded-lg bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-800/50 space-y-2.5">
+        <div className="p-4 rounded-lg bg-surface-muted border border-border-subtle space-y-2.5">
           <div className="flex items-center gap-2">
             <Skeleton className="h-3.5 w-16 font-bold rounded" />
             <Skeleton className="h-3 w-40 rounded" />
@@ -235,7 +235,7 @@ export const PdfDocumentSkeleton: React.FC<{
             <Skeleton className="h-2.5 w-4/5 rounded" />
 
             {/* Embedded Figure / Diagram Placeholder */}
-            <div className="p-3 rounded-md border border-dashed border-slate-200 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-900/40 space-y-2 my-3">
+            <div className="p-3 rounded-md border border-dashed border-border bg-surface-muted space-y-2 my-3">
               <Skeleton className="h-28 w-full rounded" />
               <div className="flex justify-center">
                 <Skeleton className="h-2 w-48 rounded" />
@@ -259,7 +259,7 @@ export const PdfDocumentSkeleton: React.FC<{
             <Skeleton className="h-2.5 w-5/6 rounded" />
 
             {/* Mathematical Equation Placeholder */}
-            <div className="p-2.5 rounded bg-slate-50/50 dark:bg-slate-900/30 border border-slate-100 dark:border-slate-800/40 flex items-center justify-between my-2">
+            <div className="p-2.5 rounded bg-surface-muted border border-border-subtle flex items-center justify-between my-2">
               <Skeleton className="h-3 w-3/4 rounded" />
               <Skeleton className="h-2.5 w-6 rounded" />
             </div>
@@ -277,7 +277,7 @@ export const PdfDocumentSkeleton: React.FC<{
 
       {/* Floating Status & Action Overlay */}
       {showOverlay && overlayContent && (
-        <div className="absolute inset-0 flex items-center justify-center p-4 bg-slate-900/10 dark:bg-black/30 backdrop-blur-[2px] z-20 pointer-events-auto">
+        <div className="absolute inset-0 flex items-center justify-center p-4 bg-background/70 z-20 pointer-events-auto">
           {overlayContent}
         </div>
       )}

@@ -1,8 +1,8 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import { useApp } from "../../context/AppContext";
 import { NavSection } from "../../types/domain";
 import {
-  Sparkles,
+  Wand2,
   ScanEye,
   FileSearch,
   PenTool,
@@ -17,10 +17,11 @@ import {
   Info,
   ExternalLink,
   Globe,
+  Loader2,
+  FileText,
 } from "lucide-react";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
-import { LiveOrb } from "../../components/ui/live-orb";
 import {
   generateAiResponse,
   ingestDocumentContent,
@@ -155,7 +156,6 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
   const [inputText, setInputText] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
   const [hasCopied, setHasCopied] = useState(false);
-  const [selectedPaperId, setSelectedPaperId] = useState<string>("");
 
   // Tool Specific States
   const [humanizerStyle, setHumanizerStyle] = useState<
@@ -172,6 +172,20 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
   // Model-Backed AI Signal Detection
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const [jobProgress, setJobProgress] = useState<number>(0);
+  const pollTimerRef = useRef<number | null>(null);
+
+  const stopJobPolling = () => {
+    if (pollTimerRef.current !== null) {
+      window.clearInterval(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      stopJobPolling();
+    };
+  }, []);
   const [pythonAiSignals, setPythonAiSignals] =
     useState<AiTextSignalAnalysisResult | null>(null);
 
@@ -286,17 +300,6 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
       );
     } catch {
       // Ignore storage quota issues
-    }
-  };
-
-  // Load paper text if selected from dropdown
-  const handlePaperSelect = (id: string) => {
-    setSelectedPaperId(id);
-    const paper = papers.find((p) => p.id === id);
-    if (paper) {
-      const text = `${paper.title}\n\nAbstract:\n${paper.abstract}`;
-      setInputText(text);
-      showToast(`Loaded "${paper.title.slice(0, 45)}..." into workspace`, "info");
     }
   };
 
@@ -714,10 +717,31 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
       );
       if (job) {
         setActiveJobId(job.id);
-        const latestJob = await getAnalysisJobStatus(job.id).catch(() => null);
-        if (latestJob && typeof latestJob.progress_pct === "number") {
-          setJobProgress(latestJob.progress_pct);
-        }
+        let polls = 0;
+        const maxPolls = 60;
+        stopJobPolling();
+        pollTimerRef.current = window.setInterval(() => {
+          polls += 1;
+          if (polls > maxPolls) {
+            stopJobPolling();
+            return;
+          }
+          void getAnalysisJobStatus(job.id)
+            .then((latestJob) => {
+              if (!latestJob) return;
+              if (typeof latestJob.progress_pct === "number") {
+                setJobProgress(latestJob.progress_pct);
+              }
+              if (
+                latestJob.status === "completed" ||
+                latestJob.status === "failed" ||
+                latestJob.status === "cancelled"
+              ) {
+                stopJobPolling();
+              }
+            })
+            .catch(() => undefined);
+        }, 1000);
       }
 
       const activeProv = readiness.providers.find((p) => p.id === selectedProviderId);
@@ -745,6 +769,7 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
       const msg = getErrorMessage(err, "Signal detection failed.");
       showToast(`Signal detection failed: ${msg}`, "error");
     } finally {
+      stopJobPolling();
       setIsProcessing(false);
       setActiveJobId(null);
     }
@@ -915,6 +940,7 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
   };
 
   const handleCancelJob = async () => {
+    stopJobPolling();
     if (!activeJobId) {
       setIsProcessing(false);
       return;
@@ -925,6 +951,7 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
     } catch (err) {
       console.warn("Failed to cancel job:", err);
     } finally {
+      stopJobPolling();
       setIsProcessing(false);
       setActiveJobId(null);
     }
@@ -947,20 +974,20 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
       case "ai_humanizer":
         return {
           name: "AI Humanizer",
-          icon: Sparkles,
-          desc: "Natural scholarly sentence variation & anti-cliché polisher",
+          icon: Wand2,
+          desc: "Natural sentence variation and cliché reduction",
         };
       case "academic_writing_assistant":
         return {
           name: "Academic Writing Assistant",
           icon: PenTool,
-          desc: "Peer-review tone calibration, clarity & passive-voice balancing",
+          desc: "Peer-review tone calibration, clarity, and passive-voice balancing",
         };
       case "paraphrasing_tool":
         return {
           name: "Paraphrasing Tool",
           icon: RefreshCw,
-          desc: "Precision scholarly rephrasing with citation & equation guards",
+          desc: "Scholarly rephrasing with citation and equation guards",
         };
       case "citation_checker":
         return {
@@ -978,12 +1005,12 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
         return {
           name: "Research Integrity Suite",
           icon: ShieldCheck,
-          desc: "Peer-review readiness audit & ethical disclosure builder",
+          desc: "Peer-review readiness audit and ethical disclosure builder",
         };
       default:
         return {
           name: "AI Academic Tool",
-          icon: Sparkles,
+          icon: FileText,
           desc: "Specialized scholarly analysis workspace",
         };
     }
@@ -995,54 +1022,34 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
   return (
     <div className="space-y-5 pb-12">
       {/* Top Breadcrumb & Navigation Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={() => setActiveSection("ai_tools")}
-            className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
             title="Return to AI Tools Hub"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
           </button>
 
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-surface-muted border border-border text-foreground flex items-center justify-center shrink-0">
               <Icon className="w-4 h-4" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                  {toolMeta.name}
-                </h1>
-                <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 leading-none">
-                  Beta
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <h1 className="text-base font-semibold text-foreground">
+                {toolMeta.name}
+              </h1>
+              <p className="text-xs text-muted-foreground">
                 {toolMeta.desc}
               </p>
             </div>
           </div>
         </div>
 
-        {/* Paper selector & Sample text loader */}
+        {/* Clear action */}
         <div className="flex flex-wrap items-center gap-2 min-w-0">
-          {papers.length > 0 && (
-            <select
-              value={selectedPaperId}
-              onChange={(e) => handlePaperSelect(e.target.value)}
-              className="max-w-[220px] min-w-0 truncate px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
-            >
-              <option value="">Load paper from Library...</option>
-              {papers.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.title.length > 40 ? `${p.title.slice(0, 40)}...` : p.title}
-                </option>
-              ))}
-            </select>
-          )}
-
           <button
             type="button"
             disabled={!inputText}
@@ -1052,7 +1059,7 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
               setPythonAiSignals(null);
               setPlagiarismScanResult(null);
             }}
-            className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Clear Text
           </button>
@@ -1086,14 +1093,14 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left Column: Input Text Area & Mode Controls */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-xs">
+          <div className="bg-card rounded-xl border border-border p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                Source Academic Text
+              <label className="text-xs font-medium text-foreground">
+                Source academic text
               </label>
-              <div className="flex items-center gap-2 text-[11px] text-slate-500">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
                 <span>{readabilityStats.words} words</span>
-                <span>•</span>
+                <span>·</span>
                 <span>{readabilityStats.sentences} sentences</span>
               </div>
             </div>
@@ -1103,26 +1110,26 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               placeholder="Paste manuscript draft, abstract, or paragraph to analyze..."
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 font-sans leading-relaxed resize-y"
+              className="w-full px-3 py-2.5 rounded-lg border border-input bg-surface-muted text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring font-sans leading-relaxed resize-y"
             />
 
             {/* Mode Controls for Generative / Rewriting tools */}
             {(toolId === "academic_writing_assistant" ||
               toolId === "ai_humanizer" ||
               toolId === "paraphrasing_tool") && (
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <div className="pt-2 border-t border-border-subtle flex flex-wrap items-center justify-between gap-3">
                 {toolId === "academic_writing_assistant" && (
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                      Target Mode:
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      Target mode:
                     </span>
                     <button
                       type="button"
                       onClick={() => setWritingAssistantMode("clarity")}
                       className={`px-2.5 py-1 text-xs rounded-lg font-medium transition-colors cursor-pointer ${
                         writingAssistantMode === "clarity"
-                          ? "bg-indigo-600 text-white"
-                          : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-surface-muted text-muted-foreground hover:text-foreground"
                       }`}
                     >
                       Clarity
@@ -1132,59 +1139,59 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
                       onClick={() => setWritingAssistantMode("academic")}
                       className={`px-2.5 py-1 text-xs rounded-lg font-medium transition-colors cursor-pointer ${
                         writingAssistantMode === "academic"
-                          ? "bg-indigo-600 text-white"
-                          : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-surface-muted text-muted-foreground hover:text-foreground"
                       }`}
                     >
-                      Journal Tone
+                      Journal tone
                     </button>
                     <button
                       type="button"
                       onClick={() => setWritingAssistantMode("condense")}
                       className={`px-2.5 py-1 text-xs rounded-lg font-medium transition-colors cursor-pointer ${
                         writingAssistantMode === "condense"
-                          ? "bg-indigo-600 text-white"
-                          : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-surface-muted text-muted-foreground hover:text-foreground"
                       }`}
                     >
-                      Condense Abstract
+                      Condense abstract
                     </button>
                   </div>
                 )}
 
                 {toolId === "ai_humanizer" && (
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                      Cadence Voice:
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      Cadence voice:
                     </span>
                     <button
                       type="button"
                       onClick={() => setHumanizerStyle("peer_review")}
                       className={`px-2.5 py-1 text-xs rounded-lg font-medium transition-colors cursor-pointer ${
                         humanizerStyle === "peer_review"
-                          ? "bg-purple-600 text-white"
-                          : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-surface-muted text-muted-foreground hover:text-foreground"
                       }`}
                     >
-                      Peer Reviewer
+                      Peer reviewer
                     </button>
                     <button
                       type="button"
                       onClick={() => setHumanizerStyle("concise")}
                       className={`px-2.5 py-1 text-xs rounded-lg font-medium transition-colors cursor-pointer ${
                         humanizerStyle === "concise"
-                          ? "bg-purple-600 text-white"
-                          : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-surface-muted text-muted-foreground hover:text-foreground"
                       }`}
                     >
-                      Concise Scholar
+                      Concise scholar
                     </button>
                   </div>
                 )}
 
                 {toolId === "paraphrasing_tool" && (
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-xs font-medium text-muted-foreground">
                       Format:
                     </span>
                     <button
@@ -1192,8 +1199,8 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
                       onClick={() => setParaphraseMode("standard")}
                       className={`px-2.5 py-1 text-xs rounded-lg font-medium transition-colors cursor-pointer ${
                         paraphraseMode === "standard"
-                          ? "bg-amber-600 text-white"
-                          : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-surface-muted text-muted-foreground hover:text-foreground"
                       }`}
                     >
                       Standard
@@ -1203,11 +1210,11 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
                       onClick={() => setParaphraseMode("dense")}
                       className={`px-2.5 py-1 text-xs rounded-lg font-medium transition-colors cursor-pointer ${
                         paraphraseMode === "dense"
-                          ? "bg-amber-600 text-white"
-                          : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-surface-muted text-muted-foreground hover:text-foreground"
                       }`}
                     >
-                      Dense Synthesis
+                      Dense synthesis
                     </button>
                   </div>
                 )}
@@ -1221,12 +1228,12 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
                     }
                     onClick={handleExecuteToolAction}
                   >
-                    <Play className="w-3.5 h-3.5 mr-1.5" />
-                    {isProcessing ? "Processing..." : "Run Tool"}
+                    <Play className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.5} />
+                    {isProcessing ? "Processing..." : "Run tool"}
                   </Button>
                 </div>
 
-                <div className="w-full pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div className="w-full pt-2 border-t border-border-subtle">
                   <AiToolsModelSelector
                     readiness={readiness}
                     providerId={selectedProviderId}
@@ -1239,10 +1246,10 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
             )}
 
             {toolId === "ai_writing_detector" && (
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-3">
+              <div className="pt-2 border-t border-border-subtle space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <span className="text-xs text-slate-500">
-                    Runs model-backed perplexity/stylometric classification &amp; sentence
+                  <span className="text-xs text-muted-foreground">
+                    Runs model-backed perplexity/stylometric classification and sentence
                     cadence evaluation.
                   </span>
                   <div className="flex items-center gap-2">
@@ -1254,19 +1261,19 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
                       }
                       onClick={handleRunAiWritingDetector}
                     >
-                      <Play className="w-3.5 h-3.5 mr-1.5" />
+                      <Play className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.5} />
                       {isProcessing
                         ? `Scanning (${jobProgress}%)...`
-                        : "Analyze with Model"}
+                        : "Analyze with model"}
                     </Button>
                     {isProcessing && (
                       <Button
                         variant="outline"
                         size="sm"
                         onClick={handleCancelJob}
-                        className="text-rose-600 border-rose-200 hover:bg-rose-50"
+                        className="text-destructive border-destructive/25 hover:bg-destructive-muted"
                       >
-                        Cancel Job
+                        Cancel job
                       </Button>
                     )}
                   </div>
@@ -1276,32 +1283,26 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
                   providerId={selectedProviderId}
                   modelId={selectedModelId}
                   disabled={isProcessing}
-                  label="AI Detector Engine"
+                  label="AI detector engine"
                   onChange={handleModelSelectionChange}
                 />
               </div>
             )}
           </div>
 
-          {/* Active AI Processing Animation */}
+          {/* Active AI Processing Indicator */}
           {isProcessing &&
             (toolId === "academic_writing_assistant" ||
               toolId === "ai_humanizer" ||
               toolId === "paraphrasing_tool") && (
-              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-indigo-200 dark:border-indigo-800/80 p-8 flex flex-col items-center justify-center space-y-3 shadow-sm animate-in fade-in duration-200">
-                <LiveOrb
-                  size={64}
-                  interactive
-                  blink
-                  variant="webgl"
-                  className="shadow-xl"
-                />
+              <div className="bg-card rounded-xl border border-border p-8 flex flex-col items-center justify-center space-y-3">
+                <Loader2 className="w-5 h-5 animate-spin text-primary" strokeWidth={1.5} />
                 <div className="text-center space-y-1">
-                  <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                    In-App AI Engine Actively Processing
+                  <p className="text-xs font-medium text-foreground">
+                    Processing manuscript text
                   </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Synthesizing text with invariant token & citation preservation...
+                  <p className="text-xs text-muted-foreground">
+                    Preserving invariant tokens and citations...
                   </p>
                 </div>
               </div>
@@ -1312,26 +1313,26 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
             toolId === "ai_humanizer" ||
             toolId === "paraphrasing_tool") &&
             outputText && (
-              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-indigo-200 dark:border-indigo-800/80 p-4 space-y-3 shadow-sm animate-in fade-in duration-200">
+              <div className="bg-card rounded-xl border border-primary/25 p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-indigo-700 dark:text-indigo-300 uppercase tracking-wider flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>Polished Academic Result</span>
+                  <span className="text-xs font-medium text-foreground flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-success" strokeWidth={1.5} />
+                    <span>Revised academic output</span>
                   </span>
                   <button
                     type="button"
                     onClick={() => handleCopy(outputText)}
-                    className="flex items-center gap-1 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-indigo-600 transition-colors cursor-pointer"
+                    className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                   >
                     {hasCopied ? (
-                      <Check className="w-3.5 h-3.5 text-emerald-500" />
+                      <Check className="w-3.5 h-3.5 text-success" strokeWidth={1.5} />
                     ) : (
-                      <Copy className="w-3.5 h-3.5" />
+                      <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
                     )}
-                    <span>{hasCopied ? "Copied" : "Copy Output"}</span>
+                    <span>{hasCopied ? "Copied" : "Copy output"}</span>
                   </button>
                 </div>
-                <div className="p-3.5 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/60 text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed font-sans">
+                <div className="p-3.5 rounded-lg bg-surface-muted border border-border text-xs sm:text-sm text-foreground leading-relaxed font-sans">
                   {outputText}
                 </div>
               </div>
@@ -1339,12 +1340,12 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
 
           {/* AI Writing Detector Sentence Breakdown */}
           {toolId === "ai_writing_detector" && (
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-xs">
+            <div className="bg-card rounded-xl border border-border p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                <h3 className="text-xs font-semibold text-foreground">
                   Sentence-by-Sentence Stylometric Scan
                 </h3>
-                <span className="text-[11px] text-slate-500">
+                <span className="text-xs text-muted-foreground tabular-nums">
                   {aiDetectorStats.sentences.length} sentences evaluated
                 </span>
               </div>
@@ -1352,17 +1353,17 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
                 {aiDetectorStats.sentences.map((sent, idx) => (
                   <div
                     key={idx}
-                    className={`p-2.5 rounded-xl border text-xs leading-relaxed flex items-start gap-2.5 ${
+                    className={`p-2.5 rounded-lg border text-xs leading-relaxed flex items-start gap-2.5 ${
                       sent.isSuspect
-                        ? "bg-amber-50/60 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800/60 text-slate-800 dark:text-slate-200"
-                        : "bg-slate-50/70 dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-800 text-slate-700 dark:text-slate-300"
+                        ? "bg-warning-muted border-warning/25 text-foreground"
+                        : "bg-surface-muted border-border-subtle text-foreground"
                     }`}
                   >
                     <span
-                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md shrink-0 mt-0.5 ${
+                      className={`text-[11px] font-medium tabular-nums px-1.5 py-0.5 rounded-md shrink-0 mt-0.5 ${
                         sent.isSuspect
-                          ? "bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-200"
-                          : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                          ? "bg-warning/20 text-warning"
+                          : "bg-success-muted text-success"
                       }`}
                     >
                       {sent.words}w
@@ -1370,8 +1371,8 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
                     <div className="flex-1 space-y-1">
                       <p>{sent.text}</p>
                       {sent.reason && (
-                        <p className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
-                          Model Signal: {sent.reason}
+                        <p className="text-[11px] font-medium text-warning">
+                          Model signal: {sent.reason}
                         </p>
                       )}
                     </div>
@@ -1386,16 +1387,16 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
         <div className="lg:col-span-5 space-y-4">
           {/* TOOL 1: AI Writing Detector Scorecard */}
           {toolId === "ai_writing_detector" && (
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-xs">
-              <h2 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+            <div className="bg-card rounded-xl border border-border p-5 space-y-4">
+              <h2 className="text-xs font-semibold text-foreground">
                 Model-Backed AI Signal Analysis
               </h2>
 
-              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 text-center space-y-2">
-                <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
-                  Estimated Machine Generation Signal
+              <div className="p-4 rounded-xl bg-surface-muted border border-border text-center space-y-2">
+                <span className="text-xs font-medium text-muted-foreground block">
+                  Estimated machine generation signal
                 </span>
-                <div className="text-3xl font-black text-indigo-600 dark:text-indigo-400">
+                <div className="text-3xl font-semibold text-foreground tabular-nums">
                   {aiDetectorStats.aiScore !== null
                     ? `${aiDetectorStats.aiScore}%`
                     : "Pending Scan"}
@@ -1413,63 +1414,63 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
                   size="md"
                 >
                   {aiDetectorStats.aiScore === null
-                    ? "Run Analyze with Model"
+                    ? "Run analyze with model"
                     : aiDetectorStats.aiScore < 30
-                      ? "Likely Human Written"
+                      ? "Low machine signal"
                       : aiDetectorStats.aiScore < 65
-                        ? "Mixed / Assisted Pattern"
-                        : "Elevated Machine Signal"}
+                        ? "Mixed or assisted pattern"
+                        : "Elevated machine signal"}
                 </Badge>
               </div>
 
               <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="p-3 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
-                  <span className="text-slate-400 text-[10px] block font-semibold">
-                    Sentence Burstiness (Raw Cadence)
+                <div className="p-3 rounded-lg border border-border bg-surface-muted">
+                  <span className="text-muted-foreground text-[11px] block font-medium">
+                    Sentence Burstiness (raw cadence)
                   </span>
-                  <span className="text-base font-bold text-slate-800 dark:text-slate-200">
+                  <span className="text-base font-semibold text-foreground tabular-nums">
                     {aiDetectorStats.burstiness}
                   </span>
-                  <span className="text-[10px] text-slate-400 block">
-                    Sentence-length SD (descriptive telemetry)
+                  <span className="text-[11px] text-muted-foreground block">
+                    Sentence-length SD
                   </span>
                 </div>
-                <div className="p-3 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
-                  <span className="text-slate-400 text-[10px] block font-semibold">
-                    Cadence Uniformity (Raw CV)
+                <div className="p-3 rounded-lg border border-border bg-surface-muted">
+                  <span className="text-muted-foreground text-[11px] block font-medium">
+                    Cadence Uniformity (raw CV)
                   </span>
-                  <span className="text-base font-bold text-slate-800 dark:text-slate-200">
+                  <span className="text-base font-semibold text-foreground tabular-nums">
                     {aiDetectorStats.uniformity}%
                   </span>
-                  <span className="text-[10px] text-slate-400 block">
+                  <span className="text-[11px] text-muted-foreground block">
                     Higher = more uniform length
                   </span>
                 </div>
               </div>
 
               {pythonAiSignals && (
-                <div className="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-xs space-y-1.5">
+                <div className="p-3 rounded-lg bg-info-muted border border-info/25 text-xs space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-indigo-900 dark:text-indigo-200">
-                      Model Diagnosis{pythonAiSignals.model_id ? ` (${pythonAiSignals.model_id})` : ""}:
+                    <span className="font-medium text-foreground">
+                      Model diagnosis{pythonAiSignals.model_id ? ` (${pythonAiSignals.model_id})` : ""}
                     </span>
                     <Badge variant="outline" size="sm">
                       {pythonAiSignals.classification.replace(/_/g, " ")}
                     </Badge>
                   </div>
                   {pythonAiSignals.diagnostic_summary && (
-                    <p className="text-xs text-slate-800 dark:text-slate-200 leading-relaxed">
+                    <p className="text-xs text-foreground leading-relaxed">
                       {pythonAiSignals.diagnostic_summary}
                     </p>
                   )}
-                  <p className="text-[11px] text-indigo-800 dark:text-indigo-300">
+                  <p className="text-[11px] text-muted-foreground">
                     {pythonAiSignals.uncertainty_caveat}
                   </p>
                 </div>
               )}
 
-              <div className="p-3 rounded-xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-800/40 text-[11px] text-amber-800 dark:text-amber-300 leading-snug flex items-start gap-2">
-                <Info className="w-4 h-4 shrink-0 mt-0.5" />
+              <div className="p-3 rounded-lg bg-warning-muted border border-warning/25 text-xs text-foreground leading-snug flex items-start gap-2">
+                <Info className="w-4 h-4 shrink-0 mt-0.5 text-warning" strokeWidth={1.5} />
                 <p>
                   Model-backed AI signals are advisory indicators for writing review.
                   Never use probabilistic scores as sole proof of authorship.
@@ -1480,24 +1481,24 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
 
           {/* TOOL 2: Plagiarism Scanner Scorecard */}
           {toolId === "plagiarism_checker" && (
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-xs">
+            <div className="bg-card rounded-xl border border-border p-5 space-y-4">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
-                  Hybrid Similarity &amp; Plagiarism Scan
+                <h2 className="text-xs font-semibold text-foreground">
+                  Hybrid similarity scan
                 </h2>
                 <div className="flex items-center gap-1.5">
                   {isTauriEnvironment() && (
                     <button
                       type="button"
                       onClick={() => setIncludeExternalApis((prev) => !prev)}
-                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium border cursor-pointer ${
+                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium border cursor-pointer transition-colors ${
                         includeExternalApis
-                          ? "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800"
-                          : "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700"
+                          ? "bg-primary/10 text-primary border-primary/20"
+                          : "bg-surface-muted text-muted-foreground border-border"
                       }`}
                       title="Include live OpenAlex and Semantic Scholar literature APIs"
                     >
-                      <Globe className="w-3 h-3" />
+                      <Globe className="w-3 h-3" strokeWidth={1.5} />
                       <span>OpenAlex + S2</span>
                     </button>
                   )}
@@ -1508,16 +1509,22 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
                     disabled={isScanningPlagiarism || !inputText.trim()}
                     className="h-7 text-xs"
                   >
-                    {isScanningPlagiarism ? "Scanning..." : "Deep Scan"}
+                    {isScanningPlagiarism ? "Scanning..." : "Deep scan"}
                   </Button>
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 text-center space-y-2">
-                <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
-                  Maximum Detected Similarity
+              <div className="p-4 rounded-xl bg-surface-muted border border-border text-center space-y-2">
+                <span className="text-xs font-medium text-muted-foreground block">
+                  Maximum detected similarity
                 </span>
-                <div className="text-3xl font-black text-emerald-600 dark:text-emerald-400">
+                <div
+                  className={`text-3xl font-semibold tabular-nums ${
+                    effectivePlagiarismStats.totalScore > 20
+                      ? "text-warning"
+                      : "text-success"
+                  }`}
+                >
                   {effectivePlagiarismStats.totalScore}%
                 </div>
                 <Badge
@@ -1527,11 +1534,11 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
                   size="md"
                 >
                   {effectivePlagiarismStats.totalScore > 20
-                    ? "Substantial Match Found"
-                    : "Original / Low Overlap"}
+                    ? "Substantial match found"
+                    : "Low overlap"}
                 </Badge>
                 {effectivePlagiarismStats.corpusSources && (
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-muted-foreground tabular-nums">
                     Sources: {effectivePlagiarismStats.corpusSources.join(", ")} (
                     {effectivePlagiarismStats.corpusCount} checked)
                   </p>
@@ -1539,29 +1546,29 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
               </div>
 
               <div className="space-y-2 pt-1">
-                <span className="text-xs font-bold text-slate-700 dark:text-slate-300 block">
-                  Top Matched Documents ({effectivePlagiarismStats.matchedPapers.length})
+                <span className="text-xs font-medium text-foreground block tabular-nums">
+                  Top matched documents ({effectivePlagiarismStats.matchedPapers.length})
                 </span>
                 {effectivePlagiarismStats.matchedPapers.length === 0 ? (
-                  <p className="text-xs text-slate-500 italic p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl">
-                    No similarity overlap detected across scanned corpus sources.
+                  <p className="text-xs text-muted-foreground p-3 bg-surface-muted rounded-lg">
+                    No similarity overlap detected across scanned corpus sources
                   </p>
                 ) : (
                   effectivePlagiarismStats.matchedPapers.map((match, idx) => (
                     <div
                       key={idx}
-                      className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/50 space-y-1.5 text-xs"
+                      className="p-3 rounded-lg border border-border bg-surface-muted space-y-1.5 text-xs"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-slate-800 dark:text-slate-200 truncate flex-1">
+                        <span className="font-medium text-foreground truncate flex-1">
                           {match.title}
                         </span>
-                        <span className="font-extrabold text-emerald-600 dark:text-emerald-400 shrink-0">
+                        <span className="font-semibold text-foreground tabular-nums shrink-0">
                           {match.overlap}% match
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
-                        <span className="text-slate-500">{match.authors}</span>
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span className="text-muted-foreground">{match.authors}</span>
                         {match.sourceScope && (
                           <Badge variant="outline" size="sm">
                             {match.sourceScope.replace(/_/g, " ")}
@@ -1576,12 +1583,12 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
                           >
                             {match.matchKind === "verbatim"
                               ? "Verbatim"
-                              : "Paraphrase Similarity"}
+                              : "Paraphrase similarity"}
                           </Badge>
                         )}
                       </div>
                       {match.matchedExcerpt && (
-                        <p className="text-[11px] text-slate-600 dark:text-slate-400 line-clamp-2 italic">
+                        <p className="text-[11px] text-muted-foreground line-clamp-2">
                           &ldquo;{match.matchedExcerpt}&rdquo;
                         </p>
                       )}
@@ -1593,10 +1600,10 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
                           }
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline"
+                          className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline"
                         >
-                          <ExternalLink className="w-3 h-3" />
-                          <span>{match.doi ? `DOI: ${match.doi}` : "View Source"}</span>
+                          <ExternalLink className="w-3 h-3" strokeWidth={1.5} />
+                          <span>{match.doi ? `DOI: ${match.doi}` : "View source"}</span>
                         </a>
                       )}
                     </div>
@@ -1608,68 +1615,68 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
 
           {/* TOOL 3: Readability & Complexity Scorecard */}
           {toolId === "readability_analyzer" && (
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-xs">
-              <h2 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+            <div className="bg-card rounded-xl border border-border p-5 space-y-4">
+              <h2 className="text-xs font-semibold text-foreground">
                 Empirical Readability Formulas
               </h2>
 
               <div className="grid grid-cols-2 gap-3">
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                <div className="p-3 rounded-lg bg-surface-muted border border-border">
+                  <span className="text-[11px] font-medium text-muted-foreground block">
                     Flesch-Kincaid Grade
                   </span>
-                  <div className="text-2xl font-black text-rose-600 dark:text-rose-400">
+                  <div className="text-2xl font-semibold text-foreground tabular-nums mt-1">
                     {readabilityStats.fleschGrade}
                   </div>
-                  <span className="text-[10px] text-slate-400">
-                    Target: Grade 12–16 (College/Research)
+                  <span className="text-[11px] text-muted-foreground">
+                    Target: grade 12–16
                   </span>
                 </div>
 
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                <div className="p-3 rounded-lg bg-surface-muted border border-border">
+                  <span className="text-[11px] font-medium text-muted-foreground block">
                     Gunning Fog Index
                   </span>
-                  <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400">
+                  <div className="text-2xl font-semibold text-foreground tabular-nums mt-1">
                     {readabilityStats.gunningFog}
                   </div>
-                  <span className="text-[10px] text-slate-400">
-                    Ideal: 12.0–15.0 for scholarly journals
+                  <span className="text-[11px] text-muted-foreground">
+                    Typical: 12.0–15.0
                   </span>
                 </div>
 
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                <div className="p-3 rounded-lg bg-surface-muted border border-border">
+                  <span className="text-[11px] font-medium text-muted-foreground block">
                     Flesch Reading Ease
                   </span>
-                  <div className="text-2xl font-black text-sky-600 dark:text-sky-400">
+                  <div className="text-2xl font-semibold text-foreground tabular-nums mt-1">
                     {readabilityStats.fleschEase}
                   </div>
-                  <span className="text-[10px] text-slate-400">
-                    30–50 is standard for academic prose
+                  <span className="text-[11px] text-muted-foreground">
+                    30–50 academic prose
                   </span>
                 </div>
 
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                <div className="p-3 rounded-lg bg-surface-muted border border-border">
+                  <span className="text-[11px] font-medium text-muted-foreground block">
                     Coleman-Liau Metric
                   </span>
-                  <div className="text-2xl font-black text-purple-600 dark:text-purple-400">
+                  <div className="text-2xl font-semibold text-foreground tabular-nums mt-1">
                     {readabilityStats.colemanLiau}
                   </div>
-                  <span className="text-[10px] text-slate-400">
-                    Letter & sentence frequency based
+                  <span className="text-[11px] text-muted-foreground">
+                    Letter and sentence rate
                   </span>
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 space-y-2 text-xs">
-                <span className="font-bold text-slate-700 dark:text-slate-300 block">
-                  Lexical Composition
+              <div className="p-3.5 rounded-lg border border-border bg-surface-muted space-y-2 text-xs">
+                <span className="font-medium text-foreground block">
+                  Lexical composition
                 </span>
-                <div className="flex justify-between py-1 border-b border-slate-200/50 dark:border-slate-700/40">
-                  <span className="text-slate-500">Complex Words (3+ syllables)</span>
-                  <span className="font-bold text-slate-800 dark:text-slate-200">
+                <div className="flex justify-between py-1 border-b border-border-subtle tabular-nums">
+                  <span className="text-muted-foreground">Complex words (3+ syllables)</span>
+                  <span className="font-medium text-foreground">
                     {readabilityStats.complexWords} (
                     {Math.round(
                       (readabilityStats.complexWords /
@@ -1679,9 +1686,9 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
                     %)
                   </span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-slate-200/50 dark:border-slate-700/40">
-                  <span className="text-slate-500">Avg. Sentence Length</span>
-                  <span className="font-bold text-slate-800 dark:text-slate-200">
+                <div className="flex justify-between py-1 tabular-nums">
+                  <span className="text-muted-foreground">Avg. sentence length</span>
+                  <span className="font-medium text-foreground">
                     {Math.round(
                       (readabilityStats.words / Math.max(1, readabilityStats.sentences)) *
                         10
@@ -1695,20 +1702,20 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
 
           {/* TOOL 4: Citation Validator Scorecard */}
           {toolId === "citation_checker" && (
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-xs">
-              <h2 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+            <div className="bg-card rounded-xl border border-border p-5 space-y-4">
+              <h2 className="text-xs font-semibold text-foreground">
                 Reference Format & DOI Verification
               </h2>
 
-              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 text-center space-y-2">
-                <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
-                  Validated Citations & Identifiers
+              <div className="p-4 rounded-xl bg-surface-muted border border-border text-center space-y-2">
+                <span className="text-xs font-medium text-muted-foreground block">
+                  Validated citations and identifiers
                 </span>
-                <div className="text-3xl font-black text-cyan-600 dark:text-cyan-400">
+                <div className="text-3xl font-semibold text-foreground tabular-nums">
                   {citationStats.totalFound}
                 </div>
                 <Badge variant="info" size="md">
-                  Active Reference Integrity
+                  Syntax check active
                 </Badge>
               </div>
 
@@ -1716,17 +1723,17 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
                 {citationStats.items.map((item, idx) => (
                   <div
                     key={idx}
-                    className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/50 space-y-1 text-xs"
+                    className="p-3 rounded-lg border border-border bg-surface-muted space-y-1 text-xs"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-[11px] font-bold text-indigo-600 dark:text-indigo-400">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[11px] font-medium text-primary truncate">
                         {item.ref}
                       </span>
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                      <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-card border border-border text-muted-foreground shrink-0">
                         {item.type}
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-500">{item.note}</p>
+                    <p className="text-[11px] text-muted-foreground">{item.note}</p>
                   </div>
                 ))}
               </div>
@@ -1735,26 +1742,26 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
 
           {/* TOOL 5: Research Integrity Suite Checklist */}
           {toolId === "research_integrity" && (
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-xs">
+            <div className="bg-card rounded-xl border border-border p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
-                  Submission Readiness Audit
+                <h2 className="text-xs font-semibold text-foreground">
+                  Submission readiness audit
                 </h2>
-                <span className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">
+                <span className="text-xs font-semibold text-success tabular-nums">
                   {Math.round(
                     (integrityItems.filter((i) => i.checked).length /
                       integrityItems.length) *
                       100
                   )}
-                  % Ready
+                  % ready
                 </span>
               </div>
 
-              <div className="space-y-2.5">
+              <div className="space-y-2">
                 {integrityItems.map((item) => (
                   <label
                     key={item.id}
-                    className="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer transition-colors"
+                    className="flex items-start gap-2.5 p-2.5 rounded-lg border border-border hover:bg-surface-muted cursor-pointer transition-colors"
                   >
                     <input
                       type="checkbox"
@@ -1766,21 +1773,21 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
                           )
                         )
                       }
-                      className="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500"
+                      className="mt-0.5 rounded accent-primary"
                     />
                     <div className="text-xs">
-                      <span className="font-semibold text-slate-800 dark:text-slate-200 block">
+                      <span className="font-medium text-foreground block">
                         {item.label}
                       </span>
-                      <span className="text-[10px] text-slate-400">
-                        {item.category} Compliance
+                      <span className="text-[11px] text-muted-foreground">
+                        {item.category}
                       </span>
                     </div>
                   </label>
                 ))}
               </div>
 
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+              <div className="pt-2 border-t border-border-subtle space-y-2">
                 <Button
                   variant="outline"
                   size="sm"
@@ -1790,107 +1797,44 @@ export const AiToolWorkspaceView: React.FC<AiToolWorkspaceViewProps> = ({ toolId
                   }}
                   className="w-full text-xs justify-center"
                 >
-                  <Copy className="w-3.5 h-3.5 mr-1.5" />
-                  Copy Data & Ethics Statement
+                  <Copy className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.5} />
+                  Copy data and ethics statement
                 </Button>
               </div>
             </div>
           )}
 
           {/* Quick Access to Sibling Tools */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-2.5 shadow-xs">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-              Quick Switch AI Tool
+          <div className="bg-card rounded-xl border border-border p-4 space-y-2">
+            <span className="text-xs font-medium text-muted-foreground block">
+              Switch AI tool
             </span>
             <div className="grid grid-cols-2 gap-1.5 text-xs">
-              <button
-                type="button"
-                onClick={() => setActiveSection("ai_writing_detector")}
-                className={`px-2.5 py-1.5 rounded-lg text-left truncate transition-colors cursor-pointer ${
-                  toolId === "ai_writing_detector"
-                    ? "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 font-bold"
-                    : "hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400"
-                }`}
-              >
-                AI Detector
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveSection("plagiarism_checker")}
-                className={`px-2.5 py-1.5 rounded-lg text-left truncate transition-colors cursor-pointer ${
-                  toolId === "plagiarism_checker"
-                    ? "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 font-bold"
-                    : "hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400"
-                }`}
-              >
-                Plagiarism Scan
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveSection("ai_humanizer")}
-                className={`px-2.5 py-1.5 rounded-lg text-left truncate transition-colors cursor-pointer ${
-                  toolId === "ai_humanizer"
-                    ? "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 font-bold"
-                    : "hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400"
-                }`}
-              >
-                AI Humanizer
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveSection("academic_writing_assistant")}
-                className={`px-2.5 py-1.5 rounded-lg text-left truncate transition-colors cursor-pointer ${
-                  toolId === "academic_writing_assistant"
-                    ? "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 font-bold"
-                    : "hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400"
-                }`}
-              >
-                Writing Assistant
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveSection("paraphrasing_tool")}
-                className={`px-2.5 py-1.5 rounded-lg text-left truncate transition-colors cursor-pointer ${
-                  toolId === "paraphrasing_tool"
-                    ? "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 font-bold"
-                    : "hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400"
-                }`}
-              >
-                Paraphraser
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveSection("citation_checker")}
-                className={`px-2.5 py-1.5 rounded-lg text-left truncate transition-colors cursor-pointer ${
-                  toolId === "citation_checker"
-                    ? "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 font-bold"
-                    : "hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400"
-                }`}
-              >
-                Citation Check
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveSection("readability_analyzer")}
-                className={`px-2.5 py-1.5 rounded-lg text-left truncate transition-colors cursor-pointer ${
-                  toolId === "readability_analyzer"
-                    ? "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 font-bold"
-                    : "hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400"
-                }`}
-              >
-                Readability
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveSection("research_integrity")}
-                className={`px-2.5 py-1.5 rounded-lg text-left truncate transition-colors cursor-pointer ${
-                  toolId === "research_integrity"
-                    ? "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 font-bold"
-                    : "hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400"
-                }`}
-              >
-                Integrity Suite
-              </button>
+              {(
+                [
+                  ["ai_writing_detector", "AI Detector"],
+                  ["plagiarism_checker", "Plagiarism Scan"],
+                  ["ai_humanizer", "AI Humanizer"],
+                  ["academic_writing_assistant", "Writing Assistant"],
+                  ["paraphrasing_tool", "Paraphraser"],
+                  ["citation_checker", "Citation Check"],
+                  ["readability_analyzer", "Readability"],
+                  ["research_integrity", "Integrity Suite"],
+                ] as [NavSection, string][]
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setActiveSection(id)}
+                  className={`px-2.5 py-1.5 rounded-lg text-left truncate transition-colors cursor-pointer ${
+                    toolId === id
+                      ? "bg-primary/10 text-primary font-medium"
+                      : "hover:bg-muted text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
           </div>
         </div>

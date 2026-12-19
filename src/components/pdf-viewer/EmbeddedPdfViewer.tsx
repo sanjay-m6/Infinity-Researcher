@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState, useCallback, useContext } from "rea
 import * as pdfjsLib from "pdfjs-dist";
 import pdfjsWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import {
-  AlertTriangle,
   RefreshCw,
   ExternalLink,
   ChevronUp,
@@ -16,6 +15,7 @@ import {
 } from "lucide-react";
 import { Button } from "../ui/Button";
 import { PdfDocumentSkeleton } from "../ui/Skeleton";
+import { ErrorState } from "../feedback/ErrorState";
 import {
   readPaperPdf,
   getReaderState,
@@ -1275,7 +1275,7 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
   return (
     <div
       data-testid="pdf-reader-workspace"
-      className={`flex flex-col bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden transition-all duration-200 w-full ${
+      className={`flex flex-col bg-surface-muted border border-border rounded-xl overflow-hidden transition-colors w-full ${
         isFullscreen
           ? "fixed inset-0 z-[120] rounded-none border-none"
           : "relative h-full min-h-[580px]"
@@ -1330,7 +1330,7 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
       {/* 2. In-Document Text Search Sub-Panel */}
       {/* --------------------------------------------------------------------- */}
       {showSearch && viewerState === "READY" && (
-        <div className="flex items-center justify-between px-3.5 py-1.5 bg-indigo-50/90 dark:bg-indigo-950/60 border-b border-indigo-200 dark:border-indigo-900 gap-2 text-xs shrink-0 select-none">
+        <div className="flex items-center justify-between px-4 py-2 bg-primary/10 border-b border-primary/20 gap-2 text-xs shrink-0 select-none">
           <div className="flex items-center gap-2 flex-1 max-w-md">
             <input
               type="text"
@@ -1341,16 +1341,16 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
                 setSearchQuery(e.target.value);
                 void performSearch(e.target.value);
               }}
-              className="flex-1 h-7 px-2.5 text-xs rounded-md border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
+              className="flex-1 h-7 px-2.5 text-xs rounded-md border border-input bg-card text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
             />
             {isSearching ? (
-              <span className="text-xs text-slate-500">Searching...</span>
+              <span className="text-xs text-muted-foreground">Searching...</span>
             ) : searchMatches.length > 0 ? (
-              <span className="text-xs font-mono font-medium text-slate-700 dark:text-slate-300 shrink-0">
+              <span className="text-xs font-mono font-medium text-foreground shrink-0 tabular-nums">
                 {activeMatchIndex + 1} of {searchMatches.length}
               </span>
             ) : searchQuery.trim() ? (
-              <span className="text-xs text-slate-500 shrink-0">No matches</span>
+              <span className="text-xs text-muted-foreground shrink-0">No matches</span>
             ) : null}
           </div>
 
@@ -1360,26 +1360,26 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
               disabled={searchMatches.length === 0}
               onClick={prevMatch}
               title="Previous match"
-              className="h-6 w-6 flex items-center justify-center rounded text-slate-600 dark:text-slate-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 disabled:opacity-40 transition-colors cursor-pointer"
+              className="h-6 w-6 flex items-center justify-center rounded text-foreground hover:bg-primary/15 disabled:opacity-40 transition-colors cursor-pointer"
             >
-              <ChevronUp className="w-3.5 h-3.5" />
+              <ChevronUp className="w-3.5 h-3.5" strokeWidth={1.5} />
             </button>
             <button
               type="button"
               disabled={searchMatches.length === 0}
               onClick={nextMatch}
               title="Next match"
-              className="h-6 w-6 flex items-center justify-center rounded text-slate-600 dark:text-slate-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 disabled:opacity-40 transition-colors cursor-pointer"
+              className="h-6 w-6 flex items-center justify-center rounded text-foreground hover:bg-primary/15 disabled:opacity-40 transition-colors cursor-pointer"
             >
-              <ChevronDown className="w-3.5 h-3.5" />
+              <ChevronDown className="w-3.5 h-3.5" strokeWidth={1.5} />
             </button>
             <button
               type="button"
               onClick={() => setShowSearch(false)}
               title="Close search"
-              className="h-6 w-6 flex items-center justify-center rounded text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              className="h-6 w-6 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-3.5 h-3.5" strokeWidth={1.5} />
             </button>
           </div>
         </div>
@@ -1416,18 +1416,18 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
         </div>
       ) : viewerState === "ACCESS_RESTRICTED" ? (
         /* ACCESS RESTRICTED (Publisher Paywall / Anti-Bot) */
-        <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4 bg-slate-50 dark:bg-slate-900 overflow-y-auto">
-          <div className="p-3 bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 rounded-2xl border border-amber-200 dark:border-amber-800 shadow-sm">
-            <ShieldAlert className="w-8 h-8" />
+        <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4 bg-surface-muted overflow-y-auto">
+          <div className="p-3 bg-warning-muted text-warning rounded-xl border border-warning/25">
+            <ShieldAlert className="w-8 h-8" strokeWidth={1.5} />
           </div>
           <div className="space-y-2 max-w-md">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-warning-muted text-warning border border-warning/25">
               <span>Publisher Access Restricted</span>
             </div>
-            <h3 className="text-base font-bold text-slate-800 dark:text-slate-100">
+            <h3 className="text-base font-semibold text-foreground">
               Document Requires Browser Access
             </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed text-left p-3 rounded-xl bg-amber-500/10 dark:bg-amber-400/10 border border-amber-500/20">
+            <p className="text-xs text-foreground/85 leading-relaxed text-left p-3 rounded-xl bg-warning-muted border border-warning/25">
               {errorMessage ||
                 "This document is protected by publisher access controls (e.g. IEEE Xplore subscription, Cloudflare bot challenges, or institutional login). In compliance with academic access policies, open the paper directly on the publisher site, then import or link your downloaded copy."}
             </p>
@@ -1440,9 +1440,9 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
                 onClick={openArticle}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-all shadow-sm cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-4 py-2 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground transition-colors cursor-pointer"
               >
-                <ExternalLink className="w-3.5 h-3.5" />
+                <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
                 <span>Open Official Article Page</span>
               </a>
             )}
@@ -1452,9 +1452,9 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
                 variant="outline"
                 size="sm"
                 onClick={onImportLocal}
-                className="text-xs text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
+                className="text-xs"
               >
-                <Upload className="w-3.5 h-3.5 mr-1.5" />
+                <Upload className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.5} />
                 <span>Import Downloaded PDF</span>
               </Button>
             )}
@@ -1466,7 +1466,7 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
                 onClick={onResolveAgain}
                 className="text-xs"
               >
-                <Globe className="w-3.5 h-3.5 mr-1.5" />
+                <Globe className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.5} />
                 <span>Resolve OA Mirrors</span>
               </Button>
             )}
@@ -1476,9 +1476,9 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
                 href={`https://doi.org/${canonicalDoi}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition-colors font-mono"
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-border hover:bg-muted text-foreground transition-colors font-mono"
               >
-                <ExternalLink className="w-3 h-3 text-slate-400" />
+                <ExternalLink className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
                 <span>Open via DOI</span>
               </a>
             )}
@@ -1491,9 +1491,9 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
                 onClick={() => {
                   void openExternalSafeUrl(institutionalAccessUrl).catch(() => {});
                 }}
-                className="text-xs bg-indigo-600 hover:bg-indigo-700 text-white"
+                className="text-xs"
               >
-                <ExternalLink className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+                <ExternalLink className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.5} aria-hidden="true" />
                 <span>Open via Institutional Proxy</span>
               </Button>
             )}
@@ -1505,39 +1505,39 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
                 onClick={() => void loadPdf()}
                 className="text-xs"
               >
-                <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
+                <RefreshCw className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.5} />
                 <span>Retry</span>
               </Button>
             )}
           </div>
 
           {resolutionResult && (resolutionResult.attempted_sources?.length || resolutionResult.evidence.length) ? (
-            <details className="w-full max-w-lg text-left rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/60 p-3 text-xs">
-              <summary className="cursor-pointer font-semibold text-slate-700 dark:text-slate-200 select-none">
+            <details className="w-full max-w-lg text-left rounded-xl border border-border bg-card p-3 text-xs">
+              <summary className="cursor-pointer font-medium text-foreground select-none tabular-nums">
                 Checked Sources Trace ({resolutionResult.attempted_sources?.length ?? resolutionResult.evidence.length})
               </summary>
-              <div className="mt-2.5 space-y-1.5 max-h-44 overflow-y-auto pr-1">
+              <div className="mt-2 space-y-1.5 max-h-44 overflow-y-auto pr-1">
                 {resolutionResult.attempted_sources && resolutionResult.attempted_sources.length > 0 ? (
                   resolutionResult.attempted_sources.map((src, idx) => (
                     <div
                       key={`${src.provider_id}-${idx}`}
-                      className="flex flex-wrap items-center justify-between gap-2 py-1 border-b border-slate-100 dark:border-slate-700/60 last:border-0"
+                      className="flex flex-wrap items-center justify-between gap-2 py-1 border-b border-border-subtle last:border-0"
                     >
                       <div className="min-w-0 flex-1">
-                        <span className="font-mono text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+                        <span className="font-mono text-[11px] font-medium text-foreground">
                           {src.provider_id}
                         </span>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                        <p className="text-[11px] text-muted-foreground truncate">
                           {src.detail}
                         </p>
                       </div>
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 shrink-0">
+                      <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-muted text-muted-foreground shrink-0 tabular-nums">
                         {src.outcome} ({src.latency_ms}ms)
                       </span>
                     </div>
                   ))
                 ) : (
-                  <ul className="space-y-1 text-[11px] text-slate-600 dark:text-slate-300 list-disc pl-4">
+                  <ul className="space-y-1 text-[11px] text-muted-foreground list-disc pl-4">
                     {resolutionResult.evidence.map((line, idx) => (
                       <li key={idx}>{line}</li>
                     ))}
@@ -1549,18 +1549,18 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
         </div>
       ) : viewerState === "INVALID_DOCUMENT" ? (
         /* INVALID DOCUMENT (Non-PDF or HTML Error Page) */
-        <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4 bg-slate-50 dark:bg-slate-900 overflow-y-auto">
-          <div className="p-3 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 rounded-2xl border border-rose-200 dark:border-rose-800 shadow-sm">
-            <FileWarning className="w-8 h-8" />
+        <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4 bg-surface-muted overflow-y-auto">
+          <div className="p-3 bg-destructive-muted text-destructive rounded-xl border border-destructive/25">
+            <FileWarning className="w-8 h-8" strokeWidth={1.5} />
           </div>
           <div className="space-y-2 max-w-md">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-destructive-muted text-destructive border border-destructive/25">
               <span>Non-PDF Response</span>
             </div>
-            <h3 className="text-base font-bold text-slate-800 dark:text-slate-100">
+            <h3 className="text-base font-semibold text-foreground">
               Web Landing Page Received Instead of PDF
             </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed text-left p-3 rounded-xl bg-rose-500/10 dark:bg-rose-400/10 border border-rose-500/20">
+            <p className="text-xs text-foreground/85 leading-relaxed text-left p-3 rounded-xl bg-destructive-muted border border-destructive/25">
               {errorMessage ||
                 "The server returned an HTML error page or an interactive download landing page rather than raw PDF binary bytes."}
             </p>
@@ -1573,10 +1573,10 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
                 onClick={openArticle}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-all shadow-sm cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-4 py-2 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground transition-colors cursor-pointer"
               >
-                <ExternalLink className="w-3.5 h-3.5" />
-                <span>Open Source Webpage</span>
+                <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>Open source webpage</span>
               </a>
             )}
 
@@ -1585,10 +1585,10 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
                 variant="outline"
                 size="sm"
                 onClick={onImportLocal}
-                className="text-xs text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
+                className="text-xs"
               >
-                <Upload className="w-3.5 h-3.5 mr-1.5" />
-                <span>Import Downloaded PDF</span>
+                <Upload className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.5} />
+                <span>Import downloaded PDF</span>
               </Button>
             )}
 
@@ -1599,23 +1599,23 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
                 onClick={onResolveAgain}
                 className="text-xs"
               >
-                <Globe className="w-3.5 h-3.5 mr-1.5" />
-                <span>Re-resolve Candidates</span>
+                <Globe className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.5} />
+                <span>Re-resolve candidates</span>
               </Button>
             )}
           </div>
         </div>
       ) : viewerState === "CANCELLED" ? (
         /* CANCELLED */
-        <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4 bg-slate-50 dark:bg-slate-900">
-          <div className="p-3 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
-            <Ban className="w-8 h-8" />
+        <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4 bg-surface-muted">
+          <div className="p-3 bg-muted text-muted-foreground rounded-xl border border-border">
+            <Ban className="w-8 h-8" strokeWidth={1.5} />
           </div>
           <div className="space-y-1.5 max-w-sm">
-            <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">
-              Retrieval Cancelled
+            <h3 className="text-sm font-semibold text-foreground">
+              Retrieval cancelled
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-muted-foreground">
               You cancelled the streaming download. Click below to restart retrieval.
             </p>
           </div>
@@ -1625,50 +1625,35 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
             onClick={() => void loadPdf()}
             className="text-xs"
           >
-            <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
-            <span>Restart Retrieval</span>
+            <RefreshCw className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.5} />
+            <span>Restart retrieval</span>
           </Button>
         </div>
       ) : viewerState === "RETRYABLE_ERROR" ? (
         /* RETRYABLE ERROR (Network / Timeout) */
-        <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4 bg-slate-50 dark:bg-slate-900 overflow-y-auto">
-          <div className="p-3 bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 rounded-2xl border border-amber-200 dark:border-amber-800 shadow-sm">
-            <AlertTriangle className="w-8 h-8" />
-          </div>
-          <div className="space-y-2 max-w-md">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-              <span>Network Stream Interrupted</span>
-            </div>
-            <h3 className="text-base font-bold text-slate-800 dark:text-slate-100">
-              Could Not Complete PDF Stream
-            </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed text-left p-3 rounded-xl bg-amber-500/10 dark:bg-amber-400/10 border border-amber-500/20">
-              {errorMessage ||
-                "The connection timed out or was interrupted by the remote server."}
-            </p>
-          </div>
+        <div className="flex-1 flex flex-col items-center justify-center p-8 space-y-4 bg-surface-muted overflow-y-auto">
+          <ErrorState
+            title="Could not complete PDF stream"
+            description={
+              errorMessage ||
+              "The connection timed out or was interrupted by the remote server."
+            }
+            onRetry={() => void loadPdf()}
+            retryLabel="Retry streaming"
+            className="w-full max-w-md"
+          />
 
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-2 max-w-lg">
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => void loadPdf()}
-              className="text-xs"
-            >
-              <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
-              <span>Retry Streaming</span>
-            </Button>
-
+          <div className="flex flex-wrap items-center justify-center gap-2 max-w-lg">
             {articleUrl && (
               <a
                 href={articleUrl}
                 onClick={openArticle}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 transition-colors shadow-2xs"
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-border hover:bg-muted text-foreground transition-colors"
               >
-                <ExternalLink className="w-3.5 h-3.5" />
-                <span>Open in Browser</span>
+                <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>Open in browser</span>
               </a>
             )}
 
@@ -1677,10 +1662,10 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
                 variant="outline"
                 size="sm"
                 onClick={onImportLocal}
-                className="text-xs text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
+                className="text-xs"
               >
-                <Upload className="w-3.5 h-3.5 mr-1.5" />
-                <span>Import Local File</span>
+                <Upload className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.5} />
+                <span>Import local file</span>
               </Button>
             )}
 
@@ -1691,8 +1676,8 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
                 onClick={onResolveAgain}
                 className="text-xs"
               >
-                <Globe className="w-3.5 h-3.5 mr-1.5" />
-                <span>Re-resolve Sources</span>
+                <Globe className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.5} />
+                <span>Re-resolve sources</span>
               </Button>
             )}
           </div>
@@ -1725,9 +1710,9 @@ export const EmbeddedPdfViewer: React.FC<EmbeddedPdfViewerProps> = ({
               e.preventDefault();
               handleMouseUp();
             }}
-            className="flex-1 overflow-auto p-6 flex justify-center items-start bg-slate-200/60 dark:bg-slate-950 min-w-0 relative select-none"
+            className="flex-1 overflow-auto p-6 flex justify-center items-start bg-muted/70 min-w-0 relative select-none"
           >
-            <div className="relative shadow-xl rounded bg-white dark:bg-slate-900 overflow-hidden">
+            <div className="relative shadow-md dark:shadow-none border border-border rounded bg-card overflow-hidden">
               <canvas ref={canvasRef} className="block select-none" />
               {/* Selectable transparent text layer */}
               <div

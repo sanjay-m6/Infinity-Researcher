@@ -14,11 +14,11 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   actions,
 }) => {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800 shrink-0">
+    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-border shrink-0">
       <div>
         {breadcrumbs && breadcrumbs.length > 0 && (
           <nav
-            className="flex items-center gap-1.5 text-xs text-slate-400 mb-1.5"
+            className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1"
             aria-label="Breadcrumb"
           >
             {breadcrumbs.map((crumb, idx) => (
@@ -28,12 +28,12 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
                   <button
                     type="button"
                     onClick={crumb.onClick}
-                    className="hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+                    className="hover:text-foreground transition-colors cursor-pointer"
                   >
                     {crumb.label}
                   </button>
                 ) : (
-                  <span className="text-slate-600 dark:text-slate-300 font-medium">
+                  <span className="text-foreground font-medium">
                     {crumb.label}
                   </span>
                 )}
@@ -41,18 +41,18 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
             ))}
           </nav>
         )}
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
           {title}
         </h1>
         {description && (
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1 max-w-2xl leading-relaxed">
             {description}
           </p>
         )}
       </div>
 
       {actions && (
-        <div className="flex items-center gap-2.5 shrink-0 flex-wrap">{actions}</div>
+        <div className="flex items-center gap-2 shrink-0 flex-wrap">{actions}</div>
       )}
     </div>
   );

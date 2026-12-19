@@ -238,7 +238,7 @@ Timestamp: ${new Date().toISOString()}`;
       );
 
       setSubmissionResult(result);
-      showToast(`GitHub Issue #${result.number} created successfully!`, "success");
+      showToast(`GitHub issue #${result.number} created`, "success");
     } catch (err: unknown) {
       const msg = getErrorMessage(err, "Failed to create issue on GitHub.");
       setErrorMessage(msg);
@@ -266,14 +266,14 @@ Timestamp: ${new Date().toISOString()}`;
 
   // Render Form Inputs Component
   const renderFormInputs = () => (
-    <div className="space-y-3.5">
+    <div className="space-y-4">
       {/* Title input */}
       <div className="space-y-1">
-        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between">
+        <label className="text-xs font-semibold text-foreground flex items-center justify-between">
           <span>
-            Issue Title <span className="text-rose-500">*</span>
+            Issue Title <span className="text-destructive">*</span>
           </span>
-          <span className="text-[10px] font-normal text-slate-400">
+          <span className="text-[11px] font-normal text-muted-foreground tabular-nums">
             {title.length > 0 ? `${title.length} chars` : "Required"}
           </span>
         </label>
@@ -289,7 +289,7 @@ Timestamp: ${new Date().toISOString()}`;
               ? "Short summary of what went wrong..."
               : "Describe your requested research feature..."
           }
-          className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors"
+          className="w-full px-3 py-2 rounded-lg bg-background border border-input text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-colors"
         />
       </div>
 
@@ -298,7 +298,7 @@ Timestamp: ${new Date().toISOString()}`;
           {/* 2x2 Dropdown Grid: eliminates truncation bug */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+              <label className="text-[11px] font-medium text-foreground">
                 Category
               </label>
               <select
@@ -307,7 +307,7 @@ Timestamp: ${new Date().toISOString()}`;
                   setCategory(e.target.value as IssueCategory);
                   clearError();
                 }}
-                className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-2.5 py-1.5 rounded-lg bg-background border border-input text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
               >
                 <option value="bug">Standard Bug</option>
                 <option value="scraper">Scraper / Connector Failure</option>
@@ -320,7 +320,7 @@ Timestamp: ${new Date().toISOString()}`;
             </div>
 
             <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+              <label className="text-[11px] font-medium text-foreground">
                 Affected Area
               </label>
               <select
@@ -329,7 +329,7 @@ Timestamp: ${new Date().toISOString()}`;
                   setAffectedArea(e.target.value);
                   clearError();
                 }}
-                className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-2.5 py-1.5 rounded-lg bg-background border border-input text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
               >
                 <option value="Discover / Search">Discover / Search</option>
                 <option value="Literature Review Matrix">Literature Review Matrix</option>
@@ -342,7 +342,7 @@ Timestamp: ${new Date().toISOString()}`;
             </div>
 
             <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+              <label className="text-[11px] font-medium text-foreground">
                 Severity
               </label>
               <select
@@ -351,7 +351,7 @@ Timestamp: ${new Date().toISOString()}`;
                   setSeverity(e.target.value as IssueSeverity);
                   clearError();
                 }}
-                className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-2.5 py-1.5 rounded-lg bg-background border border-input text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
               >
                 <option value="minor">Minor (Cosmetic)</option>
                 <option value="normal">Normal (Has workaround)</option>
@@ -361,7 +361,7 @@ Timestamp: ${new Date().toISOString()}`;
             </div>
 
             <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+              <label className="text-[11px] font-medium text-foreground">
                 Reproducibility
               </label>
               <select
@@ -370,7 +370,7 @@ Timestamp: ${new Date().toISOString()}`;
                   setReproducibility(e.target.value as ReproducibilityRate);
                   clearError();
                 }}
-                className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-2.5 py-1.5 rounded-lg bg-background border border-input text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
               >
                 <option value="always">Always (100%)</option>
                 <option value="frequently">Frequently</option>
@@ -382,8 +382,8 @@ Timestamp: ${new Date().toISOString()}`;
 
           {/* What Happened */}
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              What happened? <span className="text-rose-500">*</span>
+            <label className="text-xs font-semibold text-foreground">
+              What happened? <span className="text-destructive">*</span>
             </label>
             <textarea
               rows={2}
@@ -393,13 +393,13 @@ Timestamp: ${new Date().toISOString()}`;
                 clearError();
               }}
               placeholder="Describe the failure, error code, or unexpected behavior..."
-              className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y"
+              className="w-full px-3 py-2 rounded-lg bg-background border border-input text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-y"
             />
           </div>
 
           {/* Steps to Reproduce */}
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label className="text-xs font-semibold text-foreground">
               Steps to Reproduce
             </label>
             <textarea
@@ -409,14 +409,14 @@ Timestamp: ${new Date().toISOString()}`;
                 setStepsToReproduce(e.target.value);
                 clearError();
               }}
-              className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono resize-y"
+              className="w-full px-3 py-2 rounded-lg bg-background border border-input text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring font-mono resize-y"
             />
           </div>
 
           {/* Expected Behavior */}
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              What did you expect to happen? <span className="text-rose-500">*</span>
+            <label className="text-xs font-semibold text-foreground">
+              What did you expect to happen? <span className="text-destructive">*</span>
             </label>
             <textarea
               rows={2}
@@ -426,28 +426,27 @@ Timestamp: ${new Date().toISOString()}`;
                 clearError();
               }}
               placeholder="What should have occurred instead?"
-              className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y"
+              className="w-full px-3 py-2 rounded-lg bg-background border border-input text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-y"
             />
           </div>
 
           {/* Sanitized Diagnostics Opt-In */}
-          <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 space-y-2">
+          <div className="p-3 rounded-lg border border-border bg-surface-muted space-y-2">
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={includeDiagnostics}
                 onChange={(e) => setIncludeDiagnostics(e.target.checked)}
-                className="rounded border-slate-300 dark:border-slate-700 text-indigo-600 focus:ring-indigo-500"
+                className="rounded border-input text-primary focus:ring-ring"
               />
-              <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+              <span className="text-xs font-medium text-foreground">
                 Include sanitized technical environment details
               </span>
             </label>
             {includeDiagnostics && (
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 pl-5 leading-normal">
-                Guaranteed privacy: Tokens, API keys, document text, and personal
-                usernames are automatically redacted by the application privacy filter
-                before transmission.
+              <p className="text-[11px] text-muted-foreground pl-5 leading-normal">
+                Tokens, API keys, document text, and personal usernames are redacted by
+                the privacy filter before transmission.
               </p>
             )}
           </div>
@@ -456,8 +455,8 @@ Timestamp: ${new Date().toISOString()}`;
         /* Feature Request Form */
         <>
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Problem or Scholarly Friction <span className="text-rose-500">*</span>
+            <label className="text-xs font-semibold text-foreground">
+              Problem or Scholarly Friction <span className="text-destructive">*</span>
             </label>
             <textarea
               rows={3}
@@ -467,13 +466,13 @@ Timestamp: ${new Date().toISOString()}`;
                 clearError();
               }}
               placeholder="What bottleneck or limitation do you encounter in your research workflow?"
-              className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y"
+              className="w-full px-3 py-2 rounded-lg bg-background border border-input text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-y"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Proposed Solution / Feature <span className="text-rose-500">*</span>
+            <label className="text-xs font-semibold text-foreground">
+              Proposed Solution / Feature <span className="text-destructive">*</span>
             </label>
             <textarea
               rows={3}
@@ -483,13 +482,13 @@ Timestamp: ${new Date().toISOString()}`;
                 clearError();
               }}
               placeholder="How should Infinity Researcher address this? Describe controls or interactions..."
-              className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y"
+              className="w-full px-3 py-2 rounded-lg bg-background border border-input text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-y"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Value & Research Benefit <span className="text-rose-500">*</span>
+            <label className="text-xs font-semibold text-foreground">
+              Value & Research Benefit <span className="text-destructive">*</span>
             </label>
             <textarea
               rows={2}
@@ -499,34 +498,32 @@ Timestamp: ${new Date().toISOString()}`;
                 clearError();
               }}
               placeholder="Why would this be valuable for researchers and literature reviews?"
-              className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y"
+              className="w-full px-3 py-2 rounded-lg bg-background border border-input text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-y"
             />
           </div>
         </>
       )}
 
       {/* GitHub Authorization Section */}
-      <div className="p-3 rounded-lg border border-indigo-100 dark:border-indigo-950/60 bg-indigo-50/40 dark:bg-indigo-950/20 space-y-2">
+      <div className="p-3 rounded-lg border border-border bg-surface-muted space-y-2">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200">
-            <Lock className="w-3.5 h-3.5 text-indigo-500" />
-            <span>GitHub Direct Issue Creation (Optional PAT)</span>
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+            <Lock className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
+            <span>GitHub direct issue creation (optional PAT)</span>
           </div>
           {isTokenSaved && (
-            <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
+            <span className="text-[11px] font-medium text-success bg-success-muted px-2 py-0.5 rounded-md border border-success/25">
               Token configured
             </span>
           )}
         </div>
 
-        <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-normal">
+        <p className="text-[11px] text-muted-foreground leading-normal">
           To create issues directly from the app, enter a GitHub Personal Access Token
           (with{" "}
-          <code className="text-indigo-600 dark:text-indigo-400 font-mono">
-            issues:write
-          </code>{" "}
-          scope). Otherwise, click <strong>Continue on GitHub</strong> to submit without a
-          token.
+          <code className="text-primary font-mono">issues:write</code> scope). Otherwise,
+          click <strong className="font-medium text-foreground">Continue on GitHub</strong>{" "}
+          to submit without a token.
         </p>
 
         <div className="flex items-center gap-2">
@@ -538,7 +535,7 @@ Timestamp: ${new Date().toISOString()}`;
               clearError();
             }}
             placeholder="github_pat_... or ghp_..."
-            className="flex-1 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-slate-100 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="flex-1 px-3 py-1.5 rounded-lg bg-background border border-input text-xs text-foreground font-mono focus:outline-none focus:ring-2 focus:ring-ring"
           />
           <Button variant="secondary" size="sm" onClick={handleSaveToken}>
             Save Token
@@ -555,33 +552,33 @@ Timestamp: ${new Date().toISOString()}`;
 
   // Render Preview Card Component
   const renderPreviewCard = () => (
-    <div className="space-y-3.5">
+    <div className="space-y-4">
       {/* Preview Header & Copy Markdown Action */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+          <span className="text-xs font-semibold text-foreground">
             Live GitHub Issue Preview
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            Live Sync
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono bg-success-muted text-success border border-success/25">
+            <span className="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true" />
+            Live sync
           </span>
         </div>
 
         <button
           type="button"
           onClick={handleCopyMarkdown}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted border border-border transition-colors cursor-pointer"
           title="Copy generated markdown"
         >
           {isCopied ? (
             <>
-              <Check className="w-3.5 h-3.5 text-emerald-500" />
-              <span className="text-emerald-600 dark:text-emerald-400">Copied!</span>
+              <Check className="w-3.5 h-3.5 text-success" strokeWidth={1.5} />
+              <span className="text-success">Copied</span>
             </>
           ) : (
             <>
-              <Copy className="w-3.5 h-3.5 text-slate-400" />
+              <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>Copy Markdown</span>
             </>
           )}
@@ -589,15 +586,15 @@ Timestamp: ${new Date().toISOString()}`;
       </div>
 
       {/* Applied GitHub Labels Pill Group */}
-      <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-1.5">
-        <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400 block">
+      <div className="p-3 rounded-lg bg-surface-muted border border-border space-y-1.5">
+        <span className="text-[11px] font-medium text-muted-foreground block tabular-nums">
           Applied GitHub Labels ({activeLabelObjects.length})
         </span>
         <div className="flex flex-wrap gap-1.5">
           {activeLabelObjects.map((lbl) => (
             <span
               key={lbl.name}
-              className="px-2 py-0.5 rounded-full text-[11px] font-medium border transition-transform hover:scale-105"
+              className="px-2 py-0.5 rounded-md text-[11px] font-medium border"
               style={{
                 backgroundColor: `#${lbl.color}25`,
                 borderColor: `#${lbl.color}80`,
@@ -611,11 +608,11 @@ Timestamp: ${new Date().toISOString()}`;
       </div>
 
       {/* Issue Title Preview */}
-      <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
-        <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400 block mb-0.5">
-          Issue Title Preview
+      <div className="p-3 rounded-lg bg-surface-muted border border-border">
+        <span className="text-[11px] font-medium text-muted-foreground block mb-0.5">
+          Issue title preview
         </span>
-        <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 break-words font-mono">
+        <p className="text-xs font-semibold text-foreground break-words font-mono">
           Title: [{activeTab === "bug" ? "Bug" : "Feature"}]:{" "}
           {title.trim() || "Untitled Issue"}
         </p>
@@ -623,17 +620,17 @@ Timestamp: ${new Date().toISOString()}`;
 
       {/* Markdown Body Code Block */}
       <div className="space-y-1">
-        <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400 block">
-          Issue Body (GFM Markdown)
+        <span className="text-[11px] font-medium text-muted-foreground block">
+          Issue body (GFM Markdown)
         </span>
-        <pre className="p-3.5 rounded-xl bg-slate-900 dark:bg-slate-950 text-slate-100 dark:text-slate-200 font-mono text-[11px] overflow-x-auto max-h-[38vh] border border-slate-800 leading-relaxed whitespace-pre-wrap select-text custom-scrollbar">
+        <pre className="p-3 rounded-lg bg-surface-muted text-foreground font-mono text-[11px] overflow-x-auto max-h-[38vh] border border-border leading-relaxed whitespace-pre-wrap select-text custom-scrollbar">
           {generatedMarkdown}
         </pre>
       </div>
 
       {/* Environmental specs preview badge */}
       {includeDiagnostics && (
-        <div className="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-900/40 p-2 rounded-lg border border-slate-200 dark:border-slate-800 font-mono">
+        <div className="text-[11px] text-muted-foreground bg-surface-muted p-2 rounded-lg border border-border font-mono tabular-nums">
           Diagnostics will attach: Infinity Researcher v
           {backendHealth?.app_version || "0.2.0"} · Windows 10/11 x64 · SQLite Core ·
           Subsystem: {affectedArea}
@@ -651,7 +648,7 @@ Timestamp: ${new Date().toISOString()}`;
       footer={
         submissionResult ? (
           <div className="flex items-center justify-between w-full text-xs">
-            <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+            <span className="text-success font-medium tabular-nums">
               Issue #{submissionResult.number} registered on GitHub
             </span>
             <div className="flex items-center gap-2">
@@ -659,10 +656,10 @@ Timestamp: ${new Date().toISOString()}`;
                 href={submissionResult.html_url}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-medium hover:bg-indigo-700 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary-hover transition-colors"
               >
                 <span>Open on GitHub</span>
-                <ExternalLink className="w-3.5 h-3.5" />
+                <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
               </a>
               <Button variant="secondary" size="sm" onClick={onClose}>
                 Done
@@ -671,10 +668,10 @@ Timestamp: ${new Date().toISOString()}`;
           </div>
         ) : (
           <div className="flex flex-col sm:flex-row items-center justify-between w-full gap-3 text-xs">
-            <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
-              <GithubIcon className="w-4 h-4 text-slate-700 dark:text-slate-300" />
-              <span>Target: </span>
-              <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
+            <div className="flex items-center gap-2 text-muted-foreground">
+              <GithubIcon className="w-4 h-4 text-foreground" />
+              <span>Target</span>
+              <span className="font-mono font-medium text-foreground">
                 {DEFAULT_REPO_CONFIG.owner}/{DEFAULT_REPO_CONFIG.repo}
               </span>
             </div>
@@ -687,7 +684,7 @@ Timestamp: ${new Date().toISOString()}`;
                 title="Open GitHub in your browser with all fields prefilled (no token needed)"
               >
                 <span>Continue on GitHub</span>
-                <ExternalLink className="w-3.5 h-3.5 ml-1.5" />
+                <ExternalLink className="w-3.5 h-3.5 ml-1.5" strokeWidth={1.5} />
               </Button>
 
               <Button
@@ -699,7 +696,7 @@ Timestamp: ${new Date().toISOString()}`;
                 {isSubmitting ? (
                   <>
                     <RefreshCw className="w-3.5 h-3.5 mr-1.5 animate-spin" />
-                    <span>Creating Issue...</span>
+                    <span>Creating issue...</span>
                   </>
                 ) : (
                   <>
@@ -715,16 +712,16 @@ Timestamp: ${new Date().toISOString()}`;
     >
       {submissionResult ? (
         <div className="py-8 text-center space-y-4">
-          <div className="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 flex items-center justify-center mx-auto text-emerald-600 dark:text-emerald-400">
-            <CheckCircle2 className="w-8 h-8" />
+          <div className="w-14 h-14 rounded-full bg-success-muted border border-success/25 flex items-center justify-center mx-auto text-success">
+            <CheckCircle2 className="w-7 h-7" strokeWidth={1.5} />
           </div>
           <div className="space-y-1">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              GitHub Issue Created Successfully
+            <h2 className="text-lg font-semibold text-foreground">
+              GitHub issue created
             </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
+            <p className="text-sm text-muted-foreground tabular-nums">
               Issue{" "}
-              <span className="font-semibold text-slate-800 dark:text-slate-200">
+              <span className="font-semibold text-foreground">
                 #{submissionResult.number}
               </span>
               : {submissionResult.title}
@@ -735,7 +732,7 @@ Timestamp: ${new Date().toISOString()}`;
             {submissionResult.labels.map((lbl) => (
               <span
                 key={lbl.name}
-                className="px-2 py-0.5 rounded-full text-xs font-medium border"
+                className="px-2 py-0.5 rounded-md text-xs font-medium border"
                 style={{
                   backgroundColor: `#${lbl.color}25`,
                   borderColor: `#${lbl.color}60`,
@@ -752,28 +749,28 @@ Timestamp: ${new Date().toISOString()}`;
               href={submissionResult.html_url}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-medium transition-colors"
             >
-              <span>View Issue on GitHub</span>
-              <ExternalLink className="w-4 h-4" />
+              <span>View issue on GitHub</span>
+              <ExternalLink className="w-4 h-4" strokeWidth={1.5} />
             </a>
             <Button
               variant="secondary"
               size="sm"
               onClick={() => {
                 navigator.clipboard.writeText(submissionResult.html_url);
-                showToast("Issue link copied to clipboard.", "info");
+                showToast("Issue link copied to clipboard", "info");
               }}
             >
-              <Copy className="w-3.5 h-3.5 mr-1" />
-              <span>Copy Link</span>
+              <Copy className="w-3.5 h-3.5 mr-1" strokeWidth={1.5} />
+              <span>Copy link</span>
             </Button>
           </div>
         </div>
       ) : (
         <div className="space-y-4 select-none">
           {/* Top Control Bar: Bug vs Feature Switcher + View Mode Switcher */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2.5 gap-2.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border pb-3 gap-2">
             {/* Bug vs Feature selection tabs */}
             <div className="flex items-center gap-2">
               <button
@@ -783,13 +780,13 @@ Timestamp: ${new Date().toISOString()}`;
                   setCategory("bug");
                   clearError();
                 }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer border ${
                   activeTab === "bug"
-                    ? "bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800 shadow-2xs"
-                    : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    ? "bg-destructive-muted text-destructive border-destructive/25"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted border-transparent"
                 }`}
               >
-                <Bug className="w-3.5 h-3.5 text-rose-500" />
+                <Bug className="w-3.5 h-3.5" strokeWidth={1.5} />
                 <span>Report a Bug</span>
               </button>
 
@@ -800,58 +797,58 @@ Timestamp: ${new Date().toISOString()}`;
                   setCategory("feature");
                   clearError();
                 }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer border ${
                   activeTab === "feature"
-                    ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 shadow-2xs"
-                    : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    ? "bg-primary/10 text-primary border-primary/20"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted border-transparent"
                 }`}
               >
-                <Lightbulb className="w-3.5 h-3.5 text-slate-500" />
+                <Lightbulb className="w-3.5 h-3.5" strokeWidth={1.5} />
                 <span>Request a Feature</span>
               </button>
             </div>
 
             {/* View Layout Mode Switcher: Double-Sided (Split) vs Edit vs Preview */}
-            <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700 self-start sm:self-auto">
+            <div className="flex items-center gap-1 bg-muted p-0.5 rounded-lg border border-border self-start sm:self-auto">
               <button
                 type="button"
                 onClick={() => setViewLayout("split")}
-                className={`px-2.5 py-1 rounded text-xs font-medium flex items-center gap-1 cursor-pointer transition-colors ${
+                className={`px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-1 cursor-pointer transition-colors border ${
                   viewLayout === "split"
-                    ? "bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 font-semibold shadow-2xs"
-                    : "text-slate-500 hover:text-slate-800 dark:text-slate-400"
+                    ? "bg-card text-foreground border-border"
+                    : "text-muted-foreground hover:text-foreground border-transparent"
                 }`}
                 title="Split view: Form editor and live Markdown preview side-by-side"
               >
-                <Columns className="w-3.5 h-3.5" />
+                <Columns className="w-3.5 h-3.5" strokeWidth={1.5} />
                 <span>Double-Sided</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setViewLayout("edit")}
-                className={`px-2.5 py-1 rounded text-xs font-medium flex items-center gap-1 cursor-pointer transition-colors ${
+                className={`px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-1 cursor-pointer transition-colors border ${
                   viewLayout === "edit"
-                    ? "bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-semibold shadow-2xs"
-                    : "text-slate-500 hover:text-slate-800 dark:text-slate-400"
+                    ? "bg-card text-foreground border-border"
+                    : "text-muted-foreground hover:text-foreground border-transparent"
                 }`}
                 title="Form only"
               >
-                <Edit3 className="w-3.5 h-3.5" />
+                <Edit3 className="w-3.5 h-3.5" strokeWidth={1.5} />
                 <span>Edit</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setViewLayout("preview")}
-                className={`px-2.5 py-1 rounded text-xs font-medium flex items-center gap-1 cursor-pointer transition-colors ${
+                className={`px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-1 cursor-pointer transition-colors border ${
                   viewLayout === "preview"
-                    ? "bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-semibold shadow-2xs"
-                    : "text-slate-500 hover:text-slate-800 dark:text-slate-400"
+                    ? "bg-card text-foreground border-border"
+                    : "text-muted-foreground hover:text-foreground border-transparent"
                 }`}
                 title="Preview only"
               >
-                <Eye className="w-3.5 h-3.5" />
+                <Eye className="w-3.5 h-3.5" strokeWidth={1.5} />
                 <span>Preview</span>
               </button>
             </div>
@@ -859,19 +856,19 @@ Timestamp: ${new Date().toISOString()}`;
 
           {/* Validation & Error Banner with Auto-Dismiss & Manual Dismiss */}
           {errorMessage && (
-            <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs flex items-center justify-between gap-2 animate-in fade-in slide-in-from-top-1 duration-150">
+            <div className="p-3 rounded-lg bg-destructive-muted border border-destructive/25 text-destructive text-xs flex items-center justify-between gap-2 animate-in fade-in slide-in-from-top-1 duration-150">
               <div className="flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 shrink-0 text-rose-500" />
+                <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                 <span>{errorMessage}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setErrorMessage(null)}
-                className="p-1 rounded text-rose-500 hover:text-rose-700 dark:hover:text-rose-200 hover:bg-rose-100 dark:hover:bg-rose-900/40 cursor-pointer"
+                className="p-1 rounded-md text-destructive hover:bg-destructive/10 cursor-pointer"
                 aria-label="Dismiss error"
                 title="Dismiss"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-3.5 h-3.5" strokeWidth={1.5} />
               </button>
             </div>
           )}
@@ -885,7 +882,7 @@ Timestamp: ${new Date().toISOString()}`;
               </div>
 
               {/* Right Column: Live Markdown & GitHub Preview Card */}
-              <div className="max-h-[62vh] overflow-y-auto pl-1 sm:pl-3 border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800 pt-4 lg:pt-0">
+              <div className="max-h-[62vh] overflow-y-auto pl-1 sm:pl-3 border-t lg:border-t-0 lg:border-l border-border pt-4 lg:pt-0">
                 {renderPreviewCard()}
               </div>
             </div>

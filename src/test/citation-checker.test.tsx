@@ -256,7 +256,7 @@ describe("Phase 6 — Citation Checker Workspace UI", () => {
     vi.clearAllMocks();
   });
 
-  it("renders Citation Checker workspace with Crossref verified badge and Claim Support Notice", () => {
+  it("renders Citation Checker workspace with honest verification status and Claim Support Notice", () => {
     render(
       <AppProvider>
         <CitationCheckerWorkspaceView />
@@ -266,7 +266,9 @@ describe("Phase 6 — Citation Checker Workspace UI", () => {
     expect(
       screen.getByText(/Citation Checker & Reference Verifier/i)
     ).toBeInTheDocument();
-    expect(screen.getByText(/Crossref & Registry Verified/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Syntax Check Only — Live Unverified/i)
+    ).toBeInTheDocument();
     expect(
       screen.getByText(/Crucial Distinction: Identifier Resolution vs. Claim Validity/i)
     ).toBeInTheDocument();

@@ -18,9 +18,9 @@ export const CPMFinishNode: React.FC<NodeProps> = React.memo(({ data }) => {
 
   return (
     <div
-      className={`flex flex-col items-center justify-center rounded-full border-2 px-4 py-2 text-center shadow-xs select-none transition-all duration-150 ${
+      className={`flex flex-col items-center justify-center rounded-full border-2 px-4 py-2 text-center shadow-xs select-none transition-colors duration-150 ${
         d.deadlineViolated
-          ? "border-red-500 bg-red-500/12 text-red-700 dark:text-red-300"
+          ? "border-destructive/40 bg-destructive/12 text-destructive"
           : "border-primary/70 bg-primary/10 text-foreground"
       } ${d.playbackActive ? "ring-4 ring-primary/30 shadow-md scale-[1.03]" : ""}`}
       aria-label="Project Finish virtual node"

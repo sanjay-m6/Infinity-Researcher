@@ -131,7 +131,7 @@ describe("AppShell Integration Tests", () => {
 
     // Open create modal
     await user.click(screen.getByRole("button", { name: /New Collection/i }));
-    expect(screen.getByText("Create New Research Collection")).toBeInTheDocument();
+    expect(screen.getByText(/Create research collection/i)).toBeInTheDocument();
 
     // Try submitting empty
     const createSubmitButton = screen.getByRole("button", { name: "Create Collection" });

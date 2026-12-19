@@ -3,7 +3,7 @@ import {
   ClipboardCheck,
   MessageSquare,
   Play,
-  Sparkles,
+  Wand2,
 } from "lucide-react";
 import { Badge } from "../../../components/ui/Badge";
 import { Button } from "../../../components/ui/Button";
@@ -136,11 +136,11 @@ export const ReadinessCheckerScreen: React.FC<ReadinessCheckerScreenProps> = ({
       <CardPanel className="p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <ClipboardCheck className="w-4 h-4 text-blue-600 dark:text-cyan-400" />
+            <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
+              <ClipboardCheck className="w-4 h-4 text-info" />
               <span>Publication Readiness Checker</span>
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-muted-foreground">
               Audits manuscript metrics, layout, references, figures, declarations, and
               submission items against official venue rules.
             </p>
@@ -199,7 +199,7 @@ export const ReadinessCheckerScreen: React.FC<ReadinessCheckerScreenProps> = ({
             onClick={() =>
               onRunCheck(effectiveAnalysisId, effectiveVenueId, includeAiSummary)
             }
-            className="bg-[#2563EB] hover:bg-blue-700 text-white"
+            className="bg-primary hover:bg-info text-info-foreground"
           >
             <Play className="w-3.5 h-3.5" />
             <span>Run Readiness Check</span>
@@ -210,11 +210,11 @@ export const ReadinessCheckerScreen: React.FC<ReadinessCheckerScreenProps> = ({
       {/* Active Compliance Report */}
       {!activeReport ? (
         <CardPanel className="p-8 text-center space-y-2">
-          <ClipboardCheck className="w-10 h-10 mx-auto text-slate-400" />
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+          <ClipboardCheck className="w-10 h-10 mx-auto text-muted-foreground" />
+          <h3 className="text-sm font-semibold text-foreground">
             No Compliance Audit Generated Yet
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+          <p className="text-xs text-muted-foreground max-w-md mx-auto">
             Choose an analyzed manuscript and target publication above, then run a
             readiness check.
           </p>
@@ -225,7 +225,7 @@ export const ReadinessCheckerScreen: React.FC<ReadinessCheckerScreenProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="text-xl font-bold text-slate-900 dark:text-white">
+                  <span className="text-xl font-bold text-foreground">
                     {Math.round(activeReport.score)}% Readiness
                   </span>
                   <Badge
@@ -236,7 +236,7 @@ export const ReadinessCheckerScreen: React.FC<ReadinessCheckerScreenProps> = ({
                     {getComplianceOverallMeta(activeReport.overall_status).label}
                   </Badge>
                 </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="text-[11px] text-muted-foreground">
                   Evaluated {formatShortDateTime(activeReport.created_at)} ·{" "}
                   {activeReport.checks.length} rules checked
                 </p>
@@ -261,12 +261,12 @@ export const ReadinessCheckerScreen: React.FC<ReadinessCheckerScreenProps> = ({
             </div>
 
             {activeReport.ai_summary && (
-              <div className="rounded-xl border border-blue-200 dark:border-cyan-800/60 bg-blue-50/70 dark:bg-cyan-950/30 p-3 text-xs space-y-1">
-                <p className="font-semibold text-blue-800 dark:text-cyan-300 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5" />
+              <div className="rounded-xl border border-info/25 bg-info-muted p-3 text-xs space-y-1">
+                <p className="font-semibold text-info flex items-center gap-1.5">
+                  <Wand2 className="w-3.5 h-3.5" />
                   <span>AI Remediation Summary</span>
                 </p>
-                <p className="text-slate-700 dark:text-slate-200 leading-relaxed">
+                <p className="text-foreground leading-relaxed">
                   {activeReport.ai_summary}
                 </p>
               </div>
@@ -297,8 +297,8 @@ export const ReadinessCheckerScreen: React.FC<ReadinessCheckerScreenProps> = ({
                     onClick={() => setStatusFilter(pill.id)}
                     className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
                       active
-                        ? "bg-[#2563EB] text-white border-[#2563EB]"
-                        : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-blue-400"
+                        ? "bg-primary text-white border-border"
+                        : "border-border text-foreground hover:border-info/40"
                     }`}
                   >
                     {pill.label}
@@ -310,7 +310,7 @@ export const ReadinessCheckerScreen: React.FC<ReadinessCheckerScreenProps> = ({
 
           {/* Categorized Checks */}
           {groupedChecks.length === 0 ? (
-            <CardPanel className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
+            <CardPanel className="p-6 text-center text-xs text-muted-foreground">
               No compliance items match the selected filter.
             </CardPanel>
           ) : (
@@ -318,10 +318,10 @@ export const ReadinessCheckerScreen: React.FC<ReadinessCheckerScreenProps> = ({
               {groupedChecks.map((group) => (
                 <CardPanel key={group.category} className="p-4 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                    <h3 className="text-sm font-semibold text-foreground">
                       {group.label}
                     </h3>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    <span className="text-[11px] text-muted-foreground">
                       {group.items.length} check{group.items.length === 1 ? "" : "s"}
                     </span>
                   </div>
@@ -332,10 +332,10 @@ export const ReadinessCheckerScreen: React.FC<ReadinessCheckerScreenProps> = ({
                       return (
                         <div
                           key={item.check_key}
-                          className="rounded-xl border border-slate-200 dark:border-slate-700/80 p-3 space-y-2 bg-slate-50/70 dark:bg-slate-900/50 text-xs"
+                          className="rounded-xl border border-border p-3 space-y-2 bg-background/70 text-xs"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-semibold text-slate-900 dark:text-white">
+                            <span className="font-semibold text-foreground">
                               {item.label}
                             </span>
                             <Badge variant={statusMeta.variant}>
@@ -344,30 +344,30 @@ export const ReadinessCheckerScreen: React.FC<ReadinessCheckerScreenProps> = ({
                           </div>
 
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
-                            <div className="rounded-lg bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700/60 px-2.5 py-1.5">
-                              <span className="text-slate-500 dark:text-slate-400 block">
+                            <div className="rounded-lg bg-white dark:bg-card border border-border px-2.5 py-1.5">
+                              <span className="text-muted-foreground block">
                                 Expected Rule
                               </span>
-                              <span className="font-medium text-slate-900 dark:text-slate-100">
+                              <span className="font-medium text-foreground">
                                 {item.expected || "See venue guidelines"}
                               </span>
                             </div>
-                            <div className="rounded-lg bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700/60 px-2.5 py-1.5">
-                              <span className="text-slate-500 dark:text-slate-400 block">
+                            <div className="rounded-lg bg-white dark:bg-card border border-border px-2.5 py-1.5">
+                              <span className="text-muted-foreground block">
                                 Manuscript Actual
                               </span>
-                              <span className="font-medium text-slate-900 dark:text-slate-100">
+                              <span className="font-medium text-foreground">
                                 {item.actual || "Not detected"}
                               </span>
                             </div>
                           </div>
 
-                          <p className="text-slate-700 dark:text-slate-300">
+                          <p className="text-foreground">
                             {item.detail}
                           </p>
 
                           {item.actionable_fix && (
-                            <div className="rounded-lg border border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/30 px-2.5 py-1.5 text-amber-900 dark:text-amber-200">
+                            <div className="rounded-lg border border-warning/25 bg-warning-muted px-2.5 py-1.5 text-warning">
                               <span className="font-semibold">Actionable fix: </span>
                               {item.actionable_fix}
                             </div>

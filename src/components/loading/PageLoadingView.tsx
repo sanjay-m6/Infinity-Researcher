@@ -109,7 +109,7 @@ export const PageLoadingView: React.FC<PageLoadingViewProps> = ({
               key={message}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="text-sm text-slate-500 dark:text-slate-400 font-medium"
+              className="text-sm text-muted-foreground font-medium"
             >
               {message}
             </motion.p>

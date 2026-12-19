@@ -12,7 +12,6 @@ import {
   FileSearch,
   MessageSquare,
   ShieldAlert,
-  Sparkles,
   Upload,
 } from "lucide-react";
 import { Badge } from "../../../components/ui/Badge";
@@ -119,9 +118,9 @@ export const OverviewDashboardScreen: React.FC<OverviewDashboardScreenProps> = (
       {!isTauriEnvironment() && venues.length === 0 && analyses.length === 0 && (
         <div
           role="status"
-          className="rounded-xl border border-amber-300 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/40 px-4 py-3 flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200"
+          className="rounded-xl border border-warning/25 bg-warning-muted px-4 py-3 flex items-start gap-2.5 text-xs text-warning"
         >
-          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-warning" />
           <div>
             <p className="font-semibold">Offline / Browser Preview Mode</p>
             <p className="mt-0.5 opacity-90">{PUBLISH_GUIDE_OFFLINE_MESSAGE}</p>
@@ -130,17 +129,16 @@ export const OverviewDashboardScreen: React.FC<OverviewDashboardScreenProps> = (
       )}
 
       {/* Hero / Quick Actions */}
-      <CardPanel className="p-5 bg-gradient-to-br from-blue-50/70 via-white to-cyan-50/50 dark:from-[#0F172A] dark:via-[#1E293B] dark:to-[#101827]">
+      <CardPanel className="p-5 bg-card border-border">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="space-y-1.5 max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600/10 text-blue-700 dark:bg-cyan-500/15 dark:text-cyan-300 border border-blue-500/25">
-              <Sparkles className="w-3 h-3" />
-              <span>Evidence-Grounded Publication Intelligence</span>
-            </div>
-            <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+            <span className="text-xs font-medium text-muted-foreground">
+              Evidence-grounded publication intelligence
+            </span>
+            <h2 className="text-lg font-semibold tracking-tight text-foreground">
               Infinity Publish Guide
             </h2>
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            <p className="text-xs text-foreground leading-relaxed">
               Analyze manuscripts locally, distinguish free-to-read from free-to-publish
               models, verify journals against official registries, monitor live author
               guidelines, and audit submission readiness before submitting.
@@ -153,7 +151,7 @@ export const OverviewDashboardScreen: React.FC<OverviewDashboardScreenProps> = (
               size="sm"
               variant="primary"
               onClick={onTriggerUpload}
-              className="bg-[#2563EB] hover:bg-blue-700 text-white"
+              className="bg-primary hover:bg-info text-info-foreground"
             >
               <Upload className="w-3.5 h-3.5" />
               <span>Upload & Analyze Paper</span>
@@ -186,14 +184,14 @@ export const OverviewDashboardScreen: React.FC<OverviewDashboardScreenProps> = (
       {/* KPI Metrics Row */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
         <CardPanel className="p-3.5">
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>Analyzed Papers</span>
-            <FileSearch className="w-4 h-4 text-blue-600 dark:text-cyan-400" />
+            <FileSearch className="w-4 h-4 text-info" />
           </div>
-          <p className="mt-1.5 text-xl font-bold text-slate-900 dark:text-white">
+          <p className="mt-1.5 text-xl font-bold text-foreground">
             {analyses.length}
           </p>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+          <p className="text-[11px] text-muted-foreground truncate mt-0.5">
             {selectedAnalysis
               ? `Active: ${selectedAnalysis.title || selectedAnalysis.file_name}`
               : "No active manuscript"}
@@ -201,48 +199,48 @@ export const OverviewDashboardScreen: React.FC<OverviewDashboardScreenProps> = (
         </CardPanel>
 
         <CardPanel className="p-3.5">
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>Tracked Venues</span>
-            <BookOpen className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
+            <BookOpen className="w-4 h-4 text-info" />
           </div>
-          <p className="mt-1.5 text-xl font-bold text-slate-900 dark:text-white">
+          <p className="mt-1.5 text-xl font-bold text-foreground">
             {followedVenues.length}
-            <span className="text-xs font-normal text-slate-400 ml-1.5">
+            <span className="text-xs font-normal text-muted-foreground ml-1.5">
               / {venues.length} indexed
             </span>
           </p>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-[11px] text-muted-foreground mt-0.5">
             Live guideline monitors
           </p>
         </CardPanel>
 
         <CardPanel className="p-3.5">
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>Guideline Alerts</span>
-            <Bell className="w-4 h-4 text-amber-500" />
+            <Bell className="w-4 h-4 text-warning" />
           </div>
-          <p className="mt-1.5 text-xl font-bold text-slate-900 dark:text-white">
+          <p className="mt-1.5 text-xl font-bold text-foreground">
             {unreadCount}
-            <span className="text-xs font-normal text-slate-400 ml-1.5">unread</span>
+            <span className="text-xs font-normal text-muted-foreground ml-1.5">unread</span>
           </p>
           <button
             type="button"
             onClick={() => onNavigateTab("notifications")}
-            className="text-[11px] text-blue-600 dark:text-cyan-300 hover:underline mt-0.5 cursor-pointer"
+            className="text-[11px] text-info hover:underline mt-0.5 cursor-pointer"
           >
             Open alerts inbox →
           </button>
         </CardPanel>
 
         <CardPanel className="p-3.5">
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>Latest Readiness</span>
-            <ClipboardCheck className="w-4 h-4 text-emerald-500" />
+            <ClipboardCheck className="w-4 h-4 text-success" />
           </div>
-          <p className="mt-1.5 text-xl font-bold text-slate-900 dark:text-white">
+          <p className="mt-1.5 text-xl font-bold text-foreground">
             {latestReport ? `${Math.round(latestReport.score)}%` : "—"}
           </p>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-[11px] text-muted-foreground mt-0.5">
             {latestReport
               ? getComplianceOverallMeta(latestReport.overall_status).label
               : "Run readiness audit"}
@@ -255,13 +253,13 @@ export const OverviewDashboardScreen: React.FC<OverviewDashboardScreenProps> = (
         {/* Recently Analyzed Papers */}
         <CardPanel className="p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+            <h3 className="text-sm font-semibold text-foreground">
               Recently Analyzed Papers
             </h3>
             <button
               type="button"
               onClick={() => onNavigateTab("analysis")}
-              className="text-xs text-blue-600 dark:text-cyan-300 hover:underline inline-flex items-center gap-1 cursor-pointer"
+              className="text-xs text-info hover:underline inline-flex items-center gap-1 cursor-pointer"
             >
               <span>Inspect</span>
               <ArrowRight className="w-3 h-3" />
@@ -269,7 +267,7 @@ export const OverviewDashboardScreen: React.FC<OverviewDashboardScreenProps> = (
           </div>
 
           {analyses.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-700 p-4 text-xs text-slate-500 dark:text-slate-400">
+            <div className="rounded-xl border border-dashed border-border p-4 text-xs text-muted-foreground">
               Upload a PDF or DOCX manuscript from the left rail to extract structure,
               references, declarations, and find verified venues.
             </div>
@@ -278,13 +276,13 @@ export const OverviewDashboardScreen: React.FC<OverviewDashboardScreenProps> = (
               {analyses.slice(0, 4).map((a) => (
                 <div
                   key={a.id}
-                  className="rounded-xl border border-slate-200 dark:border-slate-700/70 p-3 flex items-center justify-between gap-3 bg-slate-50/70 dark:bg-slate-900/50"
+                  className="rounded-xl border border-border p-3 flex items-center justify-between gap-3 bg-background/70"
                 >
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                    <p className="text-xs font-semibold text-foreground truncate">
                       {a.title || a.file_name}
                     </p>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                    <p className="text-[11px] text-muted-foreground mt-0.5 truncate">
                       {a.research_domain || "Domain pending"} ·{" "}
                       {a.metrics ? `${a.metrics.word_count.toLocaleString()} words` : a.file_type}
                     </p>
@@ -312,13 +310,13 @@ export const OverviewDashboardScreen: React.FC<OverviewDashboardScreenProps> = (
         {/* Recommended Venues Preview */}
         <CardPanel className="p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+            <h3 className="text-sm font-semibold text-foreground">
               Recommended Journals & Conferences
             </h3>
             <button
               type="button"
               onClick={onFindSuitablePublications}
-              className="text-xs text-blue-600 dark:text-cyan-300 hover:underline inline-flex items-center gap-1 cursor-pointer"
+              className="text-xs text-info hover:underline inline-flex items-center gap-1 cursor-pointer"
             >
               <span>{recommendations.length > 0 ? "View all" : "Generate matches"}</span>
               <ArrowRight className="w-3 h-3" />
@@ -326,7 +324,7 @@ export const OverviewDashboardScreen: React.FC<OverviewDashboardScreenProps> = (
           </div>
 
           {recommendations.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-700 p-4 text-xs text-slate-500 dark:text-slate-400 space-y-2">
+            <div className="rounded-xl border border-dashed border-border p-4 text-xs text-muted-foreground space-y-2">
               <p>
                 Select an analyzed manuscript and click{" "}
                 <strong>Find Suitable Publications</strong> to rank verified journals and
@@ -338,7 +336,7 @@ export const OverviewDashboardScreen: React.FC<OverviewDashboardScreenProps> = (
                   size="xs"
                   variant="primary"
                   onClick={onFindSuitablePublications}
-                  className="bg-[#2563EB] text-white"
+                  className="bg-primary text-white"
                 >
                   Find Suitable Publications
                 </Button>
@@ -349,13 +347,13 @@ export const OverviewDashboardScreen: React.FC<OverviewDashboardScreenProps> = (
               {recommendations.slice(0, 3).map((rec) => (
                 <div
                   key={rec.venue.id}
-                  className="rounded-xl border border-slate-200 dark:border-slate-700/70 p-3 space-y-1.5 bg-slate-50/70 dark:bg-slate-900/50"
+                  className="rounded-xl border border-border p-3 space-y-1.5 bg-background/70"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <button
                       type="button"
                       onClick={() => onNavigateTab("details", rec.venue.id)}
-                      className="text-xs font-semibold text-slate-900 dark:text-white hover:text-blue-600 dark:hover:text-cyan-300 text-left cursor-pointer"
+                      className="text-xs font-semibold text-foreground hover:text-info text-left cursor-pointer"
                     >
                       {rec.venue.name}
                     </button>
@@ -367,7 +365,7 @@ export const OverviewDashboardScreen: React.FC<OverviewDashboardScreenProps> = (
                     </div>
                   </div>
                   <FreeReadVsPublishBadges venue={rec.venue} />
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="text-[11px] text-muted-foreground">
                     {rec.estimated_cost_label}
                   </p>
                 </div>
@@ -381,10 +379,10 @@ export const OverviewDashboardScreen: React.FC<OverviewDashboardScreenProps> = (
       <CardPanel className="p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+            <h3 className="text-sm font-semibold text-foreground">
               Free vs. Paid Publication Route Comparison Matrix
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-muted-foreground">
               Open Access (Free to Read) is separate from Author Cost (Free to Publish).
             </p>
           </div>
@@ -401,26 +399,26 @@ export const OverviewDashboardScreen: React.FC<OverviewDashboardScreenProps> = (
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400">
+              <tr className="border-b border-border text-muted-foreground">
                 <th className="py-2 pr-3 font-semibold">Route</th>
                 <th className="py-2 pr-3 font-semibold">Free to Read?</th>
                 <th className="py-2 pr-3 font-semibold">Free to Publish?</th>
                 <th className="py-2 font-semibold">Author Guidance</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            <tbody className="divide-y divide-border-subtle">
               {FEE_ROUTE_MATRIX.map((row) => (
                 <tr key={row.route}>
-                  <td className="py-2 pr-3 font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                  <td className="py-2 pr-3 font-semibold text-foreground whitespace-nowrap">
                     {row.route}
                   </td>
-                  <td className="py-2 pr-3 text-slate-700 dark:text-slate-300">
+                  <td className="py-2 pr-3 text-foreground">
                     {row.freeToRead}
                   </td>
-                  <td className="py-2 pr-3 text-slate-700 dark:text-slate-300">
+                  <td className="py-2 pr-3 text-foreground">
                     {row.freeToPublish}
                   </td>
-                  <td className="py-2 text-slate-500 dark:text-slate-400">{row.notes}</td>
+                  <td className="py-2 text-muted-foreground">{row.notes}</td>
                 </tr>
               ))}
             </tbody>
@@ -432,20 +430,20 @@ export const OverviewDashboardScreen: React.FC<OverviewDashboardScreenProps> = (
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <CardPanel className="p-4 space-y-2.5">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-              <Activity className="w-3.5 h-3.5 text-cyan-500" />
+            <h3 className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+              <Activity className="w-3.5 h-3.5 text-info" />
               <span>Followed Venues</span>
             </h3>
             <button
               type="button"
               onClick={() => onNavigateTab("monitor")}
-              className="text-[11px] text-blue-600 dark:text-cyan-300 hover:underline cursor-pointer"
+              className="text-[11px] text-info hover:underline cursor-pointer"
             >
               Monitor
             </button>
           </div>
           {followedVenues.length === 0 ? (
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-muted-foreground">
               No followed venues yet.
             </p>
           ) : (
@@ -458,11 +456,11 @@ export const OverviewDashboardScreen: React.FC<OverviewDashboardScreenProps> = (
                   <button
                     type="button"
                     onClick={() => onNavigateTab("details", v.id)}
-                    className="truncate font-medium text-slate-800 dark:text-slate-200 hover:text-blue-600 dark:hover:text-cyan-300 cursor-pointer text-left"
+                    className="truncate font-medium text-foreground hover:text-info cursor-pointer text-left"
                   >
                     {v.name}
                   </button>
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-success shrink-0" />
                 </li>
               ))}
             </ul>
@@ -471,20 +469,20 @@ export const OverviewDashboardScreen: React.FC<OverviewDashboardScreenProps> = (
 
         <CardPanel className="p-4 space-y-2.5">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-              <ShieldAlert className="w-3.5 h-3.5 text-amber-500" />
+            <h3 className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+              <ShieldAlert className="w-3.5 h-3.5 text-warning" />
               <span>Updates & Verification Alerts</span>
             </h3>
             <button
               type="button"
               onClick={() => onNavigateTab("notifications")}
-              className="text-[11px] text-blue-600 dark:text-cyan-300 hover:underline cursor-pointer"
+              className="text-[11px] text-info hover:underline cursor-pointer"
             >
               All alerts
             </button>
           </div>
           {notifications.length === 0 && verificationAlerts.length === 0 ? (
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-muted-foreground">
               No pending guideline changes or verification cautions.
             </p>
           ) : (
@@ -496,7 +494,7 @@ export const OverviewDashboardScreen: React.FC<OverviewDashboardScreenProps> = (
                     key={n.id}
                     className="text-xs flex items-start justify-between gap-2"
                   >
-                    <span className="truncate text-slate-800 dark:text-slate-200">
+                    <span className="truncate text-foreground">
                       {n.title}
                     </span>
                     <Badge variant={sev.variant}>{sev.label}</Badge>
@@ -508,7 +506,7 @@ export const OverviewDashboardScreen: React.FC<OverviewDashboardScreenProps> = (
                   key={v.id}
                   className="text-xs flex items-center justify-between gap-2"
                 >
-                  <span className="truncate text-slate-700 dark:text-slate-300">
+                  <span className="truncate text-foreground">
                     {v.name}
                   </span>
                   <VenueStatusBadge status={v.verification_status} />
@@ -520,13 +518,13 @@ export const OverviewDashboardScreen: React.FC<OverviewDashboardScreenProps> = (
 
         <CardPanel className="p-4 space-y-2.5">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-              <MessageSquare className="w-3.5 h-3.5 text-blue-500" />
+            <h3 className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+              <MessageSquare className="w-3.5 h-3.5 text-info" />
               <span>Recent Guidance Activity</span>
             </h3>
           </div>
           {guidanceSessions.length === 0 ? (
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-muted-foreground">
               Ask the Publish Guide AI panel on the right for grounded venue or
               compliance guidance.
             </p>
@@ -534,10 +532,10 @@ export const OverviewDashboardScreen: React.FC<OverviewDashboardScreenProps> = (
             <ul className="space-y-1.5">
               {guidanceSessions.slice(0, 3).map((s) => (
                 <li key={s.id} className="text-xs">
-                  <p className="font-medium text-slate-800 dark:text-slate-200 truncate">
+                  <p className="font-medium text-foreground truncate">
                     {s.title}
                   </p>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                  <p className="text-[10px] text-muted-foreground">
                     {formatShortDateTime(s.updated_at)}
                   </p>
                 </li>

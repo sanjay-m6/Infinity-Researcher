@@ -24,32 +24,32 @@ interface CpmTaskNodeData {
 }
 
 const BORDER_MAP = {
-  completed: "border-emerald-500/80 border-2",
-  milestone: "border-violet-500/85 border-2",
-  critical: "border-red-500/90 border-2",
-  near_critical: "border-amber-500/90 border-2",
-  blocked: "border-orange-500/90 border-2",
-  normal: "border-blue-500/75 border-2",
-  inactive: "border-slate-400 border-dashed border opacity-70",
+  completed: "border-success/80 border-2",
+  milestone: "border-primary/85 border-2",
+  critical: "border-destructive/90 border-2",
+  near_critical: "border-warning/90 border-2",
+  blocked: "border-warning/90 border-2",
+  normal: "border-info/75 border-2",
+  inactive: "border-border border-dashed border opacity-70",
 } as const;
 
 const FOOTER_TONE = {
-  completed: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20",
-  milestone: "bg-violet-500/10 text-violet-700 dark:text-violet-300 border-violet-500/20",
-  critical: "bg-red-500/10 text-red-600 dark:text-red-300 border-red-500/20",
-  near_critical: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20",
-  blocked: "bg-orange-500/10 text-orange-700 dark:text-orange-300 border-orange-500/20",
-  normal: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/20",
+  completed: "bg-success/10 text-success border-success/20",
+  milestone: "bg-primary/10 text-primary border-primary/20",
+  critical: "bg-destructive/10 text-destructive border-destructive/20",
+  near_critical: "bg-warning/10 text-warning border-warning/20",
+  blocked: "bg-warning/10 text-warning border-warning/20",
+  normal: "bg-info/10 text-info border-info/20",
   inactive: "bg-muted text-muted-foreground border-border",
 } as const;
 
 const CODE_TONE = {
-  completed: "text-emerald-600 dark:text-emerald-400",
-  milestone: "text-violet-600 dark:text-violet-400",
-  critical: "text-red-600 dark:text-red-400",
-  near_critical: "text-amber-600 dark:text-amber-400",
-  blocked: "text-orange-600 dark:text-orange-400",
-  normal: "text-blue-600 dark:text-blue-400",
+  completed: "text-success",
+  milestone: "text-primary",
+  critical: "text-destructive",
+  near_critical: "text-warning",
+  blocked: "text-warning",
+  normal: "text-info",
   inactive: "text-muted-foreground",
 } as const;
 
@@ -78,13 +78,13 @@ export const CPMTaskNode: React.FC<NodeProps> = React.memo(({ data, selected }) 
   return (
     <div
       title={`${task.activity_code}: ${task.title} | ES=${es}, EF=${ef}, LS=${ls}, LF=${lf}, TF=${tf}, FF=${formatDuration(task.free_float, u, workingMinutesPerDay, true)}`}
-      className={`w-[228px] rounded-2xl bg-card text-foreground shadow-sm transition-all duration-150 select-none overflow-hidden ${
+      className={`w-[228px] rounded-2xl bg-card text-foreground shadow-sm transition-colors duration-150 select-none overflow-hidden ${
         BORDER_MAP[cat]
       } ${
         selected || playbackActive
           ? "ring-4 ring-primary/25 shadow-lg scale-[1.02]"
           : impacted
-            ? "ring-4 ring-blue-500/20 shadow-md"
+            ? "ring-4 ring-info/20 shadow-md"
             : "hover:shadow-md"
       } ${dimmed ? "opacity-25" : ""}`}
     >
@@ -112,26 +112,26 @@ export const CPMTaskNode: React.FC<NodeProps> = React.memo(({ data, selected }) 
 
         <span className="inline-flex items-center gap-1 shrink-0">
           {task.is_completed && (
-            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" aria-label="Completed" />
+            <CheckCircle2 className="h-3.5 w-3.5 text-success" aria-label="Completed" />
           )}
           {task.is_critical && !task.is_completed && (
-            <Flame className="h-3.5 w-3.5 text-red-500" aria-label="Critical path activity" />
+            <Flame className="h-3.5 w-3.5 text-destructive" aria-label="Critical path activity" />
           )}
           {task.is_near_critical && !task.is_completed && (
-            <AlertTriangle className="h-3.5 w-3.5 text-amber-500" aria-label="Near critical" />
+            <AlertTriangle className="h-3.5 w-3.5 text-warning" aria-label="Near critical" />
           )}
           {task.is_blocked && (
-            <Lock className="h-3.5 w-3.5 text-orange-500" aria-label="Blocked" />
+            <Lock className="h-3.5 w-3.5 text-warning" aria-label="Blocked" />
           )}
           {task.is_milestone && (
-            <Diamond className="h-3.5 w-3.5 text-violet-500" aria-label="Milestone" />
+            <Diamond className="h-3.5 w-3.5 text-primary" aria-label="Milestone" />
           )}
           {(!task.include_in_cpm || task.is_cancelled) && (
-            <MinusCircle className="h-3.5 w-3.5 text-slate-400" aria-label="Excluded" />
+            <MinusCircle className="h-3.5 w-3.5 text-muted-foreground" aria-label="Excluded" />
           )}
           {task.has_missing_duration && (
             <AlertTriangle
-              className="h-3.5 w-3.5 text-orange-500"
+              className="h-3.5 w-3.5 text-warning"
               aria-label="Missing duration"
             />
           )}

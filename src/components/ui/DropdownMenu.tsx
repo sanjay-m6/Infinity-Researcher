@@ -136,7 +136,7 @@ export const DropdownMenuContent = forwardRef<HTMLDivElement, DropdownMenuConten
             exit={prefersReducedMotion ? { opacity: 0 } : "exit"}
             variants={prefersReducedMotion ? undefined : dropdownVariants}
             className={cn(
-              "absolute z-50 mt-1 min-w-[10rem] overflow-hidden rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg backdrop-blur-xs",
+              "absolute z-50 mt-1 min-w-[10rem] overflow-hidden rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md dark:shadow-none",
               alignStyles,
               className
             )}
@@ -176,7 +176,7 @@ export const DropdownMenuItem = forwardRef<HTMLButtonElement, DropdownMenuItemPr
         disabled={disabled}
         onClick={handleClick}
         className={cn(
-          "relative flex w-full cursor-pointer select-none items-center rounded-xs px-2.5 py-1.5 text-xs font-medium text-foreground outline-none transition-colors",
+          "relative flex w-full cursor-pointer select-none items-center rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground outline-none transition-colors",
           "hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground",
           "disabled:pointer-events-none disabled:opacity-50",
           inset && "pl-8",

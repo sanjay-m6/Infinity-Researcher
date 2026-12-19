@@ -2,9 +2,9 @@ import React, { useEffect, useState } from "react";
 import { BookOpen, CheckCircle2, Edit3, ExternalLink, Flame, GitBranch } from "lucide-react";
 import { Drawer } from "../../../../components/ui";
 import { useApp } from "../../../../context/AppContext";
-import { listProjectPapers } from "../../../../lib/desktop-api";
+import { listTaskPapers } from "../../../../lib/desktop-api";
 import type { CPMTaskResult } from "../../../../lib/desktop-api/cpm";
-import type { ProjectPaper } from "../../../../lib/desktop-api/types";
+import type { TaskPaper } from "../../../../lib/desktop-api/types";
 import { formatDuration, formatShortDateTime } from "../utils/durationFormat";
 import { formatPhaseLabel } from "../utils/scheduleFormat";
 import { CPMCalculationExplanation } from "./CPMCalculationExplanation";
@@ -35,19 +35,24 @@ export const CPMTaskDrawer: React.FC<CPMTaskDrawerProps> = ({
   onOpenPapersTab,
 }) => {
   const { setReadingPaper } = useApp();
-  const [linkedPapers, setLinkedPapers] = useState<ProjectPaper[]>([]);
+  const [linkedPapers, setLinkedPapers] = useState<TaskPaper[]>([]);
 
   useEffect(() => {
     if (!isOpen || !task || task.linked_papers_count === 0) {
       setLinkedPapers([]);
       return;
     }
-    void listProjectPapers(projectId)
-      .then((all) => {
-        // Filter project papers safely or show task-linked items
-        setLinkedPapers(all.slice(0, 10));
+    let cancelled = false;
+    void listTaskPapers(task.task_id)
+      .then((rows) => {
+        if (!cancelled) setLinkedPapers(rows);
       })
-      .catch(() => setLinkedPapers([]));
+      .catch(() => {
+        if (!cancelled) setLinkedPapers([]);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [isOpen, projectId, task]);
 
   if (!task) return null;
@@ -68,7 +73,7 @@ export const CPMTaskDrawer: React.FC<CPMTaskDrawerProps> = ({
             {task.status.replace("_", " ")}
           </span>
           {task.is_critical && (
-            <span className="inline-flex items-center gap-1 rounded-md bg-red-500/12 px-2 py-0.5 font-semibold text-red-600 dark:text-red-300">
+            <span className="inline-flex items-center gap-1 rounded-md bg-destructive/12 px-2 py-0.5 font-semibold text-destructive">
               <Flame className="h-3 w-3" />
               Critical Path
             </span>
@@ -182,7 +187,7 @@ export const CPMTaskDrawer: React.FC<CPMTaskDrawerProps> = ({
             <button
               type="button"
               onClick={() => onMarkComplete(task)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/12 px-3 py-1.5 font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-success/40 bg-success/12 px-3 py-1.5 font-medium text-success hover:bg-success/20"
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
               Mark Complete

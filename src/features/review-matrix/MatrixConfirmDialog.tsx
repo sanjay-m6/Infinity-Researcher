@@ -68,36 +68,36 @@ export const MatrixConfirmDialog: React.FC<MatrixConfirmDialogProps> = ({
           onCancel();
         }
       }}
-      className="w-[calc(100vw-2rem)] max-w-md rounded-xl shadow-2xl overflow-hidden"
+      className="w-[calc(100vw-2rem)] max-w-md rounded-xl shadow-lg dark:shadow-none overflow-hidden"
     >
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden select-text">
-        <div className="px-5 py-4 border-b border-rose-200/80 dark:border-rose-900/50 bg-rose-50/70 dark:bg-rose-950/30 flex items-start gap-3">
-          <div className="p-2 rounded-lg bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 shrink-0">
-            <AlertTriangle className="w-5 h-5" aria-hidden="true" />
+      <div className="bg-card rounded-xl border border-border overflow-hidden select-text">
+        <div className="px-6 py-4 border-b border-destructive/25 bg-destructive-muted flex items-start gap-3">
+          <div className="p-2 rounded-lg bg-destructive/10 text-destructive shrink-0">
+            <AlertTriangle className="w-5 h-5" aria-hidden="true" strokeWidth={1.5} />
           </div>
           <div className="min-w-0 space-y-1">
             <h1
               id={titleId}
-              className="text-base font-semibold text-slate-900 dark:text-white leading-snug"
+              className="text-base font-semibold text-foreground leading-snug"
             >
               {title}
             </h1>
-            <p className="text-xs text-rose-800 dark:text-rose-300 font-medium">
+            <p className="text-xs text-destructive font-medium">
               Confirmation required
             </p>
           </div>
         </div>
 
-        <div id={descId} className="p-5 space-y-3 text-sm text-slate-700 dark:text-slate-300">
+        <div id={descId} className="p-6 space-y-3 text-sm text-foreground">
           <p className="leading-relaxed">{description}</p>
           {impactDetail && (
-            <p className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className="p-3 rounded-lg bg-surface-muted border border-border text-xs text-muted-foreground leading-relaxed">
               {impactDetail}
             </p>
           )}
         </div>
 
-        <div className="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/80 flex items-center justify-end gap-2">
+        <div className="px-6 py-3 border-t border-border bg-surface-muted flex items-center justify-end gap-2">
           <Button
             type="button"
             variant="secondary"

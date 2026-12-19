@@ -11,53 +11,46 @@ export interface SemanticColorToken {
 
 export const SEMANTIC_TAG_COLORS: Record<string, SemanticColorToken> = {
   indigo: {
-    name: "Indigo",
-    badgeClass:
-      "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800",
-    dotClass: "bg-indigo-500",
-    hex: "#6366f1",
+    name: "Primary",
+    badgeClass: "bg-primary/10 text-primary border-primary/20",
+    dotClass: "bg-primary",
+    hex: "var(--primary)",
   },
   emerald: {
-    name: "Emerald",
-    badgeClass:
-      "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800",
-    dotClass: "bg-emerald-500",
-    hex: "#10b981",
+    name: "Success",
+    badgeClass: "bg-success-muted text-success border-success/25",
+    dotClass: "bg-success",
+    hex: "var(--success)",
   },
   amber: {
-    name: "Amber",
-    badgeClass:
-      "bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800",
-    dotClass: "bg-amber-500",
-    hex: "#f59e0b",
+    name: "Warning",
+    badgeClass: "bg-warning-muted text-warning border-warning/25",
+    dotClass: "bg-warning",
+    hex: "var(--warning)",
   },
   rose: {
-    name: "Rose",
-    badgeClass:
-      "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800",
-    dotClass: "bg-rose-500",
-    hex: "#f43f5e",
+    name: "Alert",
+    badgeClass: "bg-destructive-muted text-destructive border-destructive/25",
+    dotClass: "bg-destructive",
+    hex: "var(--destructive)",
   },
   cyan: {
-    name: "Cyan",
-    badgeClass:
-      "bg-cyan-50 dark:bg-cyan-950/40 text-cyan-700 dark:text-cyan-300 border-cyan-200 dark:border-cyan-800",
-    dotClass: "bg-cyan-500",
-    hex: "#06b6d4",
+    name: "Info",
+    badgeClass: "bg-info-muted text-info border-info/25",
+    dotClass: "bg-info",
+    hex: "var(--info)",
   },
   violet: {
-    name: "Violet",
-    badgeClass:
-      "bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 border-violet-200 dark:border-violet-800",
-    dotClass: "bg-violet-500",
-    hex: "#8b5cf6",
+    name: "Secondary",
+    badgeClass: "bg-secondary text-secondary-foreground border-border",
+    dotClass: "bg-secondary-foreground/70",
+    hex: "var(--secondary-foreground)",
   },
   slate: {
-    name: "Slate",
-    badgeClass:
-      "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700",
-    dotClass: "bg-slate-500",
-    hex: "#64748b",
+    name: "Neutral",
+    badgeClass: "bg-muted text-muted-foreground border-border",
+    dotClass: "bg-muted-foreground",
+    hex: "var(--muted-foreground)",
   },
 };
 
@@ -79,26 +72,22 @@ export const READING_STATUS_CONFIG: Record<
 > = {
   unread: {
     label: "Unread",
-    badgeClass:
-      "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700",
-    dotClass: "bg-slate-400",
+    badgeClass: "bg-muted text-muted-foreground border-border",
+    dotClass: "bg-muted-foreground",
   },
   in_progress: {
     label: "In Progress",
-    badgeClass:
-      "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800",
-    dotClass: "bg-blue-500 animate-pulse",
+    badgeClass: "bg-info-muted text-info border-info/25",
+    dotClass: "bg-info",
   },
   read: {
     label: "Read",
-    badgeClass:
-      "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800",
-    dotClass: "bg-emerald-500",
+    badgeClass: "bg-success-muted text-success border-success/25",
+    dotClass: "bg-success",
   },
   archived: {
     label: "Archived",
-    badgeClass:
-      "bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800",
-    dotClass: "bg-amber-500",
+    badgeClass: "bg-warning-muted text-warning border-warning/25",
+    dotClass: "bg-warning",
   },
 };

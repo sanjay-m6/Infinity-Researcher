@@ -102,7 +102,7 @@ export const CPMExportDialog: React.FC<CPMExportDialogProps> = ({
                 }`}
               >
                 {f.format === "xlsx" || f.format === "csv" ? (
-                  <FileSpreadsheet className="h-4 w-4 text-emerald-500 shrink-0" />
+                  <FileSpreadsheet className="h-4 w-4 text-success shrink-0" />
                 ) : (
                   <FileText className="h-4 w-4 text-primary shrink-0" />
                 )}

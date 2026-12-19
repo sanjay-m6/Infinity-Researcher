@@ -92,34 +92,34 @@ export const CloseConfirmModal: React.FC<CloseConfirmModalProps> = ({
         onCancel();
       }}
       onClose={handleCloseEvent}
-      className="m-auto w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-0 text-slate-900 dark:text-slate-100 shadow-2xl open:block"
+      className="m-auto w-[calc(100vw-2rem)] max-w-md rounded-xl bg-transparent p-0 text-foreground open:block"
     >
-      <div className="p-5 sm:p-6 space-y-4">
+      <div className="rounded-xl border border-border bg-card shadow-lg dark:shadow-none p-5 sm:p-6 space-y-4">
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             <div
-              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
+              className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 border ${
                 activeTasks.total_active > 0
-                  ? "bg-amber-500/10 border-amber-500/30 text-amber-500"
-                  : "bg-indigo-500/10 border-indigo-500/30 text-indigo-500"
+                  ? "bg-warning-muted border-warning/25 text-warning"
+                  : "bg-primary/10 border-primary/20 text-primary"
               }`}
             >
               {activeTasks.total_active > 0 ? (
-                <ShieldAlert className="w-5 h-5" />
+                <ShieldAlert className="w-5 h-5" strokeWidth={1.5} />
               ) : (
-                <MonitorDown className="w-5 h-5" />
+                <MonitorDown className="w-5 h-5" strokeWidth={1.5} />
               )}
             </div>
             <div>
               <h1
                 id="close-confirm-title"
-                className="text-base font-bold text-slate-900 dark:text-white leading-tight"
+                className="text-base font-semibold text-foreground leading-tight"
               >
                 Close Infinity Researcher?
               </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                Keep working seamlessly by hiding to your system tray, or exit completely.
+              <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                Hide to the system tray to keep background work running, or exit completely.
               </p>
             </div>
           </div>
@@ -129,43 +129,43 @@ export const CloseConfirmModal: React.FC<CloseConfirmModalProps> = ({
             onClick={onCancel}
             disabled={Boolean(isBusy)}
             aria-label="Cancel and stay open"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </div>
 
         {/* Active Background Tasks Warning */}
         {activeTasks.total_active > 0 && (
-          <div className="p-3.5 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 space-y-2">
-            <div className="flex items-center gap-2 text-xs font-semibold text-amber-800 dark:text-amber-300">
-              <AlertTriangle className="w-4 h-4 shrink-0 text-amber-500" />
-              <span>
+          <div className="p-3 rounded-lg bg-warning-muted border border-warning/25 space-y-2">
+            <div className="flex items-center gap-2 text-xs font-medium text-warning">
+              <AlertTriangle className="w-4 h-4 shrink-0 text-warning" strokeWidth={1.5} />
+              <span className="tabular-nums">
                 {activeTasks.total_active} background{" "}
                 {activeTasks.total_active === 1 ? "task is" : "tasks are"} currently active
               </span>
             </div>
-            <ul className="space-y-1 pl-6 text-[11px] text-amber-700 dark:text-amber-200/90 list-disc">
+            <ul className="space-y-1 pl-6 text-xs text-warning list-disc">
               {activeTasks.descriptions.map((desc, idx) => (
                 <li key={idx}>{desc}</li>
               ))}
             </ul>
-            <p className="text-[11px] text-amber-700/80 dark:text-amber-300/80">
-              Minimizing to the tray keeps running tasks alive cleanly; quitting cancels them.
+            <p className="text-[11px] text-muted-foreground">
+              Minimizing to the tray keeps running tasks active; quitting cancels them.
             </p>
           </div>
         )}
 
         {/* Remember Choice Checkbox */}
-        <label className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 cursor-pointer select-none">
+        <label className="flex items-center gap-2.5 p-3 rounded-lg bg-surface-muted border border-border cursor-pointer select-none">
           <input
             type="checkbox"
             checked={rememberChoice}
             onChange={(e) => setRememberChoice(e.target.checked)}
             disabled={Boolean(isBusy)}
-            className="w-4 h-4 rounded border-slate-300 dark:border-slate-700 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+            className="w-4 h-4 rounded border-border text-primary focus:ring-ring cursor-pointer"
           />
-          <span className="text-xs text-slate-600 dark:text-slate-300">
+          <span className="text-xs text-foreground">
             Remember this choice when closing (can be changed anytime in Settings)
           </span>
         </label>
@@ -177,7 +177,7 @@ export const CloseConfirmModal: React.FC<CloseConfirmModalProps> = ({
             autoFocus
             onClick={onCancel}
             disabled={Boolean(isBusy)}
-            className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+            className="px-3.5 py-2 rounded-lg text-xs font-medium text-foreground bg-surface-muted border border-border hover:bg-muted transition-colors cursor-pointer"
           >
             Cancel
           </button>
@@ -186,9 +186,9 @@ export const CloseConfirmModal: React.FC<CloseConfirmModalProps> = ({
             type="button"
             onClick={() => void handleMinimize()}
             disabled={Boolean(isBusy)}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 transition-colors cursor-pointer shadow-sm disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium text-primary-foreground bg-primary hover:bg-primary-hover transition-colors cursor-pointer disabled:opacity-60"
           >
-            <MonitorDown className="w-3.5 h-3.5" />
+            <MonitorDown className="w-3.5 h-3.5" strokeWidth={1.5} />
             <span>{isBusy === "tray" ? "Hiding..." : "Minimize to Tray"}</span>
           </button>
 
@@ -196,9 +196,9 @@ export const CloseConfirmModal: React.FC<CloseConfirmModalProps> = ({
             type="button"
             onClick={() => void handleQuit()}
             disabled={Boolean(isBusy)}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-rose-600 hover:bg-rose-500 transition-colors cursor-pointer shadow-sm disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium text-destructive-foreground bg-destructive hover:opacity-90 transition-colors cursor-pointer disabled:opacity-60"
           >
-            <Power className="w-3.5 h-3.5" />
+            <Power className="w-3.5 h-3.5" strokeWidth={1.5} />
             <span>{isBusy === "quit" ? "Closing..." : "Quit App"}</span>
           </button>
         </div>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useContext } from "react";
 import {
   TableProperties,
   Plus,
@@ -37,6 +37,7 @@ import { ResearchProposalTab } from "./ResearchProposalTab";
 import { ColumnConfigModal } from "./ColumnConfigModal";
 import { AddPapersModal } from "./AddPapersModal";
 import { MatrixConfirmDialog } from "./MatrixConfirmDialog";
+import { AppContext } from "../../context/AppContext";
 
 interface ReviewMatrixViewProps {
   onNavigateToDiscoverPdf?: (paperId: string, pageNumber: number) => void;
@@ -88,6 +89,8 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
   onSendProposalToOrchestra,
   onNotify,
 }) => {
+  const appCtx = useContext(AppContext);
+  const activeProjectId = appCtx?.activeProjectContext?.projectId ?? null;
   const [workspaces, setWorkspaces] = useState<MatrixWorkspace[]>([]);
   const [activeWorkspaceId, setActiveWorkspaceId] = useState<string>("");
   const [detail, setDetail] = useState<MatrixWorkspaceDetail | null>(null);
@@ -198,14 +201,26 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
   const loadWorkspaces = useCallback(async () => {
     try {
       const list = await desktopApi.listMatrixWorkspaces();
-      setWorkspaces(list);
-      if (list.length > 0) {
-        setActiveWorkspaceId((prev) => prev || list[0].id);
+      let scopedList = list;
+      if (activeProjectId && desktopApi.isTauriEnvironment()) {
+        const scopedIds = await desktopApi
+          .listScopedRecordIds("matrix_workspace", activeProjectId)
+          .catch(() => [] as string[]);
+        const allowed = new Set(scopedIds);
+        scopedList = list.filter((ws) => allowed.has(ws.id));
+      }
+      setWorkspaces(scopedList);
+      setActiveWorkspaceId((prev) => {
+        if (prev && scopedList.some((w) => w.id === prev)) return prev;
+        return scopedList[0]?.id ?? "";
+      });
+      if (scopedList.length === 0) {
+        setDetail(null);
       }
     } catch (err) {
       console.warn("Failed to load matrix workspaces:", err);
     }
-  }, []);
+  }, [activeProjectId]);
 
   const loadWorkspaceDetail = useCallback(async (id: string) => {
     setIsLoading(true);
@@ -257,6 +272,9 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
         "Custom comparative literature matrix",
         null
       );
+      await desktopApi
+        .bindRecordToProject("matrix_workspace", ws.id, activeProjectId)
+        .catch(() => undefined);
       setWorkspaces((prev) => [ws, ...prev]);
       setActiveWorkspaceId(ws.id);
       setSelectedCompareIds([]);
@@ -356,7 +374,15 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
         );
       } else if (action.kind === "delete_workspace") {
         await desktopApi.deleteMatrixWorkspace(action.workspaceId);
-        const remaining = await desktopApi.listMatrixWorkspaces();
+        const rawRemaining = await desktopApi.listMatrixWorkspaces();
+        let remaining = rawRemaining;
+        if (activeProjectId && desktopApi.isTauriEnvironment()) {
+          const scopedIds = await desktopApi
+            .listScopedRecordIds("matrix_workspace", activeProjectId)
+            .catch(() => [] as string[]);
+          const allowed = new Set(scopedIds);
+          remaining = rawRemaining.filter((ws) => allowed.has(ws.id));
+        }
         setWorkspaces(remaining);
         setSelectedCompareIds([]);
         setSelectedCell(null);
@@ -683,20 +709,20 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
   const cellPadding = density === "compact" ? "p-2.5" : "p-3.5";
 
   return (
-    <div className="flex flex-col h-full bg-slate-50 dark:bg-slate-950 overflow-hidden">
+    <div className="flex flex-col h-full bg-background overflow-hidden">
       {/* Top Header & Workspace Bar */}
-      <header className="px-5 py-3.5 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 space-y-3 shrink-0">
+      <header className="px-5 py-3.5 bg-card border-b border-border space-y-3 shrink-0">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-primary shrink-0">
+            <div className="p-2 rounded-lg bg-surface-muted text-primary shrink-0">
               <TableProperties className="w-5 h-5" />
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-lg font-semibold text-slate-900 dark:text-white tracking-tight">
+                <h1 className="text-lg font-semibold text-foreground tracking-tight">
                   Literature Review Matrix
                 </h1>
-                <span className="text-xs px-2 py-0.5 rounded-md font-medium bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 inline-flex items-center gap-1">
+                <span className="text-xs px-2 py-0.5 rounded-md font-medium bg-success-muted text-success border border-success/25 inline-flex items-center gap-1">
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span>Local-First Verification</span>
                 </span>
@@ -710,7 +736,7 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                   variant="inline"
                 />
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-muted-foreground">
                 Compare papers side-by-side with page-linked evidence
               </p>
             </div>
@@ -719,8 +745,8 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
           {/* Primary Action Toolbar */}
           <div className="flex flex-wrap items-center gap-2">
             {aiProviders.length > 0 && (
-              <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70">
-                <Cpu className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+              <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border border-border bg-background">
+                <Cpu className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                 <label htmlFor="matrix-ai-provider-select" className="sr-only">
                   Comparison AI Engine
                 </label>
@@ -728,7 +754,7 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                   id="matrix-ai-provider-select"
                   value={selectedProviderId}
                   onChange={(e) => setSelectedProviderId(e.target.value)}
-                  className="bg-transparent text-xs text-slate-700 dark:text-slate-200 focus:outline-none max-w-[165px]"
+                  className="bg-transparent text-xs text-foreground focus:outline-none max-w-[165px]"
                 >
                   <option value="">Default Routing AI</option>
                   {aiProviders.map((p) => (
@@ -778,7 +804,7 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
               onClick={handleToggleAiAssistant}
               className={`flex items-center gap-1.5 text-xs transition-colors ${
                 isPanelOpen && panelTab === "ai_assistant"
-                  ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow-xs"
+                  ? "bg-foreground text-background shadow-xs"
                   : ""
               }`}
             >
@@ -821,7 +847,7 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
         </div>
 
         {/* Workspace Picker + 3-Mode Tab Navigation & Matrix Filter Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-100 dark:border-slate-800/80">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-border-subtle">
           {/* WAI-ARIA Tabs (Underline Shape Indicator + Color) */}
           <div
             role="tablist"
@@ -836,8 +862,8 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
               onClick={() => setActiveViewTab("matrix")}
               className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
                 activeViewTab === "matrix"
-                  ? "border-primary text-slate-900 dark:text-white font-semibold"
-                  : "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                  ? "border-primary text-foreground font-semibold"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
               <TableProperties className="w-3.5 h-3.5" />
@@ -852,8 +878,8 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
               onClick={() => setActiveViewTab("technical")}
               className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
                 activeViewTab === "technical"
-                  ? "border-primary text-slate-900 dark:text-white font-semibold"
-                  : "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                  ? "border-primary text-foreground font-semibold"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
               <GitCompare className="w-3.5 h-3.5" />
@@ -868,8 +894,8 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
               onClick={() => setActiveViewTab("proposals")}
               className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
                 activeViewTab === "proposals"
-                  ? "border-primary text-slate-900 dark:text-white font-semibold"
-                  : "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                  ? "border-primary text-foreground font-semibold"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
               <Lightbulb className="w-3.5 h-3.5" />
@@ -879,14 +905,14 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
 
           {/* Stats, Workspace Selector & Search */}
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400 tabular-nums">
-              <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-medium">
+            <div className="flex items-center gap-1.5 text-foreground tabular-nums">
+              <span className="px-2 py-0.5 rounded bg-surface-muted font-medium">
                 {detail?.total_papers || 0} papers
               </span>
-              <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-medium">
+              <span className="px-2 py-0.5 rounded bg-surface-muted font-medium">
                 {detail?.total_extractions || 0} dimensions
               </span>
-              <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-medium">
+              <span className="px-2 py-0.5 rounded bg-surface-muted font-medium">
                 {visibleColumns.length} columns
               </span>
             </div>
@@ -905,7 +931,7 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                     setSelectedCell(null);
                     setStatusAlert(null);
                   }}
-                  className="text-xs px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 max-w-[190px]"
+                  className="text-xs px-2 py-1 rounded-md border border-border bg-surface-muted text-foreground max-w-[190px]"
                 >
                   {workspaces.map((ws) => (
                     <option key={ws.id} value={ws.id}>
@@ -918,7 +944,7 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                   onClick={() => setIsCreatingMatrix((prev) => !prev)}
                   title="Create a new comparison matrix workspace"
                   aria-label="New matrix workspace"
-                  className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  className="p-1.5 rounded-md border border-border text-muted-foreground hover:text-foreground hover:bg-surface-muted cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                 </button>
@@ -928,7 +954,7 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                   onClick={requestDeleteActiveWorkspace}
                   title="Delete active comparison matrix"
                   aria-label="Delete active matrix workspace"
-                  className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 hover:border-rose-300 dark:hover:border-rose-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer disabled:opacity-40"
+                  className="p-1.5 rounded-md border border-border text-muted-foreground hover:text-destructive hover:border-destructive/25 hover:bg-destructive-muted cursor-pointer disabled:opacity-40"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -937,7 +963,7 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
               <button
                 type="button"
                 onClick={() => setIsCreatingMatrix(true)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-border text-xs font-medium text-foreground hover:bg-surface-muted cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>New Matrix</span>
@@ -949,7 +975,7 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                 <div
                   role="group"
                   aria-label="Table density"
-                  className="inline-flex rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-0.5"
+                  className="inline-flex rounded-md border border-border bg-background p-0.5"
                 >
                   <button
                     type="button"
@@ -957,8 +983,8 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                     onClick={() => setDensity("compact")}
                     className={`px-2 py-0.5 rounded text-xs cursor-pointer ${
                       density === "compact"
-                        ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-medium shadow-2xs"
-                        : "text-slate-500"
+                        ? "bg-card text-foreground font-medium shadow-2xs"
+                        : "text-muted-foreground"
                     }`}
                   >
                     Compact
@@ -969,8 +995,8 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                     onClick={() => setDensity("comfortable")}
                     className={`px-2 py-0.5 rounded text-xs cursor-pointer ${
                       density === "comfortable"
-                        ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-medium shadow-2xs"
-                        : "text-slate-500"
+                        ? "bg-card text-foreground font-medium shadow-2xs"
+                        : "text-muted-foreground"
                     }`}
                   >
                     Comfortable
@@ -983,8 +1009,8 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                   onClick={() => setHideEmptyCols((prev) => !prev)}
                   className={`px-2.5 py-1 rounded-md border text-xs font-medium cursor-pointer ${
                     hideEmptyCols
-                      ? "border-primary bg-indigo-50/70 dark:bg-indigo-950/40 text-primary"
-                      : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "border-border text-foreground hover:bg-surface-muted"
                   }`}
                 >
                   {hideEmptyCols ? "Populated Columns" : "All Columns"}
@@ -993,7 +1019,7 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
             )}
 
             <div className="relative w-60 sm:w-64">
-              <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-slate-400" />
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-muted-foreground" />
               <label htmlFor="matrix-search-input" className="sr-only">
                 Filter claims, methods, or papers
               </label>
@@ -1003,14 +1029,14 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                 value={searchFilter}
                 onChange={(e) => setSearchFilter(e.target.value)}
                 placeholder="Search claims, methods, metrics..."
-                className="w-full pl-8 pr-7 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/25"
+                className="w-full pl-8 pr-7 py-1.5 rounded-lg border border-border bg-background text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/25"
               />
               {searchFilter && (
                 <button
                   type="button"
                   aria-label="Clear search filter"
                   onClick={() => setSearchFilter("")}
-                  className="absolute right-2 top-1.5 text-slate-400 hover:text-slate-600 text-xs cursor-pointer"
+                  className="absolute right-2 top-1.5 text-muted-foreground hover:text-foreground text-xs cursor-pointer"
                 >
                   ×
                 </button>
@@ -1023,14 +1049,14 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
         {isCreatingMatrix && (
           <form
             onSubmit={handleCreateMatrix}
-            className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800"
+            className="flex flex-wrap items-center gap-2 pt-2 border-t border-border-subtle"
           >
             <input
               type="text"
               value={newMatrixTitle}
               onChange={(e) => setNewMatrixTitle(e.target.value)}
               placeholder="New matrix name (e.g. Cardiac Contrastive Segmentation Survey)..."
-              className="flex-1 min-w-[240px] px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
+              className="flex-1 min-w-[240px] px-3 py-1.5 rounded-lg border border-border bg-background text-xs text-foreground"
             />
             <Button type="submit" variant="primary" size="sm" className="text-xs">
               Create Matrix
@@ -1051,10 +1077,10 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
           <div
             role="status"
             aria-live="polite"
-            className="p-2.5 px-3.5 rounded-lg bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-200 flex items-center justify-between gap-2"
+            className="p-2.5 px-3.5 rounded-lg bg-success-muted border border-success/25 text-xs text-success flex items-center justify-between gap-2"
           >
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-success" />
               <span>{statusAlert}</span>
             </div>
             <button
@@ -1070,7 +1096,7 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
         {matrixError && (
           <div
             role="alert"
-            className="p-3 rounded-lg bg-red-50/80 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-xs text-red-800 dark:text-red-300 flex flex-wrap items-center justify-between gap-2"
+            className="p-3 rounded-lg bg-destructive-muted border border-destructive/25 text-xs text-destructive flex flex-wrap items-center justify-between gap-2"
           >
             <div className="flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -1091,7 +1117,7 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
               <button
                 type="button"
                 onClick={() => setMatrixError(null)}
-                className="text-xs text-slate-500 hover:text-slate-700 cursor-pointer"
+                className="text-xs text-muted-foreground hover:text-foreground cursor-pointer"
               >
                 Dismiss
               </button>
@@ -1135,14 +1161,14 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
             className="flex-1 min-w-0 overflow-auto p-4 sm:p-5 flex flex-col gap-3"
           >
             {workspaces.length === 0 && !isLoading ? (
-              <div className="h-full min-h-[300px] flex flex-col items-center justify-center text-center p-8 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-xl bg-white/70 dark:bg-slate-900/40">
-                <div className="p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-primary mb-3">
+              <div className="h-full min-h-[300px] flex flex-col items-center justify-center text-center p-8 border-2 border-dashed border-border rounded-xl bg-card">
+                <div className="p-3.5 rounded-xl bg-surface-muted text-primary mb-3">
                   <TableProperties className="w-8 h-8" />
                 </div>
-                <h2 className="text-base font-semibold text-slate-800 dark:text-slate-200 mb-1">
+                <h2 className="text-base font-semibold text-foreground mb-1">
                   No Comparison Matrices Available
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mb-5 leading-relaxed">
+                <p className="text-xs text-muted-foreground max-w-md mb-5 leading-relaxed">
                   Create a new literature review matrix workspace to compare papers,
                   synthesize technical benchmarks, and draft research proposals.
                 </p>
@@ -1156,14 +1182,14 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                 </Button>
               </div>
             ) : filteredAndSortedRows.length === 0 ? (
-              <div className="h-full min-h-[300px] flex flex-col items-center justify-center text-center p-8 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-xl bg-white/70 dark:bg-slate-900/40">
-                <div className="p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-primary mb-3">
+              <div className="h-full min-h-[300px] flex flex-col items-center justify-center text-center p-8 border-2 border-dashed border-border rounded-xl bg-card">
+                <div className="p-3.5 rounded-xl bg-surface-muted text-primary mb-3">
                   <TableProperties className="w-8 h-8" />
                 </div>
-                <h2 className="text-base font-semibold text-slate-800 dark:text-slate-200 mb-1">
+                <h2 className="text-base font-semibold text-foreground mb-1">
                   Your Review Matrix is Empty
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mb-5 leading-relaxed">
+                <p className="text-xs text-muted-foreground max-w-md mb-5 leading-relaxed">
                   Add papers from your Research Library. Use AI extraction or heuristics
                   to compare research questions, architectures, datasets, and findings
                   side-by-side.
@@ -1183,9 +1209,9 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                   <div
                     role="region"
                     aria-label="Bulk selection actions"
-                    className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xs flex flex-wrap items-center justify-between gap-2 text-xs shrink-0"
+                    className="px-4 py-2.5 rounded-xl border border-border bg-card shadow-2xs flex flex-wrap items-center justify-between gap-2 text-xs shrink-0"
                   >
-                    <div className="flex items-center gap-2 text-slate-700 dark:text-slate-200 font-medium tabular-nums">
+                    <div className="flex items-center gap-2 text-foreground font-medium tabular-nums">
                       <span>
                         {selectedCompareIds.length} paper
                         {selectedCompareIds.length === 1 ? "" : "s"} selected
@@ -1230,7 +1256,7 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                   role="region"
                   aria-labelledby="matrix-table-caption"
                   tabIndex={0}
-                  className="border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs bg-white dark:bg-slate-900 overflow-auto flex-1 min-h-0 focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  className="border border-border rounded-xl shadow-xs bg-card overflow-auto flex-1 min-h-0 focus:outline-none focus:ring-2 focus:ring-primary/30"
                 >
                 <table className="w-full table-fixed border-collapse text-left text-xs">
                   <caption id="matrix-table-caption" className="sr-only">
@@ -1252,8 +1278,8 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
 
                   {/* Sticky Table Header */}
                   <thead className="sticky top-0 z-30">
-                    <tr className="bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold select-none">
-                      <th scope="col" className="sticky left-0 z-40 bg-slate-100 dark:bg-slate-800 p-2.5 text-center">
+                    <tr className="bg-surface-muted border-b border-border text-foreground font-semibold select-none">
+                      <th scope="col" className="sticky left-0 z-40 bg-surface-muted p-2.5 text-center">
                         <input
                           type="checkbox"
                           aria-label="Select all visible papers for comparison and proposals"
@@ -1272,7 +1298,7 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                               setSelectedCompareIds([]);
                             }
                           }}
-                          className="rounded border-slate-300 cursor-pointer"
+                          className="rounded border-border cursor-pointer"
                         />
                       </th>
 
@@ -1280,7 +1306,7 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                       <th
                         scope="col"
                         aria-sort={sortField === "title" ? sortDirection : undefined}
-                        className="sticky left-[40px] z-40 bg-slate-100 dark:bg-slate-800 p-0 shadow-[1px_0_0_0_rgba(0,0,0,0.08)] dark:shadow-[1px_0_0_0_rgba(255,255,255,0.08)]"
+                        className="sticky left-[40px] z-40 bg-surface-muted p-0 shadow-[1px_0_0_0_rgba(0,0,0,0.08)] dark:shadow-[1px_0_0_0_rgba(255,255,255,0.08)]"
                       >
                         <div className="flex items-center justify-between gap-1 px-3 py-2.5">
                           <button
@@ -1299,7 +1325,7 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                             type="button"
                             aria-description="Sortable"
                             onClick={() => toggleSort("year")}
-                            className="text-xs font-mono text-slate-500 hover:text-primary px-1 rounded cursor-pointer"
+                            className="text-xs font-mono text-muted-foreground hover:text-primary px-1 rounded cursor-pointer"
                             title="Sort by publication year"
                           >
                             {sortField === "year"
@@ -1316,7 +1342,7 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                         <th
                           key={col.key}
                           scope="col"
-                          className="p-3 border-l border-slate-200/70 dark:border-slate-700"
+                          className="p-3 border-l border-border"
                         >
                           <div className="flex items-center justify-between gap-1.5">
                             <span className="truncate">{col.label}</span>
@@ -1335,7 +1361,7 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                         aria-sort={
                           sortField === "completeness" ? sortDirection : undefined
                         }
-                        className="p-0 text-center border-l border-slate-200/70 dark:border-slate-700"
+                        className="p-0 text-center border-l border-border"
                       >
                         <button
                           type="button"
@@ -1351,7 +1377,7 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                   </thead>
 
                   {/* Table Body */}
-                  <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800">
+                  <tbody className="divide-y divide-border">
                     {filteredAndSortedRows.map((row) => {
                       const isRowSelected = selectedPaper?.paper_id === row.paper_id;
                       const isChecked = selectedCompareIds.includes(row.paper_id);
@@ -1369,17 +1395,17 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                           key={row.paper_id}
                           className={`transition-colors group ${
                             isRowSelected
-                              ? "bg-indigo-50/35 dark:bg-indigo-950/20"
-                              : "hover:bg-slate-50/80 dark:hover:bg-slate-800/30"
+                              ? "bg-primary/10"
+                              : "hover:bg-background/80"
                           }`}
                         >
-                          <td className="sticky left-0 z-10 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/60 p-2.5 align-top text-center">
+                          <td className="sticky left-0 z-10 bg-card group-hover:bg-slate-50 p-2.5 align-top text-center">
                             <input
                               type="checkbox"
                               checked={isChecked}
                               aria-label={`Select ${row.paper_title} for technical comparison`}
                               onChange={() => toggleCompareSelection(row.paper_id)}
-                              className="mt-1 rounded border-slate-300 cursor-pointer"
+                              className="mt-1 rounded border-border cursor-pointer"
                             />
                           </td>
 
@@ -1389,32 +1415,32 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                             onClick={() => setSelectedPaper(row)}
                             className={`sticky left-[40px] z-10 ${cellPadding} align-top font-normal text-left shadow-[1px_0_0_0_rgba(0,0,0,0.06)] dark:shadow-[1px_0_0_0_rgba(255,255,255,0.06)] cursor-pointer ${
                               isRowSelected
-                                ? "bg-indigo-50/70 dark:bg-slate-800"
-                                : "bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/60"
+                                ? "bg-primary/10"
+                                : "bg-card group-hover:bg-slate-50"
                             }`}
                           >
                             <div className="space-y-1.5">
-                              <h3 className="text-[13px] font-semibold text-slate-900 dark:text-white line-clamp-2 leading-snug break-words">
+                              <h3 className="text-[13px] font-semibold text-foreground line-clamp-2 leading-snug break-words">
                                 {row.paper_title}
                               </h3>
                               {row.authors.length > 0 && (
-                                <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">
+                                <p className="text-xs text-muted-foreground line-clamp-1">
                                   {row.authors.join(", ")}
                                 </p>
                               )}
                               <div className="flex flex-wrap items-center justify-between gap-1.5 pt-0.5 tabular-nums">
                                 <div className="flex flex-wrap items-center gap-1.5">
                                   {row.year && (
-                                    <span className="px-1.5 py-0.5 rounded text-xs bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono">
+                                    <span className="px-1.5 py-0.5 rounded text-xs bg-surface-muted text-foreground font-mono">
                                       {row.year}
                                     </span>
                                   )}
                                   {row.venue && (
-                                    <span className="px-1.5 py-0.5 rounded text-xs bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 truncate max-w-[115px]">
+                                    <span className="px-1.5 py-0.5 rounded text-xs bg-surface-muted text-foreground truncate max-w-[115px]">
                                       {row.venue}
                                     </span>
                                   )}
-                                  <span className="text-xs font-mono text-slate-500">
+                                  <span className="text-xs font-mono text-muted-foreground">
                                     {pct}%
                                   </span>
                                 </div>
@@ -1429,7 +1455,7 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                                     onClick={() => void handleAiExtractPaper(row.paper_id)}
                                     title="Extract dimensions with AI"
                                     aria-label={`Quick AI extract for ${row.paper_title}`}
-                                    className="p-1 rounded text-slate-400 hover:text-primary hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-50"
+                                    className="p-1 rounded text-muted-foreground hover:text-primary hover:bg-surface-muted transition-colors cursor-pointer disabled:opacity-50"
                                   >
                                     <Cpu
                                       className={`w-3.5 h-3.5 ${isExtractingThis ? "animate-spin" : ""}`}
@@ -1440,7 +1466,7 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                                     onClick={() => requestRemovePaper(row)}
                                     title="Remove paper from matrix"
                                     aria-label={`Delete ${row.paper_title} from Matrix`}
-                                    className="p-1 rounded text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer"
+                                    className="p-1 rounded text-muted-foreground hover:text-destructive hover:bg-destructive-muted transition-colors cursor-pointer"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </button>
@@ -1461,16 +1487,16 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                               <td
                                 key={col.key}
                                 onClick={() => handleCellClick(row, col, ext)}
-                                className={`${cellPadding} align-top border-l border-slate-100 dark:border-slate-800/70 cursor-pointer transition-colors break-words whitespace-normal ${
+                                className={`${cellPadding} align-top border-l border-border-subtle cursor-pointer transition-colors break-words whitespace-normal ${
                                   isCellActive
-                                    ? "bg-indigo-50/70 dark:bg-indigo-950/40 ring-2 ring-primary ring-inset"
-                                    : "hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                                    ? "bg-primary/10 ring-2 ring-primary ring-inset"
+                                    : "hover:bg-background"
                                 }`}
                               >
                                 {hasValue ? (
                                   <div className="space-y-2">
                                     <p
-                                      className={`text-xs text-slate-800 dark:text-slate-200 leading-relaxed break-words ${
+                                      className={`text-xs text-foreground leading-relaxed break-words ${
                                         density === "compact" ? "line-clamp-3" : "line-clamp-5"
                                       }`}
                                     >
@@ -1478,29 +1504,29 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                                     </p>
                                     <div className="flex flex-wrap items-center gap-1.5 text-xs tabular-nums">
                                       {ext.page_number && (
-                                        <span className="px-1.5 py-0.5 rounded font-mono bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                                        <span className="px-1.5 py-0.5 rounded font-mono bg-surface-muted text-foreground">
                                           p. {ext.page_number}
                                         </span>
                                       )}
                                       {ext.status === "user_verified" ? (
-                                        <span className="px-1.5 py-0.5 rounded font-medium bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 inline-flex items-center gap-1">
+                                        <span className="px-1.5 py-0.5 rounded font-medium bg-success-muted text-success inline-flex items-center gap-1">
                                           <CheckCircle2 className="w-3 h-3" />
                                           <span>Verified</span>
                                         </span>
                                       ) : ext.status === "flagged" ? (
-                                        <span className="px-1.5 py-0.5 rounded font-medium bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 inline-flex items-center gap-1">
+                                        <span className="px-1.5 py-0.5 rounded font-medium bg-warning-muted text-warning inline-flex items-center gap-1">
                                           <AlertTriangle className="w-3 h-3" />
                                           <span>Flagged</span>
                                         </span>
                                       ) : (
-                                        <span className="px-1.5 py-0.5 rounded font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono">
+                                        <span className="px-1.5 py-0.5 rounded font-medium bg-surface-muted text-foreground font-mono">
                                           {Math.round(ext.confidence * 100)}%
                                         </span>
                                       )}
                                     </div>
                                   </div>
                                 ) : (
-                                  <div className="min-h-[44px] flex items-center text-slate-400 dark:text-slate-600 hover:text-slate-600 text-xs">
+                                  <div className="min-h-[44px] flex items-center text-muted-foreground hover:text-foreground text-xs">
                                     Click to add claim...
                                   </div>
                                 )}
@@ -1509,7 +1535,7 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                           })}
 
                           {/* Row Actions */}
-                          <td className="p-2.5 text-center align-top border-l border-slate-100 dark:border-slate-800/70">
+                          <td className="p-2.5 text-center align-top border-l border-border-subtle">
                             <div className="flex flex-wrap items-center justify-center gap-1">
                               <button
                                 type="button"
@@ -1517,7 +1543,7 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                                 onClick={() => void handleAiExtractPaper(row.paper_id)}
                                 title="Extract dimensions with AI"
                                 aria-label={`AI extract dimensions for ${row.paper_title}`}
-                                className="p-1.5 rounded text-slate-500 hover:text-primary hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-50"
+                                className="p-1.5 rounded text-muted-foreground hover:text-primary hover:bg-surface-muted transition-colors cursor-pointer disabled:opacity-50"
                               >
                                 <Cpu
                                   className={`w-3.5 h-3.5 ${isExtractingThis ? "animate-spin" : ""}`}
@@ -1528,7 +1554,7 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                                 onClick={() => handleReExtract(row.paper_id)}
                                 title="Re-run Fast Pattern Extraction"
                                 aria-label={`Re-run pattern extraction for ${row.paper_title}`}
-                                className="p-1.5 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                                className="p-1.5 rounded text-muted-foreground hover:text-foreground hover:bg-surface-muted transition-colors cursor-pointer"
                               >
                                 <RefreshCw className="w-3.5 h-3.5" />
                               </button>
@@ -1537,7 +1563,7 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                                 onClick={() => requestRemovePaper(row)}
                                 title="Remove from Matrix"
                                 aria-label={`Remove ${row.paper_title} from Matrix`}
-                                className="p-1.5 rounded text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                                className="p-1.5 rounded text-muted-foreground hover:text-destructive hover:bg-surface-muted transition-colors cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -1558,20 +1584,20 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
         {isPanelOpen && (
           <div
             style={{ width: `${panelWidth}px` }}
-            className="shrink-0 flex flex-row border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl z-20 overflow-hidden"
+            className="shrink-0 flex flex-row border-l border-border bg-card shadow-xl z-20 overflow-hidden"
           >
             {/* Drag-to-Resize Handle */}
             <div
               onMouseDown={startResizing}
-              className="w-1.5 hover:w-2 bg-slate-100 hover:bg-primary dark:bg-slate-800 dark:hover:bg-primary cursor-col-resize transition-colors shrink-0 flex items-center justify-center group"
+              className="w-1.5 hover:w-2 bg-surface-muted hover:bg-primary dark:hover:bg-primary cursor-col-resize transition-colors shrink-0 flex items-center justify-center group"
               title="Drag to resize panel"
             >
-              <div className="w-0.5 h-8 bg-slate-300 dark:bg-slate-600 group-hover:bg-white rounded-full" />
+              <div className="w-0.5 h-8 bg-accent group-hover:bg-primary rounded-full" />
             </div>
 
             {/* Panel Inner Container */}
             <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
-              <div className="px-3 py-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900 flex items-center justify-between shrink-0">
+              <div className="px-3 py-2 border-b border-border bg-background/80 flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
@@ -1579,11 +1605,11 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                     onClick={() => setPanelTab("ai_assistant")}
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
                       panelTab === "ai_assistant"
-                        ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700"
-                        : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                        ? "bg-surface-muted text-foreground shadow-xs border border-border"
+                        : "text-foreground hover:text-foreground"
                     }`}
                   >
-                    <FileText className="w-3.5 h-3.5 text-slate-500" />
+                    <FileText className="w-3.5 h-3.5 text-muted-foreground" />
                     <span>AI Assistant</span>
                   </button>
 
@@ -1593,8 +1619,8 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                     onClick={() => setPanelTab("evidence_details")}
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
                       panelTab === "evidence_details"
-                        ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700"
-                        : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                        ? "bg-surface-muted text-foreground shadow-xs border border-border"
+                        : "text-foreground hover:text-foreground"
                     }`}
                   >
                     <BookOpen className="w-3.5 h-3.5 text-primary" />
@@ -1607,7 +1633,7 @@ export const ReviewMatrixView: React.FC<ReviewMatrixViewProps> = ({
                   type="button"
                   onClick={() => setIsPanelOpen(false)}
                   aria-label="Close side panel"
-                  className="p-1 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+                  className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
                   title="Close side panel"
                 >
                   <X className="w-4 h-4" />

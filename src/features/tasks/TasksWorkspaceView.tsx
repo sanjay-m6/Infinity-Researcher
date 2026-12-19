@@ -11,6 +11,7 @@ import {
   LayoutList,
   Kanban,
   GitBranch,
+  Loader2,
 } from "lucide-react";
 import {
   TaskWithDetails,
@@ -23,17 +24,19 @@ import {
 } from "../../lib/desktop-api";
 import { Button } from "../../components/ui/Button";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
+import { Modal } from "../../components/ui/Modal";
 import { useApp } from "../../context/AppContext";
 import { setPendingCpmIntent } from "../projects/cpm/cpmNavIntent";
 
-type ViewMode = "list" | "kanban" | "calendar";
+type ViewMode = "list" | "kanban";
 
 const STATUS_COLUMNS = [
-  { id: "backlog", label: "Backlog", color: "border-slate-400 text-slate-500" },
-  { id: "todo", label: "To Do", color: "border-blue-500 text-blue-500" },
-  { id: "in_progress", label: "In Progress", color: "border-amber-500 text-amber-500" },
-  { id: "blocked", label: "Blocked", color: "border-red-500 text-red-500" },
-  { id: "completed", label: "Completed", color: "border-emerald-500 text-emerald-500" },
+  { id: "backlog", label: "Backlog", color: "border-border text-muted-foreground" },
+  { id: "todo", label: "To do", color: "border-info/40 text-info" },
+  { id: "in_progress", label: "In progress", color: "border-warning/40 text-warning" },
+  { id: "blocked", label: "Blocked", color: "border-destructive/40 text-destructive" },
+  { id: "completed", label: "Completed", color: "border-success/40 text-success" },
+  { id: "cancelled", label: "Cancelled", color: "border-border text-muted-foreground" },
 ];
 
 export const TasksWorkspaceView: React.FC = () => {
@@ -73,7 +76,7 @@ export const TasksWorkspaceView: React.FC = () => {
           priorityFilter || undefined,
           search || undefined
         ),
-        listResearchProjects("active"),
+        listResearchProjects(),
       ]);
 
       setTasks(allTasks);
@@ -135,43 +138,43 @@ export const TasksWorkspaceView: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
         <div>
-          <h1 className="text-xl font-bold text-foreground flex items-center gap-2.5">
-            <CheckSquare className="w-6 h-6 text-primary" />
-            Research Tasks & To-Do Workspace
+          <h1 className="text-xl font-semibold text-foreground flex items-center gap-2">
+            <CheckSquare className="w-5 h-5 text-primary" strokeWidth={1.5} />
+            Research tasks
           </h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
+          <p className="text-xs text-muted-foreground mt-1">
             Manage granular research tasks, track prerequisites, and link to academic
             papers
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           {/* View mode switcher */}
-          <div className="flex items-center rounded-xl border border-border bg-card p-1">
+          <div className="flex items-center rounded-lg border border-border bg-card p-1">
             <button
               type="button"
               onClick={() => setViewMode("list")}
-              className={`p-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+              className={`px-2 py-1 rounded-md text-xs font-medium flex items-center gap-1 transition-colors cursor-pointer ${
                 viewMode === "list"
-                  ? "bg-primary text-primary-foreground shadow-xs"
+                  ? "bg-primary text-primary-foreground"
                   : "text-muted-foreground hover:text-foreground"
               }`}
-              title="List View"
+              title="List view"
             >
-              <LayoutList className="w-3.5 h-3.5" />
+              <LayoutList className="w-3.5 h-3.5" strokeWidth={1.5} />
               List
             </button>
             <button
               type="button"
               onClick={() => setViewMode("kanban")}
-              className={`p-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+              className={`px-2 py-1 rounded-md text-xs font-medium flex items-center gap-1 transition-colors cursor-pointer ${
                 viewMode === "kanban"
-                  ? "bg-primary text-primary-foreground shadow-xs"
+                  ? "bg-primary text-primary-foreground"
                   : "text-muted-foreground hover:text-foreground"
               }`}
-              title="Kanban Board"
+              title="Kanban board"
             >
-              <Kanban className="w-3.5 h-3.5" />
+              <Kanban className="w-3.5 h-3.5" strokeWidth={1.5} />
               Board
             </button>
           </div>
@@ -186,18 +189,18 @@ export const TasksWorkspaceView: React.FC = () => {
               }
               setActiveSection("projects");
             }}
-            className="flex items-center gap-1.5 text-xs"
+            className="flex items-center gap-1 text-xs"
           >
-            <GitBranch className="w-3.5 h-3.5 text-primary" />
-            CPM Planner
+            <GitBranch className="w-3.5 h-3.5 text-primary" strokeWidth={1.5} />
+            CPM planner
           </Button>
           <Button
             type="button"
             onClick={() => setIsNewTaskOpen(true)}
-            className="flex items-center gap-1.5 text-xs"
+            className="flex items-center gap-1 text-xs"
           >
-            <Plus className="w-4 h-4" />
-            New Task
+            <Plus className="w-4 h-4" strokeWidth={1.5} />
+            New task
           </Button>
         </div>
       </div>
@@ -205,13 +208,13 @@ export const TasksWorkspaceView: React.FC = () => {
       {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row items-center gap-3">
         <div className="relative flex-1 w-full">
-          <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search tasks by title or description..."
-            className="w-full pl-9 pr-4 py-2 rounded-xl border border-border bg-card text-xs focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary"
+            className="w-full pl-9 pr-4 py-2 rounded-lg border border-input bg-card text-xs focus:outline-none focus:ring-2 focus:ring-ring focus:border-primary"
           />
         </div>
 
@@ -220,9 +223,9 @@ export const TasksWorkspaceView: React.FC = () => {
           <select
             value={projectFilter}
             onChange={(e) => setProjectFilter(e.target.value)}
-            className="px-3 py-2 rounded-xl border border-border bg-card text-xs text-foreground focus:outline-none"
+            className="px-3 py-2 rounded-lg border border-input bg-card text-xs text-foreground focus:outline-none"
           >
-            <option value="">All Projects</option>
+            <option value="">All projects</option>
             {projects.map((p) => (
               <option key={p.project.id} value={p.project.id}>
                 {p.project.title}
@@ -234,9 +237,9 @@ export const TasksWorkspaceView: React.FC = () => {
           <select
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value)}
-            className="px-3 py-2 rounded-xl border border-border bg-card text-xs text-foreground focus:outline-none"
+            className="px-3 py-2 rounded-lg border border-input bg-card text-xs text-foreground focus:outline-none"
           >
-            <option value="">All Priorities</option>
+            <option value="">All priorities</option>
             <option value="low">Low</option>
             <option value="medium">Medium</option>
             <option value="high">High</option>
@@ -248,18 +251,18 @@ export const TasksWorkspaceView: React.FC = () => {
       {/* Views */}
       {loading ? (
         <div className="py-20 text-center space-y-3">
-          <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full mx-auto" />
+          <Loader2 className="animate-spin w-6 h-6 text-primary mx-auto" strokeWidth={1.5} />
           <p className="text-xs text-muted-foreground">Loading tasks...</p>
         </div>
       ) : tasks.length === 0 ? (
-        <div className="text-center py-20 border border-dashed border-border rounded-2xl p-8 space-y-4">
-          <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto">
-            <CheckSquare className="w-7 h-7" />
+        <div className="text-center py-20 border border-dashed border-border rounded-xl p-8 space-y-4">
+          <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center mx-auto">
+            <CheckSquare className="w-6 h-6" strokeWidth={1.5} />
           </div>
           <div className="max-w-md mx-auto">
-            <h3 className="text-base font-semibold text-foreground">No Tasks Found</h3>
-            <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">
-              Create actionable tasks with dependencies or generate a complete roadmap
+            <h3 className="text-base font-semibold text-foreground">No tasks found</h3>
+            <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
+              Create actionable tasks with dependencies or generate a roadmap
               from any project.
             </p>
           </div>
@@ -269,35 +272,36 @@ export const TasksWorkspaceView: React.FC = () => {
               onClick={() => setIsNewTaskOpen(true)}
               className="inline-flex items-center gap-2 text-xs"
             >
-              <Plus className="w-4 h-4" />
-              Add First Task
+              <Plus className="w-4 h-4" strokeWidth={1.5} />
+              Add first task
             </Button>
           </div>
         </div>
       ) : viewMode === "list" ? (
         /* LIST VIEW */
-        <div className="divide-y divide-border border border-border rounded-2xl bg-card overflow-hidden">
+        <div className="divide-y divide-border border border-border rounded-xl bg-card overflow-hidden">
           {tasks.map((item) => {
             const t = item.task;
             const isCompleted = t.status === "completed";
             return (
               <div
                 key={t.id}
-                className="flex items-center justify-between p-4 hover:bg-muted/20 transition-colors"
+                className="flex items-center justify-between p-4 hover:bg-surface-muted transition-colors"
               >
-                <div className="flex items-start gap-3.5 min-w-0">
+                <div className="flex items-start gap-3 min-w-0">
                   <button
                     type="button"
+                    aria-label={isCompleted ? `Reopen ${t.title}` : `Complete ${t.title}`}
                     onClick={() =>
                       handleStatusChange(t.id, isCompleted ? "todo" : "completed")
                     }
-                    className={`mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center transition-colors ${
+                    className={`mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center transition-colors cursor-pointer ${
                       isCompleted
                         ? "bg-primary border-primary text-primary-foreground"
                         : "border-border hover:border-primary/60"
                     }`}
                   >
-                    {isCompleted && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                    {isCompleted && <Check className="w-3.5 h-3.5" strokeWidth={1.5} />}
                   </button>
 
                   <div className="min-w-0">
@@ -314,45 +318,67 @@ export const TasksWorkspaceView: React.FC = () => {
                     </div>
 
                     {t.description && (
-                      <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">
+                      <p className="text-xs text-muted-foreground mt-1 line-clamp-1">
                         {t.description}
                       </p>
                     )}
 
                     <div className="flex flex-wrap items-center gap-2 mt-2">
-                      <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-md bg-muted text-muted-foreground">
-                        {t.phase}
+                      <span className="text-[11px] font-medium capitalize px-2 py-0.5 rounded-md bg-muted text-muted-foreground">
+                        {t.phase.replace(/_/g, " ")}
                       </span>
                       <span
-                        className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded-md ${
+                        className={`text-[11px] font-medium capitalize px-2 py-0.5 rounded-md ${
                           t.priority === "critical"
-                            ? "bg-red-500/10 text-red-600"
+                            ? "bg-destructive-muted text-destructive"
                             : t.priority === "high"
-                              ? "bg-amber-500/10 text-amber-600"
-                              : "bg-blue-500/10 text-blue-600"
+                              ? "bg-warning-muted text-warning"
+                              : "bg-info-muted text-info"
                         }`}
                       >
                         {t.priority}
                       </span>
 
-                      {item.project_title && (
-                        <span className="text-[11px] text-muted-foreground flex items-center gap-1 font-medium">
-                          <FolderOpen className="w-3 h-3 text-primary" />
+                      {item.project_title ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (t.project_id) {
+                              setPendingCpmIntent({ projectId: t.project_id, tab: "tasks" });
+                              setActiveSection("projects");
+                            }
+                          }}
+                          className="text-[11px] text-primary hover:underline flex items-center gap-1 font-medium cursor-pointer"
+                        >
+                          <FolderOpen className="w-3 h-3" strokeWidth={1.5} />
                           {item.project_title}
+                        </button>
+                      ) : (
+                        <span className="text-[11px] text-muted-foreground">
+                          Unassigned (global)
                         </span>
                       )}
 
                       {t.due_date && (
-                        <span className="text-[11px] text-muted-foreground flex items-center gap-1">
-                          <Calendar className="w-3 h-3" />
+                        <span className="text-[11px] text-muted-foreground flex items-center gap-1 tabular-nums">
+                          <Calendar className="w-3 h-3" strokeWidth={1.5} />
                           {new Date(t.due_date).toLocaleDateString()}
                         </span>
                       )}
 
                       {item.is_blocked && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-amber-500/10 text-amber-600 font-semibold flex items-center gap-1">
-                          <AlertCircle className="w-3 h-3" />
-                          Blocked by {item.dependencies.length} tasks
+                        <span
+                          title={
+                            item.unmet_dependency_titles?.length
+                              ? `Waiting on: ${item.unmet_dependency_titles.join(", ")}`
+                              : undefined
+                          }
+                          className="text-[11px] px-2 py-0.5 rounded-md bg-warning-muted text-warning font-medium flex items-center gap-1 tabular-nums"
+                        >
+                          <AlertCircle className="w-3 h-3" strokeWidth={1.5} />
+                          {item.unmet_dependency_titles && item.unmet_dependency_titles.length > 0
+                            ? `Waiting on ${item.unmet_dependency_titles.length}: ${item.unmet_dependency_titles.slice(0, 2).join(", ")}`
+                            : `Blocked by ${item.dependencies.length} prereqs`}
                         </span>
                       )}
                     </div>
@@ -363,21 +389,23 @@ export const TasksWorkspaceView: React.FC = () => {
                   <select
                     value={t.status}
                     onChange={(e) => handleStatusChange(t.id, e.target.value)}
-                    className="text-xs px-2.5 py-1 rounded-lg border border-border bg-background text-foreground"
+                    className="text-xs px-2.5 py-1 rounded-lg border border-input bg-background text-foreground"
                   >
                     <option value="backlog">Backlog</option>
-                    <option value="todo">To Do</option>
-                    <option value="in_progress">In Progress</option>
+                    <option value="todo">To do</option>
+                    <option value="in_progress">In progress</option>
                     <option value="blocked">Blocked</option>
                     <option value="completed">Completed</option>
+                    <option value="cancelled">Cancelled</option>
                   </select>
 
                   <button
                     type="button"
+                    aria-label={`Delete task ${t.title}`}
                     onClick={() => setTaskToDelete({ id: t.id, title: t.title })}
-                    className="p-1.5 text-muted-foreground hover:text-destructive rounded-lg hover:bg-muted transition-colors"
+                    className="p-1.5 text-muted-foreground hover:text-destructive rounded-lg hover:bg-muted transition-colors cursor-pointer"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-4 h-4" strokeWidth={1.5} />
                   </button>
                 </div>
               </div>
@@ -386,51 +414,51 @@ export const TasksWorkspaceView: React.FC = () => {
         </div>
       ) : (
         /* KANBAN BOARD VIEW */
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4 overflow-x-auto min-h-[500px]">
+        <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-6 gap-4 overflow-x-auto min-h-[500px]">
           {STATUS_COLUMNS.map((col) => {
             const columnTasks = tasks.filter((t) => t.task.status === col.id);
             return (
               <div
                 key={col.id}
-                className="bg-card border border-border rounded-2xl p-3 flex flex-col space-y-3"
+                className="bg-card border border-border rounded-xl p-3 flex flex-col space-y-3"
               >
                 <div className="flex items-center justify-between pb-2 border-b border-border">
                   <span
-                    className={`text-xs font-bold uppercase tracking-wider ${col.color}`}
+                    className={`text-xs font-semibold ${col.color}`}
                   >
                     {col.label}
                   </span>
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
+                  <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground tabular-nums">
                     {columnTasks.length}
                   </span>
                 </div>
 
-                <div className="space-y-2.5 flex-1 overflow-y-auto">
+                <div className="space-y-2 flex-1 overflow-y-auto">
                   {columnTasks.map((item) => {
                     const t = item.task;
                     return (
                       <div
                         key={t.id}
-                        className="p-3 rounded-xl border border-border bg-background hover:border-primary/40 transition-all space-y-2 shadow-2xs"
+                        className="p-3 rounded-lg border border-border bg-background hover:border-primary/40 transition-colors space-y-2"
                       >
                         <div className="text-xs font-semibold text-foreground line-clamp-2">
                           {t.title}
                         </div>
 
                         {item.project_title && (
-                          <div className="text-[10px] text-muted-foreground truncate">
+                          <div className="text-[11px] text-muted-foreground truncate">
                             {item.project_title}
                           </div>
                         )}
 
-                        <div className="flex items-center justify-between pt-1 border-t border-border/40 text-[10px]">
+                        <div className="flex items-center justify-between pt-1 border-t border-border-subtle text-[11px]">
                           <span
-                            className={`font-semibold uppercase ${
+                            className={`font-medium capitalize ${
                               t.priority === "critical"
-                                ? "text-red-500"
+                                ? "text-destructive"
                                 : t.priority === "high"
-                                  ? "text-amber-500"
-                                  : "text-blue-500"
+                                  ? "text-warning"
+                                  : "text-info"
                             }`}
                           >
                             {t.priority}
@@ -441,10 +469,11 @@ export const TasksWorkspaceView: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => handleStatusChange(t.id, "completed")}
-                                className="text-muted-foreground hover:text-emerald-500 p-0.5"
-                                title="Mark Completed"
+                                className="text-muted-foreground hover:text-success p-0.5 cursor-pointer transition-colors"
+                                aria-label={`Mark ${t.title} completed`}
+                                title="Mark completed"
                               >
-                                <Check className="w-3.5 h-3.5" />
+                                <Check className="w-3.5 h-3.5" strokeWidth={1.5} />
                               </button>
                             )}
                             <button
@@ -452,10 +481,11 @@ export const TasksWorkspaceView: React.FC = () => {
                               onClick={() =>
                                 setTaskToDelete({ id: t.id, title: t.title })
                               }
-                              className="text-muted-foreground hover:text-destructive p-0.5"
+                              className="text-muted-foreground hover:text-destructive p-0.5 cursor-pointer transition-colors"
+                              aria-label={`Delete ${t.title}`}
                               title="Delete"
                             >
-                              <Trash2 className="w-3 h-3" />
+                              <Trash2 className="w-3 h-3" strokeWidth={1.5} />
                             </button>
                           </div>
                         </div>
@@ -470,106 +500,107 @@ export const TasksWorkspaceView: React.FC = () => {
       )}
 
       {/* Create Task Modal */}
-      {isNewTaskOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-card border border-border rounded-2xl p-6 w-full max-w-md space-y-4 shadow-xl">
-            <h3 className="text-sm font-bold text-foreground">Create Task</h3>
-            <form onSubmit={handleCreateTask} className="space-y-3">
-              <div>
-                <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                  Project
-                </label>
-                <select
-                  value={newTaskProjectId}
-                  onChange={(e) => setNewTaskProjectId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-border bg-background text-xs"
-                >
-                  <option value="">Independent (No Project)</option>
-                  {projects.map((p) => (
-                    <option key={p.project.id} value={p.project.id}>
-                      {p.project.title}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                  Title
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newTaskTitle}
-                  onChange={(e) => setNewTaskTitle(e.target.value)}
-                  placeholder="Task title..."
-                  className="w-full px-3 py-2 rounded-xl border border-border bg-background text-xs"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                    Phase
-                  </label>
-                  <select
-                    value={newTaskPhase}
-                    onChange={(e) => setNewTaskPhase(e.target.value)}
-                    className="w-full px-2.5 py-2 rounded-xl border border-border bg-background text-xs"
-                  >
-                    <option value="planning">Planning</option>
-                    <option value="literature_review">Literature Review</option>
-                    <option value="methodology">Methodology</option>
-                    <option value="experimentation">Experimentation</option>
-                    <option value="writing">Writing & Synthesis</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                    Priority
-                  </label>
-                  <select
-                    value={newTaskPriority}
-                    onChange={(e) => setNewTaskPriority(e.target.value as any)}
-                    className="w-full px-2.5 py-2 rounded-xl border border-border bg-background text-xs"
-                  >
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                    <option value="critical">Critical</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                  Due Date
-                </label>
-                <input
-                  type="date"
-                  value={newTaskDueDate}
-                  onChange={(e) => setNewTaskDueDate(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-border bg-background text-xs"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsNewTaskOpen(false)}
-                  className="px-3 py-1.5 text-xs text-muted-foreground rounded-lg hover:bg-muted"
-                >
-                  Cancel
-                </button>
-                <Button type="submit" size="sm" className="text-xs">
-                  Create Task
-                </Button>
-              </div>
-            </form>
+      <Modal
+        isOpen={isNewTaskOpen}
+        onClose={() => setIsNewTaskOpen(false)}
+        title="Create task"
+        maxWidth="md"
+      >
+        <form onSubmit={handleCreateTask} className="space-y-4">
+          <div>
+            <label className="text-xs font-medium text-muted-foreground block mb-1">
+              Project
+            </label>
+            <select
+              value={newTaskProjectId}
+              onChange={(e) => setNewTaskProjectId(e.target.value)}
+              className="w-full px-3 py-2 rounded-lg border border-input bg-background text-xs text-foreground"
+            >
+              <option value="">Independent (no project)</option>
+              {projects.map((p) => (
+                <option key={p.project.id} value={p.project.id}>
+                  {p.project.title}
+                </option>
+              ))}
+            </select>
           </div>
-        </div>
-      )}
+
+          <div>
+            <label className="text-xs font-medium text-muted-foreground block mb-1">
+              Title
+            </label>
+            <input
+              type="text"
+              required
+              value={newTaskTitle}
+              onChange={(e) => setNewTaskTitle(e.target.value)}
+              placeholder="Task title..."
+              className="w-full px-3 py-2 rounded-lg border border-input bg-background text-xs text-foreground"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs font-medium text-muted-foreground block mb-1">
+                Phase
+              </label>
+              <select
+                value={newTaskPhase}
+                onChange={(e) => setNewTaskPhase(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-input bg-background text-xs text-foreground"
+              >
+                <option value="planning">Planning</option>
+                <option value="literature_review">Literature review</option>
+                <option value="methodology">Methodology</option>
+                <option value="experimentation">Experimentation</option>
+                <option value="writing">Writing and synthesis</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="text-xs font-medium text-muted-foreground block mb-1">
+                Priority
+              </label>
+              <select
+                value={newTaskPriority}
+                onChange={(e) => setNewTaskPriority(e.target.value as any)}
+                className="w-full px-3 py-2 rounded-lg border border-input bg-background text-xs text-foreground"
+              >
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+                <option value="critical">Critical</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="text-xs font-medium text-muted-foreground block mb-1">
+              Due date
+            </label>
+            <input
+              type="date"
+              value={newTaskDueDate}
+              onChange={(e) => setNewTaskDueDate(e.target.value)}
+              className="w-full px-3 py-2 rounded-lg border border-input bg-background text-xs text-foreground"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsNewTaskOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" size="sm" className="text-xs">
+              Create task
+            </Button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Modern Confirm Dialog for Deleting Task */}
       <ConfirmDialog

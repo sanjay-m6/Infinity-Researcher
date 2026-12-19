@@ -695,19 +695,31 @@ export const CPMGanttChart: React.FC<CPMGanttChartProps> = ({
                     />
                   )}
 
-                  {/* Baseline Bar Comparison */}
+                  {/* Baseline Bar Comparison (anchored to baseline ES via finish_variance_minutes) */}
                   {bDiff?.baseline_duration_minutes !== null &&
-                    bDiff?.baseline_duration_minutes !== undefined && (
-                      <rect
-                        x={x}
-                        y={y + rowHeight - 6}
-                        width={Math.max(4, bDiff.baseline_duration_minutes * pxPerMinute)}
-                        height={3}
-                        rx={1.5}
-                        fill="#64748B"
-                        fillOpacity={0.45}
-                      />
-                    )}
+                    bDiff?.baseline_duration_minutes !== undefined &&
+                    (() => {
+                      const baselineEf =
+                        bDiff.finish_variance_minutes !== null &&
+                        bDiff.finish_variance_minutes !== undefined
+                          ? t.earliest_finish - bDiff.finish_variance_minutes
+                          : t.earliest_finish;
+                      const baselineEs = Math.max(
+                        0,
+                        baselineEf - bDiff.baseline_duration_minutes
+                      );
+                      return (
+                        <rect
+                          x={baselineEs * pxPerMinute}
+                          y={y + rowHeight - 6}
+                          width={Math.max(4, bDiff.baseline_duration_minutes * pxPerMinute)}
+                          height={3}
+                          rx={1.5}
+                          fill="#64748B"
+                          fillOpacity={0.45}
+                        />
+                      );
+                    })()}
 
                   {t.is_milestone ? (
                     <>
@@ -741,7 +753,7 @@ export const CPMGanttChart: React.FC<CPMGanttChartProps> = ({
                         rx={6}
                         fill={color}
                         fillOpacity={highlightCritical && !t.is_critical ? 0.82 : 0.96}
-                        className="cursor-pointer transition-all duration-150"
+                        className="cursor-pointer transition-opacity duration-150"
                         onClick={() => onSelectTask(t.task_id)}
                       />
                       {/* Progress Fill Overlay */}

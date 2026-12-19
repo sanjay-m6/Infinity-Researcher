@@ -115,7 +115,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                     : "System theme"
               }
               className={cn(
-                "relative flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all duration-200 cursor-pointer select-none",
+                "relative flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors duration-200 cursor-pointer select-none",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
                 isSelected
                   ? "bg-card text-foreground shadow-xs font-semibold scale-[1.02]"
@@ -127,7 +127,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                   "w-3.5 h-3.5 shrink-0 transition-transform duration-300 ease-out",
                   opt.value === "light" &&
                     isSelected &&
-                    "text-amber-500 rotate-12 scale-110",
+                    "text-warning rotate-12 scale-110",
                   opt.value === "dark" &&
                     isSelected &&
                     "text-primary -rotate-12 scale-110",
@@ -165,7 +165,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
             onClick={(e) => handleSelect(opt.value, e)}
             onKeyDown={(e) => handleKeyDown(e, idx)}
             className={cn(
-              "flex items-center gap-3.5 p-4 rounded-xl border text-left transition-all duration-200 cursor-pointer select-none",
+              "flex items-center gap-3.5 p-4 rounded-xl border text-left transition-colors duration-200 cursor-pointer select-none",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
               isSelected
                 ? "bg-primary/5 border-primary text-foreground font-medium ring-2 ring-primary/20 shadow-xs"
@@ -176,7 +176,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
               className={cn(
                 "p-2.5 rounded-lg shrink-0",
                 opt.value === "light"
-                  ? "bg-amber-500/10 text-amber-500"
+                  ? "bg-warning/10 text-warning"
                   : opt.value === "dark"
                     ? "bg-primary/10 text-primary"
                     : "bg-muted text-muted-foreground"

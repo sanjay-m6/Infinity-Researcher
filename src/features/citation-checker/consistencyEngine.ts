@@ -59,7 +59,11 @@ export function performCitationAudit(
   const { bodyText, referenceText, isBibtexFile } = splitDocumentSections(rawDocument);
 
   const inTextCitations = isBibtexFile ? [] : extractInTextCitations(bodyText);
-  const references = parseBibliographyReferences(referenceText || rawDocument);
+  const references = isBibtexFile
+    ? parseBibliographyReferences(rawDocument)
+    : referenceText.trim()
+      ? parseBibliographyReferences(referenceText)
+      : [];
 
   const issues: CitationIssue[] = [];
 

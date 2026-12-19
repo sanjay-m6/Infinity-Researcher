@@ -16,6 +16,7 @@ import {
   Download,
   RefreshCw,
   ScanText,
+  Loader2,
 } from "lucide-react";
 import {
   getPaperPdfInfo,
@@ -168,7 +169,7 @@ export const PaperDetailDrawer: React.FC = () => {
         {/* Title & Save Header */}
         <div className="space-y-3">
           <div className="flex items-start justify-between gap-3">
-            <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100 leading-snug">
+            <h1 className="text-lg font-semibold text-foreground leading-snug">
               {paper.title}
             </h1>
             <Button
@@ -180,12 +181,12 @@ export const PaperDetailDrawer: React.FC = () => {
             >
               {paper.isSaved ? (
                 <>
-                  <BookmarkCheck className="w-4 h-4 text-emerald-300" />
+                  <BookmarkCheck className="w-4 h-4 text-primary-foreground" strokeWidth={1.5} />
                   <span>Saved</span>
                 </>
               ) : (
                 <>
-                  <Bookmark className="w-4 h-4" />
+                  <Bookmark className="w-4 h-4" strokeWidth={1.5} />
                   <span>Save</span>
                 </>
               )}
@@ -193,8 +194,8 @@ export const PaperDetailDrawer: React.FC = () => {
           </div>
 
           {/* Authors */}
-          <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
-            <span className="font-semibold text-slate-700 dark:text-slate-200">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <span className="font-medium text-foreground">
               Authors:
             </span>
             <span>{paper.authors.join(", ")}</span>
@@ -207,42 +208,42 @@ export const PaperDetailDrawer: React.FC = () => {
             <Badge
               variant={
                 paper.accessStatus === "open_access"
-                  ? "success"
+                  ? "open-access"
                   : paper.accessStatus === "preprint"
                     ? "info"
-                    : "warning"
+                    : "restricted"
               }
               size="sm"
             >
               {paper.accessStatus === "open_access"
-                ? "Open Access"
+                ? "Open access"
                 : paper.accessStatus === "preprint"
                   ? "Preprint"
-                  : "Restricted Access"}
+                  : "Restricted access"}
             </Badge>
 
-            <Badge variant="outline" size="sm">
-              <Calendar className="w-3 h-3" />
+            <Badge variant="outline" size="sm" className="tabular-nums">
+              <Calendar className="w-3 h-3" strokeWidth={1.5} />
               {paper.year}
             </Badge>
 
-            <Badge variant="default" size="sm">
-              <BookOpen className="w-3 h-3" />
-              {paper.citationCount.toLocaleString()} Citations
+            <Badge variant="default" size="sm" className="tabular-nums">
+              <BookOpen className="w-3 h-3" strokeWidth={1.5} />
+              {paper.citationCount.toLocaleString()} citations
             </Badge>
 
             <Badge variant={hasLocalPdf ? "success" : "default"} size="sm">
-              Document: {hasLocalPdf ? "Verified Local PDF" : "Not Downloaded"}
+              Document: {hasLocalPdf ? "Verified local PDF" : "Not downloaded"}
             </Badge>
           </div>
         </div>
 
         {/* Abstract */}
         <div className="space-y-2">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+          <h2 className="text-xs font-semibold text-muted-foreground">
             Abstract
           </h2>
-          <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+          <div className="p-4 rounded-lg bg-surface-muted border border-border text-xs sm:text-sm text-foreground leading-relaxed">
             {paper.abstract ? (
               <>
                 <p>
@@ -254,14 +255,14 @@ export const PaperDetailDrawer: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setIsAbstractExpanded(!isAbstractExpanded)}
-                    className="mt-2 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                    className="mt-2 text-xs font-medium text-primary hover:underline cursor-pointer"
                   >
                     {isAbstractExpanded ? "Show less" : "Read full abstract"}
                   </button>
                 )}
               </>
             ) : (
-              <p className="italic text-slate-400">
+              <p className="text-muted-foreground">
                 No abstract provided in source record.
               </p>
             )}
@@ -269,44 +270,44 @@ export const PaperDetailDrawer: React.FC = () => {
         </div>
 
         {/* Publication & Identifiers */}
-        <div className="space-y-2.5">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-            Publication Metadata
+        <div className="space-y-2">
+          <h2 className="text-xs font-semibold text-muted-foreground">
+            Publication metadata
           </h2>
           <div className="grid grid-cols-1 gap-2 text-xs">
-            <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
-              <span className="text-slate-500">Venue / Journal</span>
-              <span className="font-medium text-slate-800 dark:text-slate-200 text-right truncate max-w-xs">
+            <div className="flex justify-between py-2 border-b border-border-subtle">
+              <span className="text-muted-foreground">Venue / journal</span>
+              <span className="font-medium text-foreground text-right truncate max-w-xs">
                 {paper.venue}
               </span>
             </div>
-            <div className="flex justify-between items-center py-1.5 border-b border-slate-100 dark:border-slate-800">
-              <span className="text-slate-500">DOI</span>
+            <div className="flex justify-between items-center py-2 border-b border-border-subtle">
+              <span className="text-muted-foreground">DOI</span>
               {paper.doi ? (
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-slate-800 dark:text-slate-200">
+                  <span className="font-mono text-foreground">
                     {paper.doi}
                   </span>
                   <button
                     type="button"
                     onClick={handleCopyDoi}
                     aria-label="Copy DOI"
-                    className="p-1 text-slate-400 hover:text-indigo-600 rounded"
+                    className="p-1 text-muted-foreground hover:text-primary rounded transition-colors cursor-pointer"
                   >
                     {copiedFormat === "doi" ? (
-                      <Check className="w-3.5 h-3.5 text-emerald-500" />
+                      <Check className="w-3.5 h-3.5 text-success" strokeWidth={1.5} />
                     ) : (
-                      <Copy className="w-3.5 h-3.5" />
+                      <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
                     )}
                   </button>
                 </div>
               ) : (
-                <span className="text-slate-400">N/A</span>
+                <span className="text-muted-foreground">N/A</span>
               )}
             </div>
-            <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
-              <span className="text-slate-500">Publication Date</span>
-              <span className="text-slate-800 dark:text-slate-200 font-mono">
+            <div className="flex justify-between py-2 border-b border-border-subtle">
+              <span className="text-muted-foreground">Publication date</span>
+              <span className="text-foreground font-mono tabular-nums">
                 {paper.publicationDate}
               </span>
             </div>
@@ -314,11 +315,11 @@ export const PaperDetailDrawer: React.FC = () => {
         </div>
 
         {/* Collections Assignment */}
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-              <FolderPlus className="w-3.5 h-3.5" />
-              Collections Membership
+            <h2 className="text-xs font-semibold text-muted-foreground flex items-center gap-2">
+              <FolderPlus className="w-3.5 h-3.5" strokeWidth={1.5} />
+              Collections membership
             </h2>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -335,10 +336,10 @@ export const PaperDetailDrawer: React.FC = () => {
                       addPaperToCollection(paper.id, col.id);
                     }
                   }}
-                  className={`text-xs px-2.5 py-1 rounded-full border transition-colors flex items-center gap-1.5 ${
+                  className={`text-xs px-3 py-1 rounded-full border transition-colors flex items-center gap-2 cursor-pointer ${
                     inCollection
-                      ? "bg-indigo-50 border-indigo-300 text-indigo-700 dark:bg-indigo-950 dark:border-indigo-700 dark:text-indigo-300"
-                      : "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-slate-300"
+                      ? "bg-primary/10 border-primary/25 text-primary font-medium"
+                      : "bg-card border-border text-muted-foreground hover:border-primary/40 hover:text-foreground"
                   }`}
                 >
                   <span
@@ -346,7 +347,7 @@ export const PaperDetailDrawer: React.FC = () => {
                     style={{ backgroundColor: col.colorHex }}
                   />
                   <span>{col.name}</span>
-                  {inCollection && <Check className="w-3 h-3 text-indigo-600 shrink-0" />}
+                  {inCollection && <Check className="w-3 h-3 text-primary shrink-0" strokeWidth={1.5} />}
                 </button>
               );
             })}
@@ -354,7 +355,7 @@ export const PaperDetailDrawer: React.FC = () => {
         </div>
 
         {/* Actions Bar */}
-        <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-2.5">
+        <div className="pt-4 border-t border-border flex flex-wrap items-center gap-2">
           {hasLocalPdf ? (
             <>
               <Button
@@ -367,10 +368,10 @@ export const PaperDetailDrawer: React.FC = () => {
                     sourceUrl: paper.landingUrl,
                   });
                 }}
-                className="text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-medium shadow-sm"
+                className="text-xs"
               >
-                <BookOpen className="w-3.5 h-3.5 mr-1.5" />
-                Read PDF (Embedded)
+                <BookOpen className="w-3.5 h-3.5 mr-1" strokeWidth={1.5} />
+                Read PDF (embedded)
               </Button>
               <Button
                 variant="outline"
@@ -380,9 +381,11 @@ export const PaperDetailDrawer: React.FC = () => {
                 className="text-xs"
                 title="Run Hybrid PDF OCR on local PDF to extract text & index for AI search"
               >
-                <ScanText
-                  className={`w-3.5 h-3.5 mr-1.5 ${isRunningOcr ? "animate-pulse text-cyan-500" : ""}`}
-                />
+                {isRunningOcr ? (
+                  <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" strokeWidth={1.5} />
+                ) : (
+                  <ScanText className="w-3.5 h-3.5 mr-1" strokeWidth={1.5} />
+                )}
                 {isRunningOcr ? "Running OCR..." : "Run OCR"}
               </Button>
             </>
@@ -394,9 +397,9 @@ export const PaperDetailDrawer: React.FC = () => {
                   size="sm"
                   disabled={isDownloading}
                   onClick={handleDownloadPdf}
-                  className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-medium"
+                  className="text-xs"
                 >
-                  <Download className="w-3.5 h-3.5 mr-1.5" />
+                  <Download className="w-3.5 h-3.5 mr-1" strokeWidth={1.5} />
                   {isDownloading ? "Downloading..." : "Download PDF"}
                 </Button>
               ) : null}
@@ -409,22 +412,27 @@ export const PaperDetailDrawer: React.FC = () => {
                 className="text-xs"
               >
                 <RefreshCw
-                  className={`w-3.5 h-3.5 mr-1.5 ${isResolving ? "animate-spin" : ""}`}
+                  className={`w-3.5 h-3.5 mr-1 ${isResolving ? "animate-spin" : ""}`}
+                  strokeWidth={1.5}
                 />
-                {isResolving ? "Resolving..." : "Find Open-Access PDF"}
+                {isResolving ? "Resolving..." : "Find open-access PDF"}
               </Button>
             </>
           )}
 
-          <a
-            href={paper.landingUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition-colors"
+          <button
+            type="button"
+            onClick={() => {
+              if (!paper.landingUrl) return;
+              void import("../../lib/desktop-api/publishGuide").then((m) =>
+                m.openExternalSafeUrl(paper.landingUrl!)
+              );
+            }}
+            className="inline-flex items-center gap-1 text-xs font-medium px-3 py-2 rounded-lg border border-border hover:bg-muted text-foreground transition-colors cursor-pointer"
           >
-            <ExternalLink className="w-3.5 h-3.5" />
-            Open Source Page
-          </a>
+            <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
+            Open source page
+          </button>
 
           <Button
             variant="outline"
@@ -433,9 +441,9 @@ export const PaperDetailDrawer: React.FC = () => {
             className="text-xs"
           >
             {copiedFormat === "bibtex" ? (
-              <Check className="w-3.5 h-3.5 text-emerald-500" />
+              <Check className="w-3.5 h-3.5 text-success" strokeWidth={1.5} />
             ) : (
-              <Copy className="w-3.5 h-3.5" />
+              <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
             )}
             Copy BibTeX
           </Button>

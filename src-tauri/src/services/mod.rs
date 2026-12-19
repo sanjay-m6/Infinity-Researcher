@@ -39,6 +39,7 @@ pub mod pert_engine;
 pub mod plot_sandbox;
 pub mod process_util;
 pub mod processing_pipeline;
+pub mod project_bundle;
 pub mod project_service;
 pub mod publish_guide;
 pub mod python_engine;
@@ -52,6 +53,7 @@ pub mod source_service;
 pub mod tag_service;
 pub mod tex_compiler;
 pub mod tex_engine;
+pub mod topic_recommender;
 pub mod web_search;
 
 pub use ai_eval_service::AiEvalService;

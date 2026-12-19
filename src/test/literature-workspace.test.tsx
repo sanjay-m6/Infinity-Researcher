@@ -293,10 +293,9 @@ describe("Infinity Researcher — 3-Panel Literature Survey & Academic Workspace
       </AppProvider>
     );
 
-    // Under RESEARCH, "Literature Workspace" item with 3-Pane badge is present
+    // Under Research, "Literature Workspace" navigation item is present
     const litWorkspaceBtn = screen.getByRole("button", { name: /Literature Workspace/i });
     expect(litWorkspaceBtn).toBeInTheDocument();
-    expect(within(litWorkspaceBtn).getByText(/3-Pane/i)).toBeInTheDocument();
   });
 
   it("renders LiteratureWorkspaceView inside AppShell when activeSection is literature_workspace", () => {

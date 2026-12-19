@@ -74,7 +74,7 @@ describe("Phase 7 — App Shell & Navigation Modernization Suite", () => {
       );
 
       // Default shows RESEARCH subnav
-      expect(screen.getByText("RESEARCH")).toBeInTheDocument();
+      expect(screen.getByText("Research")).toBeInTheDocument();
       expect(
         screen.getByRole("button", { name: /Discover Papers/i })
       ).toBeInTheDocument();
@@ -85,7 +85,7 @@ describe("Phase 7 — App Shell & Navigation Modernization Suite", () => {
       });
       await user.click(aiToolsBtn);
 
-      expect(screen.getAllByText("AI TOOLS").length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText(/AI tools/i).length).toBeGreaterThanOrEqual(1);
       expect(screen.getByRole("button", { name: /AI Tools Hub/i })).toBeInTheDocument();
       expect(
         screen.getByRole("button", { name: /Citation Checker/i })
@@ -142,7 +142,7 @@ describe("Phase 7 — App Shell & Navigation Modernization Suite", () => {
       expect(localStorage.getItem("infinity_sidebar_v3_secondary_collapsed")).toBe(
         "false"
       );
-      expect(screen.getByText("RESEARCH")).toBeInTheDocument();
+      expect(screen.getByText("Research")).toBeInTheDocument();
     });
   });
 

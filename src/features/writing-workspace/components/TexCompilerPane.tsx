@@ -8,7 +8,7 @@ import {
   Download,
   Terminal,
   Loader2,
-  Sparkles,
+  Wand2,
   Wrench,
 } from "lucide-react";
 import { Button } from "../../../components/ui/Button";
@@ -225,7 +225,7 @@ export const TexCompilerPane: React.FC<TexCompilerPaneProps> = ({
   return (
     <div className="flex flex-col h-full min-h-[620px] gap-3">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-card border border-border">
         <div className="flex flex-wrap items-center gap-2">
           <select
             aria-label="LaTeX Template"
@@ -235,7 +235,7 @@ export const TexCompilerPane: React.FC<TexCompilerPaneProps> = ({
               setSelectedTemplate(key);
               if (TEX_TEMPLATES[key]) setTexContent(TEX_TEMPLATES[key].content);
             }}
-            className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200"
+            className="text-xs px-2.5 py-1.5 rounded-lg border border-border bg-background text-foreground"
           >
             {Object.entries(TEX_TEMPLATES).map(([k, v]) => (
               <option key={k} value={k}>
@@ -250,27 +250,27 @@ export const TexCompilerPane: React.FC<TexCompilerPaneProps> = ({
             onClick={handleImportDraft}
             className="text-xs"
           >
-            <Sparkles className="w-3.5 h-3.5 mr-1.5" />
+            <Wand2 className="w-3.5 h-3.5 mr-1.5" />
             Import Draft
           </Button>
 
-          <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer px-2">
+          <label className="flex items-center gap-1.5 text-xs text-foreground cursor-pointer px-2">
             <input
               type="checkbox"
               checked={fastMode}
               onChange={(e) => setFastMode(e.target.checked)}
-              className="rounded border-slate-300"
+              className="rounded border-border"
             />
-            <Zap className="w-3.5 h-3.5 text-amber-500" />
+            <Zap className="w-3.5 h-3.5 text-warning" />
             Fast Draft
           </label>
 
-          <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer px-2">
+          <label className="flex items-center gap-1.5 text-xs text-foreground cursor-pointer px-2">
             <input
               type="checkbox"
               checked={autoCompile}
               onChange={(e) => setAutoCompile(e.target.checked)}
-              className="rounded border-slate-300"
+              className="rounded border-border"
             />
             Auto-Compile
           </label>
@@ -278,7 +278,7 @@ export const TexCompilerPane: React.FC<TexCompilerPaneProps> = ({
 
         <div className="flex items-center gap-2">
           {engineInfo && (
-            <span className="text-[11px] font-mono px-2 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+            <span className="text-[11px] font-mono px-2 py-1 rounded-md bg-surface-muted text-foreground">
               {engineInfo.available
                 ? `Engine: ${engineInfo.active_engine}`
                 : "No TeX Engine"}
@@ -307,7 +307,7 @@ export const TexCompilerPane: React.FC<TexCompilerPaneProps> = ({
               variant="outline"
               size="sm"
               onClick={() => void cancelTexCompile()}
-              className="text-xs text-rose-600"
+              className="text-xs text-destructive"
             >
               <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
               Cancel
@@ -340,16 +340,16 @@ export const TexCompilerPane: React.FC<TexCompilerPaneProps> = ({
       {/* Split Editor & PDF Preview */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 flex-1 min-h-[460px]">
         {/* Left: LaTeX Editor */}
-        <div className="flex flex-col rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-          <div className="flex items-center justify-between px-3 py-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-xs font-medium text-slate-600 dark:text-slate-300">
+        <div className="flex flex-col rounded-xl border border-border bg-card overflow-hidden">
+          <div className="flex items-center justify-between px-3 py-2 border-b border-border bg-background/70 text-xs font-medium text-foreground">
             <span className="flex items-center gap-1.5">
-              <FileText className="w-3.5 h-3.5 text-indigo-500" />
+              <FileText className="w-3.5 h-3.5 text-primary" />
               paper.tex
             </span>
             <button
               type="button"
               onClick={() => setShowLog((s) => !s)}
-              className="flex items-center gap-1 text-[11px] text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
+              className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground cursor-pointer"
             >
               <Terminal className="w-3.5 h-3.5" />
               {showLog ? "Hide Log" : "Show Log"}
@@ -367,22 +367,22 @@ export const TexCompilerPane: React.FC<TexCompilerPaneProps> = ({
             }}
             spellCheck={false}
             aria-label="LaTeX Source Editor"
-            className="flex-1 w-full p-3 font-mono text-xs leading-relaxed bg-transparent text-slate-800 dark:text-slate-100 resize-none focus:outline-none"
+            className="flex-1 w-full p-3 font-mono text-xs leading-relaxed bg-transparent text-foreground resize-none focus:outline-none"
           />
         </div>
 
         {/* Right: Live PDF Preview */}
-        <div className="flex flex-col rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-          <div className="flex items-center justify-between px-3 py-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-xs">
-            <span className="font-medium text-slate-600 dark:text-slate-300">
+        <div className="flex flex-col rounded-xl border border-border bg-card overflow-hidden">
+          <div className="flex items-center justify-between px-3 py-2 border-b border-border bg-background/70 text-xs">
+            <span className="font-medium text-foreground">
               Live PDF Preview
             </span>
             {compileResult && (
               <span className="flex items-center gap-1.5 text-[11px] font-mono">
                 {compileResult.success ? (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-success" />
                 ) : (
-                  <AlertTriangle className="w-3.5 h-3.5 text-rose-500" />
+                  <AlertTriangle className="w-3.5 h-3.5 text-destructive" />
                 )}
                 {compileResult.duration_ms}ms · {compileResult.engine_used}
               </span>
@@ -390,17 +390,17 @@ export const TexCompilerPane: React.FC<TexCompilerPaneProps> = ({
           </div>
 
           {compileError ? (
-            <div className="p-4 text-xs text-rose-600 dark:text-rose-400 font-mono">
+            <div className="p-4 text-xs text-destructive font-mono">
               {compileError}
             </div>
           ) : compileResult?.pdf_base64 ? (
             <iframe
               title="Compiled LaTeX PDF Preview"
               src={`data:application/pdf;base64,${compileResult.pdf_base64}`}
-              className="w-full flex-1 border-0 bg-slate-100 dark:bg-slate-950"
+              className="w-full flex-1 border-0 bg-surface-muted"
             />
           ) : (
-            <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-xs text-slate-400">
+            <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-xs text-muted-foreground">
               <FileText className="w-8 h-8 mb-2 opacity-40" />
               <p>Click Compile (or press Ctrl+Enter) to render PDF.</p>
             </div>
@@ -410,7 +410,7 @@ export const TexCompilerPane: React.FC<TexCompilerPaneProps> = ({
 
       {/* Diagnostics & Raw Log Drawer */}
       {showLog && compileResult && (
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80 p-3 space-y-2 max-h-48 overflow-y-auto">
+        <div className="rounded-xl border border-border bg-background p-3 space-y-2 max-h-48 overflow-y-auto">
           {compileResult.diagnostics.length > 0 && (
             <div className="space-y-1">
               {compileResult.diagnostics.map((d, idx) => (
@@ -420,8 +420,8 @@ export const TexCompilerPane: React.FC<TexCompilerPaneProps> = ({
                   onClick={() => jumpToLine(d.line)}
                   className={`w-full text-left text-xs px-2.5 py-1.5 rounded-lg flex items-center gap-2 cursor-pointer ${
                     d.severity === "error"
-                      ? "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300"
-                      : "bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300"
+                      ? "bg-destructive-muted text-destructive"
+                      : "bg-warning-muted text-warning"
                   }`}
                 >
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
@@ -433,7 +433,7 @@ export const TexCompilerPane: React.FC<TexCompilerPaneProps> = ({
               ))}
             </div>
           )}
-          <pre className="text-[11px] font-mono text-slate-600 dark:text-slate-400 whitespace-pre-wrap">
+          <pre className="text-[11px] font-mono text-foreground whitespace-pre-wrap">
             {compileResult.raw_log || "No compiler log output."}
           </pre>
         </div>

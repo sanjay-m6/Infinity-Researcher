@@ -195,11 +195,11 @@ export const AITypingIndicator: React.FC<AITypingIndicatorProps> = ({
           className={`${className}`}
         >
           {variant === "inline" && (
-            <div className="inline-flex items-center gap-2 text-xs text-slate-400">
+            <div className="inline-flex items-center gap-2 text-xs text-muted-foreground">
               <ThinkingOrb state={orbState} size={20} className="shrink-0" />
               <ParticleDots reducedMotion={reducedMotion} size="sm" />
               {message && (
-                <span className="text-slate-500 dark:text-slate-400">{message}</span>
+                <span className="text-muted-foreground">{message}</span>
               )}
             </div>
           )}
@@ -217,7 +217,7 @@ export const AITypingIndicator: React.FC<AITypingIndicatorProps> = ({
                     key={message}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    className="text-xs text-slate-400 dark:text-slate-500"
+                    className="text-xs text-muted-foreground"
                   >
                     {message}
                   </motion.p>
@@ -236,7 +236,7 @@ export const AITypingIndicator: React.FC<AITypingIndicatorProps> = ({
                   key={message}
                   initial={{ opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="text-sm text-slate-400 dark:text-slate-500 font-medium"
+                  className="text-sm text-muted-foreground font-medium"
                 >
                   {message}
                 </motion.p>

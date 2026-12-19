@@ -25,6 +25,7 @@ import {
   WebsitePolicyCheck,
 } from "../../lib/desktop-api/types";
 import {
+  Check,
   Clock,
   Globe,
   Key,
@@ -344,14 +345,14 @@ export const SourcesView: React.FC = () => {
       />
 
       {/* Tabs */}
-      <div className="flex items-center gap-3 border-b border-slate-200 dark:border-slate-800 pb-2">
+      <div className="flex items-center gap-3 border-b border-border pb-2">
         <button
           type="button"
           onClick={() => setActiveTab("scraping")}
           className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-2 ${
             activeTab === "scraping"
-              ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800"
-              : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+              ? "bg-primary/10 text-primary border border-primary/25"
+              : "text-foreground hover:text-foreground hover:bg-surface-muted"
           }`}
         >
           <Globe className="w-4 h-4" />
@@ -366,8 +367,8 @@ export const SourcesView: React.FC = () => {
           onClick={() => setActiveTab("academic")}
           className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-2 ${
             activeTab === "academic"
-              ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800"
-              : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+              ? "bg-primary/10 text-primary border border-primary/25"
+              : "text-foreground hover:text-foreground hover:bg-surface-muted"
           }`}
         >
           <Key className="w-4 h-4" />
@@ -382,13 +383,13 @@ export const SourcesView: React.FC = () => {
       {activeTab === "scraping" && (
         <div className="space-y-8">
           {/* Quick Actions Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+          <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl border border-border bg-card">
             <div className="space-y-0.5">
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                <Globe className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+              <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                <Globe className="w-4 h-4 text-muted-foreground" />
                 <span>Website-Driven Paper Discovery</span>
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-muted-foreground">
                 Discover papers via public HTML pages, journal issue archives, and normal
                 hyperlinks.
               </p>
@@ -420,14 +421,14 @@ export const SourcesView: React.FC = () => {
           </div>
 
           {/* Section: URL Extraction Sandbox */}
-          <div className="p-5 rounded-xl border border-indigo-200 dark:border-indigo-900/50 bg-indigo-50/30 dark:bg-indigo-950/20 shadow-2xs space-y-4">
+          <div className="p-5 rounded-xl border border-primary/25 bg-primary/10 shadow-2xs space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div className="space-y-1">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                  <Code2 className="w-4 h-4 text-indigo-600" />
+                <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                  <Code2 className="w-4 h-4 text-primary" />
                   <span>URL Extraction Sandbox (Live Test)</span>
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted-foreground">
                   Verify metadata extraction, Highwire Press / Dublin Core meta tags, and
                   Anti-SSRF safety for any scholarly web page.
                 </p>
@@ -444,12 +445,12 @@ export const SourcesView: React.FC = () => {
                 placeholder="https://www.biorxiv.org/content/10.1101/2026.01.01.123456"
                 value={testUrl}
                 onChange={(e) => setTestUrl(e.target.value)}
-                className="flex-1 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+                className="flex-1 px-3 py-2 rounded-lg border border-border bg-surface-muted text-xs text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/40"
               />
               <select
                 value={testProfileId}
                 onChange={(e) => setTestProfileId(e.target.value)}
-                className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100"
+                className="px-3 py-2 rounded-lg border border-border bg-surface-muted text-xs text-foreground"
               >
                 <option value="">Auto-Detect Profile</option>
                 {crawlProfiles.map((p) => (
@@ -466,9 +467,9 @@ export const SourcesView: React.FC = () => {
 
             {/* Sandbox Results */}
             {previewResult && (
-              <div className="p-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-3 text-xs">
+              <div className="p-4 rounded-lg border border-border bg-card space-y-3 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-slate-900 dark:text-slate-100 text-sm">
+                  <span className="font-semibold text-foreground text-sm">
                     {previewResult.title || "Untitled Paper"}
                   </span>
                   <div className="flex gap-1">
@@ -480,7 +481,7 @@ export const SourcesView: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-slate-600 dark:text-slate-400">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-foreground">
                   <div>
                     <span className="font-semibold">Authors: </span>
                     {previewResult.authors.length > 0
@@ -503,34 +504,34 @@ export const SourcesView: React.FC = () => {
 
                 {previewResult.abstract_text && (
                   <div>
-                    <span className="font-semibold text-slate-700 dark:text-slate-300">
+                    <span className="font-semibold text-foreground">
                       Abstract:
                     </span>
-                    <p className="mt-1 text-slate-600 dark:text-slate-400 line-clamp-3">
+                    <p className="mt-1 text-foreground line-clamp-3">
                       {previewResult.abstract_text}
                     </p>
                   </div>
                 )}
 
                 {previewResult.pdf_url && (
-                  <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
+                  <div className="flex items-center gap-2 text-success">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                     <span>PDF Full-Text Link: {previewResult.pdf_url}</span>
                   </div>
                 )}
 
                 {previewResult.discovered_paper_links.length > 0 && (
-                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500">
+                  <div className="pt-2 border-t border-border-subtle text-[11px] text-muted-foreground">
                     Discovered {previewResult.discovered_paper_links.length} eligible
                     paper links on this page.
                   </div>
                 )}
 
                 {previewResult.warnings.length > 0 && (
-                  <div className="p-2.5 rounded bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200 space-y-1">
+                  <div className="p-2.5 rounded bg-warning-muted text-warning space-y-1">
                     {previewResult.warnings.map((w, i) => (
                       <div key={i} className="flex items-center gap-1.5">
-                        <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-500" />
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-warning" />
                         <span>{w}</span>
                       </div>
                     ))}
@@ -544,10 +545,10 @@ export const SourcesView: React.FC = () => {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                <h3 className="text-base font-bold text-foreground">
                   Configured Website Scraping Profiles
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted-foreground">
                   Domain boundaries, allowed/disallowed URL regexes, polite rate limits,
                   and custom CSS extraction rules.
                 </p>
@@ -567,8 +568,8 @@ export const SourcesView: React.FC = () => {
             </div>
 
             {isLoadingProfiles ? (
-              <div className="p-8 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
-                <RefreshCw className="w-4 h-4 animate-spin text-slate-500" />
+              <div className="p-8 text-center text-xs text-muted-foreground flex items-center justify-center gap-2">
+                <RefreshCw className="w-4 h-4 animate-spin text-muted-foreground" />
                 <span>Loading website scraping profiles...</span>
               </div>
             ) : (
@@ -576,13 +577,13 @@ export const SourcesView: React.FC = () => {
                 {crawlProfiles.map((p) => (
                   <div
                     key={p.id}
-                    className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-3 flex flex-col justify-between"
+                    className="p-5 rounded-xl border border-border bg-card shadow-2xs space-y-3 flex flex-col justify-between"
                   >
                     <div className="space-y-2">
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <div className="flex items-center gap-2">
-                            <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                            <h4 className="text-sm font-bold text-foreground">
                               {p.name}
                             </h4>
                             {p.is_built_in ? (
@@ -595,7 +596,7 @@ export const SourcesView: React.FC = () => {
                               </Badge>
                             )}
                           </div>
-                          <span className="text-xs text-slate-400 font-mono">
+                          <span className="text-xs text-muted-foreground font-mono">
                             {p.domain}
                           </span>
                         </div>
@@ -604,7 +605,7 @@ export const SourcesView: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setProfileToDelete({ id: p.id, name: p.name })}
-                            className="text-slate-400 hover:text-rose-500 p-1"
+                            className="text-muted-foreground hover:text-destructive p-1"
                             title="Delete Profile"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -613,40 +614,40 @@ export const SourcesView: React.FC = () => {
                       </div>
 
                       {p.description && (
-                        <p className="text-xs text-slate-600 dark:text-slate-400">
+                        <p className="text-xs text-foreground">
                           {p.description}
                         </p>
                       )}
 
-                      <div className="grid grid-cols-2 gap-2 text-[11px] pt-1 text-slate-500 border-t border-slate-100 dark:border-slate-800">
+                      <div className="grid grid-cols-2 gap-2 text-[11px] pt-1 text-muted-foreground border-t border-border-subtle">
                         <div>
                           <span>Delay: </span>
-                          <span className="font-semibold text-slate-700 dark:text-slate-300">
+                          <span className="font-semibold text-foreground">
                             {p.request_delay_ms} ms
                           </span>
                         </div>
                         <div>
                           <span>Meta Tags: </span>
-                          <span className="font-semibold text-slate-700 dark:text-slate-300">
+                          <span className="font-semibold text-foreground">
                             {p.use_meta_tags ? "Enabled" : "Disabled"}
                           </span>
                         </div>
                         <div>
                           <span>Max Depth: </span>
-                          <span className="font-semibold text-slate-700 dark:text-slate-300">
+                          <span className="font-semibold text-foreground">
                             {p.max_depth}
                           </span>
                         </div>
                         <div>
                           <span>Max Pages: </span>
-                          <span className="font-semibold text-slate-700 dark:text-slate-300">
+                          <span className="font-semibold text-foreground">
                             {p.max_pages}
                           </span>
                         </div>
                       </div>
                     </div>
 
-                    <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                    <div className="pt-3 border-t border-border-subtle flex items-center justify-between text-xs">
                       <Button
                         variant="outline"
                         size="sm"
@@ -684,8 +685,8 @@ export const SourcesView: React.FC = () => {
       {/* TAB 2: ACADEMIC CONNECTORS (DISABLED IN NO-API MODE) */}
       {activeTab === "academic" && (
         <div className="space-y-6">
-          <div className="p-4 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 text-xs text-amber-800 dark:text-amber-200 flex items-start gap-3">
-            <Info className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+          <div className="p-4 rounded-xl border border-warning/25 bg-warning-muted text-xs text-warning flex items-start gap-3">
+            <Info className="w-5 h-5 text-warning shrink-0 mt-0.5" />
             <div className="space-y-1">
               <span className="font-bold">No-API Compliance Notice</span>
               <p>
@@ -703,20 +704,20 @@ export const SourcesView: React.FC = () => {
               return (
                 <div
                   key={source.id}
-                  className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-4 flex flex-col justify-between"
+                  className="p-5 rounded-xl border border-border bg-card shadow-2xs space-y-4 flex flex-col justify-between"
                 >
                   <div className="space-y-2.5">
                     <div className="flex items-start justify-between gap-3">
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                          <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                          <h3 className="text-base font-bold text-foreground">
                             {source.name}
                           </h3>
                           <Badge variant="outline" size="sm">
                             {source.tier}
                           </Badge>
                         </div>
-                        <span className="text-xs text-slate-400 font-medium">
+                        <span className="text-xs text-muted-foreground font-medium">
                           {source.category}
                         </span>
                       </div>
@@ -733,7 +734,7 @@ export const SourcesView: React.FC = () => {
                       )}
                     </div>
 
-                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <p className="text-xs text-foreground leading-relaxed">
                       {source.description}
                     </p>
 
@@ -741,16 +742,17 @@ export const SourcesView: React.FC = () => {
                       {source.capabilities.map((cap) => (
                         <span
                           key={cap}
-                          className="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium"
+                          className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md bg-surface-muted text-muted-foreground font-medium border border-border"
                         >
-                          ✓ {cap}
+                          <Check className="w-3 h-3 shrink-0" strokeWidth={1.5} />
+                          <span>{cap}</span>
                         </span>
                       ))}
                     </div>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-1.5 text-slate-400 text-[11px]">
+                  <div className="pt-3 border-t border-border-subtle flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-1.5 text-muted-foreground text-[11px]">
                       <Clock className="w-3.5 h-3.5" />
                       <span>{source.rateLimit}</span>
                     </div>
@@ -784,42 +786,42 @@ export const SourcesView: React.FC = () => {
       >
         <div className="py-2 text-xs space-y-4 max-h-[75vh] overflow-y-auto pr-1">
           {/* Wizard Steps Indicator */}
-          <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2 text-[11px]">
+          <div className="flex items-center justify-between border-b border-border pb-2 text-[11px]">
             <span
               className={
                 wizardStep === 1
-                  ? "font-bold text-indigo-600 dark:text-indigo-400"
-                  : "text-slate-400"
+                  ? "font-bold text-primary"
+                  : "text-muted-foreground"
               }
             >
               1. Seed URL & Policy
             </span>
-            <ArrowRight className="w-3 h-3 text-slate-400" />
+            <ArrowRight className="w-3 h-3 text-muted-foreground" />
             <span
               className={
                 wizardStep === 2
-                  ? "font-bold text-indigo-600 dark:text-indigo-400"
-                  : "text-slate-400"
+                  ? "font-bold text-primary"
+                  : "text-muted-foreground"
               }
             >
               2. Acquisition Mode
             </span>
-            <ArrowRight className="w-3 h-3 text-slate-400" />
+            <ArrowRight className="w-3 h-3 text-muted-foreground" />
             <span
               className={
                 wizardStep === 3
-                  ? "font-bold text-indigo-600 dark:text-indigo-400"
-                  : "text-slate-400"
+                  ? "font-bold text-primary"
+                  : "text-muted-foreground"
               }
             >
               3. Scope & Rules
             </span>
-            <ArrowRight className="w-3 h-3 text-slate-400" />
+            <ArrowRight className="w-3 h-3 text-muted-foreground" />
             <span
               className={
                 wizardStep === 4
-                  ? "font-bold text-indigo-600 dark:text-indigo-400"
-                  : "text-slate-400"
+                  ? "font-bold text-primary"
+                  : "text-muted-foreground"
               }
             >
               4. Review & Launch
@@ -830,7 +832,7 @@ export const SourcesView: React.FC = () => {
           {wizardStep === 1 && (
             <div className="space-y-4">
               <div className="space-y-1.5">
-                <label className="font-semibold text-slate-700 dark:text-slate-300">
+                <label className="font-semibold text-foreground">
                   Seed Website / Section URL:
                 </label>
                 <div className="flex gap-2">
@@ -840,7 +842,7 @@ export const SourcesView: React.FC = () => {
                     placeholder="https://www.biorxiv.org/content/early/recent"
                     value={wizardSeedUrl}
                     onChange={(e) => setWizardSeedUrl(e.target.value)}
-                    className="flex-1 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100"
+                    className="flex-1 px-3 py-2 rounded-lg border border-border bg-surface-muted text-xs text-foreground"
                   />
                   <Button
                     type="button"
@@ -852,7 +854,7 @@ export const SourcesView: React.FC = () => {
                     {isCheckingPolicy ? "Inspecting..." : "Check Policy"}
                   </Button>
                 </div>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-muted-foreground">
                   Enter a journal page, preprint archive, conference proceedings, or
                   institutional repository URL.
                 </p>
@@ -860,7 +862,7 @@ export const SourcesView: React.FC = () => {
 
               {/* Quick Presets */}
               <div className="space-y-2 pt-2">
-                <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                <span className="text-[11px] font-semibold text-muted-foreground">
                   Or pick a known scholarly repository:
                 </span>
                 <div className="flex flex-wrap gap-1.5">
@@ -886,7 +888,7 @@ export const SourcesView: React.FC = () => {
                       key={p.name}
                       type="button"
                       onClick={() => setWizardSeedUrl(p.url)}
-                      className="text-[11px] px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
+                      className="text-[11px] px-2.5 py-1 rounded-md border border-border hover:bg-surface-muted text-foreground"
                     >
                       {p.name}
                     </button>
@@ -900,7 +902,7 @@ export const SourcesView: React.FC = () => {
           {wizardStep === 2 && policyCheck && (
             <div className="space-y-4">
               {/* Policy Feedback Card */}
-              <div className="p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 space-y-2">
+              <div className="p-3.5 rounded-lg border border-border bg-background space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="font-semibold">{policyCheck.domain}</span>
@@ -917,11 +919,11 @@ export const SourcesView: React.FC = () => {
                     Platform: {policyCheck.detected_platform}
                   </Badge>
                 </div>
-                <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                <p className="text-[11px] text-foreground">
                   {policyCheck.message}
                 </p>
                 {policyCheck.crawl_delay_ms && (
-                  <div className="text-[11px] text-indigo-600 dark:text-indigo-400">
+                  <div className="text-[11px] text-primary">
                     Recommended polite crawl delay: {policyCheck.crawl_delay_ms} ms
                   </div>
                 )}
@@ -929,7 +931,7 @@ export const SourcesView: React.FC = () => {
 
               {/* Mode Selection */}
               <div className="space-y-2">
-                <label className="font-semibold text-slate-700 dark:text-slate-300">
+                <label className="font-semibold text-foreground">
                   Choose Acquisition Mode:
                 </label>
                 <div className="space-y-2">
@@ -959,8 +961,8 @@ export const SourcesView: React.FC = () => {
                       key={m.id}
                       className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
                         wizardMode === m.id
-                          ? "border-indigo-500 bg-indigo-50/40 dark:bg-indigo-950/30"
-                          : "border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                          ? "border-primary/40 bg-primary/10"
+                          : "border-border hover:bg-background"
                       }`}
                     >
                       <input
@@ -975,10 +977,10 @@ export const SourcesView: React.FC = () => {
                         className="mt-0.5"
                       />
                       <div className="space-y-0.5">
-                        <span className="font-semibold text-slate-900 dark:text-slate-100">
+                        <span className="font-semibold text-foreground">
                           {m.name}
                         </span>
-                        <p className="text-[11px] text-slate-500">{m.desc}</p>
+                        <p className="text-[11px] text-muted-foreground">{m.desc}</p>
                       </div>
                     </label>
                   ))}
@@ -998,10 +1000,10 @@ export const SourcesView: React.FC = () => {
 
           {/* STEP 3: Scope & Extraction Rules */}
           {wizardStep === 3 && (
-            <div className="space-y-3.5">
+            <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700 dark:text-slate-300">
+                  <label className="font-semibold text-foreground">
                     Profile Name:
                   </label>
                   <input
@@ -1009,11 +1011,11 @@ export const SourcesView: React.FC = () => {
                     required
                     value={wizardName}
                     onChange={(e) => setWizardName(e.target.value)}
-                    className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
+                    className="w-full px-3 py-1.5 rounded-lg border border-border bg-surface-muted"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700 dark:text-slate-300">
+                  <label className="font-semibold text-foreground">
                     Domain / Host Origin:
                   </label>
                   <input
@@ -1021,14 +1023,14 @@ export const SourcesView: React.FC = () => {
                     required
                     value={wizardDomain}
                     onChange={(e) => setWizardDomain(e.target.value)}
-                    className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono"
+                    className="w-full px-3 py-1.5 rounded-lg border border-border bg-surface-muted font-mono"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-3 gap-3">
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700 dark:text-slate-300">
+                  <label className="font-semibold text-foreground">
                     Delay (ms):
                   </label>
                   <input
@@ -1037,11 +1039,11 @@ export const SourcesView: React.FC = () => {
                     max="10000"
                     value={wizardDelay}
                     onChange={(e) => setWizardDelay(e.target.value)}
-                    className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono"
+                    className="w-full px-3 py-1.5 rounded-lg border border-border bg-surface-muted font-mono"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700 dark:text-slate-300">
+                  <label className="font-semibold text-foreground">
                     Max Depth:
                   </label>
                   <input
@@ -1050,11 +1052,11 @@ export const SourcesView: React.FC = () => {
                     max="5"
                     value={wizardMaxDepth}
                     onChange={(e) => setWizardMaxDepth(e.target.value)}
-                    className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono"
+                    className="w-full px-3 py-1.5 rounded-lg border border-border bg-surface-muted font-mono"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700 dark:text-slate-300">
+                  <label className="font-semibold text-foreground">
                     Max Pages:
                   </label>
                   <input
@@ -1063,13 +1065,13 @@ export const SourcesView: React.FC = () => {
                     max="200"
                     value={wizardMaxPages}
                     onChange={(e) => setWizardMaxPages(e.target.value)}
-                    className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono"
+                    className="w-full px-3 py-1.5 rounded-lg border border-border bg-surface-muted font-mono"
                   />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <span className="font-semibold text-slate-700 dark:text-slate-300">
+                <span className="font-semibold text-foreground">
                   Optional CSS Selectors (Fallback if meta tags are absent):
                 </span>
                 <div className="grid grid-cols-2 gap-2 pt-1">
@@ -1078,28 +1080,28 @@ export const SourcesView: React.FC = () => {
                     placeholder="Title: h1.article-title"
                     value={wizardTitleSel}
                     onChange={(e) => setWizardTitleSel(e.target.value)}
-                    className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono text-[11px]"
+                    className="px-2.5 py-1.5 rounded-lg border border-border bg-surface-muted font-mono text-[11px]"
                   />
                   <input
                     type="text"
                     placeholder="Authors: .authors-list a"
                     value={wizardAuthorsSel}
                     onChange={(e) => setWizardAuthorsSel(e.target.value)}
-                    className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono text-[11px]"
+                    className="px-2.5 py-1.5 rounded-lg border border-border bg-surface-muted font-mono text-[11px]"
                   />
                   <input
                     type="text"
                     placeholder="Abstract: .abstract p"
                     value={wizardAbstractSel}
                     onChange={(e) => setWizardAbstractSel(e.target.value)}
-                    className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono text-[11px]"
+                    className="px-2.5 py-1.5 rounded-lg border border-border bg-surface-muted font-mono text-[11px]"
                   />
                   <input
                     type="text"
                     placeholder="DOI: span.doi-value"
                     value={wizardDoiSel}
                     onChange={(e) => setWizardDoiSel(e.target.value)}
-                    className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono text-[11px]"
+                    className="px-2.5 py-1.5 rounded-lg border border-border bg-surface-muted font-mono text-[11px]"
                   />
                 </div>
               </div>
@@ -1118,9 +1120,9 @@ export const SourcesView: React.FC = () => {
           {/* STEP 4: Review & Launch */}
           {wizardStep === 4 && (
             <div className="space-y-4">
-              <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-3">
+              <div className="p-4 rounded-xl border border-border bg-card space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-sm text-slate-900 dark:text-slate-100">
+                  <span className="font-bold text-sm text-foreground">
                     {wizardName}
                   </span>
                   <Badge variant="outline" size="sm">
@@ -1128,34 +1130,34 @@ export const SourcesView: React.FC = () => {
                   </Badge>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-500">
+                <div className="grid grid-cols-2 gap-2 text-[11px] text-muted-foreground">
                   <div>
                     Domain:{" "}
-                    <span className="font-mono text-slate-700 dark:text-slate-300">
+                    <span className="font-mono text-foreground">
                       {wizardDomain}
                     </span>
                   </div>
                   <div>
                     Delay:{" "}
-                    <span className="font-mono text-slate-700 dark:text-slate-300">
+                    <span className="font-mono text-foreground">
                       {wizardDelay} ms
                     </span>
                   </div>
                   <div>
                     Max Depth:{" "}
-                    <span className="font-mono text-slate-700 dark:text-slate-300">
+                    <span className="font-mono text-foreground">
                       {wizardMaxDepth}
                     </span>
                   </div>
                   <div>
                     Max Pages:{" "}
-                    <span className="font-mono text-slate-700 dark:text-slate-300">
+                    <span className="font-mono text-foreground">
                       {wizardMaxPages}
                     </span>
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+                <div className="pt-2 border-t border-border-subtle text-[11px] text-success flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>
                     Highwire Press, Dublin Core, and Anti-SSRF URL validation active.
@@ -1200,7 +1202,7 @@ export const SourcesView: React.FC = () => {
       >
         <form onSubmit={handleSinglePageImport} className="space-y-4 py-2 text-xs">
           <div className="space-y-1.5">
-            <label className="font-semibold text-slate-700 dark:text-slate-300">
+            <label className="font-semibold text-foreground">
               Research Paper URL:
             </label>
             <input
@@ -1209,19 +1211,19 @@ export const SourcesView: React.FC = () => {
               placeholder="https://www.biorxiv.org/content/10.1101/2026.01.01.123456v1"
               value={singleImportUrl}
               onChange={(e) => setSingleImportUrl(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100"
+              className="w-full px-3 py-2 rounded-lg border border-border bg-surface-muted text-xs text-foreground"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="font-semibold text-slate-700 dark:text-slate-300">
+              <label className="font-semibold text-foreground">
                 Profile (Optional):
               </label>
               <select
                 value={singleImportProfileId}
                 onChange={(e) => setSingleImportProfileId(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
+                className="w-full px-3 py-2 rounded-lg border border-border bg-surface-muted"
               >
                 <option value="">Auto-Detect Platform</option>
                 {crawlProfiles.map((p) => (
@@ -1233,13 +1235,13 @@ export const SourcesView: React.FC = () => {
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-slate-700 dark:text-slate-300">
+              <label className="font-semibold text-foreground">
                 Target Collection:
               </label>
               <select
                 value={singleImportCollectionId}
                 onChange={(e) => setSingleImportCollectionId(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
+                className="w-full px-3 py-2 rounded-lg border border-border bg-surface-muted"
               >
                 <option value="">General Library</option>
                 {collections.map((c) => (
@@ -1251,7 +1253,7 @@ export const SourcesView: React.FC = () => {
             </div>
           </div>
 
-          <div className="pt-3 flex justify-end gap-2 border-t border-slate-200 dark:border-slate-800">
+          <div className="pt-3 flex justify-end gap-2 border-t border-border">
             <Button
               type="button"
               variant="outline"
@@ -1281,7 +1283,7 @@ export const SourcesView: React.FC = () => {
       >
         <form onSubmit={handleStartCrawl} className="space-y-4 py-2 text-xs">
           <div className="space-y-1.5">
-            <label className="font-semibold text-slate-700 dark:text-slate-300">
+            <label className="font-semibold text-foreground">
               Seed URL:
             </label>
             <input
@@ -1290,11 +1292,11 @@ export const SourcesView: React.FC = () => {
               value={crawlSeedUrl}
               onChange={(e) => setCrawlSeedUrl(e.target.value)}
               placeholder={`https://${crawlStartProfile?.domain}/`}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100"
+              className="w-full px-3 py-2 rounded-lg border border-border bg-surface-muted text-xs text-foreground"
             />
           </div>
 
-          <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900/50 text-[11px] text-slate-500 space-y-1">
+          <div className="p-3 rounded-lg bg-background text-[11px] text-muted-foreground space-y-1">
             <div>
               Domain Scope:{" "}
               <span className="font-semibold">{crawlStartProfile?.domain}</span>
@@ -1315,7 +1317,7 @@ export const SourcesView: React.FC = () => {
             </div>
           </div>
 
-          <div className="pt-3 flex justify-end gap-2 border-t border-slate-200 dark:border-slate-800">
+          <div className="pt-3 flex justify-end gap-2 border-t border-border">
             <Button
               type="button"
               variant="outline"
@@ -1340,7 +1342,7 @@ export const SourcesView: React.FC = () => {
       >
         <form onSubmit={handleSaveApiKey} className="space-y-4 py-2">
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label className="text-xs font-semibold text-foreground">
               API Key:
             </label>
             <input
@@ -1349,7 +1351,7 @@ export const SourcesView: React.FC = () => {
               placeholder="Paste provider API key here"
               value={apiKeyInput}
               onChange={(e) => setApiKeyInput(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-3 py-2 rounded-lg border border-border bg-surface-muted text-xs text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/40"
             />
           </div>
 

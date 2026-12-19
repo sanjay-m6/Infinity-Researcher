@@ -12,8 +12,9 @@ const NUMERIC_CITATION_REGEX = /\[\s*(\d+(?:[–\-,\s]+\d+)*)\s*\]/g;
 const AUTHOR_YEAR_CITATION_REGEX =
   /\((?:([A-Z][a-zA-Z\s.&-]+(?:et\s+al\.)?,?\s*(?:19|20)\d{2}[a-z]?)(?:;\s*)?)+\)/g;
 
-// LaTeX: \cite{key}, \citep{key1, key2}, \citet{key}
-const LATEX_CITE_REGEX = /\\cite[pt]?\{([^}]+)\}/g;
+// LaTeX: \cite{key}, \citep[p.~5]{key1, key2}, \citet{key}, \citeauthor{key}, \citeyear{key}, \autocite{key}
+const LATEX_CITE_REGEX =
+  /\\(?:cite[pt]?|citeauthor|citeyear|autocite|textcite|parencite)(?:\[[^\]]*\]){0,2}\{([^}]+)\}/g;
 
 // Reference Section Header
 const REFERENCE_HEADER_REGEX =

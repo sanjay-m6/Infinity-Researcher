@@ -17,30 +17,33 @@ export const AiConfigurationRequiredAlert: React.FC<
   const { setActiveSection } = useApp();
   const [isModelModalOpen, setIsModelModalOpen] = useState(false);
 
-  if (readiness.isLoading || readiness.hasAnyAiEngine) {
+  const showAlert = !readiness.isLoading && !readiness.hasAnyAiEngine;
+
+  if (!showAlert && !isModelModalOpen) {
     return null;
   }
 
   return (
     <>
+      {showAlert && (
       <div
         role="alert"
-        className={`rounded-2xl border border-amber-300 dark:border-amber-700/80 bg-amber-50/90 dark:bg-amber-950/35 ${
-          compact ? "p-3.5" : "p-4 sm:p-5"
-        } flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs`}
+        className={`rounded-xl border border-warning/25 bg-warning-muted ${
+          compact ? "p-3" : "p-4 sm:p-5"
+        } flex flex-col sm:flex-row sm:items-center justify-between gap-3`}
       >
         <div className="flex items-start gap-3">
-          <div className="p-2 rounded-xl bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0 mt-0.5">
-            <AlertTriangle className="w-4 h-4" />
+          <div className="p-2 rounded-lg bg-card text-warning border border-warning/25 shrink-0 mt-0.5">
+            <AlertTriangle className="w-4 h-4" strokeWidth={1.5} />
           </div>
           <div className="space-y-1">
-            <h3 className="text-xs sm:text-sm font-bold text-amber-950 dark:text-amber-100">
-              AI Engine Required — Configure API Key or Install Local LLM
+            <h3 className="text-xs sm:text-sm font-semibold text-foreground">
+              AI engine required — configure API key or install local LLM
             </h3>
-            <p className="text-xs text-amber-900/90 dark:text-amber-200/90 leading-relaxed">
-              No configured Cloud API key and no installed/running Local LLM were detected
-              for {contextLabel}. Heuristic offline fallbacks are disabled — please configure
-              an API key or install/start a Local LLM to continue.
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              No configured cloud API key and no installed or running local LLM were
+              detected for {contextLabel}. Offline fallbacks are disabled — configure an
+              API key or install a local LLM to continue.
             </p>
           </div>
         </div>
@@ -51,9 +54,9 @@ export const AiConfigurationRequiredAlert: React.FC<
             variant="outline"
             size="sm"
             onClick={() => setActiveSection("ai_models")}
-            className="text-xs h-8 gap-1.5 border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 text-amber-900 dark:text-amber-100 hover:bg-amber-100/60 dark:hover:bg-amber-900/40"
+            className="text-xs h-8 gap-1.5"
           >
-            <KeyRound className="w-3.5 h-3.5" />
+            <KeyRound className="w-3.5 h-3.5" strokeWidth={1.5} />
             <span>Configure API Key</span>
           </Button>
           <Button
@@ -61,13 +64,14 @@ export const AiConfigurationRequiredAlert: React.FC<
             variant="primary"
             size="sm"
             onClick={() => setIsModelModalOpen(true)}
-            className="text-xs h-8 gap-1.5 bg-amber-600 hover:bg-amber-700 text-white"
+            className="text-xs h-8 gap-1.5"
           >
-            <Cpu className="w-3.5 h-3.5" />
+            <Cpu className="w-3.5 h-3.5" strokeWidth={1.5} />
             <span>Install Local LLM</span>
           </Button>
         </div>
       </div>
+      )}
 
       <InAppModelManagerModal
         isOpen={isModelModalOpen}

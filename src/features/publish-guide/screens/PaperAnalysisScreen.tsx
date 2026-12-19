@@ -8,7 +8,7 @@ import {
   Layers,
   Ruler,
   ScanText,
-  Sparkles,
+  Wand2,
   Upload,
   XCircle,
 } from "lucide-react";
@@ -42,11 +42,11 @@ export const PaperAnalysisScreen: React.FC<PaperAnalysisScreenProps> = ({
   if (!analysis) {
     return (
       <CardPanel className="p-8 text-center space-y-3">
-        <FileText className="w-10 h-10 mx-auto text-slate-400" />
-        <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+        <FileText className="w-10 h-10 mx-auto text-muted-foreground" />
+        <h2 className="text-base font-semibold text-foreground">
           No Manuscript Selected
         </h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+        <p className="text-xs text-muted-foreground max-w-md mx-auto">
           Upload a `.pdf` or `.docx` manuscript (or select a paper from My Library in the
           left rail) to inspect extracted structure, word/page counts, declarations,
           and layout geometry.
@@ -56,7 +56,7 @@ export const PaperAnalysisScreen: React.FC<PaperAnalysisScreenProps> = ({
           size="sm"
           variant="primary"
           onClick={onTriggerUpload}
-          className="bg-[#2563EB] text-white"
+          className="bg-primary text-white"
         >
           <Upload className="w-3.5 h-3.5" />
           <span>Upload PDF / DOCX</span>
@@ -104,10 +104,10 @@ export const PaperAnalysisScreen: React.FC<PaperAnalysisScreenProps> = ({
       {analysis.requires_ocr && (
         <div
           role="alert"
-          className="rounded-2xl border border-rose-300 dark:border-rose-700/80 bg-rose-50 dark:bg-rose-950/40 p-4 flex flex-wrap items-start justify-between gap-3 text-xs text-rose-900 dark:text-rose-200"
+          className="rounded-2xl border border-destructive/25 bg-destructive-muted p-4 flex flex-wrap items-start justify-between gap-3 text-xs text-destructive"
         >
           <div className="flex items-start gap-3 flex-1 min-w-[240px]">
-            <AlertTriangle className="w-5 h-5 shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
+            <AlertTriangle className="w-5 h-5 shrink-0 text-destructive mt-0.5" />
             <div className="space-y-1">
               <p className="font-semibold text-sm">
                 OCR Required — Scanned / Image-Only PDF Detected
@@ -127,7 +127,7 @@ export const PaperAnalysisScreen: React.FC<PaperAnalysisScreenProps> = ({
               variant="outline"
               isLoading={isRunningOcr}
               onClick={() => onRunOcr(analysis.id)}
-              className="shrink-0 bg-white dark:bg-slate-900 border-rose-300 dark:border-rose-700 text-rose-800 dark:text-rose-200"
+              className="shrink-0 bg-card border-destructive/25 text-destructive"
             >
               <ScanText className="w-3.5 h-3.5 mr-1.5" />
               {isRunningOcr ? "Running OCR..." : "Run Hybrid OCR & Re-Analyze"}
@@ -139,10 +139,10 @@ export const PaperAnalysisScreen: React.FC<PaperAnalysisScreenProps> = ({
       {analysis.warnings.length > 0 && (
         <div
           role="status"
-          className="rounded-xl border border-amber-300 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/35 px-4 py-3 space-y-1 text-xs text-amber-900 dark:text-amber-200"
+          className="rounded-xl border border-warning/25 bg-warning-muted px-4 py-3 space-y-1 text-xs text-warning"
         >
           <p className="font-semibold flex items-center gap-1.5">
-            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+            <AlertTriangle className="w-4 h-4 text-warning" />
             <span>Extraction & Enrichment Warnings</span>
           </p>
           <ul className="list-disc pl-5 space-y-0.5">
@@ -161,16 +161,16 @@ export const PaperAnalysisScreen: React.FC<PaperAnalysisScreenProps> = ({
             <Badge variant="secondary">{analysis.extraction_method}</Badge>
             {analysis.ai_provider_used && (
               <Badge variant="info">
-                <Sparkles className="w-3 h-3" />
+                <Wand2 className="w-3 h-3" />
                 <span>AI: {analysis.ai_provider_used}</span>
               </Badge>
             )}
             {analysis.requires_ocr && <Badge variant="destructive">Requires OCR</Badge>}
           </div>
-          <h2 className="text-base font-bold text-slate-900 dark:text-white leading-snug">
+          <h2 className="text-base font-bold text-foreground leading-snug">
             {analysis.title || analysis.file_name}
           </h2>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          <p className="text-[11px] text-muted-foreground">
             File: <span className="font-mono">{analysis.file_name}</span> · Analyzed{" "}
             {formatShortDateTime(analysis.updated_at)}
           </p>
@@ -183,7 +183,7 @@ export const PaperAnalysisScreen: React.FC<PaperAnalysisScreenProps> = ({
             variant="primary"
             isLoading={isRecommending}
             onClick={() => onFindSuitablePublications(analysis.id)}
-            className="bg-[#2563EB] hover:bg-blue-700 text-white"
+            className="bg-primary hover:bg-info text-info-foreground"
           >
             <Compass className="w-3.5 h-3.5" />
             <span>Find Suitable Publications</span>
@@ -249,10 +249,10 @@ export const PaperAnalysisScreen: React.FC<PaperAnalysisScreenProps> = ({
           },
         ].map((stat) => (
           <CardPanel key={stat.label} className="p-3">
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="text-[11px] text-muted-foreground">
               {stat.label}
             </p>
-            <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white truncate">
+            <p className="mt-1 text-sm font-bold text-foreground truncate">
               {stat.value}
             </p>
           </CardPanel>
@@ -262,37 +262,37 @@ export const PaperAnalysisScreen: React.FC<PaperAnalysisScreenProps> = ({
       {/* DOCX Layout Metrics */}
       {hasDocxLayout && m && (
         <CardPanel className="p-4 space-y-2.5">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-            <Ruler className="w-3.5 h-3.5 text-cyan-500" />
+          <h3 className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+            <Ruler className="w-3.5 h-3.5 text-info" />
             <span>Extracted Document Layout & Typography</span>
           </h3>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <div>
-              <span className="text-slate-500 dark:text-slate-400 block">Page Size</span>
-              <span className="font-medium text-slate-900 dark:text-white">
+              <span className="text-muted-foreground block">Page Size</span>
+              <span className="font-medium text-foreground">
                 {m.page_width_in ?? "?"} × {m.page_height_in ?? "?"} in
               </span>
             </div>
             <div>
-              <span className="text-slate-500 dark:text-slate-400 block">
+              <span className="text-muted-foreground block">
                 Margins (T / B / L / R)
               </span>
-              <span className="font-medium text-slate-900 dark:text-white">
+              <span className="font-medium text-foreground">
                 {m.margin_top_in ?? "?"} / {m.margin_bottom_in ?? "?"} /{" "}
                 {m.margin_left_in ?? "?"} / {m.margin_right_in ?? "?"} in
               </span>
             </div>
             <div>
-              <span className="text-slate-500 dark:text-slate-400 block">
+              <span className="text-muted-foreground block">
                 Primary Font
               </span>
-              <span className="font-medium text-slate-900 dark:text-white">
+              <span className="font-medium text-foreground">
                 {m.primary_font || "Unknown"}
               </span>
             </div>
             <div>
-              <span className="text-slate-500 dark:text-slate-400 block">Font Size</span>
-              <span className="font-medium text-slate-900 dark:text-white">
+              <span className="text-muted-foreground block">Font Size</span>
+              <span className="font-medium text-foreground">
                 {m.font_size_pt ? `${m.font_size_pt} pt` : "Unknown"}
               </span>
             </div>
@@ -303,10 +303,10 @@ export const PaperAnalysisScreen: React.FC<PaperAnalysisScreenProps> = ({
       {/* Abstract & Research Domain */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <CardPanel className="p-4 space-y-2.5">
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+          <h3 className="text-sm font-semibold text-foreground">
             Abstract & Keywords
           </h3>
-          <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">
+          <p className="text-xs text-foreground leading-relaxed whitespace-pre-line">
             {analysis.abstract_text || "No abstract text detected."}
           </p>
           {analysis.keywords.length > 0 && (
@@ -321,15 +321,15 @@ export const PaperAnalysisScreen: React.FC<PaperAnalysisScreenProps> = ({
         </CardPanel>
 
         <CardPanel className="p-4 space-y-3">
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+          <h3 className="text-sm font-semibold text-foreground">
             Domain, Methodology & Contributions
           </h3>
           <div className="space-y-2 text-xs">
             <div>
-              <span className="font-semibold text-slate-600 dark:text-slate-300">
+              <span className="font-semibold text-foreground">
                 Research Domain:{" "}
               </span>
-              <span className="text-slate-800 dark:text-slate-100">
+              <span className="text-foreground">
                 {analysis.research_domain || "Not synthesized"}
               </span>
               {analysis.subdomains.length > 0 && (
@@ -344,10 +344,10 @@ export const PaperAnalysisScreen: React.FC<PaperAnalysisScreenProps> = ({
             </div>
             {analysis.objectives.length > 0 && (
               <div>
-                <p className="font-semibold text-slate-600 dark:text-slate-300">
+                <p className="font-semibold text-foreground">
                   Objectives
                 </p>
-                <ul className="list-disc pl-4 text-slate-700 dark:text-slate-300 space-y-0.5 mt-0.5">
+                <ul className="list-disc pl-4 text-foreground space-y-0.5 mt-0.5">
                   {analysis.objectives.map((obj, idx) => (
                     <li key={idx}>{obj}</li>
                   ))}
@@ -356,20 +356,20 @@ export const PaperAnalysisScreen: React.FC<PaperAnalysisScreenProps> = ({
             )}
             {analysis.methodology_summary && (
               <div>
-                <p className="font-semibold text-slate-600 dark:text-slate-300">
+                <p className="font-semibold text-foreground">
                   Methodology
                 </p>
-                <p className="text-slate-700 dark:text-slate-300 mt-0.5">
+                <p className="text-foreground mt-0.5">
                   {analysis.methodology_summary}
                 </p>
               </div>
             )}
             {analysis.contributions.length > 0 && (
               <div>
-                <p className="font-semibold text-slate-600 dark:text-slate-300">
+                <p className="font-semibold text-foreground">
                   Key Contributions
                 </p>
-                <ul className="list-disc pl-4 text-slate-700 dark:text-slate-300 space-y-0.5 mt-0.5">
+                <ul className="list-disc pl-4 text-foreground space-y-0.5 mt-0.5">
                   {analysis.contributions.map((c, idx) => (
                     <li key={idx}>{c}</li>
                   ))}
@@ -378,10 +378,10 @@ export const PaperAnalysisScreen: React.FC<PaperAnalysisScreenProps> = ({
             )}
             {analysis.findings_summary && (
               <div>
-                <p className="font-semibold text-slate-600 dark:text-slate-300">
+                <p className="font-semibold text-foreground">
                   Findings Summary
                 </p>
-                <p className="text-slate-700 dark:text-slate-300 mt-0.5">
+                <p className="text-foreground mt-0.5">
                   {analysis.findings_summary}
                 </p>
               </div>
@@ -392,11 +392,11 @@ export const PaperAnalysisScreen: React.FC<PaperAnalysisScreenProps> = ({
 
       {/* Declarations Detected */}
       <CardPanel className="p-4 space-y-3">
-        <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+        <h3 className="text-sm font-semibold text-foreground">
           Policy & Ethics Declarations Detected
         </h3>
         {declarationEntries.length === 0 ? (
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-muted-foreground">
             Declaration detection metadata unavailable.
           </p>
         ) : (
@@ -404,10 +404,10 @@ export const PaperAnalysisScreen: React.FC<PaperAnalysisScreenProps> = ({
             {declarationEntries.map((entry) => (
               <div
                 key={entry.key}
-                className="rounded-xl border border-slate-200 dark:border-slate-700/70 p-3 text-xs space-y-1 bg-slate-50/70 dark:bg-slate-900/50"
+                className="rounded-xl border border-border p-3 text-xs space-y-1 bg-background/70"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-slate-900 dark:text-slate-100">
+                  <span className="font-semibold text-foreground">
                     {entry.key}
                   </span>
                   {entry.item.detected ? (
@@ -423,7 +423,7 @@ export const PaperAnalysisScreen: React.FC<PaperAnalysisScreenProps> = ({
                   )}
                 </div>
                 {entry.item.snippet && (
-                  <p className="text-[11px] text-slate-600 dark:text-slate-300 italic line-clamp-2">
+                  <p className="text-[11px] text-foreground italic line-clamp-2">
                     “{entry.item.snippet}”
                   </p>
                 )}
@@ -436,25 +436,25 @@ export const PaperAnalysisScreen: React.FC<PaperAnalysisScreenProps> = ({
       {/* Sections & Sample References */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <CardPanel className="p-4 space-y-2.5">
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
-            <Layers className="w-4 h-4 text-blue-600 dark:text-cyan-400" />
+          <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+            <Layers className="w-4 h-4 text-info" />
             <span>Extracted Sections ({analysis.sections.length})</span>
           </h3>
           {analysis.sections.length === 0 ? (
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-muted-foreground">
               No explicit headings parsed.
             </p>
           ) : (
-            <div className="max-h-60 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+            <div className="max-h-60 overflow-y-auto divide-y divide-border-subtle text-xs">
               {analysis.sections.map((sec, idx) => (
                 <div
                   key={`${sec.heading}-${idx}`}
                   className="py-1.5 flex items-center justify-between gap-2"
                 >
-                  <span className="font-medium text-slate-800 dark:text-slate-200 truncate">
+                  <span className="font-medium text-foreground truncate">
                     {sec.heading}
                   </span>
-                  <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 shrink-0">
+                  <span className="text-[11px] font-mono text-muted-foreground shrink-0">
                     {sec.word_count.toLocaleString()} words
                   </span>
                 </div>
@@ -464,23 +464,23 @@ export const PaperAnalysisScreen: React.FC<PaperAnalysisScreenProps> = ({
         </CardPanel>
 
         <CardPanel className="p-4 space-y-2.5">
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+          <h3 className="text-sm font-semibold text-foreground">
             Extracted References ({analysis.references.length})
           </h3>
           {analysis.references.length === 0 ? (
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-muted-foreground">
               No reference entries extracted.
             </p>
           ) : (
-            <ul className="max-h-60 overflow-y-auto space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
+            <ul className="max-h-60 overflow-y-auto space-y-1.5 text-xs text-foreground">
               {analysis.references.slice(0, 12).map((ref, idx) => (
                 <li
                   key={idx}
-                  className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800"
+                  className="p-2 rounded-lg bg-background border border-border-subtle"
                 >
                   <p className="line-clamp-2">{ref.raw_text}</p>
                   {(ref.doi || ref.year) && (
-                    <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
+                    <p className="text-[10px] font-mono text-muted-foreground mt-0.5">
                       {ref.year ? `Year: ${ref.year}` : ""}
                       {ref.year && ref.doi ? " · " : ""}
                       {ref.doi ? `DOI: ${ref.doi}` : ""}

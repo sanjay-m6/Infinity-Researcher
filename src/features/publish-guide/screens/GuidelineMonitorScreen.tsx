@@ -8,7 +8,7 @@ import {
   RefreshCw,
   Search,
   Settings,
-  Sparkles,
+  Wand2,
 } from "lucide-react";
 import { Badge } from "../../../components/ui/Badge";
 import { Button } from "../../../components/ui/Button";
@@ -126,11 +126,11 @@ export const GuidelineMonitorScreen: React.FC<GuidelineMonitorScreenProps> = ({
       {/* Header Controls */}
       <CardPanel className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Activity className="w-4 h-4 text-cyan-500" />
+          <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
+            <Activity className="w-4 h-4 text-info" />
             <span>Live Guideline Monitor & Diff Viewer</span>
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-muted-foreground">
             Tracks followed journals & conferences via ETag / Last-Modified and SHA-256
             structured guideline diffs.
           </p>
@@ -144,7 +144,7 @@ export const GuidelineMonitorScreen: React.FC<GuidelineMonitorScreenProps> = ({
               variant="primary"
               isLoading={isPollingVenueId === activeVenue.id}
               onClick={() => onPollVenue(activeVenue.id, true)}
-              className="bg-[#2563EB] text-white"
+              className="bg-primary text-white"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Poll Guidelines Now</span>
@@ -164,12 +164,12 @@ export const GuidelineMonitorScreen: React.FC<GuidelineMonitorScreenProps> = ({
 
       {/* Followed Venues Monitor Table */}
       <CardPanel className="p-4 space-y-3">
-        <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+        <h3 className="text-sm font-semibold text-foreground">
           Followed Journals & Conferences ({monitors.length})
         </h3>
 
         {monitors.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-700 p-4 text-xs text-slate-500 dark:text-slate-400">
+          <div className="rounded-xl border border-dashed border-border p-4 text-xs text-muted-foreground">
             No active monitors yet. Click <strong>Follow & Monitor</strong> on any
             venue in the Explorer to track official guideline updates.
           </div>
@@ -177,7 +177,7 @@ export const GuidelineMonitorScreen: React.FC<GuidelineMonitorScreenProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400">
+                <tr className="border-b border-border text-muted-foreground">
                   <th className="py-2 pr-3 font-semibold">Venue</th>
                   <th className="py-2 pr-3 font-semibold">Cadence</th>
                   <th className="py-2 pr-3 font-semibold">Circuit / Health</th>
@@ -185,7 +185,7 @@ export const GuidelineMonitorScreen: React.FC<GuidelineMonitorScreenProps> = ({
                   <th className="py-2 text-right font-semibold">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-border-subtle">
                 {monitors.map((m) => {
                   const venue = venueById.get(m.venue_id);
                   const isSelected = m.venue_id === selectedVenueId;
@@ -194,20 +194,20 @@ export const GuidelineMonitorScreen: React.FC<GuidelineMonitorScreenProps> = ({
                       key={m.id}
                       className={
                         isSelected
-                          ? "bg-blue-50/60 dark:bg-blue-950/25"
-                          : "hover:bg-slate-50 dark:hover:bg-slate-900/40"
+                          ? "bg-info-muted"
+                          : "hover:bg-background"
                       }
                     >
                       <td className="py-2.5 pr-3">
                         <button
                           type="button"
                           onClick={() => onSelectVenue(m.venue_id)}
-                          className="font-semibold text-slate-900 dark:text-white hover:text-blue-600 dark:hover:text-cyan-300 text-left cursor-pointer"
+                          className="font-semibold text-foreground hover:text-info text-left cursor-pointer"
                         >
                           {venue?.name || m.venue_id}
                         </button>
                         {m.last_error && (
-                          <p className="text-[11px] text-rose-600 dark:text-rose-400 flex items-center gap-1 mt-0.5">
+                          <p className="text-[11px] text-destructive flex items-center gap-1 mt-0.5">
                             <AlertCircle className="w-3 h-3 shrink-0" />
                             <span className="truncate max-w-xs">{m.last_error}</span>
                           </p>
@@ -219,7 +219,7 @@ export const GuidelineMonitorScreen: React.FC<GuidelineMonitorScreenProps> = ({
                       <td className="py-2.5 pr-3 whitespace-nowrap">
                         {circuitBadge(m)}
                       </td>
-                      <td className="py-2.5 pr-3 whitespace-nowrap text-slate-500 dark:text-slate-400">
+                      <td className="py-2.5 pr-3 whitespace-nowrap text-muted-foreground">
                         {formatShortDateTime(m.last_checked_at)}
                       </td>
                       <td className="py-2.5 text-right whitespace-nowrap">
@@ -261,15 +261,15 @@ export const GuidelineMonitorScreen: React.FC<GuidelineMonitorScreenProps> = ({
       <CardPanel className="p-4 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
-              <GitCompare className="w-4 h-4 text-blue-600 dark:text-cyan-400" />
+            <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+              <GitCompare className="w-4 h-4 text-info" />
               <span>
                 Guideline Version Diff Viewer
                 {activeVenue ? ` — ${activeVenue.name}` : ""}
               </span>
             </h3>
             {activeVersion && (
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-[11px] text-muted-foreground mt-0.5">
                 Version v{activeVersion.version_number} · Effective:{" "}
                 {formatShortDate(activeVersion.effective_date)} · Last checked:{" "}
                 {formatShortDateTime(activeVersion.retrieved_at)}
@@ -286,8 +286,8 @@ export const GuidelineMonitorScreen: React.FC<GuidelineMonitorScreenProps> = ({
                   onClick={() => onSelectVersion(gv.id)}
                   className={`px-2 py-1 rounded-lg text-xs font-medium border cursor-pointer ${
                     activeVersion?.id === gv.id
-                      ? "bg-[#2563EB] text-white border-[#2563EB]"
-                      : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                      ? "bg-primary text-white border-border"
+                      : "border-border text-foreground"
                   }`}
                 >
                   v{gv.version_number}
@@ -299,7 +299,7 @@ export const GuidelineMonitorScreen: React.FC<GuidelineMonitorScreenProps> = ({
         </div>
 
         {!activeVersion ? (
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-muted-foreground">
             Select a venue and click <strong>Poll Guidelines Now</strong> to inspect
             versioned rule snapshots and structured diffs.
           </p>
@@ -323,18 +323,18 @@ export const GuidelineMonitorScreen: React.FC<GuidelineMonitorScreenProps> = ({
             </div>
 
             {activeVersion.change_summary && (
-              <p className="text-slate-700 dark:text-slate-200 font-medium">
+              <p className="text-foreground font-medium">
                 {activeVersion.change_summary}
               </p>
             )}
 
             {activeVersion.ai_explanation && (
-              <div className="rounded-xl border border-blue-200 dark:border-cyan-800/60 bg-blue-50/70 dark:bg-cyan-950/30 p-3 space-y-1">
-                <p className="font-semibold text-blue-800 dark:text-cyan-300 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5" />
+              <div className="rounded-xl border border-info/25 bg-info-muted p-3 space-y-1">
+                <p className="font-semibold text-info flex items-center gap-1.5">
+                  <Wand2 className="w-3.5 h-3.5" />
                   <span>AI Change Summary</span>
                 </p>
-                <p className="text-slate-700 dark:text-slate-200 leading-relaxed">
+                <p className="text-foreground leading-relaxed">
                   {activeVersion.ai_explanation}
                 </p>
               </div>
@@ -342,15 +342,15 @@ export const GuidelineMonitorScreen: React.FC<GuidelineMonitorScreenProps> = ({
 
             {activeVersion.diff_from_prev ? (
               <div className="space-y-3">
-                <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400">
+                <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
                   <span>
                     Compared vs v
                     {activeVersion.diff_from_prev.previous_version_number ?? "?"}
                   </span>
-                  <span className="text-emerald-600 dark:text-emerald-400 font-mono">
+                  <span className="text-success font-mono">
                     +{activeVersion.diff_from_prev.text_lines_added} lines
                   </span>
-                  <span className="text-rose-600 dark:text-rose-400 font-mono">
+                  <span className="text-destructive font-mono">
                     -{activeVersion.diff_from_prev.text_lines_removed} lines
                   </span>
                 </div>
@@ -359,23 +359,23 @@ export const GuidelineMonitorScreen: React.FC<GuidelineMonitorScreenProps> = ({
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
-                        <tr className="border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400">
+                        <tr className="border-b border-border text-muted-foreground">
                           <th className="py-1.5 pr-3 font-semibold">Rule Field</th>
                           <th className="py-1.5 pr-3 font-semibold">Previous</th>
                           <th className="py-1.5 pr-3 font-semibold">Current</th>
                           <th className="py-1.5 font-semibold">Severity</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                      <tbody className="divide-y divide-border-subtle">
                         {activeVersion.diff_from_prev.changed_fields.map((ch, idx) => (
                           <tr key={`${ch.field}-${idx}`}>
-                            <td className="py-2 pr-3 font-semibold text-slate-900 dark:text-white">
+                            <td className="py-2 pr-3 font-semibold text-foreground">
                               {ch.field}
                             </td>
-                            <td className="py-2 pr-3 font-mono text-rose-700 dark:text-rose-300 bg-rose-50/60 dark:bg-rose-950/25 rounded-l">
+                            <td className="py-2 pr-3 font-mono text-destructive bg-destructive-muted rounded-l">
                               {ch.previous_value ?? "—"}
                             </td>
-                            <td className="py-2 pr-3 font-mono text-emerald-700 dark:text-emerald-300 bg-emerald-50/60 dark:bg-emerald-950/25 rounded-r">
+                            <td className="py-2 pr-3 font-mono text-success bg-success-muted rounded-r">
                               {ch.new_value ?? "—"}
                             </td>
                             <td className="py-2">
@@ -396,11 +396,11 @@ export const GuidelineMonitorScreen: React.FC<GuidelineMonitorScreenProps> = ({
                   activeVersion.diff_from_prev.removed_sections.length > 0) && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {activeVersion.diff_from_prev.added_sections.length > 0 && (
-                      <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/60 dark:bg-emerald-950/25 p-2.5 space-y-1">
-                        <p className="font-semibold text-emerald-800 dark:text-emerald-300">
+                      <div className="rounded-xl border border-success/25 bg-success-muted p-2.5 space-y-1">
+                        <p className="font-semibold text-success">
                           Added Sections
                         </p>
-                        <ul className="list-disc pl-4 space-y-0.5 text-emerald-900 dark:text-emerald-200">
+                        <ul className="list-disc pl-4 space-y-0.5 text-success">
                           {activeVersion.diff_from_prev.added_sections.map((s) => (
                             <li key={s}>{s}</li>
                           ))}
@@ -408,11 +408,11 @@ export const GuidelineMonitorScreen: React.FC<GuidelineMonitorScreenProps> = ({
                       </div>
                     )}
                     {activeVersion.diff_from_prev.removed_sections.length > 0 && (
-                      <div className="rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50/60 dark:bg-rose-950/25 p-2.5 space-y-1">
-                        <p className="font-semibold text-rose-800 dark:text-rose-300">
+                      <div className="rounded-xl border border-destructive/25 bg-destructive-muted p-2.5 space-y-1">
+                        <p className="font-semibold text-destructive">
                           Removed Sections
                         </p>
-                        <ul className="list-disc pl-4 space-y-0.5 text-rose-900 dark:text-rose-200">
+                        <ul className="list-disc pl-4 space-y-0.5 text-destructive">
                           {activeVersion.diff_from_prev.removed_sections.map((s) => (
                             <li key={s}>{s}</li>
                           ))}
@@ -423,7 +423,7 @@ export const GuidelineMonitorScreen: React.FC<GuidelineMonitorScreenProps> = ({
                 )}
               </div>
             ) : (
-              <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300">
+              <div className="flex items-center gap-2 text-success">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>Initial baseline guideline snapshot recorded.</span>
               </div>
@@ -434,7 +434,7 @@ export const GuidelineMonitorScreen: React.FC<GuidelineMonitorScreenProps> = ({
 
       {/* FTS5 Guideline Passage Search */}
       <CardPanel className="p-4 space-y-3">
-        <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+        <h3 className="text-sm font-semibold text-foreground">
           Search Captured Guideline Rules (FTS5)
         </h3>
         <form
@@ -447,13 +447,13 @@ export const GuidelineMonitorScreen: React.FC<GuidelineMonitorScreenProps> = ({
           className="flex gap-2"
         >
           <div className="relative flex-1">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               value={ftsQuery}
               onChange={(e) => setFtsQuery(e.target.value)}
               placeholder="Search indexed rules (e.g. 'page limit', 'double-blind', 'AI disclosure')..."
-              className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-border bg-background text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-info/40"
             />
           </div>
           <Button
@@ -471,10 +471,10 @@ export const GuidelineMonitorScreen: React.FC<GuidelineMonitorScreenProps> = ({
             {searchHits.map((hit) => (
               <div
                 key={hit.chunk.id}
-                className="rounded-xl border border-slate-200 dark:border-slate-700/70 p-2.5 text-xs space-y-1"
+                className="rounded-xl border border-border p-2.5 text-xs space-y-1"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-slate-900 dark:text-white">
+                  <span className="font-semibold text-foreground">
                     {hit.venue_name || hit.chunk.venue_id} ·{" "}
                     {hit.chunk.section_title || hit.chunk.rule_category}
                   </span>
@@ -484,7 +484,7 @@ export const GuidelineMonitorScreen: React.FC<GuidelineMonitorScreenProps> = ({
                     onError={onErrorToast}
                   />
                 </div>
-                <p className="text-slate-600 dark:text-slate-300">
+                <p className="text-foreground">
                   {hit.chunk.content_text}
                 </p>
               </div>
@@ -515,7 +515,7 @@ export const GuidelineMonitorScreen: React.FC<GuidelineMonitorScreenProps> = ({
               variant="primary"
               isLoading={isSavingPreferences}
               onClick={() => void handleSaveModal()}
-              className="bg-[#2563EB] text-white"
+              className="bg-primary text-white"
             >
               Save Settings
             </Button>
@@ -527,7 +527,7 @@ export const GuidelineMonitorScreen: React.FC<GuidelineMonitorScreenProps> = ({
             <div className="flex items-center justify-between">
               <label
                 htmlFor="pg-sherpa-key"
-                className="text-xs font-semibold text-slate-900 dark:text-slate-100"
+                className="text-xs font-semibold text-foreground"
               >
                 Jisc SHERPA API Key
               </label>
@@ -547,7 +547,7 @@ export const GuidelineMonitorScreen: React.FC<GuidelineMonitorScreenProps> = ({
                   ? "Enter new key to replace stored SHERPA API key"
                   : "Optional Jisc Open Policy Finder API key"
               }
-              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-info/40"
             />
           </div>
 
@@ -555,7 +555,7 @@ export const GuidelineMonitorScreen: React.FC<GuidelineMonitorScreenProps> = ({
             <div className="flex items-center justify-between">
               <label
                 htmlFor="pg-scopus-key"
-                className="text-xs font-semibold text-slate-900 dark:text-slate-100"
+                className="text-xs font-semibold text-foreground"
               >
                 Elsevier Scopus Serial Title API Key
               </label>
@@ -576,9 +576,9 @@ export const GuidelineMonitorScreen: React.FC<GuidelineMonitorScreenProps> = ({
                   ? "Enter new key to replace stored Scopus API key"
                   : "Optional Elsevier Scopus Serial Title API key"
               }
-              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-info/40"
             />
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="text-[11px] text-muted-foreground">
               Optional. Enables live Elsevier Scopus Serial Title checks; official
               Scopus Source Title List (.xlsx / .csv) imports work offline without a key.
             </p>
@@ -587,7 +587,7 @@ export const GuidelineMonitorScreen: React.FC<GuidelineMonitorScreenProps> = ({
           <div className="space-y-1.5">
             <label
               htmlFor="pg-poll-hours"
-              className="text-xs font-semibold text-slate-900 dark:text-slate-100 block"
+              className="text-xs font-semibold text-foreground block"
             >
               Default Poll Interval (Hours)
             </label>
@@ -598,7 +598,7 @@ export const GuidelineMonitorScreen: React.FC<GuidelineMonitorScreenProps> = ({
               max={720}
               value={pollHoursInput}
               onChange={(e) => setPollHoursInput(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-info/40"
             />
           </div>
 

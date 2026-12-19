@@ -10,7 +10,6 @@ import {
   Moon,
   Laptop,
   Bug,
-  GitPullRequest,
   Heart,
 } from "lucide-react";
 import { GithubIcon } from "../ui/GithubIcon";
@@ -43,75 +42,83 @@ export const BottomBar: React.FC = () => {
   };
 
   return (
-    <footer className="h-7 w-full bg-slate-100 dark:bg-[#070b12] border-t border-slate-200 dark:border-white/[0.06] text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between select-none z-30 shrink-0 px-3 font-sans transition-colors duration-200">
+    <footer className="h-7 w-full bg-surface-muted border-t border-border text-[11px] text-muted-foreground flex items-center justify-between select-none z-30 shrink-0 px-3 font-sans transition-colors duration-150">
       {/* Left Group: Core Engine & Workload Status */}
       <div className="flex items-center gap-3 truncate">
         {/* SQLite Status */}
         <div
-          className="flex items-center gap-1.5 cursor-pointer text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+          className="flex items-center gap-1.5 cursor-pointer text-foreground/90 hover:text-foreground transition-colors"
           onClick={() => setActiveSection("settings")}
           title="Local SQLite Database Engine Active"
         >
-          <span className="relative flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-          </span>
-          <Database className="w-3 h-3 text-slate-500 dark:text-slate-400" />
-          <span className="font-mono text-[10px] font-medium">
+          <span
+            aria-hidden="true"
+            className={`inline-flex rounded-full h-1.5 w-1.5 ${
+              backendHealth?.status === "healthy" ? "bg-success" : "bg-muted-foreground"
+            }`}
+          />
+          <Database className="w-3 h-3 text-muted-foreground" strokeWidth={1.5} />
+          <span className="font-mono text-[11px] font-medium">
             {backendHealth?.status === "healthy" ? "SQLite Ready" : "Ready"}
           </span>
         </div>
 
-        <span className="text-slate-300 dark:text-slate-700">|</span>
+        <span className="text-border">|</span>
 
         {/* Papers Count */}
         <div
-          className="flex items-center gap-1.5 cursor-pointer text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+          className="flex items-center gap-1.5 cursor-pointer hover:text-foreground transition-colors tabular-nums"
           onClick={() => setActiveSection("library")}
           title="View Saved Library"
         >
-          <BookOpen className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
+          <BookOpen className="w-3 h-3 text-muted-foreground" strokeWidth={1.5} />
           <span>{savedPapersCount} papers</span>
         </div>
 
-        <span className="text-slate-300 dark:text-slate-700 hidden sm:inline">|</span>
+        <span className="text-border hidden sm:inline">|</span>
 
         {/* Background Crawl Engine Status */}
         <div
-          className="hidden sm:flex items-center gap-1.5 cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition-colors"
+          className="hidden sm:flex items-center gap-1.5 cursor-pointer hover:text-foreground transition-colors"
           onClick={() => setActiveSection("downloads")}
           title="Crawl Engine Status"
         >
           {activeJobs.length > 0 ? (
             <>
-              <RefreshCw className="w-3 h-3 text-amber-500 dark:text-amber-400 animate-spin" />
-              <span className="text-amber-600 dark:text-amber-300 font-medium">
+              <RefreshCw
+                className="w-3 h-3 text-warning animate-spin"
+                strokeWidth={1.5}
+              />
+              <span className="text-warning font-medium tabular-nums">
                 {activeJobs.length} active {activeJobs.length === 1 ? "job" : "jobs"}
               </span>
             </>
           ) : (
             <>
-              <CheckCircle2 className="w-3 h-3 text-slate-400 dark:text-slate-500" />
-              <span>Crawler Idle</span>
+              <CheckCircle2
+                className="w-3 h-3 text-muted-foreground"
+                strokeWidth={1.5}
+              />
+              <span>Crawler idle</span>
             </>
           )}
         </div>
 
         {activeOcrList.length > 0 && (
           <>
-            <span className="text-slate-300 dark:text-slate-700 hidden sm:inline">|</span>
+            <span className="text-border hidden sm:inline">|</span>
             <div
-              className="hidden sm:flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400 font-medium"
+              className="hidden sm:flex items-center gap-1.5 text-primary font-medium tabular-nums"
               title={`OCR running: ${activeOcrList[0].file_name}`}
             >
-              <RefreshCw className="w-3 h-3 animate-spin" />
+              <RefreshCw className="w-3 h-3 animate-spin" strokeWidth={1.5} />
               <span className="truncate max-w-[160px]">
                 OCR {activeOcrList[0].completed_pages}/{Math.max(1, activeOcrList[0].total_pages)} p.
               </span>
               <button
                 type="button"
                 onClick={() => void cancelGlobalOcrJob(activeOcrList[0].job_id)}
-                className="text-[10px] underline hover:text-rose-500 cursor-pointer"
+                className="text-[11px] underline hover:text-destructive cursor-pointer"
               >
                 Cancel
               </button>
@@ -121,16 +128,16 @@ export const BottomBar: React.FC = () => {
       </div>
 
       {/* Center: Reading Indicator or Hotkey Hint */}
-      <div className="hidden lg:flex items-center gap-2 text-slate-500 dark:text-slate-400 max-w-sm truncate">
+      <div className="hidden lg:flex items-center gap-2 text-muted-foreground max-w-sm truncate">
         {readingPaper ? (
-          <span className="truncate text-sky-600 dark:text-sky-300 font-medium flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
+          <span className="truncate text-primary font-medium flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
             Reading: {readingPaper.title}
           </span>
         ) : (
-          <span className="text-[10px]">
+          <span className="text-[11px]">
             Press{" "}
-            <kbd className="px-1 py-0.2 rounded bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-mono text-[9px] shadow-2xs">
+            <kbd className="px-1 py-0.5 rounded bg-card border border-border text-foreground font-mono text-[10px]">
               Ctrl+K
             </kbd>{" "}
             to open Command Palette
@@ -138,114 +145,86 @@ export const BottomBar: React.FC = () => {
         )}
       </div>
 
-      {/* Right Group: Privacy, Theme, Version */}
+      {/* Right Group: Privacy, Theme, Links, Version */}
       <div className="flex items-center gap-3 shrink-0">
-        {/* Offline / Privacy Badge */}
         <div
-          className="hidden sm:flex items-center gap-1 text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 transition-colors cursor-help"
-          title="100% Local-First Application: Zero telemetry, zero tracking, zero remote cloud calls"
+          className="hidden sm:flex items-center gap-1 text-muted-foreground cursor-help"
+          title="Local-first application: data remains on this device"
         >
-          <Lock className="w-2.5 h-2.5 text-emerald-600 dark:text-emerald-400" />
-          <span className="text-[10px]">Local-First</span>
+          <Lock className="w-3 h-3" strokeWidth={1.5} />
+          <span className="text-[11px]">Local-first</span>
         </div>
 
-        <span className="text-slate-300 dark:text-slate-700 hidden sm:inline">|</span>
+        <span className="text-border hidden sm:inline">|</span>
 
         {/* Theme quick switcher */}
         <button
           type="button"
           onClick={toggleTheme}
-          title={`Current Theme: ${theme}. Click to switch.`}
+          title={`Current theme: ${theme}. Click to switch`}
           aria-label="Toggle theme"
-          className="flex items-center gap-1 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition-colors cursor-pointer px-1 py-0.5 rounded hover:bg-slate-200/60 dark:hover:bg-slate-800"
+          className="flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer px-1 py-0.5 rounded hover:bg-muted"
         >
           {theme === "dark" ? (
-            <Moon className="w-3 h-3 text-indigo-500 dark:text-indigo-400" />
+            <Moon className="w-3 h-3" strokeWidth={1.5} />
           ) : theme === "light" ? (
-            <Sun className="w-3 h-3 text-amber-500 dark:text-amber-400" />
+            <Sun className="w-3 h-3" strokeWidth={1.5} />
           ) : (
-            <Laptop className="w-3 h-3 text-slate-500 dark:text-slate-400" />
+            <Laptop className="w-3 h-3" strokeWidth={1.5} />
           )}
-          <span className="capitalize text-[10px] hidden sm:inline">{theme}</span>
+          <span className="capitalize text-[11px] hidden sm:inline">{theme}</span>
         </button>
 
-        <span className="text-slate-300 dark:text-slate-700">|</span>
+        <span className="text-border">|</span>
 
         {/* Bug Report */}
         <button
           type="button"
           onClick={() => openFeedbackCenter("bug")}
-          className="flex items-center gap-1 text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer px-1 py-0.5 rounded hover:bg-rose-50 dark:hover:bg-rose-950/40"
-          title="Open GitHub Bug Reporting Center"
+          className="flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer px-1 py-0.5 rounded hover:bg-muted"
+          title="Open bug reporting center"
         >
-          <Bug className="w-3 h-3 text-rose-500 shrink-0" />
-          <span className="text-[10px] hidden sm:inline">Bug Report</span>
+          <Bug className="w-3 h-3 shrink-0" strokeWidth={1.5} />
+          <span className="text-[11px] hidden sm:inline">Report issue</span>
         </button>
 
-        <span className="text-slate-300 dark:text-slate-700">|</span>
+        <span className="text-border hidden md:inline">|</span>
 
-        {/* Contribute */}
+        {/* GitHub Repository Link */}
         <button
           type="button"
           onClick={() =>
             void openExternalUrl("https://github.com/sanjay-m6/Infinity-Researcher")
           }
-          className="flex items-center gap-1 text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer px-1 py-0.5 rounded hover:bg-indigo-50 dark:hover:bg-indigo-950/40"
-          title="Contribute to Infinity Researcher on GitHub"
+          className="hidden md:flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer px-1 py-0.5 rounded hover:bg-muted"
+          title="View GitHub repository (sanjay-m6/Infinity-Researcher)"
         >
-          <GitPullRequest className="w-3 h-3 text-indigo-500 shrink-0" />
-          <span className="text-[10px] hidden sm:inline">Contribute</span>
+          <GithubIcon className="w-3 h-3 shrink-0" />
+          <span className="text-[11px]">GitHub</span>
         </button>
 
-        <span className="text-slate-300 dark:text-slate-700">|</span>
+        <span className="text-border hidden sm:inline">|</span>
 
-        {/* Support & Donation */}
+        {/* Support */}
         <button
           type="button"
           onClick={() => setIsDonationModalOpen(true)}
-          className="flex items-center gap-1.5 text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 font-medium transition-colors cursor-pointer px-1.5 py-0.5 rounded bg-rose-50/80 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200/70 dark:border-rose-900/60 shadow-2xs"
-          title="Support Sanjay & Infinity Researcher (Donate / Sponsor)"
+          className="hidden sm:flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer px-1 py-0.5 rounded hover:bg-muted"
+          title="Support Infinity Researcher"
         >
-          <Heart className="w-3 h-3 fill-current text-rose-500 shrink-0 animate-pulse" />
-          <span className="text-[10px] font-semibold">Support & Donate</span>
+          <Heart className="w-3 h-3 shrink-0" strokeWidth={1.5} />
+          <span className="text-[11px]">Support</span>
         </button>
 
-        <span className="text-slate-300 dark:text-slate-700">|</span>
-
-        {/* GitHub Repository Link with Real Icon */}
-        <button
-          type="button"
-          onClick={() =>
-            void openExternalUrl("https://github.com/sanjay-m6/Infinity-Researcher")
-          }
-          className="flex items-center gap-1 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer px-1 py-0.5 rounded hover:bg-slate-200/60 dark:hover:bg-slate-800"
-          title="View GitHub Repository (sanjay-m6/Infinity-Researcher)"
-        >
-          <GithubIcon className="w-3 h-3 shrink-0" />
-          <span className="text-[10px] hidden sm:inline">GitHub</span>
-        </button>
-
-        <span className="text-slate-300 dark:text-slate-700">|</span>
-
-        {/* Creator & Brand */}
-        <button
-          type="button"
-          onClick={() => setIsAboutModalOpen(true)}
-          className="text-[10px] text-slate-400 dark:text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors hidden md:inline truncate cursor-pointer"
-          title="Infinity Researcher — Created by Sanjay (Infinity Web Technology)"
-        >
-          Created by Sanjay
-        </button>
-
-        <span className="text-slate-300 dark:text-slate-700 hidden md:inline">|</span>
+        <span className="text-border">|</span>
 
         {/* Version */}
         <span
-          className="font-mono text-[10px] text-slate-400 dark:text-slate-500 cursor-pointer hover:text-slate-700 dark:hover:text-slate-300 transition-colors"
+          className="font-mono tabular-nums text-[11px] text-muted-foreground cursor-pointer hover:text-foreground transition-colors"
           onClick={() => setIsAboutModalOpen(true)}
-          title="Infinity Researcher v0.2.0 — Infinity Web Technology"
+          title={`Infinity Researcher v${backendHealth?.app_version || "0.2.2"} — Created by Sanjay`}
         >
-          v{backendHealth?.app_version || "0.2.0"}
+          v{backendHealth?.app_version || "0.2.2"}
         </span>
       </div>
     </footer>

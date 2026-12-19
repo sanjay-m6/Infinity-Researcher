@@ -121,7 +121,7 @@ export function OrbitRotation({
                     <div
                       key={iconIdx}
                       title={iconConfig.name}
-                      className="bg-background/90 border-border/60 absolute rounded-full border p-1.5 shadow-md backdrop-blur-xs flex items-center justify-center transition-transform hover:scale-110 pointer-events-auto"
+                      className="bg-background/90 border-border/60 absolute rounded-full border p-1.5 shadow-sm dark:shadow-none flex items-center justify-center transition-colors pointer-events-auto"
                       style={{
                         left: `${x}%`,
                         top: `${y}%`,

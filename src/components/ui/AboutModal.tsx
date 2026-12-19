@@ -20,7 +20,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
       maxWidth="md"
       footer={
         <div className="flex items-center justify-between w-full text-xs">
-          <span className="text-slate-400 dark:text-slate-500">
+          <span className="text-muted-foreground">
             © 2026 Sanjay. All rights reserved.
           </span>
           <div className="flex items-center gap-2">
@@ -30,14 +30,14 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
                 onClose();
                 setActiveSection("settings");
               }}
-              className="px-3 py-1.5 rounded-lg font-medium text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-lg font-medium text-foreground hover:bg-muted border border-border transition-colors cursor-pointer"
             >
               Updates & Settings
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 rounded-lg font-medium bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-white transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-lg font-medium bg-primary text-primary-foreground hover:bg-primary-hover transition-colors cursor-pointer"
             >
               Close
             </button>
@@ -45,20 +45,19 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
         </div>
       }
     >
-      <div className="py-1 select-none">
+      <div className="py-1 select-none space-y-3">
         {/* Open Source & Community */}
-        <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 space-y-3">
+        <div className="p-4 rounded-xl border border-border bg-surface-muted space-y-3">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-bold text-slate-700 dark:text-slate-300">
-              Open Source & Community
+            <span className="font-medium text-foreground">
+              Open source & community
             </span>
-            <span className="text-[11px] text-slate-400 font-mono">
+            <span className="text-[11px] text-muted-foreground font-mono">
               sanjay-m6/Infinity-Researcher
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-            {/* GitHub Repo */}
             <button
               type="button"
               onClick={() =>
@@ -68,14 +67,13 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
                   "noopener,noreferrer"
                 )
               }
-              className="flex items-center justify-center gap-2 p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium transition-colors cursor-pointer"
+              className="flex items-center justify-center gap-2 p-2.5 rounded-lg border border-border bg-card hover:bg-muted text-foreground font-medium transition-colors cursor-pointer"
             >
               <GithubIcon className="w-4 h-4 shrink-0" />
               <span>GitHub Repo</span>
-              <ExternalLink className="w-3 h-3 text-slate-400" />
+              <ExternalLink className="w-3 h-3 text-muted-foreground" strokeWidth={1.5} />
             </button>
 
-            {/* Contribute */}
             <button
               type="button"
               onClick={() =>
@@ -85,42 +83,40 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
                   "noopener,noreferrer"
                 )
               }
-              className="flex items-center justify-center gap-2 p-2.5 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50/70 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-medium transition-colors cursor-pointer"
+              className="flex items-center justify-center gap-2 p-2.5 rounded-lg border border-border bg-card hover:bg-muted text-foreground font-medium transition-colors cursor-pointer"
             >
-              <GitPullRequest className="w-4 h-4 text-indigo-500 shrink-0" />
+              <GitPullRequest className="w-4 h-4 text-muted-foreground shrink-0" strokeWidth={1.5} />
               <span>Contribute</span>
-              <ExternalLink className="w-3 h-3 text-indigo-400" />
+              <ExternalLink className="w-3 h-3 text-muted-foreground" strokeWidth={1.5} />
             </button>
 
-            {/* Report a Bug */}
             <button
               type="button"
               onClick={() => {
                 onClose();
                 openFeedbackCenter("bug");
               }}
-              className="flex items-center justify-center gap-2 p-2.5 rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50/70 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 font-medium transition-colors cursor-pointer"
+              className="flex items-center justify-center gap-2 p-2.5 rounded-lg border border-border bg-card hover:bg-muted text-foreground font-medium transition-colors cursor-pointer"
             >
-              <Bug className="w-4 h-4 text-rose-500 shrink-0" />
-              <span>Report Bug</span>
+              <Bug className="w-4 h-4 text-muted-foreground shrink-0" strokeWidth={1.5} />
+              <span>Report bug</span>
             </button>
           </div>
         </div>
 
         {/* Support & Donations */}
-        <div className="mt-3 p-4 rounded-xl border border-rose-200/80 dark:border-rose-900/60 bg-gradient-to-r from-rose-50/60 via-purple-50/40 to-indigo-50/60 dark:from-rose-950/20 dark:via-purple-950/20 dark:to-indigo-950/20 space-y-3">
+        <div className="p-4 rounded-xl border border-border bg-surface-muted space-y-3">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-              <Heart className="w-3.5 h-3.5 text-rose-500 fill-current animate-pulse" />
-              <span>Support & Donations</span>
+            <span className="font-medium text-foreground flex items-center gap-1.5">
+              <Heart className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
+              <span>Support development</span>
             </span>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400">
-              Back sovereign scientific software
+            <span className="text-[11px] text-muted-foreground">
+              Open-source desktop software
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-            {/* Ko-fi */}
             <button
               type="button"
               onClick={() =>
@@ -130,14 +126,13 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
                   "noopener,noreferrer"
                 )
               }
-              className="flex items-center justify-center gap-2 p-2.5 rounded-lg border border-red-200 dark:border-red-800 bg-white dark:bg-slate-900 hover:bg-red-50 dark:hover:bg-red-950/40 text-red-600 dark:text-red-400 font-semibold transition-colors cursor-pointer shadow-2xs"
+              className="flex items-center justify-center gap-2 p-2.5 rounded-lg border border-border bg-card hover:bg-muted text-foreground font-medium transition-colors cursor-pointer"
             >
-              <Coffee className="w-4 h-4 text-[#ff5f5f] shrink-0" />
+              <Coffee className="w-4 h-4 text-muted-foreground shrink-0" strokeWidth={1.5} />
               <span>Ko-fi</span>
-              <ExternalLink className="w-3 h-3 opacity-60" />
+              <ExternalLink className="w-3 h-3 text-muted-foreground" strokeWidth={1.5} />
             </button>
 
-            {/* PayPal */}
             <button
               type="button"
               onClick={() =>
@@ -147,13 +142,12 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
                   "noopener,noreferrer"
                 )
               }
-              className="flex items-center justify-center gap-2 p-2.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-blue-950/40 text-blue-600 dark:text-blue-400 font-semibold transition-colors cursor-pointer shadow-2xs"
+              className="flex items-center justify-center gap-2 p-2.5 rounded-lg border border-border bg-card hover:bg-muted text-foreground font-medium transition-colors cursor-pointer"
             >
-              <ExternalLink className="w-3 h-3 text-[#0079c1]" />
+              <ExternalLink className="w-3 h-3 text-muted-foreground" strokeWidth={1.5} />
               <span>PayPal</span>
             </button>
 
-            {/* GitHub Sponsors */}
             <button
               type="button"
               onClick={() =>
@@ -163,9 +157,9 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
                   "noopener,noreferrer"
                 )
               }
-              className="flex items-center justify-center gap-2 p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 font-semibold transition-colors cursor-pointer shadow-2xs"
+              className="flex items-center justify-center gap-2 p-2.5 rounded-lg border border-border bg-card hover:bg-muted text-foreground font-medium transition-colors cursor-pointer"
             >
-              <Heart className="w-4 h-4 fill-current text-rose-500 shrink-0" />
+              <Heart className="w-4 h-4 text-muted-foreground shrink-0" strokeWidth={1.5} />
               <span>GitHub Sponsors</span>
             </button>
           </div>

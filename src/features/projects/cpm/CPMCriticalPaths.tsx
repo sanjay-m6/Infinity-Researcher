@@ -71,8 +71,8 @@ export const CPMCriticalPaths: React.FC<CPMCriticalPathsProps> = ({
   return (
     <div className="space-y-4 text-xs">
       {schedule.total_critical_path_count > 1 && (
-        <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-3.5 space-y-1">
-          <div className="flex items-center gap-2 font-semibold text-amber-800 dark:text-amber-200">
+        <div className="rounded-xl border border-warning/35 bg-warning/10 p-3.5 space-y-1">
+          <div className="flex items-center gap-2 font-semibold text-warning">
             <AlertTriangle className="h-4 w-4 shrink-0" />
             <span>
               {schedule.total_critical_path_count} Parallel Critical Paths Detected
@@ -81,7 +81,7 @@ export const CPMCriticalPaths: React.FC<CPMCriticalPathsProps> = ({
                 : ""}
             </span>
           </div>
-          <p className="text-amber-700/90 dark:text-amber-300/90">
+          <p className="text-warning/90">
             Reducing a single activity that belongs to only one critical path will not shorten
             the overall project duration unless equal-length parallel critical paths are also
             compressed (or you target a shared critical activity highlighted below).
@@ -93,7 +93,7 @@ export const CPMCriticalPaths: React.FC<CPMCriticalPathsProps> = ({
         {/* Path List */}
         <div className="rounded-xl border border-border bg-card p-3 space-y-2 max-h-[540px] overflow-y-auto">
           <div className="font-semibold text-foreground flex items-center gap-1.5 px-1">
-            <GitBranch className="h-4 w-4 text-red-500" />
+            <GitBranch className="h-4 w-4 text-destructive" />
             Calculated Critical Paths
           </div>
           {schedule.critical_paths.map((p) => {
@@ -105,13 +105,13 @@ export const CPMCriticalPaths: React.FC<CPMCriticalPathsProps> = ({
                 onClick={() => setSelectedPathId(p.id)}
                 className={`w-full rounded-lg border p-2.5 text-left transition-colors ${
                   active
-                    ? "border-red-500/60 bg-red-500/10 text-foreground"
+                    ? "border-destructive/60 bg-destructive/10 text-foreground"
                     : "border-border bg-background hover:bg-muted/50"
                 }`}
               >
                 <div className="flex items-center justify-between font-semibold">
                   <span>{p.name}</span>
-                  <span className="text-red-600 dark:text-red-400 tabular-nums">
+                  <span className="text-destructive tabular-nums">
                     {formatDuration(p.duration_minutes, "days", dayMins)}
                   </span>
                 </div>
@@ -133,7 +133,7 @@ export const CPMCriticalPaths: React.FC<CPMCriticalPathsProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
-                    <Flame className="h-4 w-4 text-red-500" />
+                    <Flame className="h-4 w-4 text-destructive" />
                     {selectedPath.name} —{" "}
                     {formatDuration(selectedPath.duration_minutes, "days", dayMins, false)}
                   </h3>
@@ -187,12 +187,12 @@ export const CPMCriticalPaths: React.FC<CPMCriticalPathsProps> = ({
                           <span className="text-[10px] font-mono text-muted-foreground">
                             #{idx + 1}
                           </span>
-                          <span className="rounded bg-red-500/12 px-1.5 py-0.5 font-mono font-bold text-red-600 dark:text-red-300">
+                          <span className="rounded bg-destructive/12 px-1.5 py-0.5 font-mono font-bold text-destructive">
                             {t.activity_code}
                           </span>
                           <span className="font-semibold text-foreground truncate">{t.title}</span>
                           {isShared && (
-                            <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                            <span className="inline-flex items-center gap-1 rounded bg-warning/15 px-1.5 py-0.5 text-[10px] font-semibold text-warning">
                               <Layers className="h-3 w-3" />
                               Shared Bottleneck
                             </span>

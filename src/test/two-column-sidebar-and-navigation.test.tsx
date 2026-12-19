@@ -58,8 +58,8 @@ describe("Sidebar 03 — Two-Column Sidebar & Clean Navigation Suite", () => {
     const aiToolsBtn = screen.getByTitle(/AI Tools \(Click to open\)/i);
     await user.click(aiToolsBtn);
 
-    // Secondary panel updates to show AI TOOLS
-    expect(screen.getByText("AI TOOLS")).toBeInTheDocument();
+    // Secondary panel updates to show AI tools
+    expect(screen.getByText("AI tools")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /AI Tools Hub/i })).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /AI Writing Detector/i })
@@ -86,7 +86,8 @@ describe("Sidebar 03 — Two-Column Sidebar & Clean Navigation Suite", () => {
     const workspaceBtn = screen.getByTitle(/Workspace \(Click to open\)/i);
     await user.click(workspaceBtn);
 
-    expect(screen.getByText("WORKSPACE")).toBeInTheDocument();
+    // Both the focused primary rail tooltip and secondary header display "Workspace"
+    expect(screen.getAllByText("Workspace").length).toBeGreaterThanOrEqual(1);
     expect(
       screen.getByRole("button", { name: /Research Projects/i })
     ).toBeInTheDocument();
@@ -108,14 +109,14 @@ describe("Sidebar 03 — Two-Column Sidebar & Clean Navigation Suite", () => {
     );
 
     // Initially secondary panel is visible
-    expect(screen.getByText("RESEARCH")).toBeInTheDocument();
+    expect(screen.getByText("Research")).toBeInTheDocument();
 
     // Collapse secondary column via toggle
     const collapseBtn = screen.getByTitle(/Collapse category panel/i);
     await user.click(collapseBtn);
 
     // Secondary column is now hidden
-    expect(screen.queryByText("RESEARCH")).not.toBeInTheDocument();
+    expect(screen.queryByText("Research")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /Discover Papers/i })
     ).not.toBeInTheDocument();
@@ -124,7 +125,7 @@ describe("Sidebar 03 — Two-Column Sidebar & Clean Navigation Suite", () => {
     const aiToolsBtn = screen.getByTitle(/AI Tools \(Click to open\)/i);
     await user.click(aiToolsBtn);
 
-    expect(screen.getByText("AI TOOLS")).toBeInTheDocument();
+    expect(screen.getByText("AI tools")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /AI Tools Hub/i })).toBeInTheDocument();
   });
 
@@ -138,15 +139,15 @@ describe("Sidebar 03 — Two-Column Sidebar & Clean Navigation Suite", () => {
       </AppProvider>
     );
 
-    // Primary Rail has both light bg-slate-100 and dark:bg-[#070b12]
+    // Primary Rail uses semantic muted surface token
     const rail = container.querySelector(".w-14");
-    expect(rail).toHaveClass("bg-slate-100");
-    expect(rail).toHaveClass("dark:bg-[#070b12]");
+    expect(rail).toHaveClass("bg-surface-muted");
+    expect(rail).toHaveClass("border-border");
 
-    // Secondary panel has light bg-slate-50/90 and dark:bg-[#0b101b]
+    // Secondary panel uses semantic card surface token
     const secondaryCol = container.querySelector(".w-54");
-    expect(secondaryCol).toHaveClass("bg-slate-50/90");
-    expect(secondaryCol).toHaveClass("dark:bg-[#0b101b]");
+    expect(secondaryCol).toHaveClass("bg-card");
+    expect(secondaryCol).toHaveClass("border-border");
   });
 
   it("renders Toolbar with dynamic Breadcrumbs and section title", () => {
@@ -321,6 +322,7 @@ describe("AI Tools Hub & Specialized Workspaces", () => {
     expect(
       screen.getByText("Zero Analytics & No Telemetry Tracking")
     ).toBeInTheDocument();
-    expect(screen.getByText("Strict Offline-Only Mode")).toBeInTheDocument();
+    expect(screen.getByText(/Strict Offline-Only Mode/i)).toBeInTheDocument();
+    expect(screen.getByText(/Preview — Not Yet Enforced/i)).toBeInTheDocument();
   });
 });

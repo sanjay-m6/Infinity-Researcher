@@ -35,7 +35,7 @@ export const CPMDeadlineIndicator: React.FC<CPMDeadlineIndicatorProps> = ({
     <div
       className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1 text-xs tabular-nums ${
         violated
-          ? "border-red-500/35 bg-red-500/12 text-red-700 dark:text-red-300"
+          ? "border-destructive/35 bg-destructive/12 text-destructive"
           : `${badge.bgClass} ${badge.borderClass} ${badge.textClass}`
       }`}
     >

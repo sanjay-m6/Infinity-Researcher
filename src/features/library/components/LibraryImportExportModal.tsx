@@ -174,35 +174,35 @@ ER  - `;
     >
       <div className="space-y-4">
         {/* Tab switcher */}
-        <div className="flex border-b border-slate-200 dark:border-slate-800">
+        <div className="flex border-b border-border">
           <button
             type="button"
             onClick={() => setActiveTab("export")}
-            className={`pb-2 px-3 text-xs font-semibold border-b-2 transition-colors ${
+            className={`pb-2 px-3 text-xs font-medium border-b-2 transition-colors cursor-pointer ${
               activeTab === "export"
-                ? "border-indigo-600 text-indigo-600 dark:text-indigo-400"
-                : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                ? "border-primary text-primary font-semibold"
+                : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
-            Export Library
+            Export library
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("import")}
-            className={`pb-2 px-3 text-xs font-semibold border-b-2 transition-colors ${
+            className={`pb-2 px-3 text-xs font-medium border-b-2 transition-colors cursor-pointer ${
               activeTab === "import"
-                ? "border-indigo-600 text-indigo-600 dark:text-indigo-400"
-                : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                ? "border-primary text-primary font-semibold"
+                : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
-            Import JSON Backup
+            Import JSON backup
           </button>
         </div>
 
         {activeTab === "export" && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs text-slate-600 dark:text-slate-400 font-medium">
+              <span className="text-xs text-muted-foreground font-medium">
                 Format:
               </span>
               <div className="flex gap-1">
@@ -211,10 +211,10 @@ ER  - `;
                     key={fmt}
                     type="button"
                     onClick={() => setExportFormat(fmt)}
-                    className={`px-2.5 py-1 text-xs rounded-md font-medium transition-colors ${
+                    className={`px-2.5 py-1 text-xs rounded-md font-medium transition-colors cursor-pointer ${
                       exportFormat === fmt
-                        ? "bg-indigo-600 text-white"
-                        : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-muted text-muted-foreground hover:text-foreground hover:bg-muted/80"
                     }`}
                   >
                     {fmt.toUpperCase()}
@@ -223,7 +223,7 @@ ER  - `;
               </div>
             </div>
 
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-muted-foreground">
               {exportFormat === "json" &&
                 "Versioned full JSON backup preserving paper metadata, tags, reading progress, and collection links."}
               {exportFormat === "bibtex" &&
@@ -237,26 +237,26 @@ ER  - `;
                 readOnly
                 rows={8}
                 value={getExportContent()}
-                className="w-full text-[11px] font-mono p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-hidden"
+                className="w-full text-[11px] font-mono p-3 rounded-lg border border-border bg-surface-muted text-foreground focus:outline-hidden"
               />
             </div>
 
             <div className="flex justify-between items-center pt-2">
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-muted-foreground tabular-nums">
                 {savedPapers.length} papers ready to export
               </span>
               <div className="flex gap-2">
                 <Button size="sm" variant="outline" onClick={handleCopy}>
                   {copied ? (
-                    <Check className="w-3.5 h-3.5 mr-1 text-emerald-500" />
+                    <Check className="w-3.5 h-3.5 mr-1 text-success" strokeWidth={1.5} />
                   ) : (
-                    <Copy className="w-3.5 h-3.5 mr-1" />
+                    <Copy className="w-3.5 h-3.5 mr-1" strokeWidth={1.5} />
                   )}
                   <span>{copied ? "Copied" : "Copy"}</span>
                 </Button>
                 <Button size="sm" onClick={handleDownload}>
-                  <Download className="w-3.5 h-3.5 mr-1" />
-                  <span>Download File</span>
+                  <Download className="w-3.5 h-3.5 mr-1" strokeWidth={1.5} />
+                  <span>Download file</span>
                 </Button>
               </div>
             </div>
@@ -265,7 +265,7 @@ ER  - `;
 
         {activeTab === "import" && (
           <form onSubmit={handleImportSubmit} className="space-y-3">
-            <p className="text-xs text-slate-600 dark:text-slate-400">
+            <p className="text-xs text-muted-foreground">
               Paste a previously exported Infinity Researcher JSON backup below to restore
               or merge papers.
             </p>
@@ -276,10 +276,10 @@ ER  - `;
               value={importJsonText}
               onChange={(e) => setImportJsonText(e.target.value)}
               placeholder='Paste JSON backup here: { "version": "1.0", "papers": [...] }'
-              className="w-full text-[11px] font-mono p-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+              className="w-full text-[11px] font-mono p-3 rounded-lg border border-input bg-background text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
             />
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <div className="flex justify-end gap-2 pt-2 border-t border-border">
               <Button type="button" variant="ghost" size="sm" onClick={onClose}>
                 Cancel
               </Button>
@@ -288,8 +288,8 @@ ER  - `;
                 size="sm"
                 disabled={isImporting || !importJsonText.trim()}
               >
-                <Upload className="w-3.5 h-3.5 mr-1" />
-                <span>{isImporting ? "Importing..." : "Restore Library"}</span>
+                <Upload className="w-3.5 h-3.5 mr-1" strokeWidth={1.5} />
+                <span>{isImporting ? "Importing..." : "Restore library"}</span>
               </Button>
             </div>
           </form>

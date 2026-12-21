@@ -570,7 +570,7 @@ export const PdfRightPanel: React.FC<PdfRightPanelProps> = ({
                       className="text-left px-3 py-1.5 rounded-lg bg-card border border-border hover:border-primary/40 text-foreground text-xs transition-colors flex items-center justify-between cursor-pointer group"
                     >
                       <span className="font-medium">{chip.label}</span>
-                      <ChevronRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary transition-transform group-hover:translate-x-0.5" strokeWidth={1.5} />
+                      <ChevronRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary hover-nudge-x" strokeWidth={1.5} />
                     </button>
                   ))}
                 </div>

@@ -431,9 +431,12 @@ export function createLiveOrb(
   };
 
   const mqReduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const isReduced = () =>
+    mqReduce.matches ||
+    document.documentElement.getAttribute("data-motion") === "reduced";
 
   const moving = () =>
-    onScreen && !mqReduce.matches && document.visibilityState !== "hidden";
+    onScreen && !isReduced() && document.visibilityState !== "hidden";
 
   function wake() {
     if (raf || destroyed || lost) return;
@@ -477,7 +480,7 @@ export function createLiveOrb(
     last = now;
     const live = moving();
     if (live) clock += dt;
-    const reduce = mqReduce.matches;
+    const reduce = isReduced();
 
     const resolved = resolveVariant(
       options.variant,
@@ -557,6 +560,14 @@ export function createLiveOrb(
   document.addEventListener("visibilitychange", onVisibility);
   const onReduce = () => wake();
   mqReduce.addEventListener("change", onReduce);
+  const motionObserver =
+    typeof MutationObserver === "function"
+      ? new MutationObserver(() => wake())
+      : null;
+  motionObserver?.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-motion"],
+  });
   const syncTheme = () => {
     const next = resolveDark(options.theme);
     if (next === dark) return;
@@ -604,6 +615,7 @@ export function createLiveOrb(
       io?.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
       mqReduce.removeEventListener("change", onReduce);
+      motionObserver?.disconnect();
       unwatchTheme();
       window.removeEventListener("pointermove", onMove);
       canvas.removeEventListener("webglcontextlost", onLost);

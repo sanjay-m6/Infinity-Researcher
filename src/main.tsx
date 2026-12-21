@@ -1,23 +1,18 @@
 import "./theme-init";
 import React, { useEffect } from "react";
 import ReactDOM from "react-dom/client";
-import { invoke } from "@tauri-apps/api/core";
 import { App } from "./app/App";
-import { isTauriEnvironment } from "./lib/tauri-bridge";
 import "./styles/index.css";
 
 const BootRootWrapper: React.FC = () => {
   useEffect(() => {
     if (typeof window !== "undefined") {
-      (window as unknown as { __INFINITY_MOUNTED__?: boolean }).__INFINITY_MOUNTED__ =
-        true;
-    }
-
-    if (isTauriEnvironment()) {
-      const raf = requestAnimationFrame(() => {
-        void invoke<void>("app_frontend_ready").catch(() => {});
-      });
-      return () => cancelAnimationFrame(raf);
+      const bootWindow = window as unknown as {
+        __INFINITY_MOUNTED__?: boolean;
+        __INFINITY_CLEAR_BOOT_WATCHDOG__?: () => void;
+      };
+      bootWindow.__INFINITY_MOUNTED__ = true;
+      bootWindow.__INFINITY_CLEAR_BOOT_WATCHDOG__?.();
     }
   }, []);
 

@@ -489,7 +489,7 @@ export const SettingsView: React.FC = () => {
   );
 
   return (
-    <div className="space-y-6 w-full max-w-7xl mx-auto animate-in fade-in duration-200">
+    <div className="space-y-6 w-full max-w-7xl mx-auto">
       {/* Page Header with Action Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
         <PageHeader
@@ -670,7 +670,9 @@ export const SettingsView: React.FC = () => {
 
           {/* Side-by-Side 2-Column Grid or Focused Container */}
           <div
+            key={activeCategory}
             className={cn(
+              "motion-subview-enter",
               activeCategory === "all"
                 ? "grid grid-cols-1 xl:grid-cols-2 gap-6 items-start"
                 : "space-y-6 max-w-4xl"

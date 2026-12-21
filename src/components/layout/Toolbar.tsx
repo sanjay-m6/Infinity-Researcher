@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from "react";
 import { useApp } from "../../context/AppContext";
 import { ThemeSelector } from "../theme/ThemeSelector";
+import { TopBarLoader } from "./TopBarLoader";
 import { Command, Search, DownloadCloud, ChevronRight, Wrench, X } from "lucide-react";
 import { AppIcon } from "../icons/AppIcon";
 import { IconButton } from "../icons/IconButton";
@@ -13,6 +14,7 @@ export const Toolbar: React.FC = () => {
     setIsCommandPaletteOpen,
     executeGlobalSearch,
     jobs,
+    activeOcrJobs,
     setActiveSection,
   } = useApp();
 
@@ -132,6 +134,11 @@ export const Toolbar: React.FC = () => {
       categorySection: "projects",
       title: "Research Collections",
     },
+    sticky_notes: {
+      category: "Workspace",
+      categorySection: "sticky_notes",
+      title: "Sticky Notes",
+    },
     tasks: {
       category: "Workspace",
       categorySection: "tasks",
@@ -194,6 +201,8 @@ export const Toolbar: React.FC = () => {
   };
 
   const activeJobs = jobs.filter((j) => j.status === "running" || j.status === "queued");
+  const isBackgroundActive =
+    activeJobs.length > 0 || Object.keys(activeOcrJobs || {}).length > 0;
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -204,7 +213,7 @@ export const Toolbar: React.FC = () => {
   };
 
   return (
-    <header className="h-12 px-4 bg-card border-b border-border flex items-center justify-between gap-4 shrink-0 select-none transition-colors duration-150">
+    <header className="relative h-12 px-4 bg-card border-b border-border flex items-center justify-between gap-4 shrink-0 select-none transition-colors duration-150">
       {/* Breadcrumbs Navigation */}
       <nav aria-label="Breadcrumbs" className="flex items-center gap-1.5 text-xs min-w-0">
         <button
@@ -227,7 +236,7 @@ export const Toolbar: React.FC = () => {
       </nav>
 
       {/* Global Search Bar (Phase 10 Integration Point) */}
-      <div className="flex-1 max-w-md mx-2">
+      <div className="flex-1 min-w-0 max-w-md mx-2">
         <form
           onSubmit={handleSearchSubmit}
           role="search"
@@ -278,7 +287,7 @@ export const Toolbar: React.FC = () => {
       </div>
 
       {/* Right Actions: AI Tools Hub Launcher, Download Indicator & Theme Switcher */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 shrink-0">
         {/* Quick Tools Button */}
         <Tooltip content="Explore Research Tools" side="bottom">
           <button
@@ -323,6 +332,9 @@ export const Toolbar: React.FC = () => {
         {/* Theme Mode Toggle */}
         <ThemeSelector variant="segmented" />
       </div>
+
+      {/* Dual-Segment Material 3 Indeterminate Loading Rail */}
+      <TopBarLoader active={isBackgroundActive} routeKey={activeSection} />
     </header>
   );
 };

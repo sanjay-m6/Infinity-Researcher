@@ -25,6 +25,7 @@ export type NavSection =
   | "projects"
   | "tasks"
   | "collections"
+  | "sticky_notes"
   | "history"
   | "downloads"
   | "activity"

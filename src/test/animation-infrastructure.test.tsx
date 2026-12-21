@@ -51,10 +51,13 @@ describe("Phase 4 — Motion Infrastructure & Animation Architecture", () => {
     });
 
     it("defines standard cubic bezier easing curves", () => {
-      expect(motionEase.standard).toEqual([0.2, 0, 0, 1]);
-      expect(motionEase.enter).toEqual([0, 0, 0.2, 1]);
-      expect(motionEase.exit).toEqual([0.4, 0, 1, 1]);
-      expect(motionEase.emphasized).toEqual([0.2, 0, 0, 1]);
+      expect(motionEase.out).toEqual([0.23, 1, 0.32, 1]);
+      expect(motionEase.inOut).toEqual([0.77, 0, 0.175, 1]);
+      expect(motionEase.drawer).toEqual([0.32, 0.72, 0, 1]);
+      expect(motionEase.standard).toEqual([0.23, 1, 0.32, 1]);
+      expect(motionEase.enter).toEqual([0.23, 1, 0.32, 1]);
+      expect(motionEase.exit).toEqual([0.23, 1, 0.32, 1]);
+      expect(motionEase.emphasized).toEqual([0.23, 1, 0.32, 1]);
     });
 
     it("defines restrained spatial distance tokens", () => {
@@ -77,8 +80,8 @@ describe("Phase 4 — Motion Infrastructure & Animation Architecture", () => {
     it("exports standard transition objects aligned with tokens", () => {
       expect(transitionFast.duration).toBe(0.12);
       expect(transitionNormal.duration).toBe(0.18);
-      expect(transitionEnter.ease).toEqual([0, 0, 0.2, 1]);
-      expect(transitionExit.ease).toEqual([0.4, 0, 1, 1]);
+      expect(transitionEnter.ease).toEqual([0.23, 1, 0.32, 1]);
+      expect(transitionExit.ease).toEqual([0.23, 1, 0.32, 1]);
       expect(reducedMotionTransition.duration).toBe(0);
     });
 
@@ -86,7 +89,7 @@ describe("Phase 4 — Motion Infrastructure & Animation Architecture", () => {
       const custom = createTransition({ duration: 0.25, delay: 0.1 });
       expect(custom.duration).toBe(0.25);
       expect(custom.delay).toBe(0.1);
-      expect(custom.ease).toEqual([0.2, 0, 0, 1]);
+      expect(custom.ease).toEqual([0.23, 1, 0.32, 1]);
     });
 
     it("resolves animation presets by name", () => {

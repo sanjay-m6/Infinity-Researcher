@@ -264,7 +264,7 @@ pub fn reveal_main_window_once(app: &AppHandle) {
 
 #[tauri::command]
 pub fn app_frontend_ready(app: AppHandle) -> Result<(), String> {
-    reveal_main_window_once(&app);
+    crate::startup::mark_frontend_ready(&app);
     Ok(())
 }
 

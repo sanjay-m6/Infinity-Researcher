@@ -1,23 +1,51 @@
-import { describe, it, expect } from "vitest";
-import { render } from "@testing-library/react";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { render, act } from "@testing-library/react";
 import {
   Skeleton,
+  DelayedSkeleton,
   PaperCardSkeleton,
   TextSkeleton,
   AvatarSkeleton,
   CardSkeleton,
   TableSkeleton,
   PdfDocumentSkeleton,
+  DashboardSkeleton,
+  LibrarySkeleton,
+  ProjectsSkeleton,
 } from "@/components/ui/Skeleton";
 
 describe("Skeleton Component", () => {
-  it("renders with default styling and data-slot attribute", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("renders with default shimmer styling and data-slot attribute", () => {
     const { container } = render(<Skeleton className="h-4 w-32" />);
     const el = container.querySelector('[data-slot="skeleton"]');
     expect(el).not.toBeNull();
-    expect(el).toHaveClass("animate-pulse");
+    expect(el).toHaveClass("skeleton-shimmer");
     expect(el).toHaveClass("h-4");
     expect(el).toHaveClass("w-32");
+  });
+
+  it("defers rendering in DelayedSkeleton until delayMs elapses", () => {
+    vi.useFakeTimers();
+    const { container } = render(
+      <DelayedSkeleton delayMs={150}>
+        <Skeleton className="h-4 w-24" />
+      </DelayedSkeleton>
+    );
+    expect(container.querySelector('[data-slot="skeleton"]')).toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(149);
+    });
+    expect(container.querySelector('[data-slot="skeleton"]')).toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(container.querySelector('[data-slot="skeleton"]')).not.toBeNull();
   });
 
   it("renders paper card skeleton with custom count", () => {
@@ -70,5 +98,37 @@ describe("Skeleton Component", () => {
     expect(overlay).not.toBeNull();
     const skeletons = container.querySelectorAll('[data-slot="skeleton"]');
     expect(skeletons.length).toBeGreaterThan(15);
+  });
+
+  it("renders matched dashboard, library, and projects skeletons", () => {
+    const { container, rerender } = render(<DashboardSkeleton />);
+    expect(container.querySelector('[data-slot="skeleton-dashboard"]')).not.toBeNull();
+
+    rerender(<LibrarySkeleton mode="grid" />);
+    expect(container.querySelector('[data-slot="skeleton-library"]')).toHaveAttribute(
+      "data-mode",
+      "grid"
+    );
+    rerender(<LibrarySkeleton mode="compact" />);
+    expect(container.querySelector('[data-slot="skeleton-library"]')).toHaveAttribute(
+      "data-mode",
+      "compact"
+    );
+    rerender(<LibrarySkeleton mode="table" />);
+    expect(container.querySelector('[data-slot="skeleton-library"]')).toHaveAttribute(
+      "data-mode",
+      "table"
+    );
+
+    rerender(<ProjectsSkeleton mode="list" />);
+    expect(container.querySelector('[data-slot="skeleton-projects"]')).toHaveAttribute(
+      "data-mode",
+      "list"
+    );
+    rerender(<ProjectsSkeleton mode="grid" />);
+    expect(container.querySelector('[data-slot="skeleton-projects"]')).toHaveAttribute(
+      "data-mode",
+      "grid"
+    );
   });
 });

@@ -105,7 +105,7 @@ export const GlobalAiChatDrawer: React.FC = () => {
     }
   }, [messages, isOpen, isMinimized, isGenerating]);
 
-  // Global Keyboard shortcut: Ctrl + J / Cmd + J
+  // Global Keyboard shortcut (Ctrl/Cmd + J) and docked BottomBar toggle event
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "j") {
@@ -114,8 +114,16 @@ export const GlobalAiChatDrawer: React.FC = () => {
         setIsMinimized(false);
       }
     };
+    const handleToggleEvent = () => {
+      setIsOpen((prev) => !prev);
+      setIsMinimized(false);
+    };
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener("global-ai-chat:toggle", handleToggleEvent);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("global-ai-chat:toggle", handleToggleEvent);
+    };
   }, []);
 
   const handleSendMessage = async (textToSend?: string) => {
@@ -216,41 +224,11 @@ export const GlobalAiChatDrawer: React.FC = () => {
 
   return (
     <>
-      {/* Floating Trigger Button with Animated LiveOrb */}
-      <div className="fixed bottom-8 right-6 z-40 select-none">
-        <button
-          onClick={() => {
-            setIsOpen((prev) => !prev);
-            setIsMinimized(false);
-          }}
-          aria-label="Toggle Global AI Assistant"
-          className="group relative flex items-center justify-center w-11 h-11 rounded-full bg-card border border-border transition-colors hover:border-primary/50 cursor-pointer shadow-sm dark:shadow-none"
-        >
-          {/* Animated Interactive LiveOrb embedded directly */}
-          <div className="pointer-events-none w-11 h-11 flex items-center justify-center overflow-hidden rounded-full">
-            <LiveOrb
-              size={44}
-              variant="webgl"
-              colors={["#6366f1", "#8b5cf6", "#ec4899"]}
-              interactive={true}
-              blink={true}
-            />
-          </div>
-
-          <div className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-success rounded-full border-2 border-card" />
-
-          {/* Tooltip on hover */}
-          <div className="absolute right-14 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-md bg-popover text-popover-foreground text-[11px] font-medium whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150 pointer-events-none shadow-sm dark:shadow-none border border-border">
-            Ask AI Assistant <span className="text-muted-foreground font-mono text-[10px] ml-1">(Ctrl+J)</span>
-          </div>
-        </button>
-      </div>
-
-      {/* Pop-up Chat Modal / Drawer */}
+      {/* Pop-up Chat Modal / Drawer (triggered via BottomBar AI button or Ctrl/Cmd+J so no floating orb overlaps cards) */}
       {isOpen && (
         <div
-          className={`fixed bottom-24 right-6 z-50 w-[420px] max-w-[calc(100vw-3rem)] bg-card border border-border rounded-xl shadow-lg dark:shadow-none flex flex-col overflow-hidden transition-opacity duration-200 ${
-            isMinimized ? "h-14" : "h-[620px] max-h-[calc(100vh-8rem)]"
+          className={`fixed bottom-9 right-6 z-50 w-[420px] max-w-[calc(100vw-3rem)] bg-card border border-border rounded-xl shadow-lg dark:shadow-none flex flex-col overflow-hidden ${
+            isMinimized ? "h-14" : "h-[620px] max-h-[calc(100vh-6rem)]"
           }`}
         >
           {/* Header */}

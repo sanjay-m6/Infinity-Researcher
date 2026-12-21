@@ -17,12 +17,17 @@
   --motion-duration-slow: 300ms;
 
   /* =========================================================================
-   * Easing Curves (Cubic Beziers)
+   * Easing Curves (Canonical UI Tokens)
    * ========================================================================= */
-  --motion-ease-standard: cubic-bezier(0.2, 0, 0, 1);
-  --motion-ease-enter: cubic-bezier(0, 0, 0.2, 1);
-  --motion-ease-exit: cubic-bezier(0.4, 0, 1, 1);
-  --motion-ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* strong ease-out for UI enter/exit */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* strong ease-in-out for on-screen movement */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1); /* iOS-like drawer curve */
+
+  /* Backward-compatible aliases (no ease-in on UI exits) */
+  --motion-ease-standard: var(--ease-out);
+  --motion-ease-enter: var(--ease-out);
+  --motion-ease-exit: var(--ease-out);
+  --motion-ease-emphasized: var(--ease-out);
 
   /* =========================================================================
    * Spatial Distance Tokens
@@ -52,22 +57,25 @@
 }
 
 /* ===========================================================================
- * Strict Reduced Motion Overrides (Accessibility Compliance)
+ * Gentler Reduced Motion Overrides (Accessibility Compliance)
+ * Drops transform movement and decorative loops while preserving short
+ * opacity/color feedback so state changes remain legible.
  * =========================================================================== */
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --motion-duration-fast: 0ms;
-    --motion-duration-normal: 0ms;
-    --motion-duration-moderate: 0ms;
-    --motion-duration-slow: 0ms;
+    --motion-duration-fast: 120ms;
+    --motion-duration-normal: 150ms;
+    --motion-duration-moderate: 150ms;
+    --motion-duration-slow: 150ms;
+  }
+
+  html {
+    scroll-behavior: auto !important;
   }
 
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
 
@@ -76,6 +84,128 @@
   ::view-transition-new(*) {
     animation: none !important;
   }
+
+  .cpm-edge-animated,
+  .cpm-edge-impact {
+    animation: none !important;
+  }
+
+  .motion-page-enter,
+  .motion-page-enter-forward,
+  .motion-page-enter-back,
+  .motion-page-enter-rail-forward,
+  .motion-page-enter-rail-back,
+  .motion-shell-enter,
+  .motion-subview-enter {
+    animation: ir-page-enter-reduced 140ms var(--ease-out) backwards;
+    transform: none;
+    filter: none;
+  }
+
+  .top-bar-loader-seg-1,
+  .top-bar-loader-seg-2 {
+    animation: none !important;
+    transform: translateX(0) scaleX(1) !important;
+    opacity: 0.65;
+  }
+
+  .motion-enter-popover,
+  .motion-enter-tooltip,
+  .motion-enter-scale-only,
+  .motion-enter-fade,
+  .motion-enter-modal,
+  .motion-enter-drawer-right {
+    transform: none;
+    scale: 1;
+    transition: opacity 140ms var(--ease-out);
+    @starting-style {
+      opacity: 0;
+      transform: none;
+      scale: 1;
+    }
+  }
+
+  .motion-progress-indeterminate {
+    width: 45% !important;
+    transform: translateX(0) !important;
+    animation: none !important;
+  }
+
+  .skeleton-shimmer::after {
+    animation: none !important;
+    display: none !important;
+  }
+}
+
+:root[data-motion="reduced"] {
+  --motion-duration-fast: 120ms;
+  --motion-duration-normal: 150ms;
+  --motion-duration-moderate: 150ms;
+  --motion-duration-slow: 150ms;
+  scroll-behavior: auto !important;
+}
+
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after {
+  scroll-behavior: auto !important;
+}
+
+:root[data-motion="reduced"] ::view-transition-group(*),
+:root[data-motion="reduced"] ::view-transition-old(*),
+:root[data-motion="reduced"] ::view-transition-new(*) {
+  animation: none !important;
+}
+
+:root[data-motion="reduced"] .cpm-edge-animated,
+:root[data-motion="reduced"] .cpm-edge-impact {
+  animation: none !important;
+}
+
+:root[data-motion="reduced"] .motion-page-enter,
+:root[data-motion="reduced"] .motion-page-enter-forward,
+:root[data-motion="reduced"] .motion-page-enter-back,
+:root[data-motion="reduced"] .motion-page-enter-rail-forward,
+:root[data-motion="reduced"] .motion-page-enter-rail-back,
+:root[data-motion="reduced"] .motion-shell-enter,
+:root[data-motion="reduced"] .motion-subview-enter {
+  animation: ir-page-enter-reduced 140ms var(--ease-out) backwards;
+  transform: none;
+  filter: none;
+}
+
+:root[data-motion="reduced"] .top-bar-loader-seg-1,
+:root[data-motion="reduced"] .top-bar-loader-seg-2 {
+  animation: none !important;
+  transform: translateX(0) scaleX(1) !important;
+  opacity: 0.65;
+}
+
+:root[data-motion="reduced"] .motion-enter-popover,
+:root[data-motion="reduced"] .motion-enter-tooltip,
+:root[data-motion="reduced"] .motion-enter-scale-only,
+:root[data-motion="reduced"] .motion-enter-fade,
+:root[data-motion="reduced"] .motion-enter-modal,
+:root[data-motion="reduced"] .motion-enter-drawer-right {
+  transform: none;
+  scale: 1;
+  transition: opacity 140ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: none;
+    scale: 1;
+  }
+}
+
+:root[data-motion="reduced"] .motion-progress-indeterminate {
+  width: 45% !important;
+  transform: translateX(0) !important;
+  animation: none !important;
+}
+
+:root[data-motion="reduced"] .skeleton-shimmer::after {
+  animation: none !important;
+  display: none !important;
 }
 
 /* ===========================================================================
@@ -139,4 +269,369 @@ html.theme-transitioning::view-transition-new(root) {
 .cpm-edge-impact {
   stroke-dasharray: 6 4;
   animation: cpm-dash-flow 0.75s linear infinite;
+}
+
+/* ===========================================================================
+ * Modern Page, Shell & Sub-View Transitions
+ * Compositor-friendly (translate3d + scale + opacity + subtle 2px blur mask),
+ * directional, strictly under 300ms, ending at transform/filter: none so
+ * fixed-position overlays inside any page never get trapped in a new stack.
+ * =========================================================================== */
+@keyframes ir-page-enter-forward {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.992);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes ir-page-enter-back {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.992);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes ir-page-enter-rail-forward {
+  from {
+    opacity: 0;
+    transform: translate3d(14px, 0, 0) scale(0.992);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes ir-page-enter-rail-back {
+  from {
+    opacity: 0;
+    transform: translate3d(-14px, 0, 0) scale(0.992);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes ir-shell-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ir-subview-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+    filter: blur(1.5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes ir-page-enter-reduced {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ===========================================================================
+ * Dual-Segment Material Indeterminate Top-Bar Loader (Compositor-Only)
+ * Two staggered --primary segments sweep across a 2px track using transform
+ * (translateX + scaleX) and opacity only — zero layout or paint work.
+ * =========================================================================== */
+@keyframes m3-indeterminate-primary {
+  0% {
+    transform: translateX(-35%) scaleX(0.35);
+    animation-timing-function: var(--ease-in-out);
+  }
+  42% {
+    transform: translateX(16%) scaleX(0.68);
+    animation-timing-function: var(--ease-out);
+  }
+  70% {
+    transform: translateX(100%) scaleX(0.28);
+  }
+  100% {
+    transform: translateX(100%) scaleX(0.28);
+  }
+}
+
+@keyframes m3-indeterminate-secondary {
+  0%,
+  38% {
+    transform: translateX(-30%) scaleX(0.25);
+    animation-timing-function: var(--ease-in-out);
+  }
+  68% {
+    transform: translateX(16%) scaleX(0.46);
+    animation-timing-function: var(--ease-out);
+  }
+  96%,
+  100% {
+    transform: translateX(100%) scaleX(0.18);
+  }
+}
+
+.top-bar-loader {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 30;
+  background-color: color-mix(in srgb, var(--primary) 14%, transparent);
+  opacity: 0;
+  transition: opacity 180ms var(--ease-out);
+}
+
+.top-bar-loader[data-active="true"] {
+  opacity: 1;
+}
+
+.top-bar-loader-seg-1,
+.top-bar-loader-seg-2 {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border-radius: 9999px;
+  background-color: var(--primary);
+  transform-origin: left center;
+  will-change: transform;
+}
+
+.top-bar-loader-seg-1 {
+  animation: m3-indeterminate-primary 2s linear infinite;
+}
+
+.top-bar-loader-seg-2 {
+  opacity: 0.92;
+  animation: m3-indeterminate-secondary 2s linear infinite;
+}
+
+/* ===========================================================================
+ * GPU-Composited Skeleton Shimmer Wave
+ * Sweeps a theme-aware highlight via transform: translateX() only.
+ * Static muted block under prefers-reduced-motion and [data-motion="reduced"].
+ * =========================================================================== */
+@keyframes ir-skeleton-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--muted);
+}
+
+.skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--foreground) 7%, transparent) 50%,
+    transparent 100%
+  );
+  animation: ir-skeleton-shimmer 1.5s var(--ease-in-out) infinite;
+  pointer-events: none;
+}
+
+.dark .skeleton-shimmer::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--foreground) 10%, transparent) 50%,
+    transparent 100%
+  );
+}
+
+.motion-page-enter,
+.motion-page-enter-forward {
+  animation: ir-page-enter-forward 240ms var(--ease-out) backwards;
+}
+
+.motion-page-enter-back {
+  animation: ir-page-enter-back 240ms var(--ease-out) backwards;
+}
+
+.motion-page-enter-rail-forward {
+  animation: ir-page-enter-rail-forward 260ms var(--ease-out) backwards;
+}
+
+.motion-page-enter-rail-back {
+  animation: ir-page-enter-rail-back 260ms var(--ease-out) backwards;
+}
+
+.motion-shell-enter {
+  animation: ir-shell-enter 260ms var(--ease-out) backwards;
+}
+
+.motion-subview-enter {
+  animation: ir-subview-enter 200ms var(--ease-out) backwards;
+}
+
+.motion-enter-popover {
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity 150ms var(--ease-out),
+    transform 150ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+.motion-enter-tooltip {
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity 125ms var(--ease-out),
+    transform 125ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+.motion-enter-tooltip-instant {
+  opacity: 1;
+  transform: scale(1);
+  transition: none;
+}
+
+/* Uses independent scale property so inline transform positioning is preserved */
+.motion-enter-scale-only {
+  opacity: 1;
+  scale: 1;
+  transition:
+    opacity 150ms var(--ease-out),
+    scale 150ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    scale: 0.95;
+  }
+}
+
+.motion-enter-fade {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.motion-enter-backdrop {
+  opacity: 1;
+  transition: opacity 200ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.motion-enter-modal {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 220ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+}
+
+.motion-enter-drawer-right {
+  opacity: 1;
+  transform: translateX(0);
+  transition:
+    opacity 260ms var(--ease-drawer),
+    transform 260ms var(--ease-drawer);
+  @starting-style {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+}
+
+/* ===========================================================================
+ * Indeterminate Progress Sweep (Compositor-Only)
+ * =========================================================================== */
+@keyframes progress-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+.motion-progress-indeterminate {
+  width: 34%;
+  animation: progress-sweep 1.4s var(--ease-out) infinite;
+}
+
+/* ===========================================================================
+ * Pointer-Gated Hover Motion (Prevents false hover shifts on touch)
+ * =========================================================================== */
+.hover-nudge-x {
+  transition: transform 160ms var(--ease-out), color 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .hover-nudge-x {
+    transform: translateX(2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hover-nudge-x,
+  .group:hover .hover-nudge-x {
+    transform: none !important;
+  }
+}
+
+:root[data-motion="reduced"] .hover-nudge-x,
+:root[data-motion="reduced"] .group:hover .hover-nudge-x {
+  transform: none !important;
 }

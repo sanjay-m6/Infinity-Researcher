@@ -149,7 +149,7 @@ export async function executeThemeSplash(
       },
       {
         duration,
-        easing: "cubic-bezier(0.2, 0, 0, 1)",
+        easing: "cubic-bezier(0.23, 1, 0.32, 1)",
         pseudoElement: "::view-transition-new(root)",
       }
     );
@@ -188,7 +188,7 @@ function triggerFallbackRipple(
         ? "0 0 40px rgba(99, 102, 241, 0.4)"
         : "0 0 40px rgba(245, 158, 11, 0.4)";
     ripple.style.transition =
-      "transform 400ms cubic-bezier(0.2, 0, 0, 1), opacity 400ms ease-out";
+      "transform 400ms cubic-bezier(0.23, 1, 0.32, 1), opacity 400ms cubic-bezier(0.23, 1, 0.32, 1)";
     ripple.style.opacity = "1";
 
     document.body.appendChild(ripple);

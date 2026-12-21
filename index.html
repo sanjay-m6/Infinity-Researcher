@@ -117,7 +117,7 @@
         width: 100%;
         height: 100%;
         overflow: hidden;
-        background-color: var(--background, #070b14);
+        background-color: var(--background, #070b12);
         color: var(--foreground, #f8fafc);
         font-family:
           -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -128,194 +128,12 @@
         background-color: var(--background, #f8fafc);
         color: var(--foreground, #0f172a);
       }
-      #ir-boot-splash {
-        display: grid;
-        place-items: center;
-        box-sizing: border-box;
-        width: 100%;
-        height: 100%;
-        padding: 24px;
-        background-color: var(--background, #070b14);
-        color: var(--foreground, #f8fafc);
-        -webkit-app-region: drag;
-      }
-      html.light #ir-boot-splash {
-        background-color: var(--background, #f8fafc);
-        color: var(--foreground, #0f172a);
-      }
-      .ir-boot-frame {
-        box-sizing: border-box;
-        width: min(100%, 440px);
-        padding: 28px;
-        border-radius: 16px;
-        border: 1px solid var(--border, rgba(59, 130, 246, 0.16));
-        background-color: var(--card, #0d1527);
-        animation: ir-boot-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
-      }
-      html.light .ir-boot-frame {
-        border-color: var(--border, #e2e8f0);
-        background-color: var(--card, #ffffff);
-        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.05);
-      }
-      .ir-boot-brand {
-        display: flex;
-        align-items: center;
-        gap: 16px;
-      }
-      .ir-boot-mark-frame {
-        box-sizing: border-box;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-        width: 52px;
-        height: 52px;
-        padding: 8px;
-        border-radius: 12px;
-        border: 1px solid var(--border, rgba(59, 130, 246, 0.16));
-        background-color: var(--background, #070b14);
-      }
-      html.light .ir-boot-mark-frame {
-        border-color: var(--border, #e2e8f0);
-        background-color: var(--background, #f8fafc);
-      }
-      .ir-boot-mark {
-        display: block;
-        width: 36px;
-        height: 36px;
-        object-fit: contain;
-      }
-      .ir-boot-identity {
-        min-width: 0;
-      }
-      .ir-boot-title {
-        margin: 0;
-        font-size: 20px;
-        font-weight: 600;
-        line-height: 1.2;
-        letter-spacing: -0.02em;
-        color: var(--foreground, #f8fafc);
-      }
-      html.light .ir-boot-title {
-        color: var(--foreground, #0f172a);
-      }
-      .ir-boot-subtitle {
-        margin: 4px 0 0;
-        font-size: 13px;
-        font-weight: 400;
-        line-height: 1.4;
-        color: var(--muted-foreground, #94a3b8);
-      }
-      html.light .ir-boot-subtitle {
-        color: var(--muted-foreground, #64748b);
-      }
-      .ir-boot-divider {
-        margin-top: 28px;
-      }
-      .ir-boot-track {
-        position: relative;
-        height: 2px;
-        width: 100%;
-        overflow: hidden;
-        border-radius: 2px;
-        background-color: var(--border, rgba(59, 130, 246, 0.16));
-      }
-      html.light .ir-boot-track {
-        background-color: var(--border, #e2e8f0);
-      }
-      .ir-boot-bar {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 36%;
-        height: 100%;
-        border-radius: 2px;
-        background-color: var(--primary, #3b82f6);
-        animation: ir-boot-sweep 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-      }
-      html.light .ir-boot-bar {
-        background-color: var(--primary, #2563eb);
-      }
-      .ir-boot-meta {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        margin-top: 12px;
-        font-size: 12px;
-        line-height: 1.35;
-        color: var(--muted-foreground, #94a3b8);
-      }
-      html.light .ir-boot-meta {
-        color: var(--muted-foreground, #64748b);
-      }
-      .ir-boot-status {
-        margin: 0;
-      }
-      .ir-boot-version {
-        margin: 0;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 11px;
-        font-variant-numeric: tabular-nums;
-        letter-spacing: 0.01em;
-      }
-      @keyframes ir-boot-enter {
-        from {
-          opacity: 0;
-          transform: translateY(8px);
-        }
-        to {
-          opacity: 1;
-          transform: translateY(0);
-        }
-      }
-      @keyframes ir-boot-sweep {
-        0% {
-          transform: translateX(-100%);
-        }
-        100% {
-          transform: translateX(300%);
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .ir-boot-frame {
-          animation: none;
-        }
-        .ir-boot-bar {
-          width: 48%;
-          transform: translateX(0);
-          animation: none;
-        }
-      }
     </style>
   </head>
   <body
     class="bg-background text-foreground antialiased selection:bg-primary selection:text-primary-foreground"
   >
-    <div id="root">
-      <div id="ir-boot-splash" role="status" aria-live="polite" aria-label="Loading Infinity Researcher">
-        <div class="ir-boot-frame">
-          <div class="ir-boot-brand">
-            <div class="ir-boot-mark-frame">
-              <img class="ir-boot-mark" src="/application.png" alt="" width="36" height="36" />
-            </div>
-            <div class="ir-boot-identity">
-              <h1 class="ir-boot-title">Infinity Researcher</h1>
-              <p class="ir-boot-subtitle">Discover. Understand. Research.</p>
-            </div>
-          </div>
-          <div class="ir-boot-divider">
-            <div class="ir-boot-track" aria-hidden="true">
-              <div class="ir-boot-bar"></div>
-            </div>
-            <div class="ir-boot-meta">
-              <p class="ir-boot-status">Opening workspace</p>
-              <p class="ir-boot-version">v0.2.1 · Local</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <div id="root"></div>
     <script>
       // Block default browser right-click context menu (Back, Refresh, Save as, Print, More tools)
       document.addEventListener(
@@ -330,6 +148,21 @@
       (function () {
         window.__INFINITY_MOUNTED__ = false;
         var bootError = null;
+        var notifiedNativeFailure = false;
+        var isLocalDevServer =
+          window.location.protocol === "http:" &&
+          (window.location.hostname === "localhost" ||
+            window.location.hostname === "127.0.0.1" ||
+            window.location.hostname === "::1");
+        var mountTimeoutMs = isLocalDevServer ? 90000 : 30000;
+        var mountWatchdogId = null;
+        function clearMountWatchdog() {
+          if (mountWatchdogId !== null) {
+            clearTimeout(mountWatchdogId);
+            mountWatchdogId = null;
+          }
+        }
+        window.__INFINITY_CLEAR_BOOT_WATCHDOG__ = clearMountWatchdog;
         function escapeHtml(str) {
           return String(str || "")
             .replace(/&/g, "&amp;")
@@ -345,12 +178,28 @@
           window.location.reload();
         };
         window.__INFINITY_SHOW_BOOT_ERROR__ = function (msg) {
+          clearMountWatchdog();
           if (msg && !bootError) bootError = String(msg);
+          var finalMessage =
+            bootError ||
+            "Unable to finish initializing the workspace frontend bundle. Try reloading the application.";
+          if (
+            !notifiedNativeFailure &&
+            window.__TAURI_INTERNALS__ &&
+            typeof window.__TAURI_INTERNALS__.invoke === "function"
+          ) {
+            notifiedNativeFailure = true;
+            try {
+              window.__TAURI_INTERNALS__.invoke("app_frontend_failed", {
+                message: finalMessage,
+              });
+            } catch (e) {}
+          }
           var root = document.getElementById("root");
           if (root && !window.__INFINITY_MOUNTED__) {
             var cs = getComputedStyle(document.documentElement);
             var isLight = document.documentElement.classList.contains("light");
-            var bg = cs.getPropertyValue("--background").trim() || (isLight ? "#f8fafc" : "#070b14");
+            var bg = cs.getPropertyValue("--background").trim() || (isLight ? "#f8fafc" : "#070b12");
             var cardBg = cs.getPropertyValue("--card").trim() || (isLight ? "#ffffff" : "#0d1527");
             var fg = cs.getPropertyValue("--foreground").trim() || (isLight ? "#0f172a" : "#f8fafc");
             var border = cs.getPropertyValue("--border").trim() || (isLight ? "#e2e8f0" : "rgba(59,130,246,0.16)");
@@ -363,7 +212,7 @@
               '<div style="max-width:440px;width:100%;background:' + cardBg + ';border:1px solid ' + border + ';border-radius:16px;padding:28px;box-sizing:border-box;box-shadow:' + shadow + ';">' +
               '<h2 style="font-size:16px;font-weight:600;margin:0 0 8px;letter-spacing:-0.01em;">Workspace startup recovery</h2>' +
               '<p style="font-size:13px;color:' + muted + ';margin:0 0 20px;line-height:1.5;word-break:break-word;">' +
-              escapeHtml(bootError || "Unable to finish initializing the workspace frontend bundle. Try reloading the application.") +
+              escapeHtml(finalMessage) +
               "</p>" +
               '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
               '<button type="button" onclick="window.location.reload()" style="background:' + primary + ';color:' + primaryFg + ';border:1px solid transparent;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;">Reload application</button>' +
@@ -395,13 +244,13 @@
             window.__INFINITY_SHOW_BOOT_ERROR__(msg);
           }
         });
-        setTimeout(function () {
+        mountWatchdogId = setTimeout(function () {
           if (!window.__INFINITY_MOUNTED__) {
             window.__INFINITY_SHOW_BOOT_ERROR__(
               bootError || "Frontend did not finish mounting in time. Please verify dev server or reload."
             );
           }
-        }, 12000);
+        }, mountTimeoutMs);
       })();
     </script>
     <script

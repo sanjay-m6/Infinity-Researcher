@@ -81,10 +81,19 @@ impl Default for AppState {
 
 impl AppState {
     pub fn new(config: AppConfig, database: Option<Arc<Database>>) -> Self {
+        let state = Self::new_without_recovery(config, database);
+        if state.database.is_some() {
+            let _ = state.download_manager.recover_interrupted_jobs();
+        }
+        state
+    }
+
+    /// Constructs application state without running interrupted-download recovery,
+    /// allowing startup orchestration to report recovery as a distinct initialization stage.
+    pub fn new_without_recovery(config: AppConfig, database: Option<Arc<Database>>) -> Self {
         let storage_dir = config.default_library_dir.clone();
         let runs_dir = crate::platform::default_app_data_dir().join("paper_orchestra_runs");
         let download_manager = Arc::new(DownloadManager::new(database.clone(), storage_dir));
-        let _ = download_manager.recover_interrupted_jobs();
         let auth_service = database
             .as_ref()
             .map(|db| Arc::new(crate::services::AuthService::new(db.clone())));

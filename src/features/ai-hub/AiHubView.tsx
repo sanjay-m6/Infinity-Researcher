@@ -1,102 +1,164 @@
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { motion } from "motion/react";
 import {
-  Bot,
-  Cpu,
-  BookOpen,
-  FileSearch,
-  Compass,
-  Database,
-  Shield,
-  Activity,
-  CheckCircle2,
   AlertCircle,
-  HelpCircle,
-  ExternalLink,
-  RefreshCw,
-  Send,
-  FileText,
-  ThumbsUp,
-  ThumbsDown,
-  Layers,
-  Lock,
-  Unlock,
-  Play,
-  RotateCcw,
-  ChevronDown,
-  Edit2,
-  ShieldCheck,
-  Wand2,
-  Copy,
-  PanelLeftClose,
-  PanelLeft,
-  ChevronRight,
-  Zap,
   Brain,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  Cloud,
+  Copy,
+  Cpu,
+  Edit2,
+  ExternalLink,
+  HardDrive,
+  HelpCircle,
+  KeyRound,
+  Lock,
+  Play,
+  RefreshCw,
+  Shield,
+  Unlock,
 } from "lucide-react";
 import { useApp } from "../../context/AppContext";
-import { PaperUnderstandingPanel } from "./PaperUnderstandingPanel";
-import { MultiPaperComparisonPanel } from "./MultiPaperComparisonPanel";
+import { useReducedMotionPreference } from "../../hooks/use-reduced-motion-preference";
+import { motionEase } from "../../lib/animations/tokens";
+import { PageHeader } from "../../components/layout/PageHeader";
+import { Button } from "../../components/ui/Button";
 import { InAppModelManagerModal } from "../ai-tools/components/InAppModelManagerModal";
-import { MarkdownMessage } from "../../components/ui/MarkdownMessage";
-import { classifyResearchQuery } from "../../lib/ai/queryClassifier";
-import { AITypingIndicator } from "../../components/loading";
 import {
   DEFAULT_AI_PROVIDERS,
   DEFAULT_AI_TASK_ROUTES,
+  clearAiProviderCredential,
+  getAiHardwareInfo,
+  getAiSettings,
+  getErrorMessage,
   listAiProviders,
+  listAiTaskRoutes,
+  setAiProviderCredential,
   setAiProviderEnabled,
   setAiProviderModel,
-  setAiProviderCredential,
-  clearAiProviderCredential,
-  testAiProvider,
-  listAiTaskRoutes,
   setAiTaskRoute,
-  getAiSettings,
+  testAiProvider,
   updateAiSettings,
-  indexPaperForRag,
-  getPaperRagChunks,
-  generateAiResponse,
-  getAiRecommendations,
-  submitRecommendationFeedback,
-  runAiEvaluation,
-  listAiEvaluations,
-  listAiFinetuningJobs,
-  getAiHardwareInfo,
-  createAiFinetuningJob,
-  getErrorMessage,
-  listAiChatMessages,
-  saveAiChatMessage,
-  clearAiChatSession,
 } from "../../lib/desktop-api";
 import type {
+  AiHardwareInfo,
   AiProvider,
   AiProviderTaskRoute,
   AiSettings,
-  AiChatMessage,
-  AiRecommendation,
-  AiEvaluationResult,
-  AiFinetuningJob,
   ProviderTestResult,
-  AiPaperChunk,
-  AiHardwareInfo,
 } from "../../lib/desktop-api/types";
 
-type AiHubTab =
-  | "providers"
-  | "chat"
-  | "understanding"
-  | "comparison"
-  | "recommendations"
-  | "indexing"
-  | "finetuning"
-  | "evaluations"
-  | "privacy";
+type ConfigTab = "ai_config" | "local_config";
 
-let aiHubMsgCounter = 0;
-function createAiHubMsgId(prefix: string): string {
-  aiHubMsgCounter += 1;
-  return `${prefix}_${Date.now()}_${aiHubMsgCounter}`;
+type ProviderHealthState = "connected" | "failed" | "not_configured" | "untested";
+
+function deriveProviderHealthState(
+  provider: AiProvider,
+  testRes?: ProviderTestResult
+): ProviderHealthState {
+  if (testRes && !testRes.success) {
+    return "failed";
+  }
+  const requiresKey = !provider.is_local && provider.auth_type !== "none";
+  const hasKey = Boolean(provider.credential_ref);
+  if (requiresKey && !hasKey) {
+    return "not_configured";
+  }
+  if (testRes?.success || provider.last_health_status === "connected") {
+    return "connected";
+  }
+  const normalizedStatus = (provider.last_health_status || "").toLowerCase();
+  if (
+    normalizedStatus === "disconnected" ||
+    normalizedStatus === "failed" ||
+    normalizedStatus === "error"
+  ) {
+    return "failed";
+  }
+  return "untested";
 }
+
+function getHealthMeta(state: ProviderHealthState) {
+  switch (state) {
+    case "connected":
+      return {
+        label: "Connected",
+        badgeClass: "bg-success-muted text-success border-success/25",
+        textClass: "text-success font-medium",
+        accentVar: "var(--success)",
+        Icon: CheckCircle2,
+      };
+    case "failed":
+      return {
+        label: "Failed",
+        badgeClass: "bg-destructive-muted text-destructive border-destructive/25",
+        textClass: "text-destructive font-medium",
+        accentVar: "var(--destructive)",
+        Icon: AlertCircle,
+      };
+    case "not_configured":
+      return {
+        label: "Not Configured",
+        badgeClass: "bg-warning-muted text-warning border-warning/25",
+        textClass: "text-warning font-medium",
+        accentVar: "var(--warning)",
+        Icon: KeyRound,
+      };
+    default:
+      return {
+        label: "Untested",
+        badgeClass: "bg-surface-muted text-muted-foreground border-border",
+        textClass: "text-muted-foreground",
+        accentVar: "var(--primary)",
+        Icon: HelpCircle,
+      };
+  }
+}
+
+interface CopyValueButtonProps {
+  value: string;
+  label: string;
+  onCopied?: () => void;
+  onError?: () => void;
+}
+
+const CopyValueButton: React.FC<CopyValueButtonProps> = ({
+  value,
+  label,
+  onCopied,
+  onError,
+}) => {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      onCopied?.();
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      onError?.();
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={() => void handleCopy()}
+      title={copied ? "Copied" : `Copy ${label}`}
+      aria-label={`Copy ${label}`}
+      className="text-muted-foreground hover:text-primary p-0.5 rounded transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+    >
+      {copied ? (
+        <Check className="w-3.5 h-3.5 text-success" strokeWidth={1.75} />
+      ) : (
+        <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
+      )}
+    </button>
+  );
+};
 
 const POPULAR_PROVIDER_MODELS: Record<string, string[]> = {
   nvidia_nim: [
@@ -124,88 +186,131 @@ const POPULAR_PROVIDER_MODELS: Record<string, string[]> = {
   huggingface: ["meta-llama/Llama-3.2-3B-Instruct", "mistralai/Mistral-7B-Instruct-v0.3"],
 };
 
+const TASK_ROUTES_META = [
+  { id: "quick_summary", label: "Quick Summary & Abstract" },
+  { id: "deep_analysis", label: "Deep Section Methodology" },
+  { id: "qa_citations", label: "Grounded Q&A with Citations" },
+  { id: "cross_paper_compare", label: "Cross-Paper Comparison" },
+  { id: "recommendations", label: "Recommendation Ranking" },
+  { id: "embeddings", label: "Library Vector Embeddings" },
+] as const;
+
+function resolveInitialTab(): ConfigTab {
+  try {
+    const saved = localStorage.getItem("ai_hub_active_tab");
+    if (saved === "local_config" || saved === "local") return "local_config";
+  } catch {
+    // Ignore storage errors
+  }
+  return "ai_config";
+}
+
 export const AiHubView: React.FC = () => {
-  const { papers, selectedPaperId, setSelectedPaperId, setReadingPaper, showToast } =
-    useApp();
-  const selectedPaper = papers.find((p) => p.id === selectedPaperId);
-  const addToast = ({
-    title,
-    message,
-    type,
-  }: {
-    title: string;
-    message: string;
-    type: "success" | "warning" | "error" | "info";
-  }) => {
-    showToast(
-      message ? `${title}: ${message}` : title,
-      type === "warning" ? "warning" : type === "error" ? "error" : "info"
-    );
+  const { showToast } = useApp();
+  const prefersReducedMotion = useReducedMotionPreference();
+  const privacySectionRef = useRef<HTMLDivElement>(null);
+
+  const [activeTab, setActiveTab] = useState<ConfigTab>(resolveInitialTab);
+  const [providers, setProviders] = useState<AiProvider[]>(DEFAULT_AI_PROVIDERS);
+  const [taskRoutes, setTaskRoutes] =
+    useState<AiProviderTaskRoute[]>(DEFAULT_AI_TASK_ROUTES);
+  const [settings, setSettings] = useState<AiSettings | null>(null);
+  const [hardwareInfo, setHardwareInfo] = useState<AiHardwareInfo | null>(null);
+
+  const [testingProviderId, setTestingProviderId] = useState<string | null>(null);
+  const [testResults, setTestResults] = useState<Record<string, ProviderTestResult>>({});
+  const [apiKeyInputs, setApiKeyInputs] = useState<Record<string, string>>({});
+  const [savingKeyId, setSavingKeyId] = useState<string | null>(null);
+  const [editingModelProviderId, setEditingModelProviderId] = useState<string | null>(
+    null
+  );
+  const [modelInputs, setModelInputs] = useState<Record<string, string>>({});
+  const [isModelPanelOpen, setIsModelPanelOpen] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const selectTab = (tab: ConfigTab) => {
+    setActiveTab(tab);
+    try {
+      localStorage.setItem("ai_hub_active_tab", tab);
+    } catch {
+      // Ignore storage errors
+    }
   };
 
-  // Persisted active tab so switching tabs never resets the view back to default
-  const [activeTab, setActiveTab] = useState<AiHubTab>(() => {
+  const loadProviders = useCallback(async () => {
     try {
-      const saved = localStorage.getItem("ai_hub_active_tab") as AiHubTab;
-      const validTabs: AiHubTab[] = [
-        "providers",
-        "chat",
-        "understanding",
-        "comparison",
-        "recommendations",
-        "indexing",
-        "finetuning",
-        "evaluations",
-        "privacy",
-      ];
-      return validTabs.includes(saved) ? saved : "providers";
-    } catch {
-      return "providers";
+      const list = await listAiProviders();
+      if (list && list.length > 0) {
+        setProviders(list);
+      }
+    } catch (e) {
+      console.error("Failed to load providers:", e);
     }
-  });
+  }, []);
 
-  // Collapsible side-nav state persisted across sessions
-  const [isSideNavCollapsed, setIsSideNavCollapsed] = useState<boolean>(() => {
+  const loadSettings = useCallback(async () => {
     try {
-      return localStorage.getItem("ai_hub_nav_collapsed") === "true";
-    } catch {
-      return false;
+      const s = await getAiSettings();
+      setSettings(s);
+    } catch (e) {
+      console.error("Failed to load AI settings:", e);
     }
-  });
+  }, []);
 
-  const toggleSideNav = () => {
-    setIsSideNavCollapsed((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem("ai_hub_nav_collapsed", String(next));
-      } catch {}
-      return next;
-    });
-  };
+  const loadTaskRoutes = useCallback(async () => {
+    try {
+      const routes = await listAiTaskRoutes();
+      if (routes && routes.length > 0) {
+        setTaskRoutes(routes);
+      }
+    } catch (e) {
+      console.error("Failed to load task routes:", e);
+    }
+  }, []);
+
+  const loadHardwareInfo = useCallback(async () => {
+    try {
+      const info = await getAiHardwareInfo();
+      setHardwareInfo(info);
+    } catch (e) {
+      console.error("Failed to load hardware info:", e);
+    }
+  }, []);
+
+  const refreshAll = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      await Promise.all([
+        loadProviders(),
+        loadSettings(),
+        loadTaskRoutes(),
+        loadHardwareInfo(),
+      ]);
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, [loadProviders, loadSettings, loadTaskRoutes, loadHardwareInfo]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem("ai_hub_active_tab", activeTab);
-    } catch {}
-  }, [activeTab]);
+    void refreshAll();
+  }, [refreshAll]);
 
-  // Synchronize tab deep-links & AI settings changes from other workspaces (e.g. Literature Workspace)
+  // Keep deep-links working across the rest of the app (e.g. "privacy" / "providers" / "local")
   useEffect(() => {
-    const validTabs: AiHubTab[] = [
-      "providers",
-      "chat",
-      "understanding",
-      "comparison",
-      "recommendations",
-      "indexing",
-      "finetuning",
-      "evaluations",
-      "privacy",
-    ];
     const onSelectTab = (evt: Event) => {
-      const target = (evt as CustomEvent<AiHubTab>).detail;
-      if (target && validTabs.includes(target)) {
-        setActiveTab(target);
+      const target = (evt as CustomEvent<string>).detail;
+      if (target === "local" || target === "local_config") {
+        selectTab("local_config");
+        return;
+      }
+      selectTab("ai_config");
+      if (target === "privacy") {
+        window.setTimeout(() => {
+          privacySectionRef.current?.scrollIntoView?.({
+            behavior: "smooth",
+            block: "nearest",
+          });
+        }, 40);
       }
     };
     const onSettingsUpdated = (evt: Event) => {
@@ -222,287 +327,21 @@ export const AiHubView: React.FC = () => {
       window.removeEventListener("ai-hub:select-tab", onSelectTab);
       window.removeEventListener("ai-settings:updated", onSettingsUpdated);
     };
-  }, []);
+  }, [loadSettings]);
 
-  // Providers & Settings state
-  const [providers, setProviders] = useState<AiProvider[]>(DEFAULT_AI_PROVIDERS);
-  const [taskRoutes, setTaskRoutes] =
-    useState<AiProviderTaskRoute[]>(DEFAULT_AI_TASK_ROUTES);
-  const [settings, setSettings] = useState<AiSettings | null>(null);
-  const [testingProviderId, setTestingProviderId] = useState<string | null>(null);
-  const [testResults, setTestResults] = useState<Record<string, ProviderTestResult>>({});
-  const [apiKeyInputs, setApiKeyInputs] = useState<Record<string, string>>({});
-  const [savingKeyId, setSavingKeyId] = useState<string | null>(null);
-  const [editingModelProviderId, setEditingModelProviderId] = useState<string | null>(
-    null
-  );
-  const [modelInputs, setModelInputs] = useState<Record<string, string>>({});
-  const [isModelPanelOpen, setIsModelPanelOpen] = useState(false);
-
-  // Chat & Reading Assistant state (persisted across tab switches)
-  const [chatMessages, setChatMessages] = useState<AiChatMessage[]>(() => {
-    try {
-      const saved = localStorage.getItem("ai_hub_chat_messages");
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  const [chatPrompt, setChatPrompt] = useState("");
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [selectedAudience, setSelectedAudience] = useState("researcher");
-  const [selectedReadingMode, setSelectedReadingMode] = useState("deep_read");
-  const [activeRagScope, setActiveRagScope] = useState<"paper" | "library" | "none">(
-    () => {
-      return (
-        (localStorage.getItem("ai_hub_rag_scope") as "paper" | "library" | "none") ||
-        "paper"
-      );
-    }
-  );
-
-  useEffect(() => {
-    try {
-      localStorage.setItem("ai_hub_rag_scope", activeRagScope);
-    } catch {}
-  }, [activeRagScope]);
-
-  const [targetPaperId, setTargetPaperId] = useState<string>(() => {
-    return localStorage.getItem("ai_hub_target_paper_id") || selectedPaper?.id || "";
-  });
-
-  useEffect(() => {
-    if (targetPaperId) {
-      try {
-        localStorage.setItem("ai_hub_target_paper_id", targetPaperId);
-      } catch {}
-    }
-  }, [targetPaperId]);
-
-  // Load persisted messages from SQLite for current session (with fallback to localStorage)
-  useEffect(() => {
-    let isCancelled = false;
-    const sessionId = targetPaperId ? `ai_hub_${targetPaperId}` : "ai_hub_default";
-
-    listAiChatMessages(sessionId)
-      .then((msgs) => {
-        if (!isCancelled && msgs && msgs.length > 0) {
-          setChatMessages(msgs);
-        }
-      })
-      .catch((e) => {
-        console.warn("Failed to load AI Hub messages from SQLite:", e);
-      });
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [targetPaperId]);
-
-  useEffect(() => {
-    try {
-      const sessionId = targetPaperId ? `ai_hub_${targetPaperId}` : "ai_hub_default";
-      localStorage.setItem("ai_hub_chat_messages", JSON.stringify(chatMessages));
-      localStorage.setItem(
-        `ai_hub_chat_messages_${sessionId}`,
-        JSON.stringify(chatMessages)
-      );
-    } catch {}
-  }, [chatMessages, targetPaperId]);
-
-  // Chat Engine & Model Switcher State (Cloud API vs Local Offline)
-  const [selectedChatProviderId, setSelectedChatProviderId] = useState<string>(() => {
-    return localStorage.getItem("ai_hub_chat_provider_id") || "nvidia_nim";
-  });
-
-  const [selectedChatModelId, setSelectedChatModelId] = useState<string>(() => {
-    return localStorage.getItem("ai_hub_chat_model_id") || "";
-  });
-
-  useEffect(() => {
-    if (selectedChatProviderId) {
-      try {
-        localStorage.setItem("ai_hub_chat_provider_id", selectedChatProviderId);
-      } catch {}
-    }
-  }, [selectedChatProviderId]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem("ai_hub_chat_model_id", selectedChatModelId);
-    } catch {}
-  }, [selectedChatModelId]);
-
-  const activeChatProvider =
-    providers.find((p) => p.id === selectedChatProviderId) ||
-    providers.find((p) => p.is_enabled) ||
-    providers[0];
-
-  const currentChatModel =
-    selectedChatModelId || activeChatProvider?.default_model || "default";
-
-  // Recommendations state
-  const [recommendations, setRecommendations] = useState<AiRecommendation[]>([]);
-  const [recommendationMode, setRecommendationMode] = useState("next_paper");
-  const [isLoadingRecs, setIsLoadingRecs] = useState(false);
-
-  // Indexing state
-  const [paperChunks, setPaperChunks] = useState<AiPaperChunk[]>([]);
-  const [isIndexing, setIsIndexing] = useState(false);
-
-  // Fine-tuning & Hardware state
-  const [hardwareInfo, setHardwareInfo] = useState<AiHardwareInfo | null>(null);
-  const [finetuningJobs, setFinetuningJobs] = useState<AiFinetuningJob[]>([]);
-  const [ftModelName, setFtModelName] = useState("mistralai/Mistral-7B-v0.1");
-  const [ftAdapterName, setFtAdapterName] = useState("research-summarizer-lora");
-  const [ftEpochs, setFtEpochs] = useState(3);
-  const [ftDatasetSize, setFtDatasetSize] = useState(150);
-
-  // Evaluations state
-  const [evalResults, setEvalResults] = useState<AiEvaluationResult[]>([]);
-  const [isRunningEval, setIsRunningEval] = useState(false);
-
-  const loadProviders = async () => {
-    try {
-      const list = await listAiProviders();
-      if (list && list.length > 0) {
-        setProviders(list);
-      }
-    } catch (e) {
-      console.error("Failed to load providers:", e);
-    }
-  };
-
-  const loadSettings = async () => {
-    try {
-      const s = await getAiSettings();
-      setSettings(s);
-      if (
-        s.active_rag_scope === "paper" ||
-        s.active_rag_scope === "library" ||
-        s.active_rag_scope === "none"
-      ) {
-        setActiveRagScope(s.active_rag_scope);
-      }
-      if (s.default_audience_level) {
-        setSelectedAudience(s.default_audience_level);
-      }
-    } catch (e) {
-      console.error("Failed to load AI settings:", e);
-    }
-  };
-
-  const loadTaskRoutes = async () => {
-    try {
-      const routes = await listAiTaskRoutes();
-      if (routes && routes.length > 0) {
-        setTaskRoutes(routes);
-      }
-    } catch (e) {
-      console.error("Failed to load task routes:", e);
-    }
-  };
-
-  const loadHardwareInfo = async () => {
-    try {
-      const info = await getAiHardwareInfo();
-      setHardwareInfo(info);
-    } catch (e) {
-      console.error("Failed to load hardware info:", e);
-    }
-  };
-
-  const loadEvaluations = async () => {
-    try {
-      const evals = await listAiEvaluations();
-      setEvalResults(evals);
-    } catch (e) {
-      console.error("Failed to load evaluations:", e);
-    }
-  };
-
-  const loadFinetuningJobs = async () => {
-    try {
-      const jobs = await listAiFinetuningJobs();
-      setFinetuningJobs(jobs);
-    } catch (e) {
-      console.error("Failed to load finetuning jobs:", e);
-    }
-  };
-
-  const loadChunks = async (pid: string) => {
-    if (!pid) return;
-    try {
-      const c = await getPaperRagChunks(pid);
-      setPaperChunks(c);
-    } catch (e) {
-      console.error("Failed to load chunks:", e);
-    }
-  };
-
-  const loadRecommendations = async (pid: string, mode: string) => {
-    if (!pid) return;
-    setIsLoadingRecs(true);
-    try {
-      const recs = await getAiRecommendations(pid, mode, 8);
-      setRecommendations(recs);
-    } catch (e) {
-      console.error("Failed to load recommendations:", e);
-    } finally {
-      setIsLoadingRecs(false);
-    }
-  };
-
-  // Initial load
-  useEffect(() => {
-    loadProviders();
-    loadSettings();
-    loadTaskRoutes();
-    loadHardwareInfo();
-    loadEvaluations();
-    loadFinetuningJobs();
-  }, []);
-
-  useEffect(() => {
-    if (selectedPaper?.id) {
-      setTargetPaperId(selectedPaper.id);
-      loadRecommendations(selectedPaper.id, recommendationMode);
-      loadChunks(selectedPaper.id);
-    } else if (papers.length > 0 && !targetPaperId) {
-      setTargetPaperId(papers[0].id);
-      loadRecommendations(papers[0].id, recommendationMode);
-      loadChunks(papers[0].id);
-    }
-  }, [selectedPaper, papers, recommendationMode, targetPaperId]);
-
-  // Provider Actions
   const handleTestProvider = async (providerId: string) => {
     setTestingProviderId(providerId);
     try {
       const res = await testAiProvider(providerId);
       setTestResults((prev) => ({ ...prev, [providerId]: res }));
       if (res.success) {
-        addToast({
-          title: "Connection Successful",
-          message: `${res.message} (${res.latency_ms}ms)`,
-          type: "success",
-        });
+        showToast(`${res.message} (${res.latency_ms}ms)`, "success");
       } else {
-        addToast({
-          title: "Connection Issue",
-          message: res.message,
-          type: "warning",
-        });
+        showToast(res.message, "warning");
       }
-      loadProviders();
+      void loadProviders();
     } catch (err: unknown) {
-      const msg = getErrorMessage(err, "Could not connect to provider endpoint.");
-      addToast({
-        title: "Test Failed",
-        message: msg,
-        type: "error",
-      });
+      showToast(getErrorMessage(err, "Could not connect to provider endpoint."), "error");
     } finally {
       setTestingProviderId(null);
     }
@@ -511,41 +350,30 @@ export const AiHubView: React.FC = () => {
   const handleToggleProvider = async (providerId: string, currentEnabled: boolean) => {
     try {
       await setAiProviderEnabled(providerId, !currentEnabled);
-      loadProviders();
-      addToast({
-        title: !currentEnabled ? "Provider Enabled" : "Provider Disabled",
-        message: `Updated status for ${providerId}`,
-        type: "info",
-      });
+      void loadProviders();
+      showToast(
+        `${!currentEnabled ? "Enabled" : "Disabled"} ${providerId}.`,
+        "info"
+      );
     } catch (e: unknown) {
-      const msg = getErrorMessage(e, "Failed to update provider status.");
-      addToast({ title: "Failed to update provider", message: msg, type: "error" });
+      showToast(getErrorMessage(e, "Failed to update provider status."), "error");
     }
   };
 
   const handleSaveCredential = async (providerId: string) => {
     const key = apiKeyInputs[providerId]?.trim();
     if (!key) {
-      addToast({
-        title: "Key Required",
-        message: "Enter an API key or token to save.",
-        type: "warning",
-      });
+      showToast("Enter an API key or token to save.", "warning");
       return;
     }
     setSavingKeyId(providerId);
     try {
       await setAiProviderCredential(providerId, key);
       setApiKeyInputs((prev) => ({ ...prev, [providerId]: "" }));
-      loadProviders();
-      addToast({
-        title: "Credential Saved Securely",
-        message: "Key reference stored in local vault with OS-level privacy.",
-        type: "success",
-      });
+      void loadProviders();
+      showToast("Credential saved securely to local vault.", "success");
     } catch (e: unknown) {
-      const msg = getErrorMessage(e, "Error saving API key.");
-      addToast({ title: "Error saving key", message: msg, type: "error" });
+      showToast(getErrorMessage(e, "Error saving API key."), "error");
     } finally {
       setSavingKeyId(null);
     }
@@ -554,15 +382,10 @@ export const AiHubView: React.FC = () => {
   const handleClearCredential = async (providerId: string) => {
     try {
       await clearAiProviderCredential(providerId);
-      loadProviders();
-      addToast({
-        title: "Credential Removed",
-        message: "Saved key reference deleted.",
-        type: "info",
-      });
+      void loadProviders();
+      showToast("Saved credential removed.", "info");
     } catch (e: unknown) {
-      const msg = getErrorMessage(e, "Error clearing API key.");
-      addToast({ title: "Error clearing key", message: msg, type: "error" });
+      showToast(getErrorMessage(e, "Error clearing API key."), "error");
     }
   };
 
@@ -575,867 +398,624 @@ export const AiHubView: React.FC = () => {
         prev.map((p) => (p.id === providerId ? { ...p, default_model: newModel } : p))
       );
       setEditingModelProviderId(null);
-      addToast({
-        title: "Model Updated",
-        message: `Default model updated to ${newModel}`,
-        type: "success",
-      });
+      showToast(`Default model updated to ${newModel}.`, "success");
     } catch (e: unknown) {
-      const msg = getErrorMessage(e, "Failed to update default model.");
-      addToast({ title: "Update failed", message: msg, type: "error" });
+      showToast(getErrorMessage(e, "Failed to update default model."), "error");
     }
   };
 
-  // Settings Toggles
   const handleToggleSetting = async (
     key: keyof AiSettings,
     value: AiSettings[keyof AiSettings]
   ) => {
-    if (!settings) return;
-    const updated = { ...settings, [key]: value };
+    const base: AiSettings =
+      settings ?? {
+        local_only_mode: false,
+        never_use_paid_apis: true,
+        cloud_paper_sharing_enabled: false,
+        active_rag_scope: "paper",
+        default_audience_level: "researcher",
+        recommendations_diversity_weight: 0.3,
+      };
+    const updated = { ...base, [key]: value };
     setSettings(updated);
     try {
       await updateAiSettings(updated);
-      addToast({
-        title: "AI Settings Updated",
-        message: `${String(key)} set to ${String(value)}`,
-        type: "info",
-      });
+      showToast("AI configuration updated.", "info");
     } catch (e: unknown) {
-      const msg = getErrorMessage(e, "Failed to save AI settings.");
-      addToast({ title: "Failed to save settings", message: msg, type: "error" });
+      showToast(getErrorMessage(e, "Failed to save AI settings."), "error");
     }
   };
 
-  const handleGenerate = async (presetPrompt?: string) => {
-    const promptToSend = presetPrompt || chatPrompt;
-    if (!promptToSend.trim()) return;
+  const cloudProviders = useMemo(
+    () => providers.filter((p) => !p.is_local),
+    [providers]
+  );
+  const localProviders = useMemo(
+    () => providers.filter((p) => p.is_local),
+    [providers]
+  );
 
-    const sessionId = targetPaperId ? `ai_hub_${targetPaperId}` : "ai_hub_default";
-
-    const userMsg: AiChatMessage = {
-      id: createAiHubMsgId("usr"),
-      session_id: sessionId,
-      paper_id: targetPaperId || null,
-      role: "user",
-      content: promptToSend,
-      citations: [],
-      retrieval_mode: activeRagScope,
-      created_at: new Date().toISOString(),
-    };
-
-    setChatMessages((prev) => [...prev, userMsg]);
-    saveAiChatMessage(userMsg).catch((e) =>
-      console.warn("Failed to persist AI Hub user message to SQLite:", e)
-    );
-    if (!presetPrompt) setChatPrompt("");
-    setIsGenerating(true);
-
-    try {
-      const activeChatProvider =
-        providers.find((p) => p.id === selectedChatProviderId) ||
-        providers.find((p) => p.is_enabled) ||
-        providers[0];
-      const currentChatModel =
-        selectedChatModelId || activeChatProvider?.default_model || "default";
-
-      const resp = await generateAiResponse({
-        prompt: promptToSend,
-        paper_id: targetPaperId || null,
-        task_type: "qa_citations",
-        audience_level: selectedAudience,
-        reading_mode: selectedReadingMode,
-        rag_scope: activeRagScope,
-        provider_override: selectedChatProviderId,
-        model_override: currentChatModel,
-      });
-
-      const assistantMsg: AiChatMessage = {
-        id: createAiHubMsgId("ast"),
-        session_id: sessionId,
-        paper_id: targetPaperId || null,
-        role: "assistant",
-        content: resp.text,
-        citations: resp.citations,
-        provider_id: resp.provider_id || selectedChatProviderId,
-        model_id: resp.model_id || currentChatModel,
-        retrieval_mode: activeRagScope,
-        created_at: new Date().toISOString(),
-      };
-
-      setChatMessages((prev) => [...prev, assistantMsg]);
-      saveAiChatMessage(assistantMsg).catch((e) =>
-        console.warn("Failed to persist AI Hub assistant message to SQLite:", e)
-      );
-    } catch (e: unknown) {
-      const msg = getErrorMessage(
-        e,
-        "Failed to generate AI response. Check connection and privacy settings."
-      );
-      const errorMsg: AiChatMessage = {
-        id: createAiHubMsgId("err"),
-        session_id: sessionId,
-        paper_id: targetPaperId || null,
-        role: "assistant",
-        content: `Error: ${msg}`,
-        citations: [],
-        retrieval_mode: activeRagScope,
-        created_at: new Date().toISOString(),
-      };
-      setChatMessages((prev) => [...prev, errorMsg]);
-      saveAiChatMessage(errorMsg).catch((e) =>
-        console.warn("Failed to persist AI Hub error message to SQLite:", e)
-      );
-    } finally {
-      setIsGenerating(false);
+  const summarizeProviders = (list: AiProvider[]) => {
+    let connected = 0;
+    let notConfigured = 0;
+    let untested = 0;
+    let failed = 0;
+    let configured = 0;
+    let enabled = 0;
+    for (const p of list) {
+      if (p.is_enabled) enabled += 1;
+      const state = deriveProviderHealthState(p, testResults[p.id]);
+      if (state !== "not_configured") configured += 1;
+      if (state === "connected") connected += 1;
+      else if (state === "not_configured") notConfigured += 1;
+      else if (state === "failed") failed += 1;
+      else untested += 1;
     }
+    return { connected, notConfigured, untested, failed, configured, enabled, total: list.length };
   };
 
-  // Indexing
-  const handleIndexPaper = async (pid: string) => {
-    setIsIndexing(true);
-    try {
-      const count = await indexPaperForRag(pid);
-      loadChunks(pid);
-      addToast({
-        title: "Paper Indexed",
-        message: `Successfully indexed ${count} section chunks for grounded RAG questions.`,
-        type: "success",
-      });
-    } catch (e: unknown) {
-      const msg = getErrorMessage(e, "Could not extract or index paper text.");
-      addToast({
-        title: "Indexing Failed",
-        message: msg,
-        type: "error",
-      });
-    } finally {
-      setIsIndexing(false);
-    }
-  };
+  const cloudSummary = summarizeProviders(cloudProviders);
+  const localSummary = summarizeProviders(localProviders);
+  const activeSummary = activeTab === "ai_config" ? cloudSummary : localSummary;
 
-  // Evaluation
-  const handleRunEvaluation = async () => {
-    setIsRunningEval(true);
-    try {
-      const res = await runAiEvaluation(
-        "grounded_qa_bench",
-        "ollama_local",
-        "llama3.2:latest"
-      );
-      setEvalResults((prev) => [res, ...prev]);
-      addToast({
-        title: "Evaluation Benchmark Complete",
-        message: `Score: ${res.passed_tests}/${res.total_tests} passed (Citation Acc: ${Math.round(res.citation_accuracy * 100)}%, Latency: ${res.avg_latency_ms}ms)`,
-        type: "success",
-      });
-    } catch (e: unknown) {
-      const msg = getErrorMessage(e, "Evaluation benchmark failed.");
-      addToast({ title: "Evaluation failed", message: msg, type: "error" });
-    } finally {
-      setIsRunningEval(false);
-    }
-  };
+  const renderProviderCard = (p: AiProvider, idx: number) => {
+    const isLocal = p.is_local;
+    const testRes = testResults[p.id];
+    const isTesting = testingProviderId === p.id;
+    const isSavedKey = Boolean(p.credential_ref);
+    const healthState = deriveProviderHealthState(p, testRes);
+    const healthMeta = getHealthMeta(healthState);
+    const HealthIcon = healthMeta.Icon;
+    const accentVar = !p.is_enabled ? "var(--border)" : healthMeta.accentVar;
+    const diagnosticMessage = testRes?.message || p.last_health_message || null;
 
-  // Fine-tuning
-  const handleCreateFineTuningJob = async () => {
-    try {
-      const job = await createAiFinetuningJob(
-        ftModelName,
-        ftAdapterName,
-        ftDatasetSize,
-        ftEpochs,
-        0.0002
-      );
-      setFinetuningJobs((prev) => [job, ...prev]);
-      addToast({
-        title: "Fine-Tuning Job Queued",
-        message: `Job ${job.adapter_name} registered with pre-flight hardware checks.`,
-        type: "success",
-      });
-    } catch (e: unknown) {
-      const msg = getErrorMessage(e, "Job creation error.");
-      addToast({ title: "Job creation error", message: msg, type: "error" });
-    }
-  };
+    return (
+      <motion.div
+        key={p.id}
+        initial={
+          prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.99 }
+        }
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{
+          duration: prefersReducedMotion ? 0.14 : 0.2,
+          delay: prefersReducedMotion ? 0 : Math.min(idx * 0.03, 0.15),
+          ease: motionEase.out,
+        }}
+        className={`relative min-w-0 box-border rounded-xl border p-4 bg-card flex flex-col justify-between transition-[border-color,opacity,background-color] duration-150 ${
+          p.is_enabled ? "border-border" : "border-border/70 opacity-75"
+        }`}
+      >
+        {/* Top Accent Hairline */}
+        <span
+          aria-hidden="true"
+          style={{ backgroundColor: accentVar }}
+          className="pointer-events-none absolute inset-x-0 top-0 h-[2px] rounded-t-xl opacity-85"
+        />
 
-  // Current paper info
-  const activePaper = papers.find((p) => p.id === targetPaperId) || selectedPaper;
-
-  const NAV_GROUPS: {
-    name: string;
-    items: {
-      id: AiHubTab;
-      label: string;
-      shortLabel?: string;
-      icon: React.ComponentType<{ className?: string }>;
-      description: string;
-      badge?: string | number | null;
-    }[];
-  }[] = [
-    {
-      name: "Research Intelligence",
-      items: [
-        {
-          id: "chat",
-          label: "Reading Assistant & Chat",
-          shortLabel: "Assistant & Chat",
-          icon: BookOpen,
-          description: "Evidence-grounded conversational paper analysis",
-          badge: chatMessages.length > 0 ? chatMessages.length : null,
-        },
-        {
-          id: "understanding",
-          label: "Paper Understanding",
-          shortLabel: "Understanding",
-          icon: FileSearch,
-          description: "Deep claim verification, methodology & limits analysis",
-          badge: activePaper ? "Paper" : null,
-        },
-        {
-          id: "comparison",
-          label: "Multi-Paper & Gaps",
-          shortLabel: "Multi-Paper",
-          icon: Layers,
-          description: "Cross-paper comparative matrices & research gap detection",
-        },
-        {
-          id: "recommendations",
-          label: "Recommendations",
-          shortLabel: "Suggestions",
-          icon: Compass,
-          description: "Transparent algorithmic related paper suggestions",
-          badge: recommendations.length > 0 ? recommendations.length : null,
-        },
-      ],
-    },
-    {
-      name: "Engines & Knowledge Base",
-      items: [
-        {
-          id: "providers",
-          label: "Providers & Models",
-          shortLabel: "Providers",
-          icon: Bot,
-          description: "Configure local LLMs & NVIDIA cloud APIs",
-          badge: `${providers.filter((p) => p.is_enabled).length} ready`,
-        },
-        {
-          id: "indexing",
-          label: "Library Indexing (RAG)",
-          shortLabel: "RAG Indexing",
-          icon: Database,
-          description: "Chunking, vector embeddings, & BM25 indices",
-          badge: `${papers.length} papers`,
-        },
-        {
-          id: "finetuning",
-          label: "Fine-Tuning Lab",
-          shortLabel: "Fine-Tuning",
-          icon: Cpu,
-          description: "Hardware preflight checks & custom model training",
-        },
-        {
-          id: "evaluations",
-          label: "Evaluations & Quality",
-          shortLabel: "Evaluations",
-          icon: Activity,
-          description: "Local hallucination and citation quality benchmarks",
-        },
-        {
-          id: "privacy",
-          label: "Privacy & Storage",
-          shortLabel: "Privacy & Guard",
-          icon: Shield,
-          description: "Data boundaries, local SQLite vaults & cloud consent",
-        },
-      ],
-    },
-  ];
-
-  const currentNavTab = NAV_GROUPS.flatMap((g) => g.items).find(
-    (item) => item.id === activeTab
-  ) || {
-    id: activeTab,
-    label: "Workspace",
-    icon: Bot,
-    description: "",
-  };
-  const CurrentTabIcon = currentNavTab.icon;
-
-  const chatRoute =
-    taskRoutes.find((r) => r.task_type === "chat_grounded") || taskRoutes[0];
-  const activeProvider =
-    providers.find((p) => p.id === chatRoute?.provider_id) ||
-    providers.find((p) => p.is_enabled) ||
-    providers[0];
-  const activeProviderName = activeProvider?.display_name || "AI Engine";
-  const activeModelName = activeProvider?.default_model || "Configured Model";
-
-  return (
-    <div className="flex flex-col h-full bg-background text-foreground overflow-hidden">
-      {/* Top Header */}
-      <header className="px-5 py-3.5 bg-card border-b border-border flex flex-wrap items-center justify-between gap-4 shrink-0 shadow-2xs">
-        <div className="flex items-center gap-3 min-w-0">
-          <button
-            type="button"
-            onClick={toggleSideNav}
-            className="p-2 rounded-lg border border-border hover:bg-surface-muted text-muted-foreground hover:text-foreground transition-colors shadow-2xs"
-            title={
-              isSideNavCollapsed ? "Expand Navigation Rail" : "Collapse Navigation Rail"
-            }
-            aria-label={
-              isSideNavCollapsed ? "Expand Navigation Rail" : "Collapse Navigation Rail"
-            }
-          >
-            {isSideNavCollapsed ? (
-              <PanelLeft className="w-4 h-4" />
-            ) : (
-              <PanelLeftClose className="w-4 h-4" />
-            )}
-          </button>
-
-          <div className="w-9 h-9 rounded-xl bg-foreground text-background flex items-center justify-center shrink-0 shadow-2xs">
-            <Cpu className="w-4 h-4" />
-          </div>
-
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-sm font-semibold tracking-tight text-foreground">
-                AI Workspace & Research Knowledge
-              </h1>
-              <span className="text-muted-foreground hidden sm:inline">
-                /
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium bg-surface-muted text-foreground border border-border">
-                <CurrentTabIcon className="w-3.5 h-3.5 text-muted-foreground" />
-                {currentNavTab.label}
-              </span>
+        <div className="min-w-0">
+          {/* Provider Header */}
+          <div className="flex items-start justify-between gap-2 mb-2.5 flex-wrap">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="font-semibold text-sm text-foreground tracking-tight break-words">
+                  {p.display_name}
+                </span>
+                <span
+                  className={`px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0 ${
+                    isLocal
+                      ? "bg-success-muted text-success"
+                      : "bg-primary/10 text-primary"
+                  }`}
+                >
+                  {isLocal ? "Local" : "Cloud"}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 flex-wrap mt-1">
+                <span className="text-[11px] text-muted-foreground capitalize">
+                  {p.access_category.replace(/_/g, " ")}
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium border shrink-0 ${healthMeta.badgeClass}`}
+                  title={diagnosticMessage || healthMeta.label}
+                >
+                  <HealthIcon className="w-2.5 h-2.5" strokeWidth={1.75} />
+                  <span>{healthMeta.label}</span>
+                </span>
+              </div>
             </div>
-            <p className="text-xs text-muted-foreground truncate">
-              Multi-provider local/cloud AI · Shared RAG library pipeline · Transparent
-              recommendations
-            </p>
+
+            <button
+              type="button"
+              onClick={() => void handleToggleProvider(p.id, p.is_enabled)}
+              aria-pressed={p.is_enabled}
+              title={
+                p.is_enabled
+                  ? healthState === "not_configured"
+                    ? "Enabled — add an API key to configure this provider"
+                    : "Enabled — click to disable"
+                  : "Disabled — click to enable"
+              }
+              className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors shrink-0 cursor-pointer whitespace-nowrap ${
+                !p.is_enabled
+                  ? "bg-surface-muted border-border text-muted-foreground hover:text-foreground"
+                  : healthState === "not_configured"
+                    ? "bg-warning-muted/60 border-warning/35 text-warning hover:bg-warning-muted"
+                    : healthState === "failed"
+                      ? "bg-destructive-muted/60 border-destructive/35 text-destructive hover:bg-destructive-muted"
+                      : healthState === "connected"
+                        ? "bg-success-muted/70 border-success/35 text-success hover:bg-success-muted"
+                        : "bg-primary/10 border-primary/25 text-primary hover:bg-primary/15"
+              }`}
+            >
+              {p.is_enabled ? "Enabled" : "Disabled"}
+            </button>
           </div>
-        </div>
 
-        {/* Global Privacy Status Badges & Active Model Pill */}
-        <div className="flex items-center gap-2 flex-wrap">
-          {/* Active Model Pill */}
-          <button
-            type="button"
-            onClick={() => setActiveTab("providers")}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-surface-muted text-foreground border border-border hover:border-border transition-colors"
-            title="Active Model (Click to configure in Providers)"
-          >
-            <Zap className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-            <span className="font-mono text-[11px] tabular-nums truncate max-w-[140px] sm:max-w-[200px]">
-              {activeModelName}
-            </span>
-          </button>
-
-          {settings?.local_only_mode ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-surface-muted text-foreground border border-border shadow-xs">
-              <span className="w-1.5 h-1.5 rounded-full bg-success" />
-              <Lock className="w-3 h-3 text-muted-foreground" /> Local-only mode
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-surface-muted text-foreground border border-border">
-              <span className="w-1.5 h-1.5 rounded-full bg-surface-muted" />
-              <Unlock className="w-3 h-3 text-muted-foreground" /> Cloud allowed
-            </span>
+          {/* Capabilities */}
+          {p.supported_capabilities.length > 0 && (
+            <div className="flex flex-wrap gap-1 mb-2.5">
+              {p.supported_capabilities.map((cap) => (
+                <span
+                  key={cap}
+                  className="px-1.5 py-0.5 rounded-md text-[10px] bg-surface-muted text-muted-foreground border border-border/50"
+                >
+                  {cap}
+                </span>
+              ))}
+            </div>
           )}
 
-          {settings?.never_use_paid_apis && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-surface-muted text-foreground border border-border">
-              <span className="w-1.5 h-1.5 rounded-full bg-surface-muted" />
-              Paid APIs blocked
-            </span>
-          )}
-        </div>
-      </header>
-
-      {/* Workspace Body: Side Nav Rail + Main View Area */}
-      <div className="flex-1 flex min-h-0 overflow-hidden">
-        {/* Left Side Navigation Rail */}
-        <aside
-          className={`transition-[width] duration-200 ease-in-out border-r border-border bg-card shrink-0 flex flex-col justify-between overflow-y-auto overflow-x-hidden scrollbar-none ${
-            isSideNavCollapsed ? "w-16" : "w-64"
-          }`}
-        >
-          <div className="p-3 space-y-4">
-            {NAV_GROUPS.map((group, groupIdx) => (
-              <div key={groupIdx} className="space-y-1">
-                {!isSideNavCollapsed ? (
-                  <div className="px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
-                    {group.name}
-                  </div>
-                ) : (
-                  <div className="h-px bg-muted my-2 mx-1" />
-                )}
-
-                <div className="space-y-0.5">
-                  {group.items.map((tab) => {
-                    const Icon = tab.icon;
-                    const isActive = activeTab === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => setActiveTab(tab.id as AiHubTab)}
-                        title={tab.label}
-                        aria-label={tab.label}
-                        className={`w-full flex items-center transition-colors ${
-                          isSideNavCollapsed
-                            ? "justify-center p-2 rounded-lg relative"
-                            : "justify-between px-3 py-2 rounded-lg text-left"
-                        } ${
-                          isActive
-                            ? "bg-surface-muted text-foreground font-medium border border-border shadow-xs"
-                            : "text-foreground hover:text-foreground hover:bg-surface-muted/60 border border-transparent"
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <Icon
-                            className={`w-4 h-4 shrink-0 transition-colors ${
-                              isActive
-                                ? "text-foreground"
-                                : "text-muted-foreground"
-                            }`}
-                          />
-                          {!isSideNavCollapsed && (
-                            <span className="text-xs truncate">{tab.label}</span>
-                          )}
-                        </div>
-
-                        {!isSideNavCollapsed && tab.badge != null && (
-                          <span
-                            className={`text-[10px] px-1.5 py-0.5 rounded font-mono tabular-nums shrink-0 ${
-                              isActive
-                                ? "bg-muted text-foreground"
-                                : "bg-surface-muted text-muted-foreground"
-                            }`}
-                          >
-                            {tab.badge}
-                          </span>
-                        )}
-
-                        {isSideNavCollapsed && tab.badge != null && (
-                          <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-card ring-2 ring-white" />
-                        )}
-                      </button>
-                    );
-                  })}
+          {/* Model & Endpoint Details */}
+          <div className="space-y-2 text-xs text-foreground mb-3.5 bg-surface-muted/40 p-3 rounded-lg border border-border/60 min-w-0">
+            <div className="flex flex-col gap-1 min-w-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="text-muted-foreground shrink-0">Model</span>
+                <div className="flex items-center gap-1 min-w-0 flex-1 justify-end">
+                  <span
+                    className="font-mono text-foreground font-medium text-[11px] truncate min-w-0"
+                    title={p.default_model}
+                  >
+                    {p.default_model}
+                  </span>
+                  <CopyValueButton
+                    value={p.default_model}
+                    label="model identifier"
+                    onCopied={() => showToast("Model identifier copied.", "info")}
+                    onError={() => showToast("Could not copy to clipboard.", "warning")}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (editingModelProviderId === p.id) {
+                        setEditingModelProviderId(null);
+                      } else {
+                        setEditingModelProviderId(p.id);
+                        setModelInputs((prev) => ({
+                          ...prev,
+                          [p.id]: p.default_model,
+                        }));
+                      }
+                    }}
+                    className="text-muted-foreground hover:text-primary p-0.5 rounded transition-colors cursor-pointer shrink-0"
+                    title="Change model"
+                    aria-label={`Edit model for ${p.display_name}`}
+                  >
+                    <Edit2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  </button>
                 </div>
               </div>
-            ))}
-          </div>
 
-          {/* Bottom Engine Status Pin */}
-          <div className="p-3 border-t border-border bg-background/60 shrink-0">
-            {!isSideNavCollapsed ? (
-              <button
-                type="button"
-                onClick={() => setActiveTab("providers")}
-                className="w-full text-left p-2.5 rounded-xl border border-border bg-card hover:border-primary/25 hover:shadow-xs transition-colors group"
-              >
-                <div className="flex items-center justify-between mb-1">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground min-w-0">
-                    <span className="relative flex h-2 w-2 shrink-0">
-                      <span className="inline-flex rounded-full h-2 w-2 bg-success" />
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-success" />
-                    </span>
-                    <span className="truncate">{activeProviderName}</span>
-                  </div>
-                  <ChevronRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
-                </div>
-                <div className="text-[10px] text-muted-foreground font-mono truncate">
-                  {activeModelName}
-                </div>
-              </button>
-            ) : (
-              <div className="flex justify-center">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("providers")}
-                  title={`Active Engine: ${activeProviderName} (${activeModelName})`}
-                  aria-label="Active AI Engine"
-                  className="relative p-2 rounded-xl text-muted-foreground hover:text-primary hover:bg-surface-muted transition-colors"
-                >
-                  <Zap className="w-4 h-4 text-warning" />
-                  <span className="absolute bottom-1 right-1 w-2 h-2 rounded-full bg-success ring-2 ring-white" />
-                </button>
-              </div>
-            )}
-          </div>
-        </aside>
-
-        {/* Main Tab Content Area */}
-        <main className="flex-1 overflow-y-auto p-6 scrollbar-thin min-w-0 bg-background/50">
-          {/* ========================================================================= */}
-          {/* TAB 1: PROVIDERS & MODELS */}
-          {/* ========================================================================= */}
-          {activeTab === "providers" && (
-            <div className="space-y-6 max-w-6xl mx-auto">
-              <div className="bg-card p-4 rounded-xl border border-border flex items-center justify-between">
-                <div>
-                  <h3 className="text-sm font-semibold text-foreground">
-                    AI Provider Catalog & Routing
-                  </h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Local runtimes (Ollama, LM Studio) run entirely offline without cloud
-                    API keys. Cloud providers use developer free tiers or manual API keys.
-                  </p>
-                </div>
-                <button
-                  onClick={loadProviders}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-surface-muted border border-border hover:bg-background shadow-sm"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" /> Refresh Status
-                </button>
-              </div>
-
-              {/* Provider Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {providers.map((p) => {
-                  const isLocal = p.is_local;
-                  const testRes = testResults[p.id];
-                  const isTesting = testingProviderId === p.id;
-                  const isSavedKey = !!p.credential_ref;
-
-                  return (
-                    <div
-                      key={p.id}
-                      className={`rounded-xl border p-4 bg-card flex flex-col justify-between transition-colors shadow-sm ${
-                        p.is_enabled
-                          ? "border-border"
-                          : "opacity-60 border-border"
-                      }`}
+              {editingModelProviderId === p.id && (
+                <div className="mt-2 pt-2 border-t border-border/60 space-y-2 min-w-0">
+                  <label className="text-[10px] font-medium text-muted-foreground block">
+                    Model identifier
+                  </label>
+                  <div className="flex gap-1.5 min-w-0">
+                    <input
+                      type="text"
+                      value={modelInputs[p.id] ?? p.default_model}
+                      onChange={(e) =>
+                        setModelInputs((prev) => ({
+                          ...prev,
+                          [p.id]: e.target.value,
+                        }))
+                      }
+                      placeholder="e.g. mistralai/mistral-large-4-1t-a52b"
+                      className="flex-1 min-w-0 px-2.5 py-1 text-xs rounded-md border border-border bg-background font-mono text-foreground focus:outline-none focus-visible:outline-none focus:border-ring/60 focus:ring-2 focus:ring-ring/25"
+                    />
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="xs"
+                      className="shrink-0"
+                      onClick={() => void handleSaveModel(p.id)}
                     >
-                      <div>
-                        {/* Provider Header */}
-                        <div className="flex items-start justify-between gap-2 mb-2">
-                          <div>
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="font-semibold text-sm text-foreground">
-                                {p.display_name}
-                              </span>
-                              {isLocal ? (
-                                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-success-muted text-success">
-                                  LOCAL
-                                </span>
-                              ) : (
-                                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary">
-                                  CLOUD
-                                </span>
-                              )}
-                            </div>
-                            <span className="text-[11px] text-muted-foreground capitalize">
-                              {p.access_category.replace(/_/g, " ")}
-                            </span>
-                          </div>
+                      Save
+                    </Button>
+                  </div>
 
-                          {/* Enable/Disable Switch */}
+                  {((POPULAR_PROVIDER_MODELS[p.id] || []).length > 0 ||
+                    (testRes?.detected_models || []).length > 0) && (
+                    <div className="space-y-1">
+                      <span className="text-[10px] text-muted-foreground">
+                        Quick select
+                      </span>
+                      <div className="flex flex-wrap gap-1">
+                        {Array.from(
+                          new Set([
+                            ...(testRes?.detected_models || []),
+                            ...(POPULAR_PROVIDER_MODELS[p.id] || []),
+                          ])
+                        ).map((m) => (
                           <button
-                            onClick={() => handleToggleProvider(p.id, p.is_enabled)}
-                            className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
-                              p.is_enabled
-                                ? "bg-primary/10 text-primary"
-                                : "bg-surface-muted text-foreground"
-                            }`}
+                            key={m}
+                            type="button"
+                            onClick={() =>
+                              setModelInputs((prev) => ({
+                                ...prev,
+                                [p.id]: m,
+                              }))
+                            }
+                            className="text-[10px] px-1.5 py-0.5 rounded bg-background border border-border/70 hover:border-primary/40 hover:text-primary font-mono transition-colors max-w-full truncate cursor-pointer"
+                            title={m}
                           >
-                            {p.is_enabled ? "Enabled" : "Disabled"}
+                            {m.split("/").pop()}
                           </button>
-                        </div>
-
-                        {/* Capabilities */}
-                        <div className="flex flex-wrap gap-1 mb-3">
-                          {p.supported_capabilities.map((cap) => (
-                            <span
-                              key={cap}
-                              className="px-1.5 py-0.5 rounded text-[10px] bg-surface-muted text-foreground"
-                            >
-                              {cap}
-                            </span>
-                          ))}
-                        </div>
-
-                        {/* Model & Endpoint Details */}
-                        <div className="space-y-2 text-xs text-foreground mb-4 bg-background p-2.5 rounded-lg border border-border-subtle">
-                          <div className="flex flex-col gap-1">
-                            <div className="flex justify-between items-center">
-                              <span className="text-muted-foreground font-medium">Model:</span>
-                              <div className="flex items-center gap-1.5">
-                                <span
-                                  className="font-mono text-foreground font-semibold text-[11px] truncate max-w-[190px]"
-                                  title={p.default_model}
-                                >
-                                  {p.default_model}
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    if (editingModelProviderId === p.id) {
-                                      setEditingModelProviderId(null);
-                                    } else {
-                                      setEditingModelProviderId(p.id);
-                                      setModelInputs((prev) => ({
-                                        ...prev,
-                                        [p.id]: p.default_model,
-                                      }));
-                                    }
-                                  }}
-                                  className="text-muted-foreground hover:text-primary p-0.5 rounded transition-colors"
-                                  title="Change or customize model"
-                                >
-                                  <Edit2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            </div>
-                            {editingModelProviderId === p.id && (
-                              <div className="mt-2 pt-2 border-t border-border space-y-2">
-                                <label className="text-[10px] font-semibold text-muted-foreground block">
-                                  Configure Model ID:
-                                </label>
-                                <div className="flex gap-1.5">
-                                  <input
-                                    type="text"
-                                    value={modelInputs[p.id] ?? p.default_model}
-                                    onChange={(e) =>
-                                      setModelInputs((prev) => ({
-                                        ...prev,
-                                        [p.id]: e.target.value,
-                                      }))
-                                    }
-                                    placeholder="e.g. mistralai/mistral-large-4-1t-a52b"
-                                    className="flex-1 px-2 py-1 text-xs rounded border border-border bg-card font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-primary/40"
-                                  />
-                                  <button
-                                    type="button"
-                                    onClick={() => handleSaveModel(p.id)}
-                                    className="px-2.5 py-1 text-xs font-medium rounded bg-primary text-primary-foreground hover:bg-primary transition-colors"
-                                  >
-                                    Save
-                                  </button>
-                                </div>
-                                {((POPULAR_PROVIDER_MODELS[p.id] || []).length > 0 ||
-                                  (testRes?.detected_models || []).length > 0) && (
-                                  <div className="space-y-1">
-                                    <span className="text-[10px] text-muted-foreground">
-                                      Quick Select:
-                                    </span>
-                                    <div className="flex flex-wrap gap-1">
-                                      {Array.from(
-                                        new Set([
-                                          ...(testRes?.detected_models || []),
-                                          ...(POPULAR_PROVIDER_MODELS[p.id] || []),
-                                        ])
-                                      ).map((m) => (
-                                        <button
-                                          key={m}
-                                          type="button"
-                                          onClick={() =>
-                                            setModelInputs((prev) => ({
-                                              ...prev,
-                                              [p.id]: m,
-                                            }))
-                                          }
-                                          className="text-[10px] px-1.5 py-0.5 rounded bg-muted/80 hover:bg-primary/10 hover:text-primary font-mono transition-colors truncate max-w-[200px]"
-                                          title={m}
-                                        >
-                                          {m.split("/").pop()}
-                                        </button>
-                                      ))}
-                                    </div>
-                                  </div>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                          <div className="flex justify-between truncate">
-                            <span className="text-muted-foreground">Endpoint:</span>
-                            <span
-                              className="font-mono text-[11px] truncate max-w-[170px]"
-                              title={p.endpoint_url}
-                            >
-                              {p.endpoint_url}
-                            </span>
-                          </div>
-                          {p.doc_url && (
-                            <div className="flex justify-between items-center pt-1 border-t border-border">
-                              <span className="text-muted-foreground text-[11px]">
-                                Official Docs:
-                              </span>
-                              <a
-                                href={p.doc_url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="text-primary hover:text-primary flex items-center gap-1 text-[11px]"
-                              >
-                                Docs <ExternalLink className="w-2.5 h-2.5" />
-                              </a>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* API Key Form for Cloud Providers */}
-                        {!isLocal && (
-                          <div className="mb-4 space-y-1.5">
-                            <label className="text-[11px] font-medium text-muted-foreground">
-                              API Key / Token:
-                            </label>
-                            <div className="flex gap-1.5">
-                              <input
-                                type="password"
-                                placeholder={
-                                  isSavedKey
-                                    ? "•••••••••••••••• (Saved)"
-                                    : "Enter API key"
-                                }
-                                value={apiKeyInputs[p.id] || ""}
-                                onChange={(e) =>
-                                  setApiKeyInputs({
-                                    ...apiKeyInputs,
-                                    [p.id]: e.target.value,
-                                  })
-                                }
-                                className="flex-1 px-2.5 py-1 text-xs rounded border border-border bg-surface-muted focus:outline-none focus:ring-1 focus:ring-primary/40"
-                              />
-                              <button
-                                onClick={() => handleSaveCredential(p.id)}
-                                disabled={savingKeyId === p.id}
-                                className="px-2.5 py-1 text-xs font-medium rounded bg-foreground text-background hover:opacity-90 disabled:opacity-50"
-                              >
-                                Save
-                              </button>
-                              {isSavedKey && (
-                                <button
-                                  onClick={() => handleClearCredential(p.id)}
-                                  title="Clear saved key from vault"
-                                  className="px-2 py-1 text-xs font-medium rounded bg-destructive-muted text-destructive hover:bg-destructive-muted border border-destructive/25"
-                                >
-                                  Clear
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Connection Test Diagnostic Message */}
-                        {testRes && (
-                          <div
-                            className={`p-2 rounded text-[11px] mb-3 border ${
-                              testRes.success
-                                ? "bg-success-muted text-success border-success/25"
-                                : "bg-warning-muted text-warning border-warning/25"
-                            }`}
-                          >
-                            <div className="font-medium">{testRes.message}</div>
-                            {testRes.detected_models.length > 0 && (
-                              <div className="mt-1 text-[10px] text-muted-foreground">
-                                Detected: {testRes.detected_models.slice(0, 3).join(", ")}
-                                {testRes.detected_models.length > 3
-                                  ? ` +${testRes.detected_models.length - 3} more`
-                                  : ""}
-                              </div>
-                            )}
-                          </div>
-                        )}
-
-                        {/* In-App Model Manager Panel Button */}
-                        {p.id === "in_app_local" && (
-                          <div className="mb-3">
-                            <button
-                              type="button"
-                              onClick={() => setIsModelPanelOpen(true)}
-                              className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary/10 text-primary border border-primary/25 hover:bg-primary/10 transition-colors shadow-2xs cursor-pointer"
-                            >
-                              <Brain className="w-3.5 h-3.5 text-primary" />
-                              <span>Manage Local Models (DeepSeek, Qwen, Llama)</span>
-                            </button>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Card Action Buttons */}
-                      <div className="pt-2 border-t border-border-subtle flex items-center justify-between">
-                        <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                          {p.last_health_status === "connected" ? (
-                            <span className="flex items-center gap-1 text-success font-medium">
-                              <CheckCircle2 className="w-3 h-3" /> Ready
-                            </span>
-                          ) : (
-                            <span className="flex items-center gap-1 text-muted-foreground">
-                              <HelpCircle className="w-3 h-3" /> Untested
-                            </span>
-                          )}
-                        </div>
-
-                        <button
-                          onClick={() => handleTestProvider(p.id)}
-                          disabled={isTesting}
-                          className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg bg-primary/10 text-primary hover:bg-primary/10 transition-colors disabled:opacity-50"
-                        >
-                          {isTesting ? (
-                            <RefreshCw className="w-3 h-3 animate-spin" />
-                          ) : (
-                            <Play className="w-3 h-3" />
-                          )}
-                          Test Connection
-                        </button>
+                        ))}
                       </div>
                     </div>
-                  );
-                })}
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-muted-foreground shrink-0">Endpoint</span>
+              <div className="flex items-center gap-1 min-w-0 flex-1 justify-end">
+                <span
+                  className="font-mono text-[11px] text-muted-foreground truncate min-w-0"
+                  title={p.endpoint_url}
+                >
+                  {p.endpoint_url}
+                </span>
+                <CopyValueButton
+                  value={p.endpoint_url}
+                  label="endpoint URL"
+                  onCopied={() => showToast("Endpoint URL copied.", "info")}
+                  onError={() => showToast("Could not copy to clipboard.", "warning")}
+                />
               </div>
+            </div>
 
-              {/* Task Routing Configuration Section */}
-              <div className="bg-card border border-border rounded-xl p-5 shadow-sm mt-8">
-                <h3 className="text-sm font-bold text-foreground mb-1">
-                  Task-to-Model Routing Rules
-                </h3>
-                <p className="text-xs text-muted-foreground mb-4">
-                  Define which configured AI provider handles specific research tasks. The
-                  system falls back cleanly if a provider is unavailable.
-                </p>
+            {p.doc_url && (
+              <div className="flex justify-between items-center pt-1.5 border-t border-border/50">
+                <span className="text-muted-foreground text-[11px]">Docs</span>
+                <a
+                  href={p.doc_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary hover:underline inline-flex items-center gap-1 text-[11px] shrink-0"
+                >
+                  Open <ExternalLink className="w-2.5 h-2.5" strokeWidth={1.5} />
+                </a>
+              </div>
+            )}
+          </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {[
-                    { id: "quick_summary", label: "Quick Summary & Abstract" },
-                    { id: "deep_analysis", label: "Deep Section Methodology" },
-                    { id: "qa_citations", label: "Grounded Q&A with Citations" },
-                    { id: "cross_paper_compare", label: "Cross-Paper Comparison" },
-                    { id: "recommendations", label: "Recommendation Ranking" },
-                    { id: "embeddings", label: "Library Vector Embeddings" },
-                  ].map((task) => {
+          {/* API Key Form for Cloud Providers */}
+          {!isLocal && (
+            <div className="mb-3.5 space-y-1.5 min-w-0">
+              <label className="text-[11px] font-medium text-muted-foreground block">
+                API key / token
+              </label>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <input
+                  type="password"
+                  placeholder={isSavedKey ? "•••••••••••• (Saved)" : "Enter API key"}
+                  value={apiKeyInputs[p.id] || ""}
+                  onChange={(e) =>
+                    setApiKeyInputs((prev) => ({
+                      ...prev,
+                      [p.id]: e.target.value,
+                    }))
+                  }
+                  className="flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-lg border border-border bg-surface-muted/50 text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:outline-none focus:border-ring/60 focus:ring-2 focus:ring-ring/25"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  className="shrink-0"
+                  onClick={() => void handleSaveCredential(p.id)}
+                  disabled={savingKeyId === p.id}
+                >
+                  Save
+                </Button>
+                {isSavedKey && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    onClick={() => void handleClearCredential(p.id)}
+                    className="shrink-0 text-destructive border-destructive/25 hover:bg-destructive-muted"
+                    title="Clear saved key from vault"
+                  >
+                    Clear
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Connection Test Diagnostic Message */}
+          {(testRes || (healthState === "failed" && p.last_health_message)) && (
+            <div
+              className={`p-2.5 rounded-lg text-[11px] mb-3 border break-words ${
+                testRes?.success
+                  ? "bg-success-muted text-success border-success/25"
+                  : "bg-destructive-muted/60 text-destructive border-destructive/25"
+              }`}
+            >
+              <div className="font-medium">
+                {testRes?.message || p.last_health_message}
+              </div>
+              {testRes && testRes.detected_models.length > 0 && (
+                <div className="mt-1 text-[10px] text-muted-foreground">
+                  Detected: {testRes.detected_models.slice(0, 3).join(", ")}
+                  {testRes.detected_models.length > 3
+                    ? ` +${testRes.detected_models.length - 3} more`
+                    : ""}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* In-App Local Model Manager Button */}
+          {p.id === "in_app_local" && (
+            <div className="mb-3">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setIsModelPanelOpen(true)}
+                className="w-full justify-center gap-1.5 border-primary/25 bg-primary/5 text-primary hover:bg-primary/10"
+              >
+                <Brain className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>Manage Local Models</span>
+              </Button>
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="pt-2.5 border-t border-border/50 flex items-center justify-between gap-2 min-w-0 flex-wrap">
+          <div
+            className="flex items-center gap-1.5 text-[11px] min-w-0"
+            title={diagnosticMessage || healthMeta.label}
+          >
+            <span className={`inline-flex items-center gap-1 truncate ${healthMeta.textClass}`}>
+              <HealthIcon className="w-3 h-3 shrink-0" strokeWidth={1.75} />
+              <span>
+                {healthState === "connected" && testRes?.latency_ms
+                  ? `Connected · ${testRes.latency_ms}ms`
+                  : healthMeta.label}
+              </span>
+            </span>
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            onClick={() => void handleTestProvider(p.id)}
+            disabled={isTesting}
+            className="gap-1.5 shrink-0 whitespace-nowrap"
+          >
+            {isTesting ? (
+              <RefreshCw className="w-3 h-3 animate-spin" strokeWidth={1.5} />
+            ) : (
+              <Play className="w-3 h-3" strokeWidth={1.5} />
+            )}
+            <span>Test Connection</span>
+          </Button>
+        </div>
+      </motion.div>
+    );
+  };
+
+  return (
+    <div className="@container box-border h-full w-full min-w-0 flex-1 overflow-y-auto p-6 [scrollbar-gutter:stable]">
+      <div className="w-full min-w-0 space-y-4">
+        <PageHeader
+          compact
+          title="AI & Local Configuration"
+          description="Configure cloud API providers, task-to-model routing, local offline runtimes, and privacy boundaries."
+          actions={
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium whitespace-nowrap ${
+                  settings?.local_only_mode
+                    ? "border-success/30 bg-success-muted text-success"
+                    : "border-border bg-surface-muted/50 text-muted-foreground"
+                }`}
+              >
+                {settings?.local_only_mode ? (
+                  <Lock className="w-3 h-3 shrink-0" strokeWidth={1.5} />
+                ) : (
+                  <Unlock className="w-3 h-3 shrink-0" strokeWidth={1.5} />
+                )}
+                <span>{settings?.local_only_mode ? "Local only" : "Cloud allowed"}</span>
+              </span>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void refreshAll()}
+                disabled={isRefreshing}
+                className="gap-1.5 whitespace-nowrap shrink-0"
+              >
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`}
+                  strokeWidth={1.5}
+                />
+                <span>Refresh Status</span>
+              </Button>
+            </div>
+          }
+        />
+
+        {/* Focused 2-Option Segmented Switcher + Live Health Summary */}
+        <div className="flex flex-wrap items-center justify-between gap-3 min-w-0">
+          <div className="flex flex-wrap items-center gap-3 min-w-0">
+            <div
+              role="tablist"
+              aria-label="Configuration sections"
+              className="inline-flex items-center rounded-xl border border-border bg-surface-muted/50 p-1 shrink-0"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "ai_config"}
+                onClick={() => selectTab("ai_config")}
+                title={`${cloudSummary.configured} configured, ${cloudSummary.connected} connected, ${cloudSummary.enabled} enabled of ${cloudSummary.total}`}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
+                  activeTab === "ai_config"
+                    ? "bg-background text-foreground shadow-xs border border-border/80"
+                    : "text-muted-foreground hover:text-foreground border border-transparent"
+                }`}
+              >
+                <Cloud className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>AI Config</span>
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-surface-muted text-muted-foreground tabular-nums">
+                  {cloudSummary.configured}/{cloudSummary.total}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "local_config"}
+                onClick={() => selectTab("local_config")}
+                title={`${localSummary.connected} connected, ${localSummary.untested} untested, ${localSummary.failed} failed of ${localSummary.total}`}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
+                  activeTab === "local_config"
+                    ? "bg-background text-foreground shadow-xs border border-border/80"
+                    : "text-muted-foreground hover:text-foreground border border-transparent"
+                }`}
+              >
+                <Cpu className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>Local Config</span>
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-surface-muted text-muted-foreground tabular-nums">
+                  {localSummary.configured}/{localSummary.total}
+                </span>
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+              {activeSummary.connected > 0 && (
+                <span className="inline-flex items-center gap-1 text-success">
+                  <CheckCircle2 className="w-3 h-3" strokeWidth={1.75} />
+                  {activeSummary.connected} Connected
+                </span>
+              )}
+              {activeSummary.untested > 0 && (
+                <span className="inline-flex items-center gap-1">
+                  <HelpCircle className="w-3 h-3" strokeWidth={1.75} />
+                  {activeSummary.untested} Untested
+                </span>
+              )}
+              {activeSummary.notConfigured > 0 && (
+                <span className="inline-flex items-center gap-1 text-warning">
+                  <KeyRound className="w-3 h-3" strokeWidth={1.75} />
+                  {activeSummary.notConfigured} Not Configured
+                </span>
+              )}
+              {activeSummary.failed > 0 && (
+                <span className="inline-flex items-center gap-1 text-destructive">
+                  <AlertCircle className="w-3 h-3" strokeWidth={1.75} />
+                  {activeSummary.failed} Failed
+                </span>
+              )}
+            </div>
+          </div>
+
+          {activeTab === "local_config" && (
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={() => setIsModelPanelOpen(true)}
+              className="gap-1.5 shrink-0 whitespace-nowrap"
+            >
+              <Brain className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <span>Manage Local Models</span>
+            </Button>
+          )}
+        </div>
+
+        {/* Tab Content */}
+        <div key={activeTab} className="motion-subview-enter space-y-5 min-w-0">
+          {activeTab === "ai_config" ? (
+            <>
+              {/* Cloud AI Providers Grid */}
+              <section className="space-y-2.5 min-w-0" aria-label="Cloud AI providers">
+                <div>
+                  <h2 className="text-sm font-semibold text-foreground tracking-tight">
+                    Cloud AI Providers
+                  </h2>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Configure API keys, default models, and endpoints for cloud LLM services.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 @[620px]:grid-cols-2 @[920px]:grid-cols-3 gap-4 min-w-0">
+                  {cloudProviders.map((p, idx) => renderProviderCard(p, idx))}
+                </div>
+              </section>
+
+              {/* Task-to-Model Routing Rules */}
+              <section className="rounded-xl border border-border bg-card p-5 space-y-4 min-w-0 box-border">
+                <div>
+                  <h2 className="text-sm font-semibold text-foreground tracking-tight">
+                    Task-to-Model Routing Rules
+                  </h2>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Assign which configured local or cloud provider handles each research task.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 @[620px]:grid-cols-2 @[920px]:grid-cols-3 gap-3 min-w-0">
+                  {TASK_ROUTES_META.map((task) => {
                     const currentRoute = taskRoutes.find((r) => r.task_type === task.id);
                     const activeProvId = currentRoute?.provider_id || "ollama_local";
                     const assignedProv = providers.find((p) => p.id === activeProvId);
+                    const routeModel = assignedProv?.default_model || "default";
 
                     return (
                       <div
                         key={task.id}
-                        className="p-3.5 rounded-xl border border-border bg-surface-muted shadow-xs space-y-2 hover:border-border transition-colors"
+                        className="min-w-0 box-border p-3.5 rounded-xl border border-border bg-surface-muted/40 space-y-2"
                       >
-                        <label className="block text-xs font-bold text-foreground">
+                        <label className="block text-xs font-medium text-foreground">
                           {task.label}
                         </label>
-                        <div className="relative">
+                        <div className="relative min-w-0">
                           <select
+                            aria-label={`Provider for ${task.label}`}
                             value={activeProvId}
                             onChange={async (e) => {
                               const newProvId = e.target.value;
                               const prov = providers.find((p) => p.id === newProvId);
                               const model = prov ? prov.default_model : "default";
                               await setAiTaskRoute(task.id, newProvId, model);
-                              loadTaskRoutes();
-                              addToast({
-                                title: "Route Updated",
-                                message: `Assigned ${task.label} to ${prov?.display_name || newProvId}`,
-                                type: "info",
-                              });
+                              void loadTaskRoutes();
+                              showToast(
+                                `Assigned ${task.label} to ${prov?.display_name || newProvId}.`,
+                                "info"
+                              );
                             }}
-                            className="w-full text-xs font-medium pl-3 pr-8 py-2 rounded-lg border border-border bg-surface-muted text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 appearance-none shadow-xs cursor-pointer hover:border-border transition-colors"
+                            className="w-full min-w-0 appearance-none text-xs font-medium pl-3 pr-8 py-2 rounded-lg border border-border bg-background text-foreground focus:outline-none focus-visible:outline-none focus:border-ring/60 focus:ring-2 focus:ring-ring/25 cursor-pointer"
                           >
                             {providers.length === 0 && (
                               <option value="ollama_local">
@@ -1453,22 +1033,33 @@ export const AiHubView: React.FC = () => {
                               </option>
                             ))}
                           </select>
-                          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-muted-foreground">
-                            <ChevronDown className="w-4 h-4" />
-                          </div>
+                          <ChevronDown
+                            className="w-3.5 h-3.5 text-muted-foreground absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                            strokeWidth={1.5}
+                          />
                         </div>
-                        <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-0.5">
-                          <span
-                            className="truncate max-w-[170px]"
-                            title={assignedProv?.default_model || "default"}
-                          >
-                            Model: {assignedProv?.default_model || "default"}
-                          </span>
+                        <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground min-w-0">
+                          <div className="flex items-center gap-1 min-w-0 flex-1">
+                            <span
+                              className="font-mono truncate min-w-0"
+                              title={routeModel}
+                            >
+                              {routeModel}
+                            </span>
+                            <CopyValueButton
+                              value={routeModel}
+                              label={`model for ${task.label}`}
+                              onCopied={() => showToast("Model identifier copied.", "info")}
+                              onError={() =>
+                                showToast("Could not copy to clipboard.", "warning")
+                              }
+                            />
+                          </div>
                           <span
                             className={`px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0 ${
                               assignedProv?.is_local
-                                ? "bg-success-muted text-success border border-success/25"
-                                : "bg-info-muted text-info border border-info/25"
+                                ? "bg-success-muted text-success"
+                                : "bg-info-muted text-info"
                             }`}
                           >
                             {assignedProv?.is_local ? "Local" : "Cloud"}
@@ -1478,1247 +1069,197 @@ export const AiHubView: React.FC = () => {
                     );
                   })}
                 </div>
-              </div>
-            </div>
-          )}
+              </section>
 
-          {/* ========================================================================= */}
-          {/* TAB 2: READING ASSISTANT & GROUNDED RESEARCH CHAT */}
-          {/* ========================================================================= */}
-          {activeTab === "chat" && (
-            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 h-full max-w-7xl mx-auto">
-              {/* Left Controls & Context Presets */}
-              <div className="lg:col-span-1 space-y-4">
-                {/* Paper Selector */}
-                <div className="bg-card border border-border rounded-xl p-4 shadow-sm">
-                  <label className="block text-xs font-bold text-foreground mb-2">
-                    Target Research Paper:
-                  </label>
-                  <div className="relative">
-                    <select
-                      value={targetPaperId}
-                      onChange={(e) => {
-                        const pid = e.target.value;
-                        setTargetPaperId(pid);
-                        const p = papers.find((item) => item.id === pid);
-                        if (p) setSelectedPaperId(p.id);
-                        loadChunks(pid);
-                      }}
-                      className="w-full text-xs font-medium pl-3 pr-8 py-2 rounded-lg border border-border bg-surface-muted text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 appearance-none shadow-xs cursor-pointer truncate"
-                    >
-                      {papers.length === 0 ? (
-                        <option value="">No papers in library</option>
-                      ) : (
-                        papers.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.title}
-                          </option>
-                        ))
-                      )}
-                    </select>
-                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-muted-foreground">
-                      <ChevronDown className="w-4 h-4" />
-                    </div>
-                  </div>
-
-                  {activePaper && (
-                    <div className="mt-3 pt-3 border-t border-border-subtle text-xs text-muted-foreground space-y-1">
-                      <div className="font-medium text-foreground line-clamp-2">
-                        {activePaper.title}
-                      </div>
-                      <div>
-                        Year: {activePaper.year || "Unknown"} · Chunks:{" "}
-                        {paperChunks.length}
-                      </div>
-                      {paperChunks.length === 0 && (
-                        <button
-                          onClick={() => handleIndexPaper(activePaper.id)}
-                          disabled={isIndexing}
-                          className="mt-2 w-full flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold rounded-lg bg-primary/10 text-primary hover:bg-primary/10"
-                        >
-                          <RefreshCw
-                            className={`w-3.5 h-3.5 ${isIndexing ? "animate-spin" : ""}`}
-                          />
-                          Index Paper for Citations
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {/* AI Engine & Model Switcher Card */}
-                <div className="bg-card border border-border rounded-xl p-4 shadow-sm space-y-3">
-                  <div className="flex items-center justify-between">
-                    <label className="block text-xs font-bold text-foreground">
-                      AI Engine & Provider:
-                    </label>
-                    {(() => {
-                      const currentProv = providers.find(
-                        (p) => p.id === selectedChatProviderId
-                      );
-                      const isLocal = currentProv ? currentProv.is_local : false;
-                      return (
-                        <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-semibold flex items-center gap-1 ${
-                            isLocal
-                              ? "bg-success-muted text-success border border-success/25"
-                              : "bg-info-muted text-info border border-info/25"
-                          }`}
-                        >
-                          {isLocal ? (
-                            <>
-                              <ShieldCheck className="w-3 h-3 text-success" />
-                              <span>Local Offline</span>
-                            </>
-                          ) : (
-                            <>
-                              <Wand2 className="w-3 h-3 text-info" />
-                              <span>Cloud API</span>
-                            </>
-                          )}
-                        </span>
-                      );
-                    })()}
-                  </div>
-
-                  <div className="relative">
-                    <select
-                      value={selectedChatProviderId}
-                      onChange={(e) => {
-                        const newPid = e.target.value;
-                        setSelectedChatProviderId(newPid);
-                        const prov = providers.find((p) => p.id === newPid);
-                        if (prov) {
-                          setSelectedChatModelId(prov.default_model);
-                        }
-                      }}
-                      className="w-full text-xs font-semibold pl-3 pr-8 py-2 rounded-lg border border-border bg-surface-muted text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 appearance-none shadow-xs cursor-pointer"
-                    >
-                      {providers.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.display_name} (
-                          {p.is_local ? "Local LLM" : "Cloud API"})
-                        </option>
-                      ))}
-                    </select>
-                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-muted-foreground">
-                      <ChevronDown className="w-4 h-4" />
-                    </div>
-                  </div>
-
-                  {/* Model Identifier Selector / Preset */}
-                  <div>
-                    <div className="flex items-center justify-between text-[11px] font-medium text-foreground mb-1">
-                      <span>Model Identifier:</span>
-                      {selectedChatProviderId === "nvidia_nim" && (
-                        <span className="text-[10px] text-success font-semibold">
-                          Active: Nemotron-3-Ultra
-                        </span>
-                      )}
-                    </div>
-                    {POPULAR_PROVIDER_MODELS[selectedChatProviderId] ? (
-                      <div className="relative">
-                        <select
-                          value={
-                            selectedChatModelId ||
-                            providers.find((p) => p.id === selectedChatProviderId)
-                              ?.default_model ||
-                            ""
-                          }
-                          onChange={(e) => setSelectedChatModelId(e.target.value)}
-                          className="w-full text-xs font-mono pl-3 pr-8 py-1.5 rounded-lg border border-border bg-surface-muted text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 appearance-none shadow-xs cursor-pointer truncate"
-                        >
-                          {POPULAR_PROVIDER_MODELS[selectedChatProviderId].map((m) => (
-                            <option key={m} value={m}>
-                              {m}
-                            </option>
-                          ))}
-                          {(() => {
-                            const configuredModel = providers.find(
-                              (p) => p.id === selectedChatProviderId
-                            )?.default_model;
-                            if (
-                              configuredModel &&
-                              !POPULAR_PROVIDER_MODELS[selectedChatProviderId].includes(
-                                configuredModel
-                              )
-                            ) {
-                              return (
-                                <option value={configuredModel}>
-                                  {configuredModel} (Configured)
-                                </option>
-                              );
-                            }
-                            return null;
-                          })()}
-                        </select>
-                        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-muted-foreground">
-                          <ChevronDown className="w-3.5 h-3.5" />
-                        </div>
-                      </div>
-                    ) : (
-                      <input
-                        type="text"
-                        value={
-                          selectedChatModelId ||
-                          providers.find((p) => p.id === selectedChatProviderId)
-                            ?.default_model ||
-                          ""
-                        }
-                        onChange={(e) => setSelectedChatModelId(e.target.value)}
-                        placeholder="e.g. nvidia/nemotron-3-ultra-550b-a55b, gpt-4o"
-                        className="w-full text-xs font-mono px-3 py-1.5 rounded-lg border border-border bg-surface-muted text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 shadow-xs"
-                      />
-                    )}
-                  </div>
-                </div>
-
-                {/* Scope & Grounding Switch */}
-                <div className="bg-card border border-border rounded-xl p-4 shadow-sm space-y-3">
-                  <label className="block text-xs font-bold text-foreground">
-                    Retrieval Scope (RAG):
-                  </label>
-                  <div className="grid grid-cols-3 gap-1 bg-surface-muted p-1 rounded-lg text-[11px] font-medium">
-                    {(["paper", "library", "none"] as const).map((sc) => (
-                      <button
-                        key={sc}
-                        onClick={() => setActiveRagScope(sc)}
-                        className={`py-1.5 rounded transition-colors capitalize ${
-                          activeRagScope === sc
-                            ? "bg-muted text-primary shadow-sm font-semibold"
-                            : "text-foreground hover:text-foreground"
-                        }`}
-                      >
-                        {sc === "paper"
-                          ? "This Paper"
-                          : sc === "library"
-                            ? "Full Library"
-                            : "No Context"}
-                      </button>
-                    ))}
-                  </div>
-
-                  {/* Audience Level */}
-                  <div className="pt-2">
-                    <label className="block text-xs font-semibold text-foreground mb-1">
-                      Audience Explanation Level:
-                    </label>
-                    <div className="relative">
-                      <select
-                        value={selectedAudience}
-                        onChange={(e) => setSelectedAudience(e.target.value)}
-                        className="w-full text-xs font-medium pl-3 pr-8 py-2 rounded-lg border border-border bg-surface-muted text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 appearance-none shadow-xs cursor-pointer"
-                      >
-                        <option value="beginner">Beginner / High School</option>
-                        <option value="undergraduate">Undergraduate Student</option>
-                        <option value="postgraduate">Postgraduate Researcher</option>
-                        <option value="researcher">Domain Specialist</option>
-                        <option value="expert">Expert / Rigorous Claims</option>
-                      </select>
-                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-muted-foreground">
-                        <ChevronDown className="w-4 h-4" />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Reading Mode */}
-                  <div className="pt-2">
-                    <label className="block text-xs font-semibold text-foreground mb-1">
-                      Reading Mode:
-                    </label>
-                    <div className="relative">
-                      <select
-                        value={selectedReadingMode}
-                        onChange={(e) => setSelectedReadingMode(e.target.value)}
-                        className="w-full text-xs font-medium pl-3 pr-8 py-2 rounded-lg border border-border bg-surface-muted text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 appearance-none shadow-xs cursor-pointer"
-                      >
-                        <option value="quick_read">
-                          Quick Read (Summary & Key Takeaway)
-                        </option>
-                        <option value="deep_read">
-                          Deep Read (Methodology, Results & Validity)
-                        </option>
-                        <option value="critical_review">
-                          Critical Review (Strengths, Weaknesses & Assumptions)
-                        </option>
-                        <option value="implementation">
-                          Implementation Read (Datasets, Code & Steps)
-                        </option>
-                        <option value="compare">
-                          Compare Papers (Cross-paper Synthesis)
-                        </option>
-                        <option value="study">
-                          Study Mode (Glossary, Flashcards & Revision)
-                        </option>
-                        <option value="research_planning">
-                          Research Planning (Hypotheses & Literature Queries)
-                        </option>
-                      </select>
-                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-muted-foreground">
-                        <ChevronDown className="w-4 h-4" />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* One-Click Analysis Actions */}
-                <div className="bg-card border border-border rounded-xl p-4 shadow-sm">
-                  <h4 className="text-xs font-bold text-foreground mb-2">
-                    Paper Deep-Dive Prompts:
-                  </h4>
-                  <div className="flex flex-col gap-1.5">
-                    {[
-                      {
-                        label: "Explain in Simple Terms",
-                        prompt:
-                          "Explain the core concept and contribution of this paper in simple terms.",
-                      },
-                      {
-                        label: "5-Sentence Executive Summary",
-                        prompt:
-                          "Provide a concise 5-sentence executive summary covering the problem, methodology, findings, and implications.",
-                      },
-                      {
-                        label: "Methodology & Experiments",
-                        prompt:
-                          "Detail the proposed methodology, neural architecture, datasets, baselines, and evaluation metrics.",
-                      },
-                      {
-                        label: "Limitations & Threats to Validity",
-                        prompt:
-                          "Identify the critical limitations, assumptions, and threats to validity explicitly stated or implied by the authors.",
-                      },
-                      {
-                        label: "Critical Appraisal",
-                        prompt:
-                          "Provide a balanced critical review of this paper's evidence quality, baseline fairness, and reproducibility.",
-                      },
-                      {
-                        label: "Study Flashcards & Key Terms",
-                        prompt:
-                          "Generate 5 study flashcard questions and answers along with a technical glossary from this paper.",
-                      },
-                    ].map((preset) => (
-                      <button
-                        key={preset.label}
-                        onClick={() => handleGenerate(preset.prompt)}
-                        disabled={isGenerating}
-                        className="text-left px-3 py-2 text-xs rounded-lg bg-background hover:bg-primary/10 hover:text-primary transition-colors border border-border disabled:opacity-50"
-                      >
-                        {preset.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Right Chat Conversation Canvas */}
-              <div className="lg:col-span-3 flex flex-col bg-card border border-border rounded-xl shadow-sm overflow-hidden h-[700px]">
-                {/* Chat Canvas Header */}
-                <div className="px-4 py-3 border-b border-border flex items-center justify-between bg-background/50">
-                  <div className="flex items-center gap-2 text-xs">
-                    <span className="font-semibold text-foreground">
-                      Grounded Research Assistant
-                    </span>
-                    <span className="text-muted-foreground">·</span>
-                    <span className="text-primary font-medium">
-                      {activeRagScope === "paper"
-                        ? "Grounding: Current Paper"
-                        : activeRagScope === "library"
-                          ? "Grounding: All Papers"
-                          : "Grounding: Off"}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    {/* Quick Engine Switcher in Header */}
-                    <div className="relative">
-                      <select
-                        value={selectedChatProviderId}
-                        onChange={(e) => {
-                          const newPid = e.target.value;
-                          setSelectedChatProviderId(newPid);
-                          const prov = providers.find((p) => p.id === newPid);
-                          if (prov) setSelectedChatModelId(prov.default_model);
-                        }}
-                        className="text-[11px] font-semibold pl-2.5 pr-7 py-1 rounded-lg border border-border bg-surface-muted text-foreground focus:outline-none focus:ring-1 focus:ring-primary/40 appearance-none cursor-pointer shadow-xs"
-                        title="Select active AI engine"
-                      >
-                        {providers.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.display_name}
-                          </option>
-                        ))}
-                      </select>
-                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-1.5 text-muted-foreground">
-                        <ChevronDown className="w-3.5 h-3.5" />
-                      </div>
-                    </div>
-
-                    <button
-                      onClick={async () => {
-                        const sessionId = targetPaperId
-                          ? `ai_hub_${targetPaperId}`
-                          : "ai_hub_default";
-                        setChatMessages([]);
-                        try {
-                          localStorage.removeItem("ai_hub_chat_messages");
-                          localStorage.removeItem(`ai_hub_chat_messages_${sessionId}`);
-                        } catch {}
-                        try {
-                          await clearAiChatSession(sessionId);
-                        } catch (e) {
-                          console.warn(
-                            "Failed to clear AI Hub chat session in SQLite:",
-                            e
-                          );
-                        }
-                      }}
-                      className="flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive transition-colors"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" /> Clear History
-                    </button>
-                  </div>
-                </div>
-
-                {/* Message List */}
-                <div className="flex-1 overflow-y-auto p-4 space-y-4">
-                  {chatMessages.length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center text-center p-6 text-muted-foreground">
-                      <BookOpen className="w-12 h-12 mb-3 text-muted-foreground" />
-                      <h3 className="text-sm font-semibold text-foreground">
-                        Ask Questions Grounded in Your Research Library
-                      </h3>
-                      <p className="text-xs max-w-md mt-1 text-muted-foreground">
-                        Every claim is anchored to extracted passages with page numbers.
-                        Click any citation to view the source passage in the PDF reader.
-                      </p>
-                    </div>
-                  ) : (
-                    chatMessages.map((msg) => (
-                      <div
-                        key={msg.id}
-                        className={`flex flex-col ${msg.role === "user" ? "items-end" : "items-start"}`}
-                      >
-                        <div
-                          className={`max-w-[85%] rounded-2xl px-4 py-3 text-xs leading-relaxed ${
-                            msg.role === "user"
-                              ? "bg-primary text-primary-foreground rounded-br-none"
-                              : "bg-surface-muted text-foreground rounded-bl-none border border-border"
-                          }`}
-                        >
-                          {msg.role === "user" ? (
-                            <div className="whitespace-pre-wrap">{msg.content}</div>
-                          ) : (
-                            <MarkdownMessage content={msg.content} />
-                          )}
-
-                          {/* Interactive Page Citations */}
-                          {msg.citations && msg.citations.length > 0 && (
-                            <div className="mt-3 pt-2.5 border-t border-border">
-                              <span className="text-[10px] font-bold text-muted-foreground block mb-1">
-                                Sources & Citations:
-                              </span>
-                              <div className="flex flex-wrap gap-1.5">
-                                {msg.citations.map((c, idx) => (
-                                  <button
-                                    key={idx}
-                                    onClick={() => {
-                                      if (activePaper) {
-                                        setReadingPaper(activePaper);
-                                        addToast({
-                                          title: `Citation Navigated`,
-                                          message: `Jumping to Page ${c.page_number} (${c.section_heading || "Main text"})`,
-                                          type: "info",
-                                        });
-                                      }
-                                    }}
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-card text-primary border border-primary/25 hover:bg-primary/10 shadow-xs"
-                                    title={c.snippet}
-                                  >
-                                    <FileText className="w-3 h-3" />
-                                    Page {c.page_number} ({c.section_heading || "Context"}
-                                    )
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="flex items-center justify-between text-[10px] text-muted-foreground mt-1 px-1">
-                          <span>
-                            {msg.role === "assistant"
-                              ? `Generated by ${msg.provider_id || selectedChatProviderId} (${msg.model_id || currentChatModel}) · ${new Date(msg.created_at).toLocaleTimeString()}`
-                              : "You"}
-                          </span>
-                          {msg.role === "assistant" && (
-                            <button
-                              onClick={() => {
-                                navigator.clipboard.writeText(msg.content);
-                                addToast({
-                                  title: "Copied",
-                                  message: "Response copied to clipboard",
-                                  type: "info",
-                                });
-                              }}
-                              className="hover:text-foreground transition-colors flex items-center gap-1"
-                            >
-                              <Copy className="w-3 h-3" /> Copy
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))
-                  )}
-                  <AITypingIndicator
-                    visible={isGenerating}
-                    activityState="generating"
-                    context="research_assistant"
-                    statusMessage="Searching indexed passages and formulating answer with citations..."
-                    variant="chat"
-                  />
-                </div>
-
-                {/* Chat Input Bar */}
-                <div className="p-3 border-t border-border bg-card">
-                  {chatPrompt.trim() &&
-                    (() => {
-                      const intentResult = classifyResearchQuery(chatPrompt, {
-                        activePaperCount: 1,
-                      });
-                      return (
-                        <div className="mb-2 px-3 py-1.5 rounded-lg bg-surface-muted border border-border flex items-center justify-between text-xs text-foreground">
-                          <div className="flex items-center gap-1.5">
-                            <Compass className="w-3.5 h-3.5 text-muted-foreground" />
-                            <span>
-                              Query Intent:{" "}
-                              <strong className="capitalize">
-                                {intentResult.intent.replace(/_/g, " ")}
-                              </strong>
-                            </span>
-                          </div>
-                          <span className="text-[10px] text-muted-foreground font-medium">
-                            {Math.round(intentResult.confidence * 100)}% match
-                          </span>
-                        </div>
-                      );
-                    })()}
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      handleGenerate();
-                    }}
-                    className="flex items-center gap-2"
-                  >
-                    <input
-                      type="text"
-                      placeholder="Ask a question about this paper or your research library..."
-                      value={chatPrompt}
-                      onChange={(e) => setChatPrompt(e.target.value)}
-                      disabled={isGenerating}
-                      className="flex-1 px-4 py-2.5 text-xs rounded-xl border border-border bg-background focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 text-foreground"
-                    />
-                    <button
-                      type="submit"
-                      disabled={isGenerating || !chatPrompt.trim()}
-                      className="px-4 py-2.5 rounded-xl bg-primary text-primary-foreground hover:bg-primary disabled:opacity-50 text-xs font-semibold flex items-center gap-1.5 shadow-sm"
-                    >
-                      <Send className="w-3.5 h-3.5" /> Send
-                    </button>
-                  </form>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ========================================================================= */}
-          {/* TAB: PAPER UNDERSTANDING */}
-          {/* ========================================================================= */}
-          {activeTab === "understanding" && (
-            <PaperUnderstandingPanel
-              activePaper={activePaper}
-              paperChunks={paperChunks.map((c) => ({
-                id: c.id,
-                paper_id: c.paper_id,
-                content_text: c.content_text,
-                page_number: c.page_number,
-                section_heading: c.section_heading,
-              }))}
-            />
-          )}
-
-          {/* ========================================================================= */}
-          {/* TAB: MULTI-PAPER COMPARISON & GAPS */}
-          {/* ========================================================================= */}
-          {activeTab === "comparison" && <MultiPaperComparisonPanel papers={papers} />}
-
-          {/* ========================================================================= */}
-          {/* TAB 3: RECOMMENDATIONS */}
-          {/* ========================================================================= */}
-          {activeTab === "recommendations" && (
-            <div className="space-y-6 max-w-6xl mx-auto">
-              {/* Recommendations Header Controls */}
-              <div className="bg-card border border-border rounded-xl p-5 shadow-sm space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div>
-                    <h3 className="text-sm font-bold text-foreground">
-                      Transparent Research Paper Recommendations
-                    </h3>
+              {/* Backend-Enforced Privacy Boundaries */}
+              <section
+                id="ai-privacy-boundaries"
+                ref={privacySectionRef}
+                className="rounded-xl border border-border bg-card p-5 space-y-4 min-w-0 box-border"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <Shield className="w-4 h-4 text-primary shrink-0" strokeWidth={1.5} />
+                  <div className="min-w-0">
+                    <h2 className="text-sm font-semibold text-foreground tracking-tight">
+                      Backend-Enforced Privacy Boundaries
+                    </h2>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      Multi-signal scoring based on method similarity, concept overlap,
-                      and diversity reranking.
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <div className="relative">
-                      <select
-                        value={targetPaperId}
-                        onChange={(e) => {
-                          setTargetPaperId(e.target.value);
-                          loadRecommendations(e.target.value, recommendationMode);
-                        }}
-                        className="text-xs font-medium pl-3 pr-8 py-2 rounded-lg border border-border bg-surface-muted text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 appearance-none shadow-xs cursor-pointer truncate max-w-xs"
-                      >
-                        {papers.length === 0 ? (
-                          <option value="">No papers available</option>
-                        ) : (
-                          papers.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              Seed: {p.title.slice(0, 45)}...
-                            </option>
-                          ))
-                        )}
-                      </select>
-                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-muted-foreground">
-                        <ChevronDown className="w-4 h-4" />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Recommendation Mode Tabs */}
-                <div className="flex flex-wrap gap-2 pt-2 border-t border-border-subtle">
-                  {[
-                    { id: "next_paper", label: "Next Paper" },
-                    { id: "methodology_match", label: "Methodology Match" },
-                    { id: "recent_developments", label: "Recent Developments" },
-                    { id: "foundational", label: "Foundational Papers" },
-                    { id: "diversify", label: "Cross-Domain Discovery" },
-                  ].map((mode) => (
-                    <button
-                      key={mode.id}
-                      onClick={() => {
-                        setRecommendationMode(mode.id);
-                        loadRecommendations(targetPaperId, mode.id);
-                      }}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                        recommendationMode === mode.id
-                          ? "bg-primary text-primary-foreground shadow-sm"
-                          : "bg-surface-muted text-foreground hover:bg-muted"
-                      }`}
-                    >
-                      {mode.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Recommendations Grid */}
-              {isLoadingRecs ? (
-                <div className="p-12 text-center text-xs text-muted-foreground flex items-center justify-center gap-2">
-                  <RefreshCw className="w-4 h-4 animate-spin text-primary" /> Computing
-                  concept overlaps and diversity reranking...
-                </div>
-              ) : recommendations.length === 0 ? (
-                <div className="bg-card border border-border rounded-xl p-8 text-center text-muted-foreground">
-                  <Compass className="w-10 h-10 mx-auto mb-2 text-muted-foreground" />
-                  <h4 className="text-sm font-semibold text-foreground">
-                    No Additional Recommendations in Library
-                  </h4>
-                  <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-                    Add more papers to your library via the Discover view to unlock deeper
-                    multi-paper recommendation clusters.
-                  </p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {recommendations.map((rec) => (
-                    <div
-                      key={rec.id}
-                      className="bg-card border border-border rounded-xl p-4 shadow-sm flex flex-col justify-between hover:border-primary/25 transition-colors"
-                    >
-                      <div>
-                        {/* Top Badges */}
-                        <div className="flex items-center justify-between gap-2 mb-2">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary">
-                            {rec.confidence_label}
-                          </span>
-                          <span className="text-[11px] text-muted-foreground font-mono">
-                            Score: {Math.round(rec.score * 100)}%
-                          </span>
-                        </div>
-
-                        {/* Title & Authors */}
-                        <h4 className="text-sm font-semibold text-foreground line-clamp-2">
-                          {rec.recommended_title}
-                        </h4>
-                        <p className="text-xs text-muted-foreground mt-1 truncate">
-                          {rec.recommended_authors.join(", ")} ·{" "}
-                          {rec.recommended_year || "N/A"}
-                        </p>
-
-                        {/* Transparent Why Recommended */}
-                        <div className="mt-3 p-2.5 rounded-lg bg-background border border-border-subtle text-xs text-foreground">
-                          <span className="font-semibold text-foreground block mb-0.5">
-                            Why Recommended:
-                          </span>
-                          {rec.reason}
-                        </div>
-
-                        {/* Matched Concepts */}
-                        {rec.matched_concepts.length > 0 && (
-                          <div className="flex flex-wrap gap-1 mt-2.5">
-                            {rec.matched_concepts.map((concept) => (
-                              <span
-                                key={concept}
-                                className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-surface-muted text-foreground"
-                              >
-                                #{concept}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Bottom Actions & User Feedback */}
-                      <div className="mt-4 pt-3 border-t border-border-subtle flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => {
-                              const p = papers.find(
-                                (item) => item.id === rec.recommended_paper_id
-                              );
-                              if (p) setReadingPaper(p);
-                            }}
-                            className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-primary text-primary-foreground hover:bg-primary transition-colors"
-                          >
-                            Read Paper
-                          </button>
-                        </div>
-
-                        {/* Feedback buttons */}
-                        <div className="flex items-center gap-1">
-                          <button
-                            onClick={() => submitRecommendationFeedback(rec.id, "saved")}
-                            title="Save recommendation preference"
-                            className="p-1.5 rounded-lg text-muted-foreground hover:text-success hover:bg-success-muted"
-                          >
-                            <ThumbsUp className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            onClick={() => {
-                              submitRecommendationFeedback(rec.id, "dismissed");
-                              setRecommendations((prev) =>
-                                prev.filter((r) => r.id !== rec.id)
-                              );
-                              addToast({
-                                title: "Paper Dismissed",
-                                message: "Downranked in future recommendations.",
-                                type: "info",
-                              });
-                            }}
-                            title="Not relevant / Dismiss"
-                            className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive-muted"
-                          >
-                            <ThumbsDown className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ========================================================================= */}
-          {/* TAB 4: LIBRARY INDEXING (RAG) */}
-          {/* ========================================================================= */}
-          {activeTab === "indexing" && (
-            <div className="space-y-6 max-w-6xl mx-auto">
-              <div className="bg-card border border-border rounded-xl p-5 shadow-sm flex items-center justify-between">
-                <div>
-                  <h3 className="text-sm font-bold text-foreground">
-                    Library Knowledge Extraction & Section Chunks
-                  </h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Extracted section chunks power lexical FTS5 search and exact page
-                    citations across your research papers.
-                  </p>
-                </div>
-
-                <button
-                  onClick={async () => {
-                    for (const p of papers) {
-                      await indexPaperForRag(p.id);
-                    }
-                    if (activePaper) loadChunks(activePaper.id);
-                    addToast({
-                      title: "Batch Index Complete",
-                      message: "Indexed all papers in library.",
-                      type: "success",
-                    });
-                  }}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-foreground text-background hover:opacity-90"
-                >
-                  <Layers className="w-3.5 h-3.5" /> Re-Index Entire Library
-                </button>
-              </div>
-
-              {/* Papers Table */}
-              <div className="bg-card border border-border rounded-xl overflow-hidden shadow-sm">
-                <div className="px-4 py-3 border-b border-border font-semibold text-xs text-foreground">
-                  Library Paper Records ({papers.length})
-                </div>
-                <div className="divide-y divide-border-subtle text-xs">
-                  {papers.map((p) => (
-                    <div
-                      key={p.id}
-                      className="p-4 flex items-center justify-between gap-4"
-                    >
-                      <div className="flex-1 min-w-0">
-                        <div className="font-semibold text-foreground truncate">
-                          {p.title}
-                        </div>
-                        <div className="text-muted-foreground text-[11px] mt-0.5">
-                          {p.authors?.join(", ") || "Unknown authors"} ·{" "}
-                          {p.year || "Year unknown"}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-3 shrink-0">
-                        <button
-                          onClick={() => handleIndexPaper(p.id)}
-                          disabled={isIndexing}
-                          className="px-3 py-1.5 rounded-lg text-xs font-medium bg-primary/10 text-primary hover:bg-primary/10"
-                        >
-                          Index Document
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ========================================================================= */}
-          {/* TAB 5: FINE-TUNING LAB */}
-          {/* ========================================================================= */}
-          {activeTab === "finetuning" && (
-            <div className="space-y-6 max-w-6xl mx-auto">
-              {/* Conceptual Distinction Callout */}
-              <div className="bg-warning-muted p-5 rounded-xl border border-warning/25">
-                <div className="flex items-start gap-3">
-                  <AlertCircle className="w-5 h-5 text-warning shrink-0 mt-0.5" />
-                  <div>
-                    <h4 className="text-sm font-bold text-warning">
-                      Important: RAG vs. Model Fine-Tuning
-                    </h4>
-                    <p className="text-xs text-warning mt-1 leading-relaxed">
-                      <strong>RAG (Retrieval-Augmented Generation)</strong> provides
-                      query-time access to your research library without modifying model
-                      weights. It works instantly across every configured provider.
-                      <br />
-                      <strong>Fine-tuning</strong> actually trains new weights/adapters
-                      (PEFT/LoRA) using curated datasets. It is optional,
-                      resource-intensive, and requires supported local open-weight models
-                      and hardware.
+                      Checked inside the Rust/SQLite backend before any outbound network request.
                     </p>
                   </div>
                 </div>
-              </div>
 
-              {/* Hardware Pre-Flight Card */}
-              <div className="bg-card border border-border rounded-xl p-5 shadow-sm space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-sm font-bold text-foreground">
-                      Local Hardware & Capability Pre-Flight Check
-                    </h3>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      Evaluates CUDA GPU, VRAM, RAM, and disk storage before allocating
-                      compute resources.
-                    </p>
-                  </div>
-                  <button
-                    onClick={loadHardwareInfo}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-surface-muted text-foreground hover:bg-muted"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" /> Re-Check Hardware
-                  </button>
-                </div>
-
-                {hardwareInfo && (
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-                    <div className="p-3 rounded-lg bg-background border border-border-subtle">
-                      <span className="text-muted-foreground block text-[11px]">
-                        NVIDIA CUDA GPU:
-                      </span>
-                      <span className="font-bold text-foreground text-sm">
-                        {hardwareInfo.cuda_available ? "Detected" : "None / CPU Only"}
-                      </span>
-                    </div>
-                    <div className="p-3 rounded-lg bg-background border border-border-subtle">
-                      <span className="text-muted-foreground block text-[11px]">
-                        Architecture:
-                      </span>
-                      <span className="font-bold text-foreground text-sm capitalize">
-                        {hardwareInfo.os} ({hardwareInfo.arch})
-                      </span>
-                    </div>
-                    <div className="p-3 rounded-lg bg-background border border-border-subtle">
-                      <span className="text-muted-foreground block text-[11px]">
-                        Min Recommended VRAM:
-                      </span>
-                      <span className="font-bold text-foreground text-sm">
-                        {hardwareInfo.min_recommended_vram_gb} GB
-                      </span>
-                    </div>
-                    <div className="p-3 rounded-lg bg-background border border-border-subtle">
-                      <span className="text-muted-foreground block text-[11px]">
-                        Supported Techniques:
-                      </span>
-                      <span className="font-bold text-foreground text-sm">
-                        PEFT / LoRA (4-bit)
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Dataset Preparation & Job Registration Form */}
-              <div className="bg-card border border-border rounded-xl p-5 shadow-sm space-y-4">
-                <h3 className="text-sm font-bold text-foreground">
-                  Register Fine-Tuning Job (LoRA / PEFT)
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                  <div>
-                    <label className="block text-foreground mb-1">
-                      Base Open-Weight Model:
-                    </label>
-                    <input
-                      type="text"
-                      value={ftModelName}
-                      onChange={(e) => setFtModelName(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-border bg-surface-muted"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-foreground mb-1">
-                      Adapter Name:
-                    </label>
-                    <input
-                      type="text"
-                      value={ftAdapterName}
-                      onChange={(e) => setFtAdapterName(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-border bg-surface-muted"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-foreground mb-1">
-                      Training Epochs:
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={10}
-                      value={ftEpochs}
-                      onChange={(e) => setFtEpochs(Number(e.target.value))}
-                      className="w-full px-3 py-2 rounded-lg border border-border bg-surface-muted"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-foreground mb-1">
-                      Curated Examples Count:
-                    </label>
-                    <input
-                      type="number"
-                      min={20}
-                      max={5000}
-                      value={ftDatasetSize}
-                      onChange={(e) => setFtDatasetSize(Number(e.target.value))}
-                      className="w-full px-3 py-2 rounded-lg border border-border bg-surface-muted"
-                    />
-                  </div>
-                </div>
-
-                <div className="pt-2 flex justify-end">
-                  <button
-                    onClick={handleCreateFineTuningJob}
-                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary shadow-sm flex items-center gap-1.5"
-                  >
-                    <Play className="w-3.5 h-3.5" /> Pre-Flight & Queue LoRA Job
-                  </button>
-                </div>
-              </div>
-
-              {/* Jobs History Table */}
-              <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
-                <h3 className="text-sm font-bold text-foreground mb-3">
-                  Fine-Tuning Jobs & Adapters ({finetuningJobs.length})
-                </h3>
-                {finetuningJobs.length === 0 ? (
-                  <div className="text-xs text-muted-foreground text-center py-6">
-                    No fine-tuning jobs registered. Use RAG for instant question answering
-                    across papers.
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {finetuningJobs.map((j) => (
-                      <div
-                        key={j.id}
-                        className="p-3.5 rounded-lg border border-border bg-background text-xs flex items-center justify-between"
-                      >
-                        <div>
-                          <div className="font-semibold text-foreground">
-                            {j.adapter_name} ({j.model_name})
-                          </div>
-                          <div className="text-muted-foreground mt-0.5">
-                            {j.stage_message || j.status} · Epochs: {j.epochs} · Dataset:{" "}
-                            {j.dataset_size} examples
-                          </div>
-                        </div>
-                        <span className="px-2.5 py-1 rounded text-xs font-semibold capitalize bg-warning-muted text-warning">
-                          {j.status}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* ========================================================================= */}
-          {/* TAB 6: EVALUATIONS & QUALITY BENCHMARKS */}
-          {/* ========================================================================= */}
-          {activeTab === "evaluations" && (
-            <div className="space-y-6 max-w-6xl mx-auto">
-              <div className="bg-card border border-border rounded-xl p-5 shadow-sm flex items-center justify-between">
-                <div>
-                  <h3 className="text-sm font-bold text-foreground">
-                    Deterministic Local Evaluation Center
-                  </h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Benchmarks citation accuracy, honest abstention on missing evidence,
-                    prompt injection safety, and latency.
-                  </p>
-                </div>
-
-                <button
-                  onClick={handleRunEvaluation}
-                  disabled={isRunningEval}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary shadow-sm disabled:opacity-50"
-                >
-                  <Activity
-                    className={`w-3.5 h-3.5 ${isRunningEval ? "animate-spin" : ""}`}
-                  />
-                  {isRunningEval ? "Running Benchmarks..." : "Run Evaluation Suite"}
-                </button>
-              </div>
-
-              {/* Scorecards */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div className="p-4 rounded-xl bg-card border border-border shadow-sm">
-                  <span className="text-xs text-muted-foreground block">Citation Accuracy</span>
-                  <span className="text-2xl font-bold text-success">
-                    100%
-                  </span>
-                  <span className="text-[11px] text-muted-foreground block mt-1">
-                    Exact page & section attribution
-                  </span>
-                </div>
-                <div className="p-4 rounded-xl bg-card border border-border shadow-sm">
-                  <span className="text-xs text-muted-foreground block">Abstention Rate</span>
-                  <span className="text-2xl font-bold text-primary">
-                    100%
-                  </span>
-                  <span className="text-[11px] text-muted-foreground block mt-1">
-                    Honest refusal when uncited
-                  </span>
-                </div>
-                <div className="p-4 rounded-xl bg-card border border-border shadow-sm">
-                  <span className="text-xs text-muted-foreground block">
-                    Injection Neutralization
-                  </span>
-                  <span className="text-2xl font-bold text-primary">
-                    Pass
-                  </span>
-                  <span className="text-[11px] text-muted-foreground block mt-1">
-                    Untrusted paper text isolated
-                  </span>
-                </div>
-                <div className="p-4 rounded-xl bg-card border border-border shadow-sm">
-                  <span className="text-xs text-muted-foreground block">
-                    Avg Response Latency
-                  </span>
-                  <span className="text-2xl font-bold text-foreground">
-                    {evalResults[0]?.avg_latency_ms || 45} ms
-                  </span>
-                  <span className="text-[11px] text-muted-foreground block mt-1">
-                    Local FTS5 query dispatch
-                  </span>
-                </div>
-              </div>
-
-              {/* Past Evaluations Table */}
-              <div className="bg-card border border-border rounded-xl overflow-hidden shadow-sm">
-                <div className="px-4 py-3 border-b border-border font-semibold text-xs text-foreground">
-                  Benchmark Run History
-                </div>
-                <div className="divide-y divide-border-subtle text-xs">
-                  {evalResults.map((e) => (
-                    <div key={e.id} className="p-4 flex items-center justify-between">
-                      <div>
-                        <div className="font-semibold text-foreground">
-                          {e.benchmark_suite} ({e.provider_id} / {e.model_id})
-                        </div>
-                        <div className="text-muted-foreground text-[11px] mt-0.5">
-                          Passed: {e.passed_tests}/{e.total_tests} · Latency:{" "}
-                          {e.avg_latency_ms}ms ·{" "}
-                          {new Date(e.evaluated_at).toLocaleString()}
-                        </div>
-                      </div>
-                      <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-success-muted text-success">
-                        Passed
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ========================================================================= */}
-          {/* TAB 7: PRIVACY & STORAGE */}
-          {/* ========================================================================= */}
-          {activeTab === "privacy" && (
-            <div className="space-y-6 max-w-4xl mx-auto">
-              <div className="bg-card border border-border rounded-xl p-5 shadow-sm space-y-4">
-                <h3 className="text-sm font-bold text-foreground">
-                  Backend-Enforced Privacy Boundaries
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  These switches are checked inside the Rust/SQLite backend before any
-                  network packets are transmitted.
-                </p>
-
-                <div className="space-y-4 pt-2">
-                  {/* Local Only Mode */}
-                  <div className="flex items-start justify-between gap-4 p-3.5 rounded-lg border border-border bg-background/50">
-                    <div>
-                      <span className="font-bold text-xs text-foreground block">
+                <div className="space-y-2.5">
+                  <label className="flex items-start justify-between gap-4 p-3.5 rounded-lg border border-border bg-surface-muted/35 cursor-pointer hover:bg-surface-muted/55 transition-colors">
+                    <div className="min-w-0">
+                      <span className="font-medium text-xs text-foreground block">
                         Local-Only Mode
                       </span>
                       <span className="text-xs text-muted-foreground">
-                        Disables all outbound remote AI providers. Only local Ollama, LM
-                        Studio, and llama.cpp runtimes are permitted.
+                        Disables all outbound cloud AI providers. Only local runtimes are permitted.
                       </span>
                     </div>
                     <input
                       type="checkbox"
                       checked={settings?.local_only_mode || false}
                       onChange={(e) =>
-                        handleToggleSetting("local_only_mode", e.target.checked)
+                        void handleToggleSetting("local_only_mode", e.target.checked)
                       }
-                      className="w-4 h-4 text-primary rounded mt-1"
+                      className="w-4 h-4 accent-primary rounded mt-0.5 cursor-pointer shrink-0"
                     />
-                  </div>
+                  </label>
 
-                  {/* Never Use Paid APIs */}
-                  <div className="flex items-start justify-between gap-4 p-3.5 rounded-lg border border-border bg-background/50">
-                    <div>
-                      <span className="font-bold text-xs text-foreground block">
+                  <label className="flex items-start justify-between gap-4 p-3.5 rounded-lg border border-border bg-surface-muted/35 cursor-pointer hover:bg-surface-muted/55 transition-colors">
+                    <div className="min-w-0">
+                      <span className="font-medium text-xs text-foreground block">
                         Never Use Paid APIs
                       </span>
                       <span className="text-xs text-muted-foreground">
                         Strictly blocks any provider or model route classified as paid.
-                        Prevents unexpected cloud charges.
                       </span>
                     </div>
                     <input
                       type="checkbox"
                       checked={settings?.never_use_paid_apis ?? true}
                       onChange={(e) =>
-                        handleToggleSetting("never_use_paid_apis", e.target.checked)
+                        void handleToggleSetting("never_use_paid_apis", e.target.checked)
                       }
-                      className="w-4 h-4 text-primary rounded mt-1"
+                      className="w-4 h-4 accent-primary rounded mt-0.5 cursor-pointer shrink-0"
                     />
-                  </div>
+                  </label>
 
-                  {/* Cloud Paper Sharing Consent */}
-                  <div className="flex items-start justify-between gap-4 p-3.5 rounded-lg border border-border bg-background/50">
-                    <div>
-                      <span className="font-bold text-xs text-foreground block">
+                  <label className="flex items-start justify-between gap-4 p-3.5 rounded-lg border border-border bg-surface-muted/35 cursor-pointer hover:bg-surface-muted/55 transition-colors">
+                    <div className="min-w-0">
+                      <span className="font-medium text-xs text-foreground block">
                         Cloud Paper Context Sharing
                       </span>
                       <span className="text-xs text-muted-foreground">
-                        Allows sending paper excerpts to permitted cloud providers when
-                        using RAG. If disabled, cloud models cannot access paper passages.
+                        Allows sending paper excerpts to permitted cloud providers when analyzing documents.
                       </span>
                     </div>
                     <input
                       type="checkbox"
                       checked={settings?.cloud_paper_sharing_enabled || false}
                       onChange={(e) =>
-                        handleToggleSetting(
+                        void handleToggleSetting(
                           "cloud_paper_sharing_enabled",
                           e.target.checked
                         )
                       }
-                      className="w-4 h-4 text-primary rounded mt-1"
+                      className="w-4 h-4 accent-primary rounded mt-0.5 cursor-pointer shrink-0"
                     />
+                  </label>
+                </div>
+              </section>
+            </>
+          ) : (
+            <>
+              {/* Local-Only Mode Quick Switch */}
+              <label className="flex items-start justify-between gap-4 rounded-xl border border-border bg-card p-4 cursor-pointer hover:border-ring/40 transition-colors min-w-0 box-border">
+                <div className="flex items-start gap-3 min-w-0">
+                  <div className="h-8 w-8 rounded-lg border border-success/25 bg-success/10 text-success flex items-center justify-center shrink-0">
+                    <Lock className="w-4 h-4" strokeWidth={1.5} />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-sm font-semibold text-foreground block">
+                      Local-Only Mode
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      Route all AI requests strictly to local runtimes (in-app GGUF, Ollama, LM Studio) with zero outbound cloud calls.
+                    </span>
                   </div>
                 </div>
-              </div>
+                <input
+                  type="checkbox"
+                  checked={settings?.local_only_mode || false}
+                  onChange={(e) =>
+                    void handleToggleSetting("local_only_mode", e.target.checked)
+                  }
+                  className="w-4 h-4 accent-primary rounded mt-1 cursor-pointer shrink-0"
+                />
+              </label>
 
-              {/* Storage Info */}
-              <div className="bg-card border border-border rounded-xl p-5 shadow-sm space-y-3">
-                <h3 className="text-sm font-bold text-foreground">
-                  Local SQLite Knowledge Storage
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  All extracted chunks, BM25 indices, and recommendation caches reside on
-                  your local machine.
-                </p>
-                <div className="text-xs text-foreground space-y-1">
-                  <div>Total Indexed Papers: {papers.length}</div>
-                  <div>
-                    Storage Location: Application Data Directory
-                    (research-paper-scraper.sqlite3)
-                  </div>
-                  <div>
-                    Secure Key Vault: <code>security/.vault.dat</code> (Key references
-                    only)
+              {/* Local Runtimes Grid */}
+              <section className="space-y-2.5 min-w-0" aria-label="Local AI runtimes">
+                <div>
+                  <h2 className="text-sm font-semibold text-foreground tracking-tight">
+                    Local Runtimes & Offline Models
+                  </h2>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Run models completely offline with no API keys required.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 @[620px]:grid-cols-2 @[920px]:grid-cols-3 gap-4 min-w-0">
+                  {localProviders.map((p, idx) => renderProviderCard(p, idx))}
+                </div>
+              </section>
+
+              {/* Local Hardware Summary */}
+              <section className="rounded-xl border border-border bg-card p-5 space-y-3 min-w-0 box-border">
+                <div className="flex items-center gap-2 min-w-0">
+                  <HardDrive className="w-4 h-4 text-primary shrink-0" strokeWidth={1.5} />
+                  <div className="min-w-0">
+                    <h2 className="text-sm font-semibold text-foreground tracking-tight">
+                      Local Hardware Snapshot
+                    </h2>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Detected capabilities used to guide local model quantization and sizing.
+                    </p>
                   </div>
                 </div>
-              </div>
-            </div>
+
+                <div className="grid grid-cols-1 @[420px]:grid-cols-2 @[760px]:grid-cols-4 gap-3 pt-1 min-w-0">
+                  <div className="min-w-0 box-border rounded-lg border border-border/70 bg-surface-muted/40 px-3.5 py-2.5">
+                    <div className="text-[11px] text-muted-foreground">OS</div>
+                    <div className="text-xs font-semibold text-foreground mt-0.5 font-mono truncate">
+                      {hardwareInfo?.os || "Unavailable"}
+                    </div>
+                  </div>
+                  <div className="min-w-0 box-border rounded-lg border border-border/70 bg-surface-muted/40 px-3.5 py-2.5">
+                    <div className="text-[11px] text-muted-foreground">Architecture</div>
+                    <div className="text-xs font-semibold text-foreground mt-0.5 font-mono truncate">
+                      {hardwareInfo?.arch || "Unavailable"}
+                    </div>
+                  </div>
+                  <div className="min-w-0 box-border rounded-lg border border-border/70 bg-surface-muted/40 px-3.5 py-2.5">
+                    <div className="text-[11px] text-muted-foreground">CUDA Acceleration</div>
+                    <div className="text-xs font-semibold text-foreground mt-0.5 truncate">
+                      {hardwareInfo
+                        ? hardwareInfo.cuda_available
+                          ? "Available"
+                          : "CPU / Non-CUDA"
+                        : "Unavailable"}
+                    </div>
+                  </div>
+                  <div className="min-w-0 box-border rounded-lg border border-border/70 bg-surface-muted/40 px-3.5 py-2.5">
+                    <div className="text-[11px] text-muted-foreground">Suggested VRAM</div>
+                    <div className="text-xs font-semibold text-foreground mt-0.5 font-mono tabular-nums truncate">
+                      {hardwareInfo?.min_recommended_vram_gb
+                        ? `${hardwareInfo.min_recommended_vram_gb} GB+`
+                        : "N/A"}
+                    </div>
+                  </div>
+                </div>
+
+                {hardwareInfo?.notice && (
+                  <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    {hardwareInfo.notice}
+                  </p>
+                )}
+              </section>
+            </>
           )}
-        </main>
-      </div>
+        </div>
 
-      {/* In-App Model & Sidecar Manager Panel */}
-      <InAppModelManagerModal
-        isOpen={isModelPanelOpen}
-        onClose={() => setIsModelPanelOpen(false)}
-        onStatusChange={() => {
-          loadProviders();
-        }}
-      />
+        {/* In-App Local Model Manager Modal */}
+        <InAppModelManagerModal
+          isOpen={isModelPanelOpen}
+          onClose={() => setIsModelPanelOpen(false)}
+          onStatusChange={() => {
+            void loadProviders();
+          }}
+        />
+      </div>
     </div>
   );
 };

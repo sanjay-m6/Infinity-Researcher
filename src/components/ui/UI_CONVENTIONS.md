@@ -15,7 +15,7 @@ Every UI change in `src/` preserves all 12 theme presets ([theme-presets.ts](../
    - Feedback: `<EmptyState>`, `<ErrorState>`, `<ToastContainer>`.
    - Data display: `<Badge>`, `<StatusBadge>`, `<StatusIndicator>`, `<KpiStat>`, `<SectionHeader>`, `<SourceBadge>`.
 8. **Visuals** — No decorative blobs, glowing orbs, spinning rings, or multi-hue gradients in app chrome. Reserve color for real content (PDF highlights, CPM critical path, charts with one leading accent + neutral ramp).
-9. **Motion** — No `transition-all`, no `hover:scale-*`, no `animate-pulse/ping/bounce` on static elements. Use `transition-colors`, `transition-opacity`, or `transition-[transform,opacity]`, easing `cubic-bezier(0.22, 1, 0.36, 1)`, respecting `[data-motion="reduced"]`.
+9. **Motion** — No `transition-all`, no `hover:scale-*`, no `animate-pulse/ping/bounce` on static elements. Use `transition-colors`, `transition-opacity`, or `transition-[transform,opacity]`, canonical tokens from [motion.css](../../styles/motion.css) (`--ease-out: cubic-bezier(0.23, 1, 0.32, 1)`, `--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1)`, `--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1)`), respecting `prefers-reduced-motion` and `[data-motion="reduced"]`.
 
 ## Verification Command
 

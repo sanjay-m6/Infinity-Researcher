@@ -23,7 +23,7 @@ export const ValidationMessage: React.FC<ValidationMessageProps> = ({
       id={`${id}-error`}
       role="alert"
       className={cn(
-        "flex items-center gap-1.5 text-xs text-destructive font-medium mt-1 animate-in fade-in duration-150",
+        "flex items-center gap-1.5 text-xs text-destructive font-medium mt-1 motion-enter-fade",
         className
       )}
       {...props}

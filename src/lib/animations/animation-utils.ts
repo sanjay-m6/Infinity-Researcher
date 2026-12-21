@@ -7,6 +7,15 @@ import { reducedMotionVariants } from "./variants";
  * Safe for server/headless environments.
  */
 export function isReducedMotionPreferred(): boolean {
+  if (typeof document !== "undefined") {
+    try {
+      if (document.documentElement.getAttribute("data-motion") === "reduced") {
+        return true;
+      }
+    } catch {
+      // ignore DOM access errors in headless test runners
+    }
+  }
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
     return false;
   }

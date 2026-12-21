@@ -44,9 +44,16 @@ export default defineConfig({
   worker: {
     format: "es",
   },
+  optimizeDeps: {
+    entries: ["index.html", "splash.html"],
+  },
   build: {
     chunkSizeWarningLimit: 900,
     rollupOptions: {
+      input: {
+        main: path.resolve(import.meta.dirname, "index.html"),
+        splash: path.resolve(import.meta.dirname, "splash.html"),
+      },
       output: {
         manualChunks(id) {
           if (id.includes("node_modules")) {

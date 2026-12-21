@@ -224,29 +224,31 @@ export const staggerItemVariants: Variants = {
 export const pageTransitionVariants: Variants = {
   initial: {
     opacity: 0,
-    y: motionDistance.sm,
+    y: 12,
+    scale: 0.992,
   },
   animate: {
     opacity: 1,
     y: 0,
+    scale: 1,
     transition: {
-      duration: motionDuration.normal,
-      ease: motionEase.enter,
+      duration: 0.24,
+      ease: motionEase.out,
     },
   },
   exit: {
     opacity: 0,
     y: -motionDistance.xs,
     transition: {
-      duration: motionDuration.fast,
-      ease: motionEase.exit,
+      duration: 0.1,
+      ease: motionEase.out,
     },
   },
 };
 
 /**
  * Reduced-motion page transition fallback.
- * Strictly avoids vertical displacement and resolves instantaneously.
+ * Drops vertical displacement and keeps a gentle 140ms opacity fade.
  */
 export const pageTransitionReducedMotionVariants: Variants = {
   initial: {
@@ -256,18 +258,18 @@ export const pageTransitionReducedMotionVariants: Variants = {
   animate: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0 },
+    transition: { duration: 0.14, ease: motionEase.out },
   },
   exit: {
     opacity: 0,
     y: 0,
-    transition: { duration: 0 },
+    transition: { duration: 0.08, ease: motionEase.out },
   },
 };
 
 /**
  * Reduced-motion compliant fallback variants.
- * Replaces all translations and scaling with immediate or instantaneous opacity changes.
+ * Replaces all translations and scaling with gentle opacity transitions.
  */
 export const reducedMotionVariants: Variants = {
   hidden: {
@@ -275,20 +277,20 @@ export const reducedMotionVariants: Variants = {
     x: 0,
     y: 0,
     scale: 1,
-    transition: { duration: 0 },
+    transition: { duration: 0.12, ease: motionEase.out },
   },
   visible: {
     opacity: 1,
     x: 0,
     y: 0,
     scale: 1,
-    transition: { duration: 0 },
+    transition: { duration: 0.14, ease: motionEase.out },
   },
   exit: {
     opacity: 0,
     x: 0,
     y: 0,
     scale: 1,
-    transition: { duration: 0 },
+    transition: { duration: 0.1, ease: motionEase.out },
   },
 };

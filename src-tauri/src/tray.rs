@@ -71,9 +71,14 @@ fn load_fallback_tray_icon() -> Option<Image<'static>> {
     Some(Image::new_owned(decoded.into_raw(), width, height))
 }
 
-/// Builds and registers the desktop system tray icon and menu during Tauri setup.
-pub fn setup_system_tray(app: &tauri::App) -> Result<(), String> {
-    let handle = app.handle().clone();
+/// Builds and registers the desktop system tray icon and menu during application startup.
+/// Safe to invoke repeatedly during startup retries; skips creation if already registered.
+pub fn setup_system_tray(app: &AppHandle) -> Result<(), String> {
+    if app.tray_by_id(TRAY_ID).is_some() {
+        return Ok(());
+    }
+
+    let handle = app.clone();
 
     let icon = app
         .default_window_icon()
@@ -120,11 +125,6 @@ pub fn setup_system_tray(app: &tauri::App) -> Result<(), String> {
         None::<&str>,
     )
     .map_err(|e| e.to_string())?;
-
-    let tray_state = TrayState {
-        autostart_item: Mutex::new(Some(autostart_item.clone())),
-    };
-    app.manage(tray_state);
 
     let menu = Menu::with_items(
         &handle,
@@ -231,6 +231,17 @@ pub fn setup_system_tray(app: &tauri::App) -> Result<(), String> {
         })
         .build(&handle)
         .map_err(|e| format!("Failed to build system tray icon: {}", e))?;
+
+    if let Some(existing) = app.try_state::<TrayState>() {
+        *existing
+            .autostart_item
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = Some(autostart_item);
+    } else {
+        app.manage(TrayState {
+            autostart_item: Mutex::new(Some(autostart_item)),
+        });
+    }
 
     Ok(())
 }

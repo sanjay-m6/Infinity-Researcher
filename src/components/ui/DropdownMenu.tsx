@@ -115,9 +115,9 @@ export const DropdownMenuContent = forwardRef<HTMLDivElement, DropdownMenuConten
     }, [open, onOpenChange]);
 
     const alignStyles = {
-      left: "left-0",
-      right: "right-0",
-      center: "left-1/2 -translate-x-1/2",
+      left: "left-0 origin-top-left",
+      right: "right-0 origin-top-right",
+      center: "left-1/2 -translate-x-1/2 origin-top",
     }[align];
 
     return (

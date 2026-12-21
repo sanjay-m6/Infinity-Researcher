@@ -337,7 +337,7 @@ export const SourcesView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
+    <div className="space-y-6">
       {/* Page Header */}
       <PageHeader
         title="Website Sources & Scraper Profiles"

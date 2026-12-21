@@ -1,7 +1,7 @@
-import React, { Suspense, useEffect, useState } from "react";
+import React, { Suspense, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useApp } from "../../context/AppContext";
-import { PageTransition } from "../animation";
+import { PageTransition, type PageTransitionDirection } from "../animation";
 import { Sidebar } from "./Sidebar";
 import { Toolbar } from "./Toolbar";
 import { TitleBar } from "./TitleBar";
@@ -24,6 +24,57 @@ const EmbeddedPdfViewer = React.lazy(() =>
   }))
 );
 
+const NAV_SECTION_META: Record<string, { rail: number; order: number }> = {
+  // Rail 0: Research
+  dashboard: { rail: 0, order: 0 },
+  discover: { rail: 0, order: 1 },
+  literature_workspace: { rail: 0, order: 2 },
+  library: { rail: 0, order: 3 },
+  paper_comparison: { rail: 0, order: 4 },
+  review_matrix: { rail: 0, order: 4 },
+  paper_orchestra: { rail: 0, order: 5 },
+  publish_guide: { rail: 0, order: 6 },
+  // Rail 1: AI Tools
+  ai_tools: { rail: 1, order: 0 },
+  ai_writing_detector: { rail: 1, order: 1 },
+  plagiarism_checker: { rail: 1, order: 2 },
+  ai_humanizer: { rail: 1, order: 3 },
+  academic_writing_assistant: { rail: 1, order: 4 },
+  paraphrasing_tool: { rail: 1, order: 5 },
+  citation_checker: { rail: 1, order: 6 },
+  readability_analyzer: { rail: 1, order: 7 },
+  research_integrity: { rail: 1, order: 8 },
+  // Rail 2: Workspace
+  projects: { rail: 2, order: 0 },
+  tasks: { rail: 2, order: 1 },
+  collections: { rail: 2, order: 2 },
+  sticky_notes: { rail: 2, order: 3 },
+  history: { rail: 2, order: 4 },
+  downloads: { rail: 2, order: 4 },
+  activity: { rail: 2, order: 4 },
+  // Rail 3: System
+  ai_models: { rail: 3, order: 0 },
+  ai_hub: { rail: 3, order: 0 },
+  research_assistant: { rail: 3, order: 0 },
+  ai_diagnostics: { rail: 3, order: 1 },
+  sources: { rail: 3, order: 2 },
+  settings: { rail: 3, order: 3 },
+  privacy_security: { rail: 3, order: 4 },
+};
+
+function getTransitionDirection(
+  prevSection: string,
+  nextSection: string
+): PageTransitionDirection {
+  const prev = NAV_SECTION_META[prevSection];
+  const next = NAV_SECTION_META[nextSection];
+  if (!prev || !next) return "forward";
+  if (prev.rail !== next.rail) {
+    return next.rail > prev.rail ? "rail-forward" : "rail-back";
+  }
+  return next.order >= prev.order ? "forward" : "back";
+}
+
 // Feature screens
 import { DashboardView } from "../../features/dashboard/DashboardView";
 import { DiscoverView } from "../../features/discover/DiscoverView";
@@ -32,6 +83,7 @@ import { DownloadsView } from "../../features/downloads/DownloadsView";
 import { HistoryActivityView } from "../../features/activity/HistoryActivityView";
 import { ProjectContextBar } from "../../features/projects/ProjectContextBar";
 import { CollectionsView } from "../../features/collections/CollectionsView";
+import { StickyNotesView } from "../../features/sticky-notes";
 import { SourcesView } from "../../features/sources/SourcesView";
 import { ActivityView } from "../../features/activity/ActivityView";
 import { SettingsView } from "../../features/settings/SettingsView";
@@ -86,8 +138,16 @@ export const AppShell: React.FC = () => {
   const [hasVisitedPublishGuide, setHasVisitedPublishGuide] = useState(
     activeSection === "publish_guide"
   );
+  const prevSectionRef = useRef<string>(activeSection);
+  const [transitionDirection, setTransitionDirection] =
+    useState<PageTransitionDirection>("forward");
 
   useEffect(() => {
+    const prev = prevSectionRef.current;
+    if (prev !== activeSection) {
+      setTransitionDirection(getTransitionDirection(prev, activeSection));
+      prevSectionRef.current = activeSection;
+    }
     if (activeSection === "discover") {
       setHasVisitedDiscover(true);
     }
@@ -101,6 +161,13 @@ export const AppShell: React.FC = () => {
       setHasVisitedPublishGuide(true);
     }
   }, [activeSection, isAiHubActive]);
+
+  const activePageEnterClass = {
+    forward: "motion-page-enter-forward",
+    back: "motion-page-enter-back",
+    "rail-forward": "motion-page-enter-rail-forward",
+    "rail-back": "motion-page-enter-rail-back",
+  }[transitionDirection];
 
   const renderActiveScreen = () => {
     switch (activeSection) {
@@ -170,6 +237,8 @@ export const AppShell: React.FC = () => {
         return <TasksWorkspaceView />;
       case "collections":
         return <CollectionsView />;
+      case "sticky_notes":
+        return <StickyNotesView />;
       case "sources":
         return <SourcesView />;
       case "activity":
@@ -201,17 +270,17 @@ export const AppShell: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden bg-background text-foreground font-sans antialiased">
+    <div className="flex flex-col h-full w-full min-w-0 min-h-0 overflow-hidden bg-background text-foreground font-sans antialiased">
       {/* Custom Window Title Bar */}
       <TitleBar />
 
       {/* Main Workspace (Sidebar + Canvas) */}
-      <div className="flex flex-1 min-h-0 w-full overflow-hidden">
+      <div className="flex flex-1 min-h-0 min-w-0 w-full overflow-hidden">
         {/* Sidebar Navigation */}
         <Sidebar />
 
         {/* Main App Canvas */}
-        <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+        <div className="flex-1 flex flex-col min-w-0 min-h-0 h-full overflow-hidden">
           {/* Top Toolbar */}
           <Toolbar />
 
@@ -264,7 +333,7 @@ export const AppShell: React.FC = () => {
           <main
             id="main-content"
             tabIndex={-1}
-            className={`flex-1 focus:outline-none ${activeSection === "discover" ||
+            className={`relative flex-1 min-w-0 min-h-0 focus:outline-none ${activeSection === "discover" ||
                 activeSection === "review_matrix" ||
                 activeSection === "paper_comparison" ||
                 activeSection === "literature_workspace" ||
@@ -278,7 +347,7 @@ export const AppShell: React.FC = () => {
             {/* Discover View is persistently kept mounted once visited so switching tabs never resets query, results, streaming jobs, or PDF state */}
             {hasVisitedDiscover && (
               <div
-                className={`flex-1 h-full w-full flex flex-col min-h-0 ${activeSection === "discover" ? "" : "hidden"
+                className={`flex-1 h-full w-full flex flex-col min-h-0 ${activeSection === "discover" ? activePageEnterClass : "hidden"
                   }`}
               >
                 <ErrorBoundary resetKey="discover" sectionName="Discover">
@@ -290,7 +359,7 @@ export const AppShell: React.FC = () => {
             {/* PaperOrchestra Synthesis View is persistently kept mounted so background pipeline logs & active run state survive navigation */}
             {hasVisitedPaperOrchestra && (
               <div
-                className={`flex-1 h-full w-full flex flex-col min-h-0 ${activeSection === "paper_orchestra" ? "" : "hidden"
+                className={`flex-1 h-full w-full flex flex-col min-h-0 ${activeSection === "paper_orchestra" ? activePageEnterClass : "hidden"
                   }`}
               >
                 <ErrorBoundary resetKey="paper_orchestra" sectionName="Paper Synthesis">
@@ -302,7 +371,7 @@ export const AppShell: React.FC = () => {
             {/* Infinity Publish Guide View is persistently kept mounted so background alerts & workspace context survive navigation */}
             {hasVisitedPublishGuide && (
               <div
-                className={`flex-1 h-full w-full flex flex-col min-h-0 ${activeSection === "publish_guide" ? "" : "hidden"
+                className={`flex-1 h-full w-full flex flex-col min-h-0 ${activeSection === "publish_guide" ? activePageEnterClass : "hidden"
                   }`}
               >
                 <ErrorBoundary resetKey="publish_guide" sectionName="Publish Guide">
@@ -314,7 +383,7 @@ export const AppShell: React.FC = () => {
             {/* AI Workspace & Research Knowledge View is persistently kept mounted so switching tabs never resets reading assistant, chat, or models */}
             {hasVisitedAiHub && (
               <div
-                className={`flex-1 h-full w-full flex flex-col min-h-0 ${isAiHubActive ? "" : "hidden"
+                className={`flex-1 h-full w-full min-w-0 min-h-0 flex flex-col ${isAiHubActive ? activePageEnterClass : "hidden"
                   }`}
               >
                 <ErrorBoundary resetKey="ai_hub" sectionName="AI Workspace">
@@ -329,6 +398,7 @@ export const AppShell: React.FC = () => {
               !isAiHubActive && (
                 <PageTransition
                   routeKey={activeSection}
+                  direction={transitionDirection}
                   optOut={
                     activeSection === "review_matrix" ||
                     activeSection === "paper_comparison" ||

@@ -71,9 +71,13 @@ export const GlobalLoadingOverlay: React.FC<GlobalLoadingOverlayProps> = ({
               <div className="pointer-events-auto text-center space-y-3 max-w-sm px-6">
                 {/* Animated AI Avatar Emblem */}
                 <motion.div
-                  initial={{ opacity: 0, scale: 0.9 }}
+                  initial={reducedMotion ? false : { opacity: 0, scale: 0.94 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: 0.2, duration: 0.4 }}
+                  transition={
+                    reducedMotion
+                      ? { duration: 0.14 }
+                      : { delay: 0.15, duration: 0.35 }
+                  }
                   className="flex justify-center mb-2"
                 >
                   <LiveOrb
@@ -87,9 +91,13 @@ export const GlobalLoadingOverlay: React.FC<GlobalLoadingOverlayProps> = ({
 
                 {/* App Identity */}
                 <motion.h1
-                  initial={{ opacity: 0, y: 8 }}
+                  initial={reducedMotion ? false : { opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3, duration: 0.5 }}
+                  transition={
+                    reducedMotion
+                      ? { duration: 0.14 }
+                      : { delay: 0.25, duration: 0.35 }
+                  }
                   className="text-lg font-bold text-white tracking-tight"
                 >
                   Infinity Researcher

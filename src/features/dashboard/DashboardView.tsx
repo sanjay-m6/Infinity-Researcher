@@ -7,7 +7,7 @@ import { KpiStat } from "../../components/ui/KpiStat";
 import { SourceBadge } from "../../components/ui/SourceBadge";
 import { Progress } from "../../components/ui/Progress";
 import { EmptyState } from "../../components/ui/EmptyState";
-import { Skeleton, PaperCardSkeleton } from "../../components/ui/Skeleton";
+import { DelayedSkeleton, DashboardSkeleton } from "../../components/ui/Skeleton";
 import { AppIcon } from "../../components/icons/AppIcon";
 import {
   BookOpen,
@@ -175,55 +175,21 @@ export const DashboardView: React.FC = () => {
   // Loading skeleton state during initial database synchronization
   if (isDbLoading) {
     return (
-      <div
-        className="space-y-8 animate-in fade-in duration-150"
-        data-testid="dashboard-loading"
-      >
+      <div className="space-y-8" data-testid="dashboard-loading">
         <PageHeader
           title="Scholarly Workspace"
           description="Synchronizing local database and research assets..."
         />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {Array.from({ length: 4 }).map((_, idx) => (
-            <div
-              key={idx}
-              className="p-5 rounded-xl border border-border bg-card space-y-3"
-            >
-              <Skeleton className="h-3 w-28" />
-              <Skeleton className="h-7 w-16" />
-              <Skeleton className="h-3 w-24" />
-            </div>
-          ))}
-        </div>
-        <div className="p-6 rounded-xl border border-border bg-card space-y-3">
-          <Skeleton className="h-4 w-48" />
-          <Skeleton className="h-3 w-96" />
-          <div className="flex gap-2 pt-2">
-            <Skeleton className="h-8 w-36 rounded-md" />
-            <Skeleton className="h-8 w-36 rounded-md" />
-          </div>
-        </div>
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 space-y-4">
-            <Skeleton className="h-4 w-40" />
-            <PaperCardSkeleton count={3} />
-          </div>
-          <div className="space-y-4">
-            <Skeleton className="h-4 w-32" />
-            <div className="p-4 rounded-xl border border-border bg-card space-y-3">
-              <Skeleton className="h-3 w-full" />
-              <Skeleton className="h-3 w-full" />
-              <Skeleton className="h-3 w-3/4" />
-            </div>
-          </div>
-        </div>
+        <DelayedSkeleton delayMs={150}>
+          <DashboardSkeleton />
+        </DelayedSkeleton>
       </div>
     );
   }
 
   return (
     <div
-      className="space-y-6 animate-in fade-in duration-200"
+      className="space-y-6"
       data-testid="dashboard-view"
     >
       {/* 3.1. Dashboard Header */}

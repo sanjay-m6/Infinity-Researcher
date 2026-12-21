@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
+import { motionEase } from "../../../lib/animations/tokens";
+import { useReducedMotionPreference } from "../../../hooks/use-reduced-motion-preference";
 import {
   CheckSquare,
   Square,
@@ -87,6 +89,7 @@ export const DashboardTasksModule: React.FC<DashboardTasksModuleProps> = ({
   const [newPhase, setNewPhase] = useState("Literature Review");
   const [isAdding, setIsAdding] = useState(false);
   const inputRef = React.useRef<HTMLInputElement>(null);
+  const prefersReducedMotion = useReducedMotionPreference();
 
   useEffect(() => {
     if (!inTauri) {
@@ -321,10 +324,14 @@ export const DashboardTasksModule: React.FC<DashboardTasksModuleProps> = ({
         </div>
         <div className="w-full h-2 rounded-full bg-muted overflow-hidden">
           <motion.div
-            className="h-full bg-primary rounded-full"
-            initial={{ width: 0 }}
-            animate={{ width: `${progressPercent}%` }}
-            transition={{ duration: 0.4, ease: "easeOut" }}
+            className="h-full w-full origin-left bg-primary"
+            initial={prefersReducedMotion ? false : { scaleX: 0 }}
+            animate={{ scaleX: progressPercent / 100 }}
+            transition={
+              prefersReducedMotion
+                ? { duration: 0 }
+                : { duration: 0.26, ease: motionEase.out }
+            }
           />
         </div>
       </div>
@@ -336,7 +343,10 @@ export const DashboardTasksModule: React.FC<DashboardTasksModuleProps> = ({
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{
+              duration: prefersReducedMotion ? 0.12 : 0.2,
+              ease: motionEase.out,
+            }}
             onSubmit={handleAddTask}
             className="overflow-hidden p-3 rounded-lg border border-border bg-surface-muted space-y-3"
           >
@@ -441,11 +451,14 @@ export const DashboardTasksModule: React.FC<DashboardTasksModuleProps> = ({
             filteredTasks.map((task) => (
               <motion.div
                 key={task.id}
-                layout
-                initial={{ opacity: 0, y: 4 }}
+                initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                transition={{ duration: 0.15 }}
+                exit={
+                  prefersReducedMotion
+                    ? { opacity: 0 }
+                    : { opacity: 0, scale: 0.97 }
+                }
+                transition={{ duration: 0.15, ease: motionEase.out }}
                 className={`group flex items-center justify-between p-3 rounded-lg border transition-colors ${task.completed
                     ? "bg-surface-muted border-border-subtle text-muted-foreground"
                     : "bg-card border-border hover:border-primary/40 text-foreground"

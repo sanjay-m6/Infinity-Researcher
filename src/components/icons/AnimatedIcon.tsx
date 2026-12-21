@@ -4,6 +4,7 @@ import { AnimatedIconProps } from "./iconTypes";
 import { AppIcon } from "./AppIcon";
 import { ICON_ANIMATION_TRANSITIONS } from "./iconConfig";
 import { useReducedMotionPreference } from "../../hooks/use-reduced-motion-preference";
+import { motionEase } from "../../lib/animations/tokens";
 import { cn } from "../../lib/utils";
 
 /**
@@ -30,6 +31,10 @@ export const AnimatedIcon = forwardRef<HTMLSpanElement, AnimatedIconProps>(
     ref
   ) => {
     const isReduced = useReducedMotionPreference();
+    const canHover =
+      typeof window !== "undefined" && typeof window.matchMedia === "function"
+        ? window.matchMedia("(hover: hover) and (pointer: fine)").matches
+        : false;
 
     // If no animation requested, render static base icon
     if (animation === "none") {
@@ -85,37 +90,37 @@ export const AnimatedIcon = forwardRef<HTMLSpanElement, AnimatedIconProps>(
 
         case "hover-scale":
           animateProps = {
-            whileHover: { scale: 1.15 },
+            whileHover: canHover ? { scale: 1.06 } : undefined,
             transition: ICON_ANIMATION_TRANSITIONS.spring,
           };
           break;
 
         case "hover-rotate":
           animateProps = {
-            whileHover: { rotate: 12 },
+            whileHover: canHover ? { rotate: 8 } : undefined,
             transition: ICON_ANIMATION_TRANSITIONS.spring,
           };
           break;
 
         case "tap-bounce":
           animateProps = {
-            whileTap: { scale: 0.88 },
+            whileTap: { scale: 0.95 },
             transition: ICON_ANIMATION_TRANSITIONS.snappy,
           };
           break;
 
         case "success-check":
           animateProps = {
-            initial: { scale: 0.7, opacity: 0 },
+            initial: { scale: 0.92, opacity: 0 },
             animate: { scale: 1, opacity: 1 },
-            transition: ICON_ANIMATION_TRANSITIONS.spring,
+            transition: ICON_ANIMATION_TRANSITIONS.snappy,
           };
           break;
 
         case "error-shake":
           animateProps = {
             animate: isAnimating ? { x: [-2, 2, -2, 2, 0] } : { x: 0 },
-            transition: { duration: 0.35, ease: "easeInOut" },
+            transition: { duration: 0.28, ease: motionEase.inOut },
           };
           break;
 

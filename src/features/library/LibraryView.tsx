@@ -8,7 +8,7 @@ import { SourceBadge } from "../../components/ui/SourceBadge";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { Modal } from "../../components/ui/Modal";
-import { Skeleton } from "../../components/ui/Skeleton";
+import { Skeleton, DelayedSkeleton, LibrarySkeleton } from "../../components/ui/Skeleton";
 import {
   BookOpen,
   Trash2,
@@ -79,6 +79,7 @@ export const LibraryView: React.FC = () => {
     createSavedSearch,
     deleteSavedSearch,
     createCollection,
+    isDbLoading,
   } = useApp();
 
   // Active Tab: "papers" | "duplicates" | "integrity"
@@ -496,7 +497,7 @@ export const LibraryView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
+    <div className="space-y-6">
       {/* Page Header */}
       <PageHeader
         title="Saved Paper Library"
@@ -776,7 +777,11 @@ export const LibraryView: React.FC = () => {
           )}
 
           {/* Main Content Area based on ViewMode */}
-          {filteredPapers.length > 0 ? (
+          {isDbLoading && savedPapers.length === 0 ? (
+            <DelayedSkeleton delayMs={150}>
+              <LibrarySkeleton mode={viewMode} />
+            </DelayedSkeleton>
+          ) : filteredPapers.length > 0 ? (
             <div>
               {viewMode === "grid" && (
                 <PaperGridView

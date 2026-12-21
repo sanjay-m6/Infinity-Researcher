@@ -124,7 +124,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
             >
               <Icon
                 className={cn(
-                  "w-3.5 h-3.5 shrink-0 transition-transform duration-300 ease-out",
+                  "w-3.5 h-3.5 shrink-0 transition-transform duration-200 ease-[var(--ease-out)]",
                   opt.value === "light" &&
                     isSelected &&
                     "text-warning rotate-12 scale-110",

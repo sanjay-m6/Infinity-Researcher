@@ -212,7 +212,7 @@ export const AppearanceSettingsView: React.FC<AppearanceSettingsViewProps> = ({
        * Real-time Preview Bar (Shows when changes are uncommitted)
        * ===================================================================== */}
       {isPreviewing && (
-        <div className="p-3.5 rounded-xl border border-primary/40 bg-primary/10 flex flex-col sm:flex-row items-center justify-between gap-3 animate-in fade-in duration-200">
+        <div className="p-3.5 rounded-xl border border-primary/40 bg-primary/10 flex flex-col sm:flex-row items-center justify-between gap-3 motion-enter-fade">
           <div className="flex items-center gap-2.5 text-xs text-foreground font-medium">
             <Eye className="w-4 h-4 text-primary" />
             <span>

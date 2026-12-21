@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Infinity Researcher</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: transparent !important;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="splash-shell" id="splash-shell" aria-label="Infinity Researcher startup">
+      <section
+        class="splash-card"
+        id="splash-card"
+        data-state="loading"
+        data-tauri-drag-region
+        role="status"
+        aria-live="polite"
+      >
+        <div class="splash-bg-accent" aria-hidden="true"></div>
+        <div class="splash-bg-rings" aria-hidden="true">
+          <svg viewBox="0 0 260 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="220" cy="24" r="108" stroke="url(#ir-splash-ring)" stroke-width="1" />
+            <circle cx="220" cy="24" r="154" stroke="url(#ir-splash-ring)" stroke-width="0.75" opacity="0.55" />
+            <defs>
+              <linearGradient id="ir-splash-ring" x1="66" y1="0" x2="260" y2="178" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.22" />
+                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+
+        <div class="splash-body" data-tauri-drag-region>
+          <div class="splash-brand" data-tauri-drag-region>
+            <div class="splash-logo-wrap" data-tauri-drag-region>
+              <div class="splash-logo-glow" aria-hidden="true"></div>
+              <img
+                id="splash-logo"
+                class="splash-logo"
+                alt="Infinity Researcher logo"
+                width="56"
+                height="56"
+                draggable="false"
+              />
+            </div>
+
+            <div class="splash-identity" data-tauri-drag-region>
+              <h1 class="splash-title" data-tauri-drag-region>Infinity Researcher</h1>
+              <p class="splash-tagline" data-tauri-drag-region>
+                Discover. Understand. Research.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <footer class="splash-footer" data-tauri-drag-region>
+          <div class="splash-meta" id="splash-meta" data-tauri-drag-region>
+            <span class="splash-status" id="splash-status" data-tauri-drag-region>
+              Starting Infinity Researcher...
+            </span>
+            <span class="splash-version" id="splash-version" data-tauri-drag-region></span>
+          </div>
+
+          <div class="splash-error-panel no-drag" id="splash-error-panel" role="alert" hidden>
+            <div class="splash-error-copy">
+              <svg
+                class="splash-error-icon"
+                viewBox="0 0 16 16"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+              >
+                <circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.4" />
+                <path
+                  d="M8 4.9V8.4M8 10.9H8.01"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                />
+              </svg>
+              <p class="splash-error-text" id="splash-error-text"></p>
+            </div>
+            <div class="splash-error-actions">
+              <button type="button" id="splash-quit-btn" class="splash-btn splash-btn-ghost">
+                Quit
+              </button>
+              <button type="button" id="splash-retry-btn" class="splash-btn splash-btn-primary">
+                Retry
+              </button>
+            </div>
+          </div>
+        </footer>
+
+        <div class="splash-progress-track" aria-hidden="true">
+          <div class="splash-progress-fill" id="splash-progress-fill"></div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/splash/main.ts"></script>
+  </body>
+</html>

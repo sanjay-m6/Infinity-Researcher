@@ -1,120 +1,188 @@
-import { describe, it, expect } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { AppProvider } from "../context/AppContext";
 import { AiHubView } from "../features/ai-hub/AiHubView";
+import * as desktopApi from "../lib/desktop-api";
 
-describe("AI Workspace, Multi-Provider & RAG Knowledge (Part L)", () => {
-  it("renders AI Hub with 7 workspace tabs and privacy mode indicators", async () => {
-    render(
-      <AppProvider>
-        <AiHubView />
-      </AppProvider>
-    );
-
-    // Title and Header
-    expect(screen.getByText("AI Workspace & Research Knowledge")).toBeInTheDocument();
-    expect(screen.getByText(/Shared RAG Library Pipeline/i)).toBeInTheDocument();
-
-    // Verify all 7 navigation tabs exist
-    expect(
-      screen.getByRole("button", { name: /Providers & Models/i })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /Reading Assistant & Chat/i })
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Recommendations/i })).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /Library Indexing \(RAG\)/i })
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Fine-Tuning Lab/i })).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /Evaluations & Quality/i })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /Privacy & Storage/i })
-    ).toBeInTheDocument();
+describe("AI & Local Configuration View", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.restoreAllMocks();
   });
 
-  it("displays local and cloud provider badges and task routing options", async () => {
+  it("renders only AI Config and Local Config tabs without removed workspace features", () => {
     render(
       <AppProvider>
         <AiHubView />
       </AppProvider>
     );
 
-    // Default tab is providers
-    expect(screen.getByText("AI Provider Catalog & Routing")).toBeInTheDocument();
+    expect(screen.getByText("AI & Local Configuration")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /AI Config/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Local Config/i })).toBeInTheDocument();
+
+    // Removed tabs must not appear
     expect(
-      screen.getByText(/Local runtimes \(Ollama, LM Studio\) run entirely offline/i)
-    ).toBeInTheDocument();
+      screen.queryByRole("button", { name: /Reading Assistant & Chat/i })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Paper Understanding")).not.toBeInTheDocument();
+    expect(screen.queryByText("Multi-Paper & Gaps")).not.toBeInTheDocument();
+    expect(screen.queryByText("Fine-Tuning Lab")).not.toBeInTheDocument();
+    expect(screen.queryByText("Evaluations & Quality")).not.toBeInTheDocument();
+    expect(screen.queryByText("Library Indexing (RAG)")).not.toBeInTheDocument();
+  });
+
+  it("shows cloud providers, routing rules, and privacy boundaries under AI Config", () => {
+    render(
+      <AppProvider>
+        <AiHubView />
+      </AppProvider>
+    );
+
+    expect(screen.getByText("Cloud AI Providers")).toBeInTheDocument();
     expect(screen.getByText("Task-to-Model Routing Rules")).toBeInTheDocument();
-  });
-
-  it("navigates to Fine-Tuning Lab and displays honest RAG vs Fine-Tuning distinction", async () => {
-    render(
-      <AppProvider>
-        <AiHubView />
-      </AppProvider>
-    );
-
-    const ftTab = screen.getByRole("button", { name: /Fine-Tuning Lab/i });
-    fireEvent.click(ftTab);
-
-    // Conceptual distinction callout
-    expect(screen.getByText("Important: RAG vs. Model Fine-Tuning")).toBeInTheDocument();
-    expect(
-      screen.getByText(/RAG \(Retrieval-Augmented Generation\)/i)
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Local Hardware & Capability Pre-Flight Check/i)
-    ).toBeInTheDocument();
-  });
-
-  it("navigates to Privacy & Storage and exposes local-only and paid API toggles", async () => {
-    render(
-      <AppProvider>
-        <AiHubView />
-      </AppProvider>
-    );
-
-    const privTab = screen.getByRole("button", { name: /Privacy & Storage/i });
-    fireEvent.click(privTab);
-
     expect(screen.getByText("Backend-Enforced Privacy Boundaries")).toBeInTheDocument();
     expect(screen.getByText("Local-Only Mode")).toBeInTheDocument();
     expect(screen.getByText("Never Use Paid APIs")).toBeInTheDocument();
     expect(screen.getByText("Cloud Paper Context Sharing")).toBeInTheDocument();
   });
 
-  it("navigates to Evaluations and displays local deterministic benchmarks", async () => {
-    render(
+  it("uses container-query responsive grid and consistent 24px outer padding without overflow-x-hidden", () => {
+    const { container } = render(
       <AppProvider>
         <AiHubView />
       </AppProvider>
     );
 
-    const evalTab = screen.getByRole("button", { name: /Evaluations & Quality/i });
-    fireEvent.click(evalTab);
+    const scrollRoot = container.firstElementChild as HTMLElement;
+    expect(scrollRoot.className).toContain("@container");
+    expect(scrollRoot.className).toContain("p-6");
+    expect(scrollRoot.className).toContain("overflow-y-auto");
+    expect(scrollRoot.className).not.toContain("overflow-x-hidden");
 
-    expect(screen.getByText("Deterministic Local Evaluation Center")).toBeInTheDocument();
-    expect(screen.getByText("Citation Accuracy")).toBeInTheDocument();
-    expect(screen.getByText("Abstention Rate")).toBeInTheDocument();
-    expect(screen.getByText("Injection Neutralization")).toBeInTheDocument();
+    const cloudSection = screen.getByRole("region", { name: "Cloud AI providers" });
+    const grid = cloudSection.querySelector(".grid") as HTMLElement;
+    expect(grid.className).toContain("grid-cols-1");
+    expect(grid.className).toContain("@[620px]:grid-cols-2");
+    expect(grid.className).toContain("@[920px]:grid-cols-3");
   });
 
-  it("deep-links cleanly via ai-hub:select-tab custom event directly onto Privacy & Storage", async () => {
-    localStorage.clear();
+  it("differentiates Not Configured, Connected, Untested, and Failed provider states accurately", async () => {
+    const base = desktopApi.DEFAULT_AI_PROVIDERS[0];
+    vi.spyOn(desktopApi, "listAiProviders").mockResolvedValue([
+      {
+        ...base,
+        id: "cloud_missing_key",
+        display_name: "Missing Key Provider",
+        is_local: false,
+        auth_type: "api_key",
+        credential_ref: null,
+        is_enabled: true,
+        last_health_status: "connected", // stale status should still show Not Configured
+      },
+      {
+        ...base,
+        id: "cloud_connected",
+        display_name: "Connected Cloud Provider",
+        is_local: false,
+        auth_type: "api_key",
+        credential_ref: "vault:ok",
+        is_enabled: true,
+        last_health_status: "connected",
+      },
+      {
+        ...base,
+        id: "cloud_untested",
+        display_name: "Untested Cloud Provider",
+        is_local: false,
+        auth_type: "api_key",
+        credential_ref: "vault:untested",
+        is_enabled: true,
+        last_health_status: "untested",
+      },
+      {
+        ...base,
+        id: "cloud_failed",
+        display_name: "Failed Cloud Provider",
+        is_local: false,
+        auth_type: "api_key",
+        credential_ref: "vault:bad",
+        is_enabled: true,
+        last_health_status: "disconnected",
+        last_health_message: "Invalid API key",
+      },
+    ]);
+
     render(
       <AppProvider>
         <AiHubView />
       </AppProvider>
     );
 
-    expect(screen.getByText("AI Provider Catalog & Routing")).toBeInTheDocument();
+    expect(await screen.findByText("Missing Key Provider")).toBeInTheDocument();
+    expect(screen.getAllByText("Not Configured").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("Connected").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("Untested").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("Failed").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("Invalid API key")).toBeInTheDocument();
+  });
+
+  it("provides copy controls and full-value tooltips for models and endpoints", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+
+    render(
+      <AppProvider>
+        <AiHubView />
+      </AppProvider>
+    );
+
+    const copyModelButtons = screen.getAllByRole("button", {
+      name: /Copy model identifier/i,
+    });
+    const copyEndpointButtons = screen.getAllByRole("button", {
+      name: /Copy endpoint URL/i,
+    });
+    expect(copyModelButtons.length).toBeGreaterThan(0);
+    expect(copyEndpointButtons.length).toBeGreaterThan(0);
+
+    fireEvent.click(copyModelButtons[0]);
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("switches to Local Config and exposes offline runtimes and hardware snapshot", () => {
+    render(
+      <AppProvider>
+        <AiHubView />
+      </AppProvider>
+    );
+
+    fireEvent.click(screen.getByRole("tab", { name: /Local Config/i }));
+
+    expect(screen.getByText("Local Runtimes & Offline Models")).toBeInTheDocument();
+    expect(screen.getByText("Local Hardware Snapshot")).toBeInTheDocument();
+  });
+
+  it("deep-links cleanly via ai-hub:select-tab custom events", async () => {
+    render(
+      <AppProvider>
+        <AiHubView />
+      </AppProvider>
+    );
+
+    fireEvent(window, new CustomEvent("ai-hub:select-tab", { detail: "local" }));
+    expect(
+      await screen.findByText("Local Runtimes & Offline Models")
+    ).toBeInTheDocument();
 
     fireEvent(window, new CustomEvent("ai-hub:select-tab", { detail: "privacy" }));
-
-    expect(await screen.findByText("Backend-Enforced Privacy Boundaries")).toBeInTheDocument();
-    expect(screen.getByText("Cloud Paper Context Sharing")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Backend-Enforced Privacy Boundaries")
+    ).toBeInTheDocument();
   });
 });

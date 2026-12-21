@@ -8,6 +8,7 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { SourceBadge } from "../../components/ui/SourceBadge";
 import {
   Skeleton,
+  DelayedSkeleton,
   PaperCardSkeleton,
   TextSkeleton,
   CardSkeleton,
@@ -3067,7 +3068,9 @@ export const DiscoverView: React.FC = () => {
 
                   {/* Skeletons when searching and no papers discovered yet */}
                   {isSearching && visiblePapers.length === 0 && (
-                    <PaperCardSkeleton count={5} />
+                    <DelayedSkeleton delayMs={150}>
+                      <PaperCardSkeleton count={5} />
+                    </DelayedSkeleton>
                   )}
 
                   {/* Discovered Papers List */}
@@ -4569,11 +4572,11 @@ export const DiscoverView: React.FC = () => {
             onClick={(e) => {
               if (e.target === e.currentTarget) setSelectedDiagnosticsSource(null);
             }}
-            className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-background/75 backdrop-blur-md animate-in fade-in select-none"
+            className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-background/75 backdrop-blur-md motion-enter-backdrop select-none"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="bg-card border border-border rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl my-auto select-text"
+              className="bg-card border border-border rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl my-auto select-text motion-enter-modal"
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -4649,11 +4652,11 @@ export const DiscoverView: React.FC = () => {
             onClick={(e) => {
               if (e.target === e.currentTarget) setIsDiagnosticsOpen(false);
             }}
-            className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-background/75 backdrop-blur-md animate-in fade-in select-none"
+            className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-background/75 backdrop-blur-md motion-enter-backdrop select-none"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="bg-card rounded-2xl border border-border shadow-2xl max-w-2xl w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto my-auto select-text"
+              className="bg-card rounded-2xl border border-border shadow-2xl max-w-2xl w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto my-auto select-text motion-enter-modal"
             >
               <div className="flex items-center justify-between pb-3 border-b border-border-subtle">
                 <div className="flex items-center gap-2">

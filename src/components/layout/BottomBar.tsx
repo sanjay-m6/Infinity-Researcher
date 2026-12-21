@@ -13,6 +13,7 @@ import {
   Heart,
 } from "lucide-react";
 import { GithubIcon } from "../ui/GithubIcon";
+import { LiveOrb } from "../ui/live-orb";
 import { openExternalUrl } from "../../lib/desktop-api";
 
 export const BottomBar: React.FC = () => {
@@ -42,9 +43,9 @@ export const BottomBar: React.FC = () => {
   };
 
   return (
-    <footer className="h-7 w-full bg-surface-muted border-t border-border text-[11px] text-muted-foreground flex items-center justify-between select-none z-30 shrink-0 px-3 font-sans transition-colors duration-150">
+    <footer className="h-7 w-full min-w-0 bg-surface-muted border-t border-border text-[11px] text-muted-foreground flex items-center justify-between gap-2 select-none z-30 shrink-0 px-3 font-sans transition-colors duration-150">
       {/* Left Group: Core Engine & Workload Status */}
-      <div className="flex items-center gap-3 truncate">
+      <div className="flex items-center gap-3 min-w-0 truncate">
         {/* SQLite Status */}
         <div
           className="flex items-center gap-1.5 cursor-pointer text-foreground/90 hover:text-foreground transition-colors"
@@ -218,13 +219,35 @@ export const BottomBar: React.FC = () => {
 
         <span className="text-border">|</span>
 
+        {/* Docked Global AI Assistant trigger (keeps workspace cards unobstructed) */}
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new CustomEvent("global-ai-chat:toggle"))}
+          aria-label="Toggle Global AI Assistant"
+          title="Ask AI Assistant (Ctrl+J)"
+          className="flex items-center gap-1.5 text-foreground/90 hover:text-foreground transition-colors cursor-pointer px-1.5 py-0.5 rounded hover:bg-muted"
+        >
+          <span className="relative inline-flex items-center justify-center w-4 h-4 rounded-full overflow-hidden shrink-0">
+            <LiveOrb
+              size={16}
+              variant="webgl"
+              colors={["#6366f1", "#8b5cf6", "#ec4899"]}
+              interactive={false}
+              blink={false}
+            />
+          </span>
+          <span className="text-[11px] font-medium hidden sm:inline">AI Assistant</span>
+        </button>
+
+        <span className="text-border">|</span>
+
         {/* Version */}
         <span
           className="font-mono tabular-nums text-[11px] text-muted-foreground cursor-pointer hover:text-foreground transition-colors"
           onClick={() => setIsAboutModalOpen(true)}
-          title={`Infinity Researcher v${backendHealth?.app_version || "0.2.2"} — Created by Sanjay`}
+          title={`Infinity Researcher v${backendHealth?.app_version || "0.2.3"} — Created by Sanjay`}
         >
-          v{backendHealth?.app_version || "0.2.2"}
+          v{backendHealth?.app_version || "0.2.3"}
         </span>
       </div>
     </footer>

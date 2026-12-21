@@ -36,7 +36,6 @@ export const InfinityBrandMark: React.FC<IconProps> = ({ className = "w-9 h-9" }
  * Compact cyan sine micro-wave icon shown in the Sign In / Create Account header.
  */
 export const MicroWaveIcon: React.FC<{ reducedMotion?: boolean; className?: string }> = ({
-  reducedMotion = false,
   className = "w-7 h-5",
 }) => (
   <svg
@@ -59,7 +58,6 @@ export const MicroWaveIcon: React.FC<{ reducedMotion?: boolean; className?: stri
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={reducedMotion ? undefined : "animate-pulse"}
     />
   </svg>
 );

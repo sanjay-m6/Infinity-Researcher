@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 import { createPortal } from "react-dom";
+import { useReducedMotionPreference } from "../../hooks/use-reduced-motion-preference";
 
 export type TourPlacement = "top" | "bottom" | "left" | "right" | "auto" | "center";
 
@@ -45,7 +46,7 @@ export function Tour({
   dark,
   className,
 }: TourProps) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionPreference();
   const [mounted, setMounted] = React.useState(false);
   const [indexState, setIndexState] = React.useState(0);
   const index = controlledIndex ?? indexState;
@@ -310,7 +311,7 @@ export function Tour({
                   {steps.map((_, i) => (
                     <span
                       key={i}
-                      className={`h-1.5 rounded-full transition-colors duration-300 ${
+                      className={`h-1.5 rounded-full transition-[width,background-color] duration-200 ease-[var(--ease-out)] ${
                         i === index
                           ? "w-4 bg-primary"
                           : "w-1.5 bg-muted"

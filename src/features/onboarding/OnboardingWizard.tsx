@@ -172,9 +172,9 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="onboarding-title"
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/55 animate-in fade-in duration-200 select-none"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/55 motion-enter-backdrop select-none"
     >
-      <div className="w-full max-w-2xl bg-card border border-border rounded-xl shadow-lg dark:shadow-none overflow-hidden flex flex-col max-h-[92vh]">
+      <div className="w-full max-w-2xl bg-card border border-border rounded-xl shadow-lg dark:shadow-none overflow-hidden flex flex-col max-h-[92vh] motion-enter-modal">
         {/* Header Bar */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-surface-muted">
           <div className="flex items-center gap-2.5">
@@ -300,7 +300,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
         <div className="p-6 overflow-y-auto flex-1">
           {/* STEP 1: WELCOME */}
           {currentStep === 1 && (
-            <div className="space-y-6 animate-in fade-in duration-150">
+            <div className="space-y-6 motion-enter-fade">
               <div className="text-center space-y-2 max-w-lg mx-auto pt-2">
                 <div className="w-16 h-16 mx-auto flex items-center justify-center">
                   <img
@@ -367,7 +367,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 
           {/* STEP 2: RESEARCH INTERESTS */}
           {currentStep === 2 && (
-            <div className="space-y-4 animate-in fade-in duration-150">
+            <div className="space-y-4 motion-enter-fade">
               <div className="space-y-1">
                 <h2 className="text-base font-semibold text-foreground">
                   Select Your Research Interests
@@ -469,7 +469,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 
           {/* STEP 3: WORKFLOW */}
           {currentStep === 3 && (
-            <div className="space-y-4 animate-in fade-in duration-150">
+            <div className="space-y-4 motion-enter-fade">
               <div className="space-y-1">
                 <h2 className="text-base font-semibold text-foreground">
                   What is your primary goal today?
@@ -548,7 +548,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 
           {/* STEP 4: AI SETUP */}
           {currentStep === 4 && (
-            <div className="space-y-4 animate-in fade-in duration-150">
+            <div className="space-y-4 motion-enter-fade">
               <div className="space-y-1">
                 <h2 className="text-base font-semibold text-foreground">
                   AI & copilot configuration (optional)
@@ -635,7 +635,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 
           {/* STEP 5: STORAGE, SOVEREIGNTY & THEME */}
           {currentStep === 5 && (
-            <div className="space-y-4 animate-in fade-in duration-150">
+            <div className="space-y-4 motion-enter-fade">
               <div className="space-y-1">
                 <h2 className="text-base font-semibold text-foreground">
                   Storage, privacy & theme
@@ -759,7 +759,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 
           {/* STEP 6: FINISH */}
           {currentStep === 6 && (
-            <div className="space-y-5 animate-in fade-in duration-150 text-center py-2">
+            <div className="space-y-5 motion-enter-fade text-center py-2">
               <div className="w-12 h-12 rounded-full bg-success-muted border border-success/25 text-success flex items-center justify-center mx-auto">
                 <CheckCircle2 className="w-6 h-6" />
               </div>

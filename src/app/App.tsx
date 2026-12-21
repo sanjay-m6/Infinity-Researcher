@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { AppProvider, useApp } from "../context/AppContext";
 import { AppShell } from "../components/layout/AppShell";
 import { AuthView } from "../features/auth";
@@ -11,7 +12,7 @@ import { ThemeProvider } from "../components/theme/ThemeProvider";
 import { ReducedMotionProvider } from "../components/animation";
 import { Paper, Collection, DownloadJob, ActivityEvent } from "../types/domain";
 import { User } from "../lib/desktop-api";
-import applicationIcon from "../assets/application.png";
+import { isTauriEnvironment } from "../lib/tauri-bridge";
 
 export interface AppProps {
   initialPapers?: Paper[];
@@ -23,61 +24,45 @@ export interface AppProps {
 
 const MainAppContent: React.FC = () => {
   const { user, isSessionLoading, isAboutModalOpen, setIsAboutModalOpen } = useApp();
+  const readySignaledRef = useRef(false);
+
+  useEffect(() => {
+    if (isSessionLoading || readySignaledRef.current || !isTauriEnvironment()) {
+      return;
+    }
+
+    let raf = 0;
+    let fallbackTimer = 0;
+    const notifyReady = () => {
+      if (readySignaledRef.current) return;
+      readySignaledRef.current = true;
+      window.clearTimeout(fallbackTimer);
+      cancelAnimationFrame(raf);
+      void invoke<void>("app_frontend_ready").catch(() => {});
+    };
+
+    raf = requestAnimationFrame(notifyReady);
+    // Windows WebView2 can pause requestAnimationFrame while a window is hidden (visible: false).
+    fallbackTimer = window.setTimeout(notifyReady, 60);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(fallbackTimer);
+    };
+  }, [isSessionLoading]);
 
   if (isSessionLoading) {
-    return (
-      <div className="flex flex-col h-screen w-screen overflow-hidden bg-background text-foreground font-sans antialiased">
-        <TitleBar />
-        <main
-          role="status"
-          aria-live="polite"
-          aria-label="Restoring Infinity Researcher session"
-          className="flex-1 grid place-items-center p-6"
-        >
-          <div className="w-full max-w-[440px] rounded-2xl border border-border bg-card p-7 shadow-sm dark:shadow-none">
-            <div className="flex items-center gap-4">
-              <div className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl border border-border bg-background p-2">
-                <img
-                  src={applicationIcon}
-                  alt=""
-                  width={36}
-                  height={36}
-                  className="h-9 w-9 object-contain"
-                />
-              </div>
-              <div className="min-w-0">
-                <h1 className="text-[20px] font-semibold leading-tight tracking-[-0.02em] text-foreground">
-                  Infinity Researcher
-                </h1>
-                <p className="mt-1 text-[13px] font-normal leading-snug text-muted-foreground">
-                  Discover. Understand. Research.
-                </p>
-              </div>
-            </div>
-            <div className="mt-7">
-              <div
-                aria-hidden="true"
-                className="relative h-[2px] w-full overflow-hidden rounded-[2px] bg-border"
-              >
-                <div className="ir-boot-bar" />
-              </div>
-              <div className="mt-3 flex items-center justify-between gap-3 text-xs text-muted-foreground">
-                <span>Restoring session</span>
-                <span className="font-mono text-[11px] tabular-nums">
-                  v0.2.1 · Local
-                </span>
-              </div>
-            </div>
-          </div>
-        </main>
-        <DesktopLifecycleHost />
-      </div>
-    );
+    // Keep the hidden main window cleanly matched to the active theme while the native
+    // splash window tracks real initialization progress and session restoration.
+    return <div className="h-screen w-screen bg-background" aria-hidden="true" />;
   }
 
   if (!user) {
     return (
-      <div className="flex flex-col h-screen w-screen overflow-hidden bg-background text-foreground font-sans antialiased selection:bg-primary/20">
+      <div
+        key="shell-auth"
+        className="motion-shell-enter flex flex-col h-screen w-screen overflow-hidden bg-background text-foreground font-sans antialiased selection:bg-primary/20"
+      >
         <TitleBar />
         <div className="flex-1 overflow-hidden relative">
           <AuthView />
@@ -91,7 +76,11 @@ const MainAppContent: React.FC = () => {
       </div>
     );
   }
-  return <AppShell />;
+  return (
+    <div key="shell-app" className="motion-shell-enter h-full w-full">
+      <AppShell />
+    </div>
+  );
 };
 
 export const App: React.FC<AppProps> = ({

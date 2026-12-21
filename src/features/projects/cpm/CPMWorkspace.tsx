@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Activity,
   Archive,
@@ -281,11 +282,13 @@ export const CPMWorkspace: React.FC<CPMWorkspaceProps> = ({
         .filter((x): x is CPMTaskResult => Boolean(x))
     : [];
 
-  return (
+  const workspaceContent = (
     <div
-      className={`space-y-4 ${
-        isFullscreen ? "fixed inset-0 z-50 bg-background p-4 overflow-y-auto" : ""
-      }`}
+      className={
+        isFullscreen
+          ? "fixed inset-0 z-40 bg-background p-5 sm:p-6 overflow-y-auto space-y-4"
+          : "space-y-4"
+      }
     >
       <CPMHeader
         schedule={s}
@@ -693,5 +696,11 @@ export const CPMWorkspace: React.FC<CPMWorkspaceProps> = ({
       </Modal>
     </div>
   );
+
+  if (isFullscreen && typeof document !== "undefined") {
+    return createPortal(workspaceContent, document.body);
+  }
+
+  return workspaceContent;
 };
 export default CPMWorkspace;

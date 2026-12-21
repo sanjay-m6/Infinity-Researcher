@@ -109,7 +109,7 @@ export const TabsContent = forwardRef<HTMLDivElement, TabsContentProps>(
         role="tabpanel"
         data-state="active"
         className={cn(
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+          "motion-subview-enter focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
           className
         )}
         {...props}

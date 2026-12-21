@@ -50,7 +50,7 @@ export const TextSelectionMenu: React.FC<TextSelectionMenuProps> = ({
         top: `${position.y}px`,
         transform: "translate(-50%, -100%) translateY(-10px)",
       }}
-      className="z-50 flex items-center bg-popover text-popover-foreground rounded-xl shadow-lg dark:shadow-none p-1 gap-1 border border-border animate-in fade-in zoom-in-95 duration-150 select-none"
+      className="z-50 flex items-center bg-popover text-popover-foreground rounded-xl shadow-lg dark:shadow-none p-1 gap-1 border border-border origin-bottom motion-enter-scale-only select-none"
     >
       {/* Ask AI */}
       <button

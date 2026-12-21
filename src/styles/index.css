@@ -103,19 +103,8 @@ body {
 @media (prefers-reduced-motion: no-preference) {
   body {
     transition:
-      background-color 150ms ease-out,
-      color 150ms ease-out;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  ::before,
-  ::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+      background-color 150ms var(--ease-out),
+      color 150ms var(--ease-out);
   }
 }
 
@@ -177,7 +166,7 @@ details.editorial-disclosure > summary::-webkit-details-marker {
 }
 
 details.editorial-disclosure > summary .disclosure-chevron {
-  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 200ms var(--ease-out);
 }
 
 details.editorial-disclosure[open] > summary .disclosure-chevron {
@@ -195,8 +184,8 @@ details.editorial-disclosure[open] > summary .disclosure-chevron {
     overflow-y: clip;
     transition:
       content-visibility 200ms allow-discrete,
-      opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
-      block-size 220ms cubic-bezier(0.22, 1, 0.36, 1);
+      opacity 200ms var(--ease-out),
+      block-size 220ms var(--ease-out);
   }
 
   details.editorial-disclosure[open]::details-content {
@@ -205,7 +194,9 @@ details.editorial-disclosure[open] > summary .disclosure-chevron {
   }
 }
 
-:where(button, a, summary, input, select, textarea):focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+@layer base {
+  :where(button, a, summary, input, select, textarea):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
 }

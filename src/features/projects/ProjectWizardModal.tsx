@@ -31,6 +31,11 @@ import { useApp } from "../../context/AppContext";
 import { isTauriEnvironment } from "../../lib/tauri-bridge";
 import { discoverSessionStore } from "../discover/discoverSessionStore";
 import { exportKeywords, keywordList, recentSources, searchTitlePapers, titleWindow } from "./titleDiscovery";
+import {
+  clearSavedProjectWizardDraft,
+  getSavedProjectWizardDraft,
+  setSavedProjectWizardDraft,
+} from "./projectWizardDraftStore";
 
 interface ProjectWizardModalProps {
   isOpen: boolean;
@@ -116,43 +121,77 @@ export const ProjectWizardModal: React.FC<ProjectWizardModalProps> = ({
 }) => {
   const { setActiveSection, showToast, executeGlobalSearch } = useApp();
 
-  const [step, setStep] = useState<number>(1);
-  const [selectedTemplate, setSelectedTemplate] = useState<string>("literature_review");
-  const [selectedDomainId, setSelectedDomainId] = useState<string | null>(null);
-  const [selectedSubdomainId, setSelectedSubdomainId] = useState<string | null>(null);
-  const [customDomainText, setCustomDomainText] = useState("");
-  const [priority, setPriority] = useState<"low" | "medium" | "high" | "critical">("medium");
-  const [startDate, setStartDate] = useState("");
-  const [targetDeadline, setTargetDeadline] = useState("");
-  const [tagsInput, setTagsInput] = useState("");
+  const initialDraft = React.useMemo(() => getSavedProjectWizardDraft(), []);
+
+  const [step, setStep] = useState<number>(initialDraft?.step ?? 1);
+  const [selectedTemplate, setSelectedTemplate] = useState<string>(
+    initialDraft?.selectedTemplate ?? "literature_review"
+  );
+  const [selectedDomainId, setSelectedDomainId] = useState<string | null>(
+    initialDraft?.selectedDomainId ?? null
+  );
+  const [selectedSubdomainId, setSelectedSubdomainId] = useState<string | null>(
+    initialDraft?.selectedSubdomainId ?? null
+  );
+  const [customDomainText, setCustomDomainText] = useState(
+    initialDraft?.customDomainText ?? ""
+  );
+  const [priority, setPriority] = useState<"low" | "medium" | "high" | "critical">(
+    initialDraft?.priority ?? "medium"
+  );
+  const [startDate, setStartDate] = useState(initialDraft?.startDate ?? "");
+  const [targetDeadline, setTargetDeadline] = useState(
+    initialDraft?.targetDeadline ?? ""
+  );
+  const [tagsInput, setTagsInput] = useState(initialDraft?.tagsInput ?? "");
 
   // Persisted research profile constraints (project_research_profiles in SQLite)
-  const [experienceLevel, setExperienceLevel] = useState("Unknown");
-  const [availableData, setAvailableData] = useState("Unknown");
-  const [hardwareAccess, setHardwareAccess] = useState("Unknown");
-  const [timeBudget, setTimeBudget] = useState("Unknown");
-  const [intendedOutput, setIntendedOutput] = useState("Research paper (optional venue)");
+  const [experienceLevel, setExperienceLevel] = useState(
+    initialDraft?.experienceLevel ?? "Unknown"
+  );
+  const [availableData, setAvailableData] = useState(
+    initialDraft?.availableData ?? "Unknown"
+  );
+  const [hardwareAccess, setHardwareAccess] = useState(
+    initialDraft?.hardwareAccess ?? "Unknown"
+  );
+  const [timeBudget, setTimeBudget] = useState(initialDraft?.timeBudget ?? "Unknown");
+  const [intendedOutput, setIntendedOutput] = useState(
+    initialDraft?.intendedOutput ?? "Research paper (optional venue)"
+  );
 
   // Topic & Brief
-  const [topicMode, setTopicMode] = useState<"manual" | "recommend">("manual");
-  const [topicQuery, setTopicQuery] = useState("");
-  const [topicCandidates, setTopicCandidates] = useState<TopicCandidate[]>([]);
-  const [pinnedCandidateId, setPinnedCandidateId] = useState<string | null>(null);
+  const [topicMode, setTopicMode] = useState<"manual" | "recommend">(
+    initialDraft?.topicMode ?? "manual"
+  );
+  const [topicQuery, setTopicQuery] = useState(initialDraft?.topicQuery ?? "");
+  const [topicCandidates, setTopicCandidates] = useState<TopicCandidate[]>(
+    initialDraft?.topicCandidates ?? []
+  );
+  const [pinnedCandidateId, setPinnedCandidateId] = useState<string | null>(
+    initialDraft?.pinnedCandidateId ?? null
+  );
   const previousSelection = React.useRef<TopicCandidate | null>(null);
-  const [compareIds, setCompareIds] = useState<string[]>([]);
-  const [savedCandidateIds, setSavedCandidateIds] = useState<string[]>([]);
+  const [compareIds, setCompareIds] = useState<string[]>(
+    initialDraft?.compareIds ?? []
+  );
+  const [savedCandidateIds, setSavedCandidateIds] = useState<string[]>(
+    initialDraft?.savedCandidateIds ?? []
+  );
   const [topicModeBanner, setTopicModeBanner] = useState<{
     mode: string;
     message: string;
     verifiedCount: number;
-  } | null>(null);
-  const [topicContextKey, setTopicContextKey] = useState<string>("");
+  } | null>(initialDraft?.topicModeBanner ?? null);
+  const [topicContextKey, setTopicContextKey] = useState<string>(
+    initialDraft?.topicContextKey ?? ""
+  );
   const [isRecommendingTopics, setIsRecommendingTopics] = useState(false);
   const titleRun = React.useRef<AbortController | null>(null);
   const [titleProgress, setTitleProgress] = useState("");
-  const [ideaCount, setIdeaCount] = useState(10);
-  const [interests, setInterests] = useState<string[]>([]);
-  const [reuseResults, setReuseResults] = useState(false);
+  const [ideaCount, setIdeaCount] = useState(initialDraft?.ideaCount ?? 10);
+  const [interests, setInterests] = useState<string[]>(initialDraft?.interests ?? []);
+  const [reuseResults, setReuseResults] = useState(initialDraft?.reuseResults ?? false);
   const cancelTitles = () => {
     titleRun.current?.abort();
     setIsRecommendingTopics(false);
@@ -162,15 +201,19 @@ export const ProjectWizardModal: React.FC<ProjectWizardModalProps> = ({
     if (!isOpen || step !== 4 || topicMode !== "recommend") cancelTitles();
     return () => titleRun.current?.abort();
   }, [isOpen, step, topicMode]);
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [objective, setObjective] = useState("");
-  const [researchQuestions, setResearchQuestions] = useState("");
-  const [hypotheses, setHypotheses] = useState("");
-  const [expectedOutcomes, setExpectedOutcomes] = useState("");
+  const [title, setTitle] = useState(initialDraft?.title ?? "");
+  const [description, setDescription] = useState(initialDraft?.description ?? "");
+  const [objective, setObjective] = useState(initialDraft?.objective ?? "");
+  const [researchQuestions, setResearchQuestions] = useState(
+    initialDraft?.researchQuestions ?? ""
+  );
+  const [hypotheses, setHypotheses] = useState(initialDraft?.hypotheses ?? "");
+  const [expectedOutcomes, setExpectedOutcomes] = useState(
+    initialDraft?.expectedOutcomes ?? ""
+  );
 
   // Plan preview
-  const [planMode, setPlanMode] = useState<PlanMode>("manual");
+  const [planMode, setPlanMode] = useState<PlanMode>(initialDraft?.planMode ?? "manual");
 
   // UI state
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -178,6 +221,7 @@ export const ProjectWizardModal: React.FC<ProjectWizardModalProps> = ({
   const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
 
   const resetDraft = () => {
+    clearSavedProjectWizardDraft();
     setStep(1);
     setSelectedTemplate("literature_review");
     setSelectedDomainId(null);
@@ -217,9 +261,110 @@ export const ProjectWizardModal: React.FC<ProjectWizardModalProps> = ({
     setConfirmDiscardOpen(false);
   };
 
+  // Persist active draft across sidebar tab switches and "Search in Discover".
+  // Explicit Cancel (clean), Discard draft, and successful Create clear it.
+  useEffect(() => {
+    const hasProgress = Boolean(
+      step > 1 ||
+        selectedTemplate !== "literature_review" ||
+        selectedDomainId ||
+        selectedSubdomainId ||
+        customDomainText.trim() ||
+        priority !== "medium" ||
+        startDate ||
+        targetDeadline ||
+        tagsInput.trim() ||
+        experienceLevel !== "Unknown" ||
+        availableData !== "Unknown" ||
+        timeBudget !== "Unknown" ||
+        intendedOutput !== "Research paper (optional venue)" ||
+        topicMode !== "manual" ||
+        topicQuery.trim() ||
+        topicCandidates.length > 0 ||
+        title.trim() ||
+        description.trim() ||
+        objective.trim() ||
+        researchQuestions.trim() ||
+        hypotheses.trim() ||
+        expectedOutcomes.trim() ||
+        planMode !== "manual"
+    );
+    if (!hasProgress) {
+      if (isOpen) clearSavedProjectWizardDraft();
+      return;
+    }
+    setSavedProjectWizardDraft({
+      step,
+      selectedTemplate,
+      selectedDomainId,
+      selectedSubdomainId,
+      customDomainText,
+      priority,
+      startDate,
+      targetDeadline,
+      tagsInput,
+      experienceLevel,
+      availableData,
+      hardwareAccess,
+      timeBudget,
+      intendedOutput,
+      topicMode,
+      topicQuery,
+      topicCandidates,
+      pinnedCandidateId,
+      compareIds,
+      savedCandidateIds,
+      topicModeBanner,
+      topicContextKey,
+      ideaCount,
+      interests,
+      reuseResults,
+      title,
+      description,
+      objective,
+      researchQuestions,
+      hypotheses,
+      expectedOutcomes,
+      planMode,
+    });
+  }, [
+    isOpen,
+    step,
+    selectedTemplate,
+    selectedDomainId,
+    selectedSubdomainId,
+    customDomainText,
+    priority,
+    startDate,
+    targetDeadline,
+    tagsInput,
+    experienceLevel,
+    availableData,
+    hardwareAccess,
+    timeBudget,
+    intendedOutput,
+    topicMode,
+    topicQuery,
+    topicCandidates,
+    pinnedCandidateId,
+    compareIds,
+    savedCandidateIds,
+    topicModeBanner,
+    topicContextKey,
+    ideaCount,
+    interests,
+    reuseResults,
+    title,
+    description,
+    objective,
+    researchQuestions,
+    hypotheses,
+    expectedOutcomes,
+    planMode,
+  ]);
+
   useEffect(() => {
     if (!isOpen) return;
-    resetDraft();
     let current = true;
     const setting = async (name: string, fallback: string) =>
       (await getAppSetting(name).catch(() => null)) || localStorage.getItem(fallback);

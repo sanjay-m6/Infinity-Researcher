@@ -19,7 +19,7 @@ export interface UpdateSettingsCardProps {
 }
 
 export const UpdateSettingsCard: React.FC<UpdateSettingsCardProps> = ({
-  currentVersion = "0.2.2",
+  currentVersion = "0.2.3",
 }) => {
   const {
     status,

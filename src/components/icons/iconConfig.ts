@@ -1,4 +1,5 @@
 import { IconSize } from "./iconTypes";
+import { motionEase } from "../../lib/animations/tokens";
 
 /**
  * Standard semantic icon sizes mapped to pixels and Tailwind utility dimensions.
@@ -63,7 +64,7 @@ export const ICON_ANIMATION_TRANSITIONS = {
   pulse: {
     repeat: Infinity,
     duration: 1.6,
-    ease: "easeInOut",
+    ease: motionEase.inOut,
   },
   spring: {
     type: "spring",
@@ -71,11 +72,11 @@ export const ICON_ANIMATION_TRANSITIONS = {
     damping: 25,
   },
   snappy: {
-    duration: 0.18,
-    ease: "easeOut",
+    duration: 0.16,
+    ease: motionEase.out,
   },
   expand: {
     duration: 0.22,
-    ease: "easeInOut",
+    ease: motionEase.inOut,
   },
 } as const;

@@ -1,14 +1,14 @@
 import React, { useState } from "react";
 import { motion } from "motion/react";
-import { Database, ShieldCheck } from "lucide-react";
 import { useTheme } from "../../hooks/useTheme";
 import { useApp } from "../../context/AppContext";
 import { useReducedMotionPreference } from "../../hooks/use-reduced-motion-preference";
+import { motionEase } from "../../lib/animations/tokens";
 import { LoginView } from "./LoginView";
 import { SignupView } from "./SignupView";
 import { AuthKineticBackground } from "./components/AuthKineticBackground";
 import { InfinityRibbonScene } from "./components/InfinityRibbonScene";
-import { DiscoveryOrbitIcon, InfinityBrandMark } from "./components/AuthIcons";
+import { InfinityBrandMark } from "./components/AuthIcons";
 
 export const AuthView: React.FC = () => {
   const { resolvedTheme } = useTheme();
@@ -18,108 +18,7 @@ export const AuthView: React.FC = () => {
 
   const isDark = resolvedTheme === "dark";
   const isHealthy = backendHealth?.status === "healthy";
-  const appVersion = backendHealth?.app_version || "0.2.1";
-
-  const glassCardClass = isDark
-    ? "bg-[#0d1426]/65 border-cyan-400/15 hover:border-cyan-400/35 shadow-[0_8px_32px_rgba(2,6,23,0.45)] backdrop-blur-xl"
-    : "bg-white/75 border-sky-200/80 hover:border-sky-300 shadow-[0_8px_28px_-8px_rgba(37,99,235,0.12)] backdrop-blur-xl";
-
-  const featureCards = (
-    <div className="space-y-3">
-      <div
-        className={`flex items-start gap-3.5 p-3.5 rounded-2xl border transition-colors duration-200 ${glassCardClass}`}
-      >
-        <div
-          className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
-            isDark
-              ? "bg-cyan-500/10 border-cyan-400/30 text-cyan-300 shadow-[0_0_16px_rgba(6,182,212,0.22)]"
-              : "bg-cyan-50 border-cyan-200/80 text-cyan-600 shadow-[0_0_12px_rgba(6,182,212,0.15)]"
-          }`}
-        >
-          <DiscoveryOrbitIcon className="w-5 h-5" />
-        </div>
-        <div className="min-w-0">
-          <h2
-            className={`text-[13px] font-semibold leading-snug ${
-              isDark ? "text-white" : "text-slate-900"
-            }`}
-          >
-            Multi-source academic discovery
-          </h2>
-          <p
-            className={`text-xs mt-0.5 leading-relaxed ${
-              isDark ? "text-slate-300/85" : "text-slate-600"
-            }`}
-          >
-            Search arXiv, ACM Digital Library, Semantic Scholar, Europe PMC, and OpenAlex
-            from one workspace.
-          </p>
-        </div>
-      </div>
-
-      <div
-        className={`flex items-start gap-3.5 p-3.5 rounded-2xl border transition-colors duration-200 ${glassCardClass}`}
-      >
-        <div
-          className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
-            isDark
-              ? "bg-blue-500/10 border-blue-400/30 text-blue-300 shadow-[0_0_16px_rgba(59,130,246,0.22)]"
-              : "bg-blue-50 border-blue-200/80 text-blue-600 shadow-[0_0_12px_rgba(37,99,235,0.14)]"
-          }`}
-        >
-          <Database className="w-5 h-5" strokeWidth={1.6} />
-        </div>
-        <div className="min-w-0">
-          <h2
-            className={`text-[13px] font-semibold leading-snug ${
-              isDark ? "text-white" : "text-slate-900"
-            }`}
-          >
-            Local-first research archive
-          </h2>
-          <p
-            className={`text-xs mt-0.5 leading-relaxed ${
-              isDark ? "text-slate-300/85" : "text-slate-600"
-            }`}
-          >
-            SQLite metadata storage, full-text indexing, and offline PDF reading stored
-            directly on your disk.
-          </p>
-        </div>
-      </div>
-
-      <div
-        className={`flex items-start gap-3.5 p-3.5 rounded-2xl border transition-colors duration-200 ${glassCardClass}`}
-      >
-        <div
-          className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
-            isDark
-              ? "bg-cyan-500/10 border-cyan-400/30 text-cyan-300 shadow-[0_0_16px_rgba(6,182,212,0.22)]"
-              : "bg-cyan-50 border-cyan-200/80 text-cyan-600 shadow-[0_0_12px_rgba(6,182,212,0.15)]"
-          }`}
-        >
-          <ShieldCheck className="w-5 h-5" strokeWidth={1.6} />
-        </div>
-        <div className="min-w-0">
-          <h2
-            className={`text-[13px] font-semibold leading-snug ${
-              isDark ? "text-white" : "text-slate-900"
-            }`}
-          >
-            Private local authentication
-          </h2>
-          <p
-            className={`text-xs mt-0.5 leading-relaxed ${
-              isDark ? "text-slate-300/85" : "text-slate-600"
-            }`}
-          >
-            Local accounts and session storage. External searches and AI calls run only
-            when you invoke them.
-          </p>
-        </div>
-      </div>
-    </div>
-  );
+  const appVersion = backendHealth?.app_version || "0.2.3";
 
   return (
     <div
@@ -145,11 +44,7 @@ export const AuthView: React.FC = () => {
                       : "bg-white/85 border-sky-200 text-sky-700 shadow-[0_2px_10px_rgba(6,182,212,0.14)]"
                   }`}
                 >
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full bg-cyan-400 ${
-                      reducedMotion ? "" : "animate-pulse"
-                    }`}
-                  />
+                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
                   <span>{isDark ? "V2 ANIMATION • ACTIVE" : "VERSION 2.0 • ANIMATED"}</span>
                 </span>
                 <span
@@ -185,7 +80,7 @@ export const AuthView: React.FC = () => {
               </p>
             </div>
 
-            {/* 2-col fallback (1024-1279px): ribbon sits between tagline and cards like Dark mockup */}
+            {/* 2-col fallback (1024-1279px): ribbon sits below tagline */}
             <div className="block xl:hidden py-1">
               <InfinityRibbonScene
                 isDark={isDark}
@@ -193,8 +88,6 @@ export const AuthView: React.FC = () => {
                 showLabels={true}
               />
             </div>
-
-            {featureCards}
           </div>
 
           {/* CENTER ZONE (xl >= 1280px): Floating 3D kinetic infinity ribbon centerpiece */}
@@ -212,7 +105,7 @@ export const AuthView: React.FC = () => {
               key={mode}
               initial={reducedMotion ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: reducedMotion ? 0 : 0.18, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: reducedMotion ? 0 : 0.18, ease: motionEase.out }}
             >
               {mode === "signup" ? (
                 <SignupView onSwitchToLogin={() => setMode("login")} />
@@ -244,9 +137,7 @@ export const AuthView: React.FC = () => {
           <span className="hidden sm:inline-flex items-center gap-1.5 shrink-0">
             <span
               className={`w-1.5 h-1.5 rounded-full ${
-                isHealthy
-                  ? `bg-emerald-500 ${reducedMotion ? "" : "animate-pulse"}`
-                  : "bg-slate-400"
+                isHealthy ? "bg-emerald-500" : "bg-slate-400"
               }`}
             />
             <span className={isHealthy ? (isDark ? "text-emerald-400" : "text-emerald-700") : ""}>

@@ -14,14 +14,13 @@ pub mod prompts;
 pub mod repositories;
 pub mod scrapers;
 pub mod services;
+pub mod startup;
 pub mod state;
 pub mod tray;
 
-use std::sync::Arc;
 use tauri::Manager;
 
 use commands::*;
-use database::Database;
 use state::AppState;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -36,109 +35,32 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .setup(|app| {
-            let app_data_dir = app
-                .path()
-                .app_data_dir()
-                .expect("Failed to resolve application data directory");
-            let legacy_db_path = app_data_dir.join("research-paper-scraper.sqlite3");
-            let db_path = if legacy_db_path.exists() {
-                legacy_db_path
-            } else {
-                app_data_dir.join("infinity-researcher.sqlite3")
-            };
-            tracing::info!(path = %db_path.display(), "Initializing SQLite database");
-
-            let database = Arc::new(
-                Database::open_file(&db_path)
-                    .expect("Failed to initialize SQLite database at app-data path"),
-            );
-
-            let state = AppState::new(crate::config::AppConfig::default(), Some(database.clone()));
-            let dm = state.download_manager.clone();
-            let ocr_svc = state.ocr_service.clone();
-            let ai_svc = state.ai_provider_service.clone();
-            let app_handle = app.handle().clone();
-            let poller_ai = state.ai_provider_service.clone();
-            let poller_robots = state.publish_guide_robots_cache.clone();
-            let poller_orchestra = state.paper_orchestra.clone();
-            let poller_cancel = state.publish_guide_poller_cancel.clone();
-            let dm_app_handle = app_handle.clone();
-            tauri::async_runtime::block_on(async move {
-                dm.set_app_handle(dm_app_handle).await;
-                dm.set_ocr_context(ocr_svc, ai_svc).await;
-            });
-            crate::services::publish_guide::GuidelineMonitorService::start_background_poller(
-                database,
-                poller_ai,
-                poller_robots,
-                poller_orchestra,
-                app_handle,
-                poller_cancel,
-            );
-            app.manage(state);
             app.manage(crate::ai_engine::LocalAiState::default());
-
-            if let Err(err) = tray::setup_system_tray(app) {
-                tracing::warn!(error = %err, "System tray initialization skipped");
-            }
 
             let launched_via_autostart =
                 std::env::args().any(|a| a == crate::services::autostart::AUTOSTART_ARG);
-            let mut should_start_minimized = false;
-            if launched_via_autostart {
-                if let Some(app_state) = app.try_state::<AppState>() {
-                    if let Ok(db) = app_state.db() {
-                        if let Ok(Some(val)) = crate::services::SettingsService::get_setting(
-                            db,
-                            crate::commands::window::SETTING_START_MINIMIZED,
-                        ) {
-                            should_start_minimized = val.eq_ignore_ascii_case("true");
-                        }
-                    }
-                    if should_start_minimized {
-                        app_state
-                            .launched_minimized
-                            .store(true, std::sync::atomic::Ordering::SeqCst);
-                        if let Some(main_win) = app.get_webview_window("main") {
-                            let _ = main_win.hide();
-                        }
-                    }
-                }
-            }
-
-            if !should_start_minimized {
-                let failsafe_app = app.handle().clone();
-                tauri::async_runtime::spawn(async move {
-                    tokio::time::sleep(std::time::Duration::from_millis(800)).await;
-                    crate::commands::window::reveal_main_window_once(&failsafe_app);
-                });
-            }
+            crate::startup::init_and_spawn(app.handle(), launched_via_autostart);
 
             Ok(())
         })
-        .on_page_load(|webview, payload| {
-            if webview.label() == "main"
-                && matches!(payload.event(), tauri::webview::PageLoadEvent::Finished)
-            {
-                crate::commands::window::reveal_main_window_once(webview.app_handle());
+        .on_window_event(|window, event| match (window.label(), event) {
+            (crate::startup::SPLASH_WINDOW_LABEL, tauri::WindowEvent::CloseRequested { .. }) => {
+                crate::startup::handle_splash_close_requested(window.app_handle());
             }
-        })
-        .on_window_event(|window, event| {
-            if window.label() == "main" {
-                if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                    let app = window.app_handle().clone();
-                    let is_quitting = app
-                        .try_state::<AppState>()
-                        .map(|s| s.is_quitting.load(std::sync::atomic::Ordering::SeqCst))
-                        .unwrap_or(false);
-                    if !is_quitting {
-                        api.prevent_close();
-                        tauri::async_runtime::spawn(async move {
-                            crate::commands::window::handle_window_close_intent(&app).await;
-                        });
-                    }
+            (crate::startup::MAIN_WINDOW_LABEL, tauri::WindowEvent::CloseRequested { api, .. }) => {
+                let app = window.app_handle().clone();
+                let is_quitting = app
+                    .try_state::<AppState>()
+                    .map(|s| s.is_quitting.load(std::sync::atomic::Ordering::SeqCst))
+                    .unwrap_or(false);
+                if !is_quitting {
+                    api.prevent_close();
+                    tauri::async_runtime::spawn(async move {
+                        crate::commands::window::handle_window_close_intent(&app).await;
+                    });
                 }
             }
+            _ => {}
         })
         .invoke_handler(tauri::generate_handler![
             app_health,
@@ -261,6 +183,12 @@ pub fn run() {
             window_hide_to_tray,
             window_show_from_tray,
             app_frontend_ready,
+            startup::startup_get_state,
+            startup::startup_splash_ready,
+            startup::startup_retry,
+            startup::startup_finish_handoff,
+            startup::startup_quit,
+            startup::app_frontend_failed,
             app_quit,
             get_active_background_tasks,
             get_system_behavior_settings,

@@ -25,14 +25,17 @@ export type MotionDurationKey = keyof typeof motionDuration;
  * Formatted as number tuples [x1, y1, x2, y2] for Motion transitions.
  */
 export const motionEase = {
-  /** Natural deceleration for elements appearing or settling into view */
-  standard: [0.2, 0, 0, 1] as const,
-  /** Fast entrance deceleration */
-  enter: [0, 0, 0.2, 1] as const,
-  /** Swift exit acceleration */
-  exit: [0.4, 0, 1, 1] as const,
-  /** Emphasized interaction curve */
-  emphasized: [0.2, 0, 0, 1] as const,
+  /** Strong ease-out for UI entrances, exits, and state transitions */
+  out: [0.23, 1, 0.32, 1] as const,
+  /** Strong ease-in-out for elements moving or morphing on screen */
+  inOut: [0.77, 0, 0.175, 1] as const,
+  /** iOS-like drawer slide curve */
+  drawer: [0.32, 0.72, 0, 1] as const,
+  /** Backward-compatible aliases (no ease-in on UI exits) */
+  standard: [0.23, 1, 0.32, 1] as const,
+  enter: [0.23, 1, 0.32, 1] as const,
+  exit: [0.23, 1, 0.32, 1] as const,
+  emphasized: [0.23, 1, 0.32, 1] as const,
 } as const;
 
 export type MotionEaseKey = keyof typeof motionEase;

@@ -2,6 +2,8 @@
 
 import { useId } from "react";
 import { motion } from "motion/react";
+import { motionEase } from "../../lib/animations/tokens";
+import { useReducedMotionPreference } from "../../hooks/use-reduced-motion-preference";
 
 export type AvatarColor =
   | "blue"
@@ -220,6 +222,8 @@ export function Avatar({
   const noiseId = `av-n${uid.replace(/\W/g, "")}`;
   const preset = PRESETS[color] ?? PRESETS.blue;
   const dims = SIZE[size] ?? SIZE.md;
+  const prefersReducedMotion = useReducedMotionPreference();
+  const shouldBlink = blinking && !prefersReducedMotion;
 
   return (
     <>
@@ -227,11 +231,10 @@ export function Avatar({
       <motion.div
         aria-label="AI Avatar"
         role="img"
-        whileTap={{ scaleX: 1.15, scaleY: 1.3 }}
+        whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
         transition={{
-          type: "tween",
-          duration: 0.8,
-          ease: [0.34, 1.56, 0.64, 1],
+          duration: 0.16,
+          ease: motionEase.out,
         }}
         className={[
           "relative flex cursor-pointer items-center justify-center overflow-hidden",
@@ -319,13 +322,13 @@ export function Avatar({
           )}
         >
           <Eye
-            blinking={blinking}
+            blinking={shouldBlink}
             delayMs={0}
             irisGradient={preset.iris}
             sizeClass={dims.eye}
           />
           <Eye
-            blinking={blinking}
+            blinking={shouldBlink}
             delayMs={60}
             irisGradient={preset.iris}
             sizeClass={dims.eye}

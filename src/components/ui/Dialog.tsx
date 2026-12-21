@@ -112,10 +112,11 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             {/* Backdrop */}
             <motion.div
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-              variants={modalBackdropVariants}
+              initial={prefersReducedMotion ? { opacity: 0 } : "hidden"}
+              animate={prefersReducedMotion ? { opacity: 1 } : "visible"}
+              exit={prefersReducedMotion ? { opacity: 0 } : "exit"}
+              variants={prefersReducedMotion ? undefined : modalBackdropVariants}
+              transition={prefersReducedMotion ? { duration: 0.14 } : undefined}
               onClick={handleClose}
               className="fixed inset-0 bg-black/55"
             />

@@ -28,8 +28,8 @@ export const LockScreenView: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-background/85 backdrop-blur-xs text-foreground">
-      <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-8 shadow-sm dark:shadow-none">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-background/85 backdrop-blur-xs text-foreground motion-enter-backdrop">
+      <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-8 shadow-sm dark:shadow-none motion-enter-modal">
         <div className="mb-6">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-10 h-10 rounded-xl bg-background border border-border text-muted-foreground flex items-center justify-center shrink-0">

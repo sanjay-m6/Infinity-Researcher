@@ -234,10 +234,10 @@ export const CPMHeader: React.FC<CPMHeaderProps> = ({
 
       {/* Unified 4-Cell Summary KPI Strip */}
       <div className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
-        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-border">
-          <div className="flex items-center gap-3 px-4 py-3">
+        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-border">
+          <div className="flex items-center gap-3 px-4 py-3 border-r lg:border-r-0 border-border">
             <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border/80 bg-muted/40 text-muted-foreground">
-              <Calendar className="h-4 w-4" />
+              <Calendar className="h-4 w-4" strokeWidth={1.5} />
             </span>
             <div className="min-w-0">
               <div className="text-[11px] font-medium text-muted-foreground">Duration</div>
@@ -249,7 +249,7 @@ export const CPMHeader: React.FC<CPMHeaderProps> = ({
 
           <div className="flex items-center gap-3 px-4 py-3">
             <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border/80 bg-muted/40 text-muted-foreground">
-              <Layers className="h-4 w-4" />
+              <Layers className="h-4 w-4" strokeWidth={1.5} />
             </span>
             <div className="min-w-0">
               <div className="text-[11px] font-medium text-muted-foreground">Activities</div>
@@ -264,9 +264,9 @@ export const CPMHeader: React.FC<CPMHeaderProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-3 px-4 py-3">
+          <div className="flex items-center gap-3 px-4 py-3 border-r lg:border-r-0 border-border">
             <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-destructive/20 bg-destructive/10 text-destructive">
-              <Flame className="h-4 w-4" />
+              <Flame className="h-4 w-4" strokeWidth={1.5} />
             </span>
             <div className="min-w-0">
               <div className="text-[11px] font-medium text-muted-foreground">
@@ -284,28 +284,28 @@ export const CPMHeader: React.FC<CPMHeaderProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-2 px-4 py-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border/80 bg-muted/40 text-muted-foreground">
-                <ArrowLeftRight className="h-4 w-4" />
-              </span>
-              <div className="min-w-0">
-                <div className="text-[11px] font-medium text-muted-foreground">
-                  {schedule.deadline_buffer_minutes !== null ? "Deadline buffer" : "Total float"}
-                </div>
-                <div className="text-base font-bold tracking-tight text-foreground tabular-nums truncate">
-                  {fourthMetricValue}
-                </div>
+          <div className="flex items-center gap-3 px-4 py-3">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border/80 bg-muted/40 text-muted-foreground">
+              <ArrowLeftRight className="h-4 w-4" strokeWidth={1.5} />
+            </span>
+            <div className="min-w-0">
+              <div className="text-[11px] font-medium text-muted-foreground">
+                {schedule.deadline_buffer_minutes !== null ? "Deadline buffer" : "Total float"}
+              </div>
+              <div className="text-base font-bold tracking-tight text-foreground tabular-nums truncate">
+                {fourthMetricValue}
               </div>
             </div>
-            <div className="hidden xl:flex flex-col items-end text-[10px] text-muted-foreground tabular-nums shrink-0">
-              <CPMDeadlineIndicator schedule={schedule} compact />
-              <span className="mt-0.5">
-                Start {formatShortDate(schedule.project_start_date)} •{" "}
-                {formatShortDateTime(schedule.calculated_at)}
-              </span>
-            </div>
           </div>
+        </div>
+
+        {/* Clean Status & Timestamp Metadata Strip */}
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-t border-border-subtle bg-surface-muted/50 text-[11px] text-muted-foreground tabular-nums">
+          <CPMDeadlineIndicator schedule={schedule} compact />
+          <span>
+            Start {formatShortDate(schedule.project_start_date)} • Updated{" "}
+            {formatShortDateTime(schedule.calculated_at)}
+          </span>
         </div>
       </div>
     </div>

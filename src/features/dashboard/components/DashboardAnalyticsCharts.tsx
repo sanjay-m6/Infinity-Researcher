@@ -4,6 +4,8 @@ import { BarChart3, TrendingUp, PieChart, Info, Layers } from "lucide-react";
 import { AppIcon } from "../../../components/icons/AppIcon";
 import { Badge } from "../../../components/ui/Badge";
 import { Paper } from "../../../types/domain";
+import { motionEase } from "../../../lib/animations/tokens";
+import { useReducedMotionPreference } from "../../../hooks/use-reduced-motion-preference";
 
 interface DashboardAnalyticsChartsProps {
   papers: Paper[];
@@ -19,6 +21,7 @@ export const DashboardAnalyticsCharts: React.FC<DashboardAnalyticsChartsProps> =
   // Default to "all" so all three analytics sections render side-by-side in one view
   const [activeTab, setActiveTab] = useState<ChartTab>("all");
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
+  const prefersReducedMotion = useReducedMotionPreference();
 
   // 1. Topic & Domain Distribution Analysis
   const topicData = useMemo(() => {
@@ -202,10 +205,18 @@ export const DashboardAnalyticsCharts: React.FC<DashboardAnalyticsChartsProps> =
           {/* Bar Track */}
           <div className="h-2 rounded-full bg-muted overflow-hidden relative">
             <motion.div
-              initial={{ width: 0 }}
-              animate={{ width: `${Math.max(topic.pct, 4)}%` }}
-              transition={{ duration: 0.4, delay: idx * 0.05 }}
-              className={`h-full rounded-full transition-colors ${
+              initial={prefersReducedMotion ? false : { scaleX: 0 }}
+              animate={{ scaleX: Math.max(topic.pct, 4) / 100 }}
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0 }
+                  : {
+                      duration: 0.26,
+                      delay: Math.min(idx * 0.035, 0.14),
+                      ease: motionEase.out,
+                    }
+              }
+              className={`h-full w-full origin-left transition-colors ${
                 idx === 0
                   ? "bg-primary"
                   : idx === 1
@@ -219,7 +230,7 @@ export const DashboardAnalyticsCharts: React.FC<DashboardAnalyticsChartsProps> =
 
           {/* Hover details if matching papers exist */}
           {hoveredItem === topic.label && topic.papers && topic.papers.length > 0 && (
-            <div className="absolute left-0 bottom-full mb-2 z-20 w-72 p-3 rounded-lg bg-popover text-popover-foreground text-xs shadow-md border border-border pointer-events-auto animate-in fade-in duration-100">
+            <div className="absolute left-0 bottom-full mb-2 z-20 w-72 p-3 rounded-lg bg-popover text-popover-foreground text-xs shadow-md border border-border pointer-events-auto origin-bottom-left motion-enter-popover">
               <div className="font-semibold text-foreground text-[11px] mb-1 tabular-nums">
                 Matching literature ({topic.papers.length})
               </div>
@@ -290,10 +301,18 @@ export const DashboardAnalyticsCharts: React.FC<DashboardAnalyticsChartsProps> =
 
               <div className="w-full max-w-[32px] bg-muted rounded-t-md h-full max-h-[75px] flex items-end overflow-hidden">
                 <motion.div
-                  initial={{ height: 0 }}
-                  animate={{ height: `${heightPercent}%` }}
-                  transition={{ duration: 0.4, delay: idx * 0.05 }}
-                  className={`w-full rounded-t-md ${
+                  initial={prefersReducedMotion ? false : { scaleY: 0 }}
+                  animate={{ scaleY: heightPercent / 100 }}
+                  transition={
+                    prefersReducedMotion
+                      ? { duration: 0 }
+                      : {
+                          duration: 0.26,
+                          delay: Math.min(idx * 0.035, 0.14),
+                          ease: motionEase.out,
+                        }
+                  }
+                  className={`w-full h-full origin-bottom rounded-t-md ${
                     item.count > 0
                       ? "bg-primary group-hover:bg-primary-hover transition-colors"
                       : "bg-transparent"
@@ -350,12 +369,16 @@ export const DashboardAnalyticsCharts: React.FC<DashboardAnalyticsChartsProps> =
               className="stroke-primary"
               strokeWidth="8"
               strokeDasharray="251.2"
-              initial={{ strokeDashoffset: 251.2 }}
+              initial={prefersReducedMotion ? false : { strokeDashoffset: 251.2 }}
               animate={{
                 strokeDashoffset:
                   251.2 - (251.2 * (readingData.completionRate || 0)) / 100,
               }}
-              transition={{ duration: 0.6, ease: "easeOut" }}
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0 }
+                  : { duration: 0.3, ease: motionEase.out }
+              }
               strokeLinecap="round"
               fill="none"
             />
@@ -527,7 +550,7 @@ export const DashboardAnalyticsCharts: React.FC<DashboardAnalyticsChartsProps> =
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.18 }}
+              transition={{ duration: prefersReducedMotion ? 0.12 : 0.16, ease: motionEase.out }}
               className="grid grid-cols-1 md:grid-cols-3 gap-6 divide-y md:divide-y-0 md:divide-x divide-border-subtle"
             >
               {/* Section 1: Topics */}
@@ -581,7 +604,7 @@ export const DashboardAnalyticsCharts: React.FC<DashboardAnalyticsChartsProps> =
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.18 }}
+              transition={{ duration: prefersReducedMotion ? 0.12 : 0.16, ease: motionEase.out }}
               className="space-y-3"
             >
               {renderTopicBars(false)}
@@ -595,7 +618,7 @@ export const DashboardAnalyticsCharts: React.FC<DashboardAnalyticsChartsProps> =
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.18 }}
+              transition={{ duration: prefersReducedMotion ? 0.12 : 0.16, ease: motionEase.out }}
               className="space-y-4"
             >
               {renderTimeline(false)}
@@ -609,7 +632,7 @@ export const DashboardAnalyticsCharts: React.FC<DashboardAnalyticsChartsProps> =
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.18 }}
+              transition={{ duration: prefersReducedMotion ? 0.12 : 0.16, ease: motionEase.out }}
             >
               {renderReadingProgress(false)}
             </motion.div>

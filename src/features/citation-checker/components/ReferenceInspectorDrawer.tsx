@@ -34,8 +34,8 @@ export const ReferenceInspectorDrawer: React.FC<ReferenceInspectorDrawerProps> =
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden bg-background/40 backdrop-blur-xs flex justify-end animate-in fade-in duration-200">
-      <div className="w-full max-w-lg bg-card border-l border-border h-full flex flex-col shadow-2xl">
+    <div className="fixed inset-0 z-50 overflow-hidden bg-background/40 backdrop-blur-xs flex justify-end motion-enter-backdrop">
+      <div className="w-full max-w-lg bg-card border-l border-border h-full flex flex-col shadow-2xl motion-enter-drawer-right">
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-border flex items-center justify-between">
           <div className="flex items-center gap-2.5">

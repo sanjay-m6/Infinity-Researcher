@@ -359,21 +359,26 @@ export const ParticleField: React.FC<ParticleFieldProps> = ({
     scene.add(points);
     pointsRef.current = points;
 
-    // Animation loop
+    // Animation loop — stops scheduling when hidden, inactive, or disabled
     const animate = () => {
+      rafRef.current = 0;
       if (!rendererRef.current || !sceneRef.current || !cameraRef.current) return;
+      if (!isVisibleRef.current || !active || isParticleDisabled) return;
 
-      if (isVisibleRef.current && active && !isParticleDisabled) {
-        const elapsed = (performance.now() - startTimeRef.current) * 0.001;
-        if (materialRef.current) {
-          materialRef.current.uniforms.uTime.value = elapsed;
-        }
-        rendererRef.current.render(sceneRef.current, cameraRef.current);
+      const elapsed = (performance.now() - startTimeRef.current) * 0.001;
+      if (materialRef.current) {
+        materialRef.current.uniforms.uTime.value = elapsed;
       }
+      rendererRef.current.render(sceneRef.current, cameraRef.current);
 
       rafRef.current = requestAnimationFrame(animate);
     };
-    rafRef.current = requestAnimationFrame(animate);
+    const startLoop = () => {
+      if (!rafRef.current && isVisibleRef.current && active && !isParticleDisabled) {
+        rafRef.current = requestAnimationFrame(animate);
+      }
+    };
+    startLoop();
 
     // Handle resize
     const handleResize = () => {
@@ -388,9 +393,10 @@ export const ParticleField: React.FC<ParticleFieldProps> = ({
     const resizeObserver = new ResizeObserver(handleResize);
     resizeObserver.observe(container);
 
-    // Visibility change — pause when hidden
+    // Visibility change — pause when hidden, resume when visible
     const handleVisibility = () => {
       isVisibleRef.current = !document.hidden;
+      if (isVisibleRef.current) startLoop();
     };
     document.addEventListener("visibilitychange", handleVisibility);
 
@@ -402,7 +408,7 @@ export const ParticleField: React.FC<ParticleFieldProps> = ({
       rafRef.current = 0;
     };
     const handleContextRestored = () => {
-      rafRef.current = requestAnimationFrame(animate);
+      startLoop();
     };
     canvas.addEventListener("webglcontextlost", handleContextLost);
     canvas.addEventListener("webglcontextrestored", handleContextRestored);

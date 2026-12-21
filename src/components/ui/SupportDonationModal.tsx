@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { X, Heart } from "lucide-react";
 import { cn } from "../../lib/utils";
+import { motionEase } from "../../lib/animations/tokens";
 
 export interface SupportDonationModalProps {
   isOpen?: boolean;
@@ -161,10 +162,10 @@ export const SupportDonationModal: React.FC<SupportDonationModalProps> = ({
 
           {/* Dialog Container */}
           <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 6 }}
-            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            initial={{ opacity: 0, y: 8, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 6, scale: 0.97 }}
+            transition={{ duration: 0.2, ease: motionEase.out }}
             className={cn(
               "relative w-full max-w-md bg-card border border-border rounded-xl shadow-lg dark:shadow-none overflow-hidden",
               "flex flex-col items-center p-6 sm:p-8 text-center z-10"

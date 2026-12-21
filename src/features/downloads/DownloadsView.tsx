@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { motion } from "motion/react";
 import { PageHeader } from "../../components/layout/PageHeader";
 import { Button } from "../../components/ui/Button";
 import { Badge } from "../../components/ui/Badge";
@@ -8,7 +9,10 @@ import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { Card } from "../../components/ui/Card";
 import { Progress } from "../../components/ui/Progress";
 import { StatusBadge, ResearchStatus } from "../../components/data-display/StatusBadge";
+import { IconButton } from "../../components/icons/IconButton";
 import { useApp } from "../../context/AppContext";
+import { useReducedMotionPreference } from "../../hooks/use-reduced-motion-preference";
+import { motionEase } from "../../lib/animations/tokens";
 import { getErrorMessage } from "../../lib/tauri-bridge";
 import {
   listPdfDownloadJobs,
@@ -68,8 +72,39 @@ function formatSpeed(bps?: number | null): string {
   return `${formatBytes(bps)}/s`;
 }
 
+function formatStageMessage(msg?: string | null): string {
+  if (!msg) return "";
+  return msg.replace(/\bunknown_version\b/gi, "PDF");
+}
+
+function formatShortTime(iso: string): string {
+  const ts = Date.parse(iso);
+  if (Number.isNaN(ts)) return "";
+  return new Date(ts).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function getJobAccentVar(status: DownloadJob["status"]): string {
+  switch (status) {
+    case "completed":
+      return "var(--success)";
+    case "failed":
+      return "var(--destructive)";
+    case "validating":
+      return "var(--warning)";
+    case "resolving":
+    case "downloading":
+      return "var(--info)";
+    default:
+      return "var(--border)";
+  }
+}
+
 export const DownloadsView: React.FC = () => {
   const { showToast, setActiveSection, setReadingPaper, setSelectedPaperId } = useApp();
+  const prefersReducedMotion = useReducedMotionPreference();
 
   // Top-level workspace tab (respect user's manual tab switch across 3s polling)
   const [workspaceTab, setWorkspaceTab] = useState<"pdf_downloads" | "web_crawls">("web_crawls");
@@ -531,17 +566,14 @@ export const DownloadsView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <PageHeader
-          title="Downloads & Retrieval Jobs"
-          description="Bounded-concurrency acquisition engine with Anti-SSRF protection, PDF magic-bytes validation, and atomic storage verification."
-        />
-        <span className="sr-only">Download Manager & Retrieval</span>
-
-        <div className="flex items-center gap-2">
-          {workspaceTab === "pdf_downloads" ? (
+    <div className="space-y-6">
+      {/* Page Header (actions passed inside so divider spans full width) */}
+      <span className="sr-only">Download Manager & Retrieval</span>
+      <PageHeader
+        title="Downloads & Retrieval Jobs"
+        description="Bounded-concurrency acquisition engine with Anti-SSRF protection, PDF magic-bytes validation, and atomic storage verification."
+        actions={
+          workspaceTab === "pdf_downloads" ? (
             <>
               <Button
                 variant="outline"
@@ -550,18 +582,21 @@ export const DownloadsView: React.FC = () => {
                 disabled={isPdfLoading}
                 className="flex items-center gap-1.5"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${isPdfLoading ? "animate-spin" : ""}`} />
-                Refresh
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${isPdfLoading ? "animate-spin" : ""}`}
+                  strokeWidth={1.5}
+                />
+                <span>Refresh</span>
               </Button>
               {completedPdfJobsCount > 0 && (
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setIsClearCompletedConfirmOpen(true)}
-                  className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums"
+                  className="flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums"
                 >
                   <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-                  Clear Completed ({completedPdfJobsCount})
+                  <span>Clear Completed ({completedPdfJobsCount})</span>
                 </Button>
               )}
             </>
@@ -574,8 +609,11 @@ export const DownloadsView: React.FC = () => {
                 disabled={isCrawlLoading}
                 className="flex items-center gap-1.5"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${isCrawlLoading ? "animate-spin" : ""}`} />
-                Refresh
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${isCrawlLoading ? "animate-spin" : ""}`}
+                  strokeWidth={1.5}
+                />
+                <span>Refresh</span>
               </Button>
               <Button
                 variant="primary"
@@ -583,125 +621,150 @@ export const DownloadsView: React.FC = () => {
                 onClick={() => setIsNewCrawlOpen(true)}
                 className="flex items-center gap-1.5"
               >
-                <Globe className="w-3.5 h-3.5" />
-                New Website Crawl
+                <Globe className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>New Website Crawl</span>
               </Button>
             </>
-          )}
-        </div>
-      </div>
+          )
+        }
+      />
 
-      {/* Main Workspace Tabs */}
-      <div className="flex items-center gap-3 border-b border-border pb-2">
-        <button
-          type="button"
-          onClick={() => setWorkspaceTab("pdf_downloads")}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 cursor-pointer ${
-            workspaceTab === "pdf_downloads"
-              ? "bg-primary/10 text-primary border border-primary/20"
-              : "text-muted-foreground hover:text-foreground hover:bg-muted border border-transparent"
-          }`}
-        >
-          <Download className="w-4 h-4" strokeWidth={1.5} />
-          <span>PDF Acquisition Queue</span>
-          <span
-            className={`text-xs px-2 py-0.5 rounded-full tabular-nums ${
+      {/* Quiet Recessed Sub-Workspace Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex items-center rounded-xl border border-border bg-surface-muted/50 p-1">
+          <button
+            type="button"
+            onClick={() => setWorkspaceTab("pdf_downloads")}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-2 cursor-pointer ${
               workspaceTab === "pdf_downloads"
-                ? "bg-primary/15 text-primary"
-                : "bg-muted text-muted-foreground"
+                ? "bg-background text-foreground shadow-xs border border-border/80"
+                : "text-muted-foreground hover:text-foreground border border-transparent"
             }`}
           >
-            {pdfJobs.length}
-          </span>
-        </button>
+            <Download className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span>PDF Acquisition Queue</span>
+            <span
+              className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full tabular-nums ${
+                workspaceTab === "pdf_downloads"
+                  ? "bg-primary/12 text-primary"
+                  : "bg-muted text-muted-foreground"
+              }`}
+            >
+              {pdfJobs.length}
+            </span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setWorkspaceTab("web_crawls")}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 cursor-pointer ${
-            workspaceTab === "web_crawls"
-              ? "bg-primary/10 text-primary border border-primary/20"
-              : "text-muted-foreground hover:text-foreground hover:bg-muted border border-transparent"
-          }`}
-        >
-          <Globe className="w-4 h-4" strokeWidth={1.5} />
-          <span>Website Crawlers & Scrapers</span>
-          <span
-            className={`text-xs px-2 py-0.5 rounded-full tabular-nums ${
+          <button
+            type="button"
+            onClick={() => setWorkspaceTab("web_crawls")}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-2 cursor-pointer ${
               workspaceTab === "web_crawls"
-                ? "bg-primary/15 text-primary"
-                : "bg-muted text-muted-foreground"
+                ? "bg-background text-foreground shadow-xs border border-border/80"
+                : "text-muted-foreground hover:text-foreground border border-transparent"
             }`}
           >
-            {crawlJobs.length}
-          </span>
-        </button>
+            <Globe className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span>Website Crawlers & Scrapers</span>
+            <span
+              className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full tabular-nums ${
+                workspaceTab === "web_crawls"
+                  ? "bg-primary/12 text-primary"
+                  : "bg-muted text-muted-foreground"
+              }`}
+            >
+              {crawlJobs.length}
+            </span>
+          </button>
+        </div>
       </div>
 
       {/* ==================================================================== */}
       {/* TAB 1: PDF ACQUISITION QUEUE (Modernized Download Manager)           */}
       {/* ==================================================================== */}
       {workspaceTab === "pdf_downloads" && (
-        <div className="space-y-6">
-          {/* Overview Metrics Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
-            <Card className="p-4">
-              <div className="text-xs text-info font-medium flex items-center gap-1">
-                <Zap className="w-3.5 h-3.5" strokeWidth={1.5} />
-                Active Transfers
+        <div className="space-y-5">
+          {/* Calm, Compact Overview Metrics Strip */}
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            <div className="rounded-xl border border-border bg-card px-4 py-3 space-y-1">
+              <div className="text-[11px] font-medium text-muted-foreground flex items-center gap-1.5">
+                <Zap
+                  className={`w-3.5 h-3.5 ${activePdfJobsCount > 0 ? "text-info" : "text-muted-foreground/70"}`}
+                  strokeWidth={1.5}
+                />
+                <span>Active Transfers</span>
               </div>
-              <div className="text-2xl font-semibold text-info mt-1 tabular-nums">
+              <div
+                className={`text-xl font-semibold tabular-nums ${
+                  activePdfJobsCount > 0 ? "text-info" : "text-foreground"
+                }`}
+              >
                 {activePdfJobsCount}
               </div>
-            </Card>
+            </div>
 
-            <Card className="p-4">
-              <div className="text-xs text-muted-foreground font-medium flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5" strokeWidth={1.5} />
-                Queued
+            <div className="rounded-xl border border-border bg-card px-4 py-3 space-y-1">
+              <div className="text-[11px] font-medium text-muted-foreground flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-muted-foreground/70" strokeWidth={1.5} />
+                <span>Queued</span>
               </div>
-              <div className="text-2xl font-semibold text-foreground mt-1 tabular-nums">
+              <div className="text-xl font-semibold text-foreground tabular-nums">
                 {queuedPdfJobsCount}
               </div>
-            </Card>
+            </div>
 
-            <Card className="p-4">
-              <div className="text-xs text-success font-medium flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-                Completed
+            <div className="rounded-xl border border-border bg-card px-4 py-3 space-y-1">
+              <div className="text-[11px] font-medium text-muted-foreground flex items-center gap-1.5">
+                <CheckCircle2
+                  className={`w-3.5 h-3.5 ${completedPdfJobsCount > 0 ? "text-success" : "text-muted-foreground/70"}`}
+                  strokeWidth={1.5}
+                />
+                <span>Completed</span>
               </div>
-              <div className="text-2xl font-semibold text-success mt-1 tabular-nums">
+              <div
+                className={`text-xl font-semibold tabular-nums ${
+                  completedPdfJobsCount > 0 ? "text-success" : "text-foreground"
+                }`}
+              >
                 {completedPdfJobsCount}
               </div>
-            </Card>
+            </div>
 
-            <Card className="p-4">
-              <div className="text-xs text-destructive font-medium flex items-center gap-1">
-                <AlertCircle className="w-3.5 h-3.5" strokeWidth={1.5} />
-                Failed / Issues
+            <div className="rounded-xl border border-border bg-card px-4 py-3 space-y-1">
+              <div className="text-[11px] font-medium text-muted-foreground flex items-center gap-1.5">
+                <AlertCircle
+                  className={`w-3.5 h-3.5 ${failedPdfJobsCount > 0 ? "text-destructive" : "text-muted-foreground/70"}`}
+                  strokeWidth={1.5}
+                />
+                <span>Failed / Issues</span>
               </div>
-              <div className="text-2xl font-semibold text-destructive mt-1 tabular-nums">
+              <div
+                className={`text-xl font-semibold tabular-nums ${
+                  failedPdfJobsCount > 0 ? "text-destructive" : "text-foreground"
+                }`}
+              >
                 {failedPdfJobsCount}
               </div>
-            </Card>
+            </div>
 
-            <Card className="p-4 col-span-2 sm:col-span-1">
-              <div className="text-xs text-primary font-medium flex items-center gap-1">
-                <HardDrive className="w-3.5 h-3.5" strokeWidth={1.5} />
-                Library Storage
+            <div className="col-span-2 sm:col-span-1 rounded-xl border border-border bg-card px-4 py-3 space-y-1">
+              <div className="text-[11px] font-medium text-muted-foreground flex items-center gap-1.5">
+                <HardDrive className="w-3.5 h-3.5 text-primary" strokeWidth={1.5} />
+                <span>Library Storage</span>
               </div>
-              <div className="text-xl font-semibold text-primary mt-1 truncate tabular-nums">
-                {storageMetrics ? formatBytes(storageMetrics.total_bytes) : "0 B"}
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-xl font-semibold text-foreground truncate tabular-nums">
+                  {storageMetrics ? formatBytes(storageMetrics.total_bytes) : "0 B"}
+                </span>
+                <span className="text-[10px] font-mono text-muted-foreground truncate tabular-nums shrink-0">
+                  {storageMetrics?.pdf_count || 0} PDFs stored
+                </span>
               </div>
-              <div className="text-[11px] text-muted-foreground mt-1 truncate tabular-nums">
-                {storageMetrics?.pdf_count || 0} PDFs stored
-              </div>
-            </Card>
+            </div>
           </div>
 
           {/* Storage Maintenance & Hygiene Section */}
           {storageMetrics && storageMetrics.temp_files_count > 0 && (
-            <Card className="p-4 border-warning/25 bg-warning-muted flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs">
+            <div className="rounded-xl border border-warning/25 bg-warning-muted px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs">
               <div className="flex items-center gap-2 text-warning min-w-0">
                 <HardDrive className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                 <span className="truncate tabular-nums">
@@ -719,13 +782,13 @@ export const DownloadsView: React.FC = () => {
                 <Trash2 className="w-3.5 h-3.5 mr-1" strokeWidth={1.5} />
                 {isCleaningOrphaned ? "Cleaning..." : "Purge Temporary Files"}
               </Button>
-            </Card>
+            </div>
           )}
 
           {/* Search & Filter Controls */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             {/* Filter Pills */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
               {(
                 [
                   { id: "all", label: "All", count: pdfJobs.length },
@@ -740,18 +803,18 @@ export const DownloadsView: React.FC = () => {
                   key={tab.id}
                   type="button"
                   onClick={() => setPdfFilter(tab.id)}
-                  className={`px-3 py-1 rounded-lg text-xs font-medium capitalize transition-colors flex items-center gap-2 shrink-0 cursor-pointer border ${
+                  className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer border ${
                     pdfFilter === tab.id
-                      ? "bg-primary/10 text-primary border-primary/20"
-                      : "text-muted-foreground border-transparent hover:text-foreground hover:bg-muted"
+                      ? "bg-primary/10 text-primary border-primary/25"
+                      : "text-muted-foreground border-transparent hover:text-foreground hover:bg-surface-muted"
                   }`}
                 >
                   <span>{tab.label}</span>
                   <span
-                    className={`text-[10px] px-1.5 py-0.5 rounded-full tabular-nums ${
+                    className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full tabular-nums ${
                       pdfFilter === tab.id
                         ? "bg-primary/15 text-primary"
-                        : "bg-muted text-muted-foreground"
+                        : "bg-surface-muted text-muted-foreground"
                     }`}
                   >
                     {tab.count}
@@ -761,75 +824,113 @@ export const DownloadsView: React.FC = () => {
             </div>
 
             {/* Substring Search Input */}
-            <div className="relative min-w-[200px] sm:w-64">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" strokeWidth={1.5} />
+            <div className="relative flex-1 min-w-[200px] sm:flex-none sm:w-64">
+              <Search
+                className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+                strokeWidth={1.5}
+              />
               <input
                 type="text"
                 placeholder="Search download tasks..."
                 value={pdfSearchQuery}
                 onChange={(e) => setPdfSearchQuery(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-input bg-background text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-border bg-surface-muted/50 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:outline-none focus:border-ring/60 focus:ring-2 focus:ring-ring/25 transition-[border-color,box-shadow,background-color]"
               />
             </div>
           </div>
 
           {/* PDF Download Jobs List */}
           {filteredPdfJobs.length > 0 ? (
-            <div className="space-y-3">
-              {filteredPdfJobs.map((job) => {
+            <div className="space-y-2.5">
+              {filteredPdfJobs.map((job, idx) => {
                 const isActive = ["resolving", "downloading", "validating"].includes(job.status);
+                const isCompleted = job.status === "completed";
                 const percent = Math.min(100, Math.max(0, Math.round(job.progress_percent)));
                 const speedText = formatSpeed(job.speed_bps);
+                const accentVar = getJobAccentVar(job.status as DownloadJob["status"]);
 
                 return (
-                  <Card key={job.id} className="p-4 space-y-3 transition-colors hover:border-border-subtle">
+                  <motion.div
+                    key={job.id}
+                    initial={
+                      prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 4 }
+                    }
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{
+                      duration: prefersReducedMotion ? 0.12 : 0.18,
+                      delay: prefersReducedMotion ? 0 : Math.min(idx * 0.025, 0.12),
+                      ease: motionEase.out,
+                    }}
+                    className="group relative rounded-xl border border-border bg-card p-4 overflow-hidden space-y-3 transition-[border-color,background-color] duration-150 hover:border-ring/40"
+                  >
+                    {/* Subtle Left Status Accent */}
+                    <span
+                      aria-hidden="true"
+                      style={{ backgroundColor: accentVar }}
+                      className="pointer-events-none absolute inset-y-0 left-0 w-[2px] opacity-80"
+                    />
+
                     <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-                      <div className="space-y-1 min-w-0 flex-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <FileDown className="w-4 h-4 text-primary shrink-0" strokeWidth={1.5} />
-                          <h3 className="text-sm font-semibold text-foreground line-clamp-1">
-                            {job.paper_title}
-                          </h3>
-                          {getJobStatusBadge(job.status as DownloadJob["status"])}
-                          {job.source_id && (
-                            <Badge variant="outline" className="text-[10px] font-mono">
-                              {job.source_id}
-                            </Badge>
-                          )}
+                      <div className="flex items-start gap-3 min-w-0 flex-1">
+                        <div
+                          aria-hidden="true"
+                          className={`mt-0.5 h-8 w-8 rounded-lg border flex items-center justify-center shrink-0 ${
+                            isCompleted
+                              ? "border-success/25 bg-success/10 text-success"
+                              : job.status === "failed"
+                                ? "border-destructive/25 bg-destructive/10 text-destructive"
+                                : "border-primary/25 bg-primary/10 text-primary"
+                          }`}
+                        >
+                          <FileDown className="w-4 h-4" strokeWidth={1.5} />
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground font-mono tabular-nums">
-                          <span className="truncate max-w-xs">{job.url}</span>
-                          <span>•</span>
-                          <span>
-                            {job.total_bytes > 0
-                              ? `${formatBytes(job.bytes_downloaded)} of ${formatBytes(job.total_bytes)}`
-                              : `${formatBytes(job.bytes_downloaded)} downloaded`}
-                          </span>
-                          {isActive && speedText && (
-                            <>
-                              <span>•</span>
-                              <span className="text-primary font-medium">
-                                {speedText}
+                        <div className="space-y-1 min-w-0 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h3 className="text-sm font-semibold tracking-tight text-foreground line-clamp-1">
+                              {job.paper_title}
+                            </h3>
+                            {getJobStatusBadge(job.status as DownloadJob["status"])}
+                            {job.source_id && (
+                              <span className="inline-flex items-center rounded-md border border-border bg-surface-muted/60 px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground">
+                                {job.source_id}
                               </span>
-                            </>
-                          )}
-                          <span>•</span>
-                          <span>{new Date(job.created_at).toLocaleTimeString()}</span>
+                            )}
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground font-mono tabular-nums">
+                            <span className="truncate max-w-xs">{job.url}</span>
+                            <span className="opacity-50">·</span>
+                            <span>
+                              {job.total_bytes > 0
+                                ? `${formatBytes(job.bytes_downloaded)} of ${formatBytes(job.total_bytes)}`
+                                : `${formatBytes(job.bytes_downloaded)} downloaded`}
+                            </span>
+                            {isActive && speedText && (
+                              <>
+                                <span className="opacity-50">·</span>
+                                <span className="text-primary font-medium">
+                                  {speedText}
+                                </span>
+                              </>
+                            )}
+                            <span className="opacity-50">·</span>
+                            <span>{formatShortTime(job.created_at)}</span>
+                          </div>
                         </div>
                       </div>
 
                       {/* Job Actions */}
-                      <div className="flex items-center gap-2 shrink-0">
-                        {job.status === "completed" && (
+                      <div className="flex items-center gap-1.5 shrink-0 sm:pl-2">
+                        {isCompleted && (
                           <Button
                             variant="primary"
                             size="sm"
                             onClick={() => handleOpenInReader(job)}
-                            className="text-xs flex items-center gap-1"
+                            className="text-xs flex items-center gap-1.5"
                           >
                             <BookOpen className="w-3.5 h-3.5" strokeWidth={1.5} />
-                            Read PDF
+                            <span>Read PDF</span>
                           </Button>
                         )}
 
@@ -858,41 +959,51 @@ export const DownloadsView: React.FC = () => {
                         )}
 
                         {!isActive && (
-                          <Button
+                          <IconButton
+                            icon={Trash2}
+                            size="xs"
                             variant="ghost"
-                            size="sm"
-                            onClick={() => handleDeletePdfJob(job.id)}
-                            className="text-xs text-muted-foreground hover:text-foreground"
+                            tooltip="Remove from history"
                             aria-label={`Remove ${job.paper_title} from history`}
-                            title="Remove task from history list"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-                          </Button>
+                            onClick={() => handleDeletePdfJob(job.id)}
+                            className="w-7 h-7 text-muted-foreground opacity-70 group-hover:opacity-100 group-focus-within:opacity-100 hover:text-destructive hover:bg-destructive-muted"
+                          />
                         )}
                       </div>
                     </div>
 
-                    {/* Progress Bar & Stage Indicator */}
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between text-xs text-muted-foreground">
-                        <span className="flex items-center gap-1 truncate">
-                          {isActive && <RotateCcw className="w-3 h-3 animate-spin text-primary shrink-0" strokeWidth={1.5} />}
-                          <span>{job.stage_message}</span>
+                    {/* Progress / Stage Line (calm thin emerald bar when completed) */}
+                    <div className="space-y-1.5 pl-0 sm:pl-11">
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                        <span className="flex items-center gap-1.5 truncate">
+                          {isActive && (
+                            <RotateCcw
+                              className="w-3 h-3 animate-spin text-primary shrink-0"
+                              strokeWidth={1.5}
+                            />
+                          )}
+                          <span>{formatStageMessage(job.stage_message)}</span>
                         </span>
                         <span className="font-mono font-medium shrink-0 tabular-nums">
-                          {job.status === "completed" ? "100%" : job.total_bytes > 0 ? `${percent}%` : "Streaming..."}
+                          {isCompleted ? "100%" : job.total_bytes > 0 ? `${percent}%` : "Streaming..."}
                         </span>
                       </div>
-                      <Progress
-                        value={job.status === "completed" ? 100 : percent}
-                        max={100}
-                        className={job.status === "failed" ? "bg-destructive-muted" : ""}
-                      />
+                      {isCompleted ? (
+                        <div className="h-1 w-full rounded-full bg-surface-muted overflow-hidden">
+                          <div className="h-full w-full rounded-full bg-success/75" />
+                        </div>
+                      ) : (
+                        <Progress
+                          value={percent}
+                          max={100}
+                          className={job.status === "failed" ? "bg-destructive-muted" : ""}
+                        />
+                      )}
                     </div>
 
                     {/* Error Banner if Failed */}
                     {job.error_message && (
-                      <div className="p-3 rounded-lg bg-destructive-muted border border-destructive/25 text-xs text-destructive flex items-start gap-2">
+                      <div className="sm:ml-11 p-3 rounded-lg bg-destructive-muted border border-destructive/25 text-xs text-destructive flex items-start gap-2">
                         <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.5} />
                         <div className="space-y-1">
                           <div className="font-medium">
@@ -905,7 +1016,7 @@ export const DownloadsView: React.FC = () => {
                         </div>
                       </div>
                     )}
-                  </Card>
+                  </motion.div>
                 );
               })}
             </div>
@@ -923,11 +1034,11 @@ export const DownloadsView: React.FC = () => {
             />
           )}
 
-          {/* Informational Safe Dissociation Note */}
-          <div className="p-3 rounded-lg border border-border bg-surface-muted text-[11px] text-muted-foreground flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-success shrink-0" strokeWidth={1.5} />
+          {/* Quiet Safe Storage Footnote */}
+          <div className="px-3.5 py-2.5 rounded-lg border border-border/50 bg-surface-muted/30 text-[11px] text-muted-foreground flex items-center gap-2">
+            <ShieldCheck className="w-3.5 h-3.5 text-success shrink-0" strokeWidth={1.5} />
             <span>
-              <strong className="font-semibold text-foreground">Safe Storage Commitment:</strong> Downloaded PDF documents are linked to your library and saved securely in your application storage folder. Clearing download tasks from this queue view will never delete your verified local research papers.
+              <strong className="font-medium text-foreground">Safe Storage Commitment:</strong> Downloaded PDF documents are linked to your library and saved securely in your application storage folder. Clearing download tasks from this queue view will never delete your verified local research papers.
             </span>
           </div>
         </div>

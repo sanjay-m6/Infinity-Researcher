@@ -1,21 +1,56 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 
 export interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
   className?: string;
 }
 
 /**
- * Shadcn-compatible Skeleton component.
- * Displays a muted pulsing block to reserve layout space and prevent layout shifts.
+ * Shadcn-compatible Skeleton component with a GPU-composited shimmer wave.
+ * Reserves layout space to prevent layout shifts; falls back to a calm static
+ * muted fill under prefers-reduced-motion and [data-motion="reduced"].
  */
 export const Skeleton: React.FC<SkeletonProps> = ({ className = "", ...props }) => {
   return (
     <div
       data-slot="skeleton"
-      className={`animate-pulse rounded-md bg-muted ${className}`}
+      className={`skeleton-shimmer rounded-md ${className}`}
       {...props}
     />
   );
+};
+
+export interface DelayedSkeletonProps {
+  /** Wait before revealing the skeleton so fast loads never flash. Defaults to 150ms. */
+  delayMs?: number;
+  children: React.ReactNode;
+  className?: string;
+}
+
+/**
+ * Defers skeleton display briefly so cached or sub-150ms SQLite loads never
+ * flash placeholder boxes before real content renders.
+ */
+export const DelayedSkeleton: React.FC<DelayedSkeletonProps> = ({
+  delayMs = 150,
+  children,
+  className = "",
+}) => {
+  const [visible, setVisible] = useState(delayMs <= 0);
+
+  useEffect(() => {
+    if (delayMs <= 0) {
+      setVisible(true);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setVisible(true);
+    }, delayMs);
+    return () => window.clearTimeout(timer);
+  }, [delayMs]);
+
+  if (!visible) return null;
+
+  return <div className={`motion-enter-fade ${className}`.trim()}>{children}</div>;
 };
 
 export default Skeleton;
@@ -179,7 +214,9 @@ export const PdfDocumentSkeleton: React.FC<{
       {/* Simulated A4/Letter Paper Sheet Canvas */}
       <div className="relative w-full max-w-[720px] min-h-[960px] bg-card rounded-lg shadow-sm dark:shadow-none border border-border p-8 md:p-12 space-y-6 select-none shrink-0 overflow-hidden">
         {/* Subtle progress accent line at very top of paper sheet */}
-        <div className="absolute top-0 left-0 right-0 h-0.5 bg-primary/40 animate-pulse" />
+        <div className="absolute top-0 left-0 right-0 h-0.5 bg-primary/20 overflow-hidden">
+          <div className="h-full bg-primary motion-progress-indeterminate" />
+        </div>
 
         {/* Top Journal / Conference Header Meta */}
         <div className="flex items-center justify-between border-b border-border-subtle pb-4">
@@ -281,6 +318,150 @@ export const PdfDocumentSkeleton: React.FC<{
           {overlayContent}
         </div>
       )}
+    </div>
+  );
+};
+
+/**
+ * Layout-matched skeleton for DashboardView during initial SQLite sync.
+ */
+export const DashboardSkeleton: React.FC<{ className?: string }> = ({
+  className = "",
+}) => (
+  <div data-slot="skeleton-dashboard" className={`space-y-6 ${className}`}>
+    {/* 4-up KPI row */}
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {Array.from({ length: 4 }).map((_, idx) => (
+        <div
+          key={idx}
+          className="p-5 rounded-xl border border-border bg-card space-y-3"
+        >
+          <Skeleton className="h-3 w-28" />
+          <Skeleton className="h-7 w-16" />
+          <Skeleton className="h-3 w-24" />
+        </div>
+      ))}
+    </div>
+
+    {/* Quick workflow banner */}
+    <div className="p-6 rounded-xl border border-border bg-card space-y-3">
+      <Skeleton className="h-4 w-48" />
+      <Skeleton className="h-3 w-full max-w-md" />
+      <div className="flex flex-wrap gap-2 pt-2">
+        <Skeleton className="h-8 w-36 rounded-md" />
+        <Skeleton className="h-8 w-36 rounded-md" />
+      </div>
+    </div>
+
+    {/* Recent papers + right task/activity rail */}
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="lg:col-span-2 space-y-4">
+        <Skeleton className="h-4 w-40" />
+        <PaperCardSkeleton count={3} />
+      </div>
+      <div className="space-y-4">
+        <Skeleton className="h-4 w-32" />
+        <div className="p-4 rounded-xl border border-border bg-card space-y-3">
+          <Skeleton className="h-3 w-full" />
+          <Skeleton className="h-3 w-full" />
+          <Skeleton className="h-3 w-3/4" />
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
+/**
+ * Layout-matched skeleton for LibraryView respecting table, grid, and compact modes.
+ */
+export const LibrarySkeleton: React.FC<{
+  mode?: "table" | "grid" | "compact";
+  className?: string;
+}> = ({ mode = "table", className = "" }) => {
+  if (mode === "grid") {
+    return (
+      <div
+        data-slot="skeleton-library"
+        data-mode="grid"
+        className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 ${className}`}
+      >
+        {Array.from({ length: 6 }).map((_, idx) => (
+          <CardSkeleton key={idx} lines={2} />
+        ))}
+      </div>
+    );
+  }
+
+  if (mode === "compact") {
+    return (
+      <div
+        data-slot="skeleton-library"
+        data-mode="compact"
+        className={`space-y-2 ${className}`}
+      >
+        {Array.from({ length: 6 }).map((_, idx) => (
+          <div
+            key={idx}
+            className="flex items-center justify-between gap-4 px-4 py-2.5 rounded-lg border border-border bg-card"
+          >
+            <Skeleton className="h-3.5 w-2/5" />
+            <Skeleton className="h-3 w-1/5" />
+            <Skeleton className="h-4 w-16 rounded-full" />
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div data-slot="skeleton-library" data-mode="table" className={className}>
+      <TableSkeleton rows={6} cols={5} />
+    </div>
+  );
+};
+
+/**
+ * Layout-matched skeleton for ProjectsView respecting grid and list modes.
+ */
+export const ProjectsSkeleton: React.FC<{
+  mode?: "grid" | "list";
+  className?: string;
+}> = ({ mode = "grid", className = "" }) => {
+  if (mode === "list") {
+    return (
+      <div
+        data-slot="skeleton-projects"
+        data-mode="list"
+        className={`space-y-2.5 ${className}`}
+      >
+        {Array.from({ length: 5 }).map((_, idx) => (
+          <div
+            key={idx}
+            className="flex items-center justify-between gap-4 p-4 rounded-xl border border-border bg-card"
+          >
+            <div className="space-y-2 flex-1 min-w-0">
+              <Skeleton className="h-4 w-1/3" />
+              <Skeleton className="h-3 w-1/2" />
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <Skeleton className="h-5 w-16 rounded-full" />
+              <Skeleton className="h-7 w-20 rounded-md" />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      data-slot="skeleton-projects"
+      data-mode="grid"
+      className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 ${className}`}
+    >
+      {Array.from({ length: 6 }).map((_, idx) => (
+        <CardSkeleton key={idx} lines={2} />
+      ))}
     </div>
   );
 };

@@ -1469,13 +1469,13 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
 
             {/* REAL-TIME STREAMING OR THINKING CARD */}
             {streamingMessage && (
-              <div className="flex flex-col items-start space-y-1 w-full animate-in fade-in duration-200">
+              <div className="flex flex-col items-start space-y-1 w-full motion-enter-fade">
                 {streamingMessage.isThinking ? (
                   /* Thinking Phase Card */
                   <div className="w-full max-w-[95%] rounded-2xl rounded-tl-xs px-3.5 py-3 bg-background border border-primary/25 shadow-xs space-y-2.5">
                     <div className="flex items-center justify-between text-[11px]">
                       <div className="flex items-center gap-1.5">
-                        <Brain className="w-3.5 h-3.5 text-primary animate-pulse" />
+                        <Brain className="w-3.5 h-3.5 text-primary" />
                         <span className="font-semibold text-foreground">
                           {streamingMessage.model_id.split("/").pop()}
                         </span>
@@ -1490,13 +1490,13 @@ export const DiscoverPaperAssistant: React.FC<DiscoverPaperAssistantProps> = ({
 
                     <div className="flex items-center gap-2 text-xs text-foreground">
                       <ThinkingOrb size={20} state="solving" />
-                      <span className="font-medium animate-pulse text-[11px]">
+                      <span className="font-medium text-[11px]">
                         Reading paper context and generating grounded answer...
                       </span>
                     </div>
 
-                    <div className="w-full bg-muted/70 h-1 rounded-full overflow-hidden">
-                      <div className="h-full bg-primary rounded-full animate-pulse w-3/4" />
+                    <div className="relative w-full bg-muted/70 h-1 rounded-full overflow-hidden">
+                      <div className="h-full bg-primary rounded-full motion-progress-indeterminate" />
                     </div>
                   </div>
                 ) : (

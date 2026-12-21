@@ -1,10 +1,13 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { useApp } from "../../context/AppContext";
 import { NavCategory, NavSection } from "../../types/domain";
 import { IconButton } from "../icons/IconButton";
 import { AppIcon } from "../icons/AppIcon";
 import { Tooltip } from "../ui/Tooltip";
 import { ThinkingOrb } from "thinking-orbs";
+import { motionEase } from "../../lib/animations/tokens";
+import { useReducedMotionPreference } from "../../hooks/use-reduced-motion-preference";
 import {
   Compass,
   Library as LibraryIcon,
@@ -32,12 +35,17 @@ import {
   LogOut,
   Heart,
   BookOpenCheck,
+  StickyNote,
 } from "lucide-react";
 import * as publishGuideApi from "../../lib/desktop-api/publishGuide";
 import {
   setPublishGuideDeepLink,
   type PublishGuideTab,
 } from "../../features/publish-guide/publishGuideStore";
+import {
+  getStickyNotesCount,
+  subscribeStickyNotes,
+} from "../../features/sticky-notes/stickyNotesStore";
 
 interface SubNavItem {
   id: NavSection;
@@ -74,6 +82,26 @@ export const Sidebar: React.FC = () => {
 
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [publishUnreadCount, setPublishUnreadCount] = useState<number>(0);
+  const [stickyNotesCount, setStickyNotesCount] = useState<number>(() =>
+    getStickyNotesCount()
+  );
+  const prefersReducedMotion = useReducedMotionPreference();
+
+  useEffect(() => {
+    setStickyNotesCount(getStickyNotesCount());
+    return subscribeStickyNotes((list) => setStickyNotesCount(list.length));
+  }, []);
+
+  useEffect(() => {
+    if (!isProfileMenuOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsProfileMenuOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isProfileMenuOpen]);
 
   useEffect(() => {
     let isMounted = true;
@@ -253,6 +281,12 @@ export const Sidebar: React.FC = () => {
             badge: collections.length > 0 ? collections.length : undefined,
           },
           {
+            id: "sticky_notes",
+            label: "Sticky Notes",
+            icon: StickyNote,
+            badge: stickyNotesCount > 0 ? stickyNotesCount : undefined,
+          },
+          {
             id: "history",
             label: "History & Activity",
             icon: Clock,
@@ -295,7 +329,7 @@ export const Sidebar: React.FC = () => {
         ],
       },
     ],
-    [papers, collections.length, activeJobsCount, publishUnreadCount]
+    [papers, collections.length, stickyNotesCount, activeJobsCount, publishUnreadCount]
   );
 
   // Derive initial active category from activeSection
@@ -383,6 +417,11 @@ export const Sidebar: React.FC = () => {
     return categories.find((c) => c.id === activeCategory) || categories[0];
   }, [categories, activeCategory]);
 
+  const activeCategoryIndex = useMemo(() => {
+    const idx = categories.findIndex((c) => c.id === activeCategory);
+    return idx >= 0 ? idx : 0;
+  }, [categories, activeCategory]);
+
   // Keyboard navigation within sub-navigation list
   const handleNavKeyDown = (e: React.KeyboardEvent, index: number) => {
     const items = currentCategory.items;
@@ -425,8 +464,20 @@ export const Sidebar: React.FC = () => {
             </button>
           </Tooltip>
 
-          {/* Primary Navigation Icons with Tooltips & Active Accent Bar */}
-          <div className="flex flex-col items-center gap-1 pt-2">
+          {/* Primary Navigation Icons with Tooltips & Sliding Active Accent Bar */}
+          <div className="relative flex flex-col items-center gap-1 pt-2">
+            {/* GPU-composited active route indicator bar (36px button + 4px gap = 40px step) */}
+            <span
+              aria-hidden="true"
+              style={{
+                transform: `translateY(${activeCategoryIndex * 40}px)`,
+              }}
+              className={`pointer-events-none absolute left-0 top-4 z-10 h-5 w-0.5 bg-primary rounded-r ${
+                prefersReducedMotion
+                  ? ""
+                  : "transition-transform duration-200 ease-[var(--ease-out)]"
+              }`}
+            />
             {categories.map((cat) => {
               const Icon = cat.icon;
               const isCatActive = activeCategory === cat.id;
@@ -445,13 +496,6 @@ export const Sidebar: React.FC = () => {
                         : "text-muted-foreground hover:text-foreground hover:bg-muted border border-transparent"
                     }`}
                   >
-                    {/* Active Route Indicator Accent Line */}
-                    {isCatActive && (
-                      <span
-                        className="absolute left-0 top-2 bottom-2 w-0.5 bg-primary rounded-r"
-                        aria-hidden="true"
-                      />
-                    )}
                     <AppIcon icon={Icon} size="md" />
                   </button>
                 </Tooltip>
@@ -493,76 +537,95 @@ export const Sidebar: React.FC = () => {
               {user?.username ? user.username.slice(0, 2) : "IR"}
             </button>
 
-            {isProfileMenuOpen && (
-              <>
-                <div
-                  className="fixed inset-0 z-40"
-                  onClick={() => setIsProfileMenuOpen(false)}
-                />
-                <div className="absolute bottom-0 left-9 z-50 w-48 bg-popover border border-border rounded-xl shadow-md dark:shadow-none p-1.5 text-xs text-popover-foreground">
-                  <div className="px-2.5 py-2 border-b border-border-subtle mb-1">
-                    <p className="font-medium text-foreground truncate">
-                      {user?.username || "Researcher"}
-                    </p>
-                    <p className="text-[11px] text-muted-foreground truncate">
-                      {user?.email || "Offline account"}
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsProfileMenuOpen(false);
-                      void lockApplication();
+            <AnimatePresence>
+              {isProfileMenuOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setIsProfileMenuOpen(false)}
+                  />
+                  <motion.div
+                    initial={
+                      prefersReducedMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, scale: 0.95 }
+                    }
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={
+                      prefersReducedMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, scale: 0.96 }
+                    }
+                    transition={{
+                      duration: prefersReducedMotion ? 0.12 : 0.15,
+                      ease: motionEase.out,
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-foreground hover:bg-muted transition-colors text-left cursor-pointer"
+                    className="absolute bottom-0 left-9 z-50 w-48 origin-bottom-left bg-popover border border-border rounded-xl shadow-md dark:shadow-none p-1.5 text-xs text-popover-foreground"
                   >
-                    <AppIcon icon={Lock} size="xs" className="text-muted-foreground" />
-                    <span>Lock application</span>
-                  </button>
+                    <div className="px-2.5 py-2 border-b border-border-subtle mb-1">
+                      <p className="font-medium text-foreground truncate">
+                        {user?.username || "Researcher"}
+                      </p>
+                      <p className="text-[11px] text-muted-foreground truncate">
+                        {user?.email || "Offline account"}
+                      </p>
+                    </div>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsProfileMenuOpen(false);
-                      setIsAboutModalOpen(true);
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-foreground hover:bg-muted transition-colors text-left cursor-pointer"
-                  >
-                    <AppIcon
-                      icon={ShieldCheck}
-                      size="xs"
-                      className="text-muted-foreground"
-                    />
-                    <span>About system</span>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsProfileMenuOpen(false);
+                        void lockApplication();
+                      }}
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-foreground hover:bg-muted transition-colors text-left cursor-pointer"
+                    >
+                      <AppIcon icon={Lock} size="xs" className="text-muted-foreground" />
+                      <span>Lock application</span>
+                    </button>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsProfileMenuOpen(false);
-                      setIsDonationModalOpen(true);
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-foreground hover:bg-muted transition-colors text-left cursor-pointer"
-                  >
-                    <AppIcon icon={Heart} size="xs" className="text-muted-foreground" />
-                    <span>Support development</span>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsProfileMenuOpen(false);
+                        setIsAboutModalOpen(true);
+                      }}
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-foreground hover:bg-muted transition-colors text-left cursor-pointer"
+                    >
+                      <AppIcon
+                        icon={ShieldCheck}
+                        size="xs"
+                        className="text-muted-foreground"
+                      />
+                      <span>About system</span>
+                    </button>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsProfileMenuOpen(false);
-                      void logoutUser();
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-destructive hover:bg-destructive-muted transition-colors text-left cursor-pointer"
-                  >
-                    <AppIcon icon={LogOut} size="xs" />
-                    <span>Log out</span>
-                  </button>
-                </div>
-              </>
-            )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsProfileMenuOpen(false);
+                        setIsDonationModalOpen(true);
+                      }}
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-foreground hover:bg-muted transition-colors text-left cursor-pointer"
+                    >
+                      <AppIcon icon={Heart} size="xs" className="text-muted-foreground" />
+                      <span>Support development</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsProfileMenuOpen(false);
+                        void logoutUser();
+                      }}
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-destructive hover:bg-destructive-muted transition-colors text-left cursor-pointer"
+                    >
+                      <AppIcon icon={LogOut} size="xs" />
+                      <span>Log out</span>
+                    </button>
+                  </motion.div>
+                </>
+              )}
+            </AnimatePresence>
           </div>
         </div>
       </div>
@@ -571,7 +634,7 @@ export const Sidebar: React.FC = () => {
       {/* COLUMN 2: CATEGORY SUB-NAVIGATION PANEL (216px)                    */}
       {/* =================================================================== */}
       {!isSecondaryCollapsed && (
-        <div className="w-54 sm:w-56 bg-card text-foreground flex flex-col justify-between h-full border-r border-border shrink-0 transition-colors duration-150">
+        <div className="motion-enter-fade w-54 sm:w-56 bg-card text-foreground flex flex-col justify-between h-full border-r border-border shrink-0 transition-colors duration-150">
           {/* Header with Category Name */}
           <div className="h-12 px-4 flex items-center justify-between border-b border-border shrink-0">
             <div className="flex items-center gap-2">

@@ -45,7 +45,7 @@ export const Drawer: React.FC<DrawerProps> = ({
     };
   }, [isOpen]);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === "undefined") return null;
 
   const widthStyles = {
     md: "max-w-md",
@@ -61,11 +61,11 @@ export const Drawer: React.FC<DrawerProps> = ({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-40 overflow-hidden bg-black/45 flex justify-end select-none"
+      className="fixed inset-0 z-40 overflow-hidden bg-black/45 flex justify-end select-none motion-enter-backdrop"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`w-full ${widthStyles} h-full bg-card border-l border-border shadow-lg dark:shadow-none flex flex-col select-text`}
+        className={`w-full ${widthStyles} h-full bg-card border-l border-border shadow-lg dark:shadow-none flex flex-col select-text motion-enter-drawer-right`}
       >
         <div className="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
           <div className="min-w-0 pr-4">

@@ -28,6 +28,7 @@ import {
   GitBranch,
   FolderKanban,
   Activity,
+  StickyNote,
 } from "lucide-react";
 import { CommandDefinition } from "./searchTypes";
 
@@ -70,6 +71,15 @@ export const APP_COMMANDS: CommandDefinition[] = [
     keywords: ["binders", "folders", "tags", "groups", "topics"],
     section: "collections",
     icon: FolderOpen,
+  },
+  {
+    id: "nav-sticky-notes",
+    title: "Sticky Notes",
+    category: "navigation",
+    description: "Capture quick pinned notes, quotes, and research reminders",
+    keywords: ["sticky", "notes", "memo", "scratchpad", "pin", "reminder"],
+    section: "sticky_notes",
+    icon: StickyNote,
   },
   {
     id: "nav-downloads",

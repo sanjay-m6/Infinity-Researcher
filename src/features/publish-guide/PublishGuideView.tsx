@@ -1227,6 +1227,7 @@ export const PublishGuideView: React.FC = () => {
 
           {/* Active Screen Body */}
           <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+            <div key={storeState.activeTab} className="motion-subview-enter">
             {storeState.activeTab === "overview" && (
               <OverviewDashboardScreen
                 analyses={analyses}
@@ -1411,6 +1412,7 @@ export const PublishGuideView: React.FC = () => {
                 onErrorToast={(msg) => showToast(msg, "error")}
               />
             )}
+            </div>
           </div>
         </section>
 

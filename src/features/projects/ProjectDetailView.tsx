@@ -2068,6 +2068,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             projectId={projectId}
             projectTitle={p.title}
             onAppendToProjectNotes={handleAppendCopilotNote}
+            className="h-full"
           />
         )}
 

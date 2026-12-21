@@ -85,7 +85,7 @@ export const DiagnosticView: React.FC = () => {
 
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-card border border-border text-muted-foreground">
-              v{health?.app_version ?? "0.2.2"}
+              v{health?.app_version ?? "0.2.3"}
             </span>
             <button
               onClick={handleManualRefresh}

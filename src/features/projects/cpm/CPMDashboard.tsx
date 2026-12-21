@@ -106,7 +106,7 @@ export const CPMDashboard: React.FC<CPMDashboardProps> = ({
   const taskMap = new Map(schedule.tasks.map((t) => [t.task_id, t]));
 
   return (
-    <div className="space-y-4 animate-in fade-in duration-200">
+    <div className="space-y-4">
       <CPMWarnings
         schedule={schedule}
         onOpenDurationConverter={onOpenDurationConverter}

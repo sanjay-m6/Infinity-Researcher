@@ -856,7 +856,7 @@ Timestamp: ${new Date().toISOString()}`;
 
           {/* Validation & Error Banner with Auto-Dismiss & Manual Dismiss */}
           {errorMessage && (
-            <div className="p-3 rounded-lg bg-destructive-muted border border-destructive/25 text-destructive text-xs flex items-center justify-between gap-2 animate-in fade-in slide-in-from-top-1 duration-150">
+            <div className="p-3 rounded-lg bg-destructive-muted border border-destructive/25 text-destructive text-xs flex items-center justify-between gap-2 motion-enter-fade">
               <div className="flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                 <span>{errorMessage}</span>
